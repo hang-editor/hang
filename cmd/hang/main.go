@@ -22,6 +22,7 @@ func main() {
 
 const usage = `usage:
   hang [files...]      edit files
+  hang <directory>     work in a directory, starting with its file picker
   hang config init     create the config in %s`
 
 func run(args []string) error {
@@ -36,6 +37,16 @@ func run(args []string) error {
 	for _, a := range args {
 		if a == "-h" || a == "--help" {
 			return fmt.Errorf(usage, config.Dir())
+		}
+	}
+	// Like Helix, a lone directory becomes the working directory, and the
+	// file picker opens on it.
+	if len(args) == 1 {
+		if info, err := os.Stat(args[0]); err == nil && info.IsDir() {
+			if err := os.Chdir(args[0]); err != nil {
+				return err
+			}
+			args = []string{"."}
 		}
 	}
 	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults()})

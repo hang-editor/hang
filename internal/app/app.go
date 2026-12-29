@@ -4,6 +4,7 @@ package app
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -59,6 +60,9 @@ type Model struct {
 	// serverConfigs are the language servers in use: the built-in ones as
 	// the config changed them.
 	serverConfigs []hlsp.ServerConfig
+	// startPicker opens the file picker at start, for a directory given
+	// to Open.
+	startPicker bool
 	// compCmd is work a completion menu key started, such as resolving
 	// the item it inserted.
 	compCmd tea.Cmd
@@ -166,6 +170,13 @@ type Options struct {
 func Open(paths []string, opts Options) (*Model, error) {
 	m := newModel(opts)
 	for _, p := range paths {
+		// A directory opens the file picker on it; the first one counts.
+		if info, err := os.Stat(p); err == nil && info.IsDir() {
+			if !m.startPicker {
+				m.opts.Root, m.startPicker = p, true
+			}
+			continue
+		}
 		if _, err := m.openFile(p); err != nil {
 			return nil, err
 		}
@@ -260,7 +271,12 @@ func (m *Model) showOnly(b *buffer) {
 func (m *Model) Editor() *editor.Editor { return m.b.ed }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.attachServers())
+	var pick tea.Cmd
+	if m.startPicker {
+		m.startPicker = false
+		pick = m.openPicker("files")
+	}
+	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.attachServers(), pick)
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
