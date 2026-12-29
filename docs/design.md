@@ -55,6 +55,8 @@ TODO:
 
 - License hang under MPL-2.0 (the user's choice, for later): a LICENSE file with its text, and the README and manual saying so.
 - Terminals on Windows (ConPTY).
+- Built-in defaults for the language servers langserver.org lists (Lithia's is in), each running only when installed. The manual's server table and the config's list of names should then be generated from `lsp.Defaults()`.
+- Tree views: hierarchical results shown as a tree you expand step by step (document symbols, call and type hierarchies), as section 7 plans for hierarchies.
 - rust-analyzer's `debugSingle` and `debugRunnable` lenses, once hang can drive a debugger (DAP).
 
 ### Not planned
