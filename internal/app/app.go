@@ -205,6 +205,10 @@ type buffer struct {
 	colorsAsked int
 	colorsBusy  bool
 
+	// foldsAsked is the version last asked for folding ranges.
+	foldsAsked int
+	foldsBusy  bool
+
 	// lenses are the code lenses; lensAsked is the version last asked for.
 	lenses    lenses
 	lensAsked int
@@ -329,7 +333,7 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
 		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, semRange: [3]int{-1}, semFull: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1,
-		lenses: lenses{version: ed.Version()}, lensAsked: -1, swatches: hints{version: ed.Version()}, colorsAsked: -1}
+		lenses: lenses{version: ed.Version()}, lensAsked: -1, foldsAsked: -1, swatches: hints{version: ed.Version()}, colorsAsked: -1}
 	configure(b)
 	b.stamp = stampOf(path)
 	m.bufs = append(m.bufs, b)
@@ -429,7 +433,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -471,6 +475,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHierarchy(msg)
 	case lspMonikers:
 		m.lspMonikers(msg)
+	case lspFolds:
+		m.lspFolds(msg)
 	case lspLenses:
 		m.lspLenses(msg)
 	case searchResults:

@@ -17,6 +17,47 @@ func (f Fold) Lines(t text.Rope) (first, last int) {
 	return t.ByteToLine(f.From), t.ByteToLine(f.To)
 }
 
+// foldRange is a range a language server says can fold, as the starts of
+// its header line and of its last line, so it moves with edits.
+type foldRange struct{ header, last int }
+
+// SetFoldRanges sets the ranges of lines that z a folds, from a language
+// server, by header and last line. Lines in none of them fold by
+// indentation.
+func (e *Editor) SetFoldRanges(ranges [][2]int) {
+	e.foldRanges = nil
+	n := e.text.LenLines()
+	for _, r := range ranges {
+		if r[0] >= 0 && r[0] < r[1] && r[1] < n {
+			e.foldRanges = append(e.foldRanges, foldRange{e.text.LineStart(r[0]), e.text.LineStart(r[1])})
+		}
+	}
+}
+
+// serverFold picks the server's range for a line: the smallest one the
+// line heads, else the smallest one the line is inside.
+func (e *Editor) serverFold(line int) (header, first, last int, ok bool) {
+	best, bestInside := -1, false
+	size := 0
+	for i, r := range e.foldRanges {
+		h, l := e.text.ByteToLine(r.header), e.text.ByteToLine(r.last)
+		heads, inside := h == line, h < line && line <= l
+		if !heads && !inside {
+			continue
+		}
+		// One the line heads beats one it is inside; then the smaller.
+		if best < 0 || (bestInside && heads) || (bestInside == inside && l-h < size) {
+			best, bestInside, size = i, inside, l-h
+		}
+	}
+	if best < 0 {
+		return 0, 0, 0, false
+	}
+	r := e.foldRanges[best]
+	h, l := e.text.ByteToLine(r.header), e.text.ByteToLine(r.last)
+	return h, h + 1, l, l > h
+}
+
 // Folds returns the closed folds, by position.
 func (e *Editor) Folds() []Fold { return e.folds }
 
@@ -51,12 +92,23 @@ func (e *Editor) FoldAfter(line int) (int, bool) {
 	return last, ok
 }
 
-// mapFolds moves folds through a change; a fold whose lines went away
-// is dropped.
+// mapFolds moves folds and the server's ranges through a change; a fold
+// whose lines went away is dropped.
 func (e *Editor) mapFolds(c text.ChangeSet) {
+	if e.foldRanges != nil {
+		ranges := e.foldRanges[:0]
+		for _, r := range e.foldRanges {
+			h := e.text.ByteToLine(c.MapPos(r.header, text.After))
+			l := e.text.ByteToLine(c.MapPos(r.last, text.After))
+			if h < l {
+				ranges = append(ranges, foldRange{e.text.LineStart(h), e.text.LineStart(l)})
+			}
+		}
+		e.foldRanges = ranges
+	}
 	out := e.folds[:0]
 	for _, f := range e.folds {
-		f = Fold{c.MapPos(f.From, text.Before), c.MapPos(f.To, text.Before)}
+		f = Fold{c.MapPos(f.From, text.After), c.MapPos(f.To, text.After)}
 		first, last := f.Lines(e.text)
 		if first >= 1 && first <= last {
 			out = append(out, Fold{e.text.LineStart(first), e.text.LineStart(last)})
@@ -180,7 +232,10 @@ var (
 			e.folds = out
 			return
 		}
-		header, first, last, ok := e.indentFold(line)
+		header, first, last, ok := e.serverFold(line)
+		if !ok { // where the server knows of no range, by indentation
+			header, first, last, ok = e.indentFold(line)
+		}
 		if !ok {
 			e.Message = "Nothing to fold here."
 			return

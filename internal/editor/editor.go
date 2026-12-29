@@ -61,6 +61,9 @@ type frame struct {
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
 	folds      []Fold // closed folds, by position
+	// foldRanges are a language server's foldable ranges; nil folds by
+	// indentation.
+	foldRanges []foldRange
 	tabWidth   int    // columns between tab stops; 0 is DefaultTabWidth
 	lineEnding string // the line break new lines get; "" is "\n"
 	// Jumps is the jump list in use: the editor's own, or the one of the

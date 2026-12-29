@@ -163,6 +163,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentOnTypeFormattingProvider": map[string]any{"firstTriggerCharacter": ";", "moreTriggerCharacter": []string{"\n"}},
 			"typeHierarchyProvider":            map[string]any{},
 			"monikerProvider":                  true,
+			"foldingRangeProvider":             true,
 			"codeActionProvider":               map[string]any{"resolveProvider": true},
 			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run", "fake.hello", "fake.withArgs"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -668,6 +669,26 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			line := map[string]any{"range": lsp.Range{Start: lsp.Position{Line: pos.Line},
 				End: f.position(s, f.offset(s, lsp.Position{Line: pos.Line + 1})-1)}, "parent": whole}
 			out = append(out, map[string]any{"range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, "parent": line})
+		}
+		return out, nil
+	case "textDocument/foldingRange": // from a line ending in { to before its }
+		var p lsp.FoldingRangeParams
+		json.Unmarshal(req.Params, &p)
+		lines := strings.Split(f.docs[string(p.TextDocument.URI)], "\n")
+		out := []map[string]any{}
+		var open []int
+		for i, l := range lines {
+			t := strings.TrimSpace(l)
+			if strings.HasPrefix(t, "}") && len(open) > 0 {
+				start := open[len(open)-1]
+				open = open[:len(open)-1]
+				if i-1 > start {
+					out = append(out, map[string]any{"startLine": start, "endLine": i - 1})
+				}
+			}
+			if strings.HasSuffix(t, "{") {
+				open = append(open, i)
+			}
 		}
 		return out, nil
 	case "textDocument/moniker": // the word, exported from "fake"

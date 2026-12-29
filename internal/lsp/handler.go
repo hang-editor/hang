@@ -132,7 +132,10 @@ func (h *handler) DiagnosticRefresh(context.Context) error {
 	h.c.send(Refresh{Client: h.c})
 	return nil
 }
-func (h *handler) FoldingRangeRefresh(context.Context) error { return nil }
+func (h *handler) FoldingRangeRefresh(context.Context) error {
+	h.c.send(Refresh{Client: h.c})
+	return nil
+}
 func (h *handler) InlayHintRefresh(context.Context) error {
 	h.c.send(Refresh{Client: h.c})
 	return nil

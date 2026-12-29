@@ -72,3 +72,29 @@ func TestFoldNothingToFold(t *testing.T) {
 		t.Errorf("folds %v, message %q", e.Folds(), e.Message)
 	}
 }
+
+func TestFoldServerRanges(t *testing.T) {
+	// A brace block: the server's range keeps the closing brace shown.
+	e := New("func a() {\n\tif x {\n\t\ty()\n\t}\n}\nrest\n", HelixModes(), "normal")
+	e.SetFoldRanges([][2]int{{0, 3}, {1, 2}})
+	e.HandleKeys("z a")
+	if last, ok := e.FoldAfter(0); !ok || last != 3 {
+		t.Errorf("on the header: fold to %d %v", last, ok)
+	}
+	e.HandleKeys("z R j j z a") // inside the inner range: the inner one folds
+	if last, ok := e.FoldAfter(1); !ok || last != 2 || cursorLine(e) != 1 {
+		t.Errorf("inside: fold to %d %v, cursor %d", last, ok, cursorLine(e))
+	}
+	// The ranges move with edits.
+	e.HandleKeys("z R g g O n e w esc j z a")
+	if last, ok := e.FoldAfter(1); !ok || last != 4 {
+		t.Errorf("after an edit: fold to %d %v", last, ok)
+	}
+	// Where no range applies, indentation decides.
+	e = New("plain\n\tdeep\nfunc\n", HelixModes(), "normal")
+	e.SetFoldRanges([][2]int{})
+	e.HandleKeys("z a")
+	if _, ok := e.FoldAfter(0); !ok {
+		t.Errorf("no indentation fallback")
+	}
+}

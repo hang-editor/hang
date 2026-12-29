@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
 )
 
 func TestFoldsInTheWindow(t *testing.T) {
@@ -61,6 +64,23 @@ func TestFoldsWithSoftWrap(t *testing.T) {
 	press(m, ": " + keysOfText("set soft-wrap.enable true") + " enter z a j")
 	rows := strings.Split(frame(m), "\n")
 	if !strings.Contains(rows[0], "head ⋯ 3 lines") || !strings.Contains(rows[1], "5 ") {
+		t.Errorf("rows:\n%s", strings.Join(rows, "\n"))
+	}
+}
+
+func TestFoldsFromTheServer(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "func a {\none\ntwo\n}\nrest\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 8)
+	d.until("the ranges", func() bool { return m.b.foldsAsked == m.b.ed.Version() && !m.b.foldsBusy })
+	d.press("z a")
+	rows := strings.Split(frame(m), "\n")
+	if !strings.Contains(rows[0], "⋯ 2 lines") || !strings.Contains(rows[1], "4 }") {
 		t.Errorf("rows:\n%s", strings.Join(rows, "\n"))
 	}
 }

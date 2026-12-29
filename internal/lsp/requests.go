@@ -63,6 +63,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.TypeHierarchyProvider != nil
 	case Moniker:
 		return caps.MonikerProvider != nil
+	case FoldingRange:
+		return caps.FoldingRangeProvider != nil
 	case DocumentColor:
 		return caps.ColorProvider != nil
 	case LinkedEditingRange:

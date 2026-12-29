@@ -212,6 +212,7 @@ func capabilities() lsp.ClientCapabilities {
 			ColorProvider:      &lsp.DocumentColorClientCapabilities{},
 			TypeHierarchy:      &lsp.TypeHierarchyClientCapabilities{},
 			Moniker:            &lsp.MonikerClientCapabilities{},
+			FoldingRange:       &lsp.FoldingRangeClientCapabilities{LineFoldingOnly: true},
 			Diagnostic:         &lsp.DiagnosticClientCapabilities{RelatedDocumentSupport: true},
 			Hover:              &lsp.HoverClientCapabilities{ContentFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText}},
 			Definition:         &lsp.DefinitionClientCapabilities{LinkSupport: true},
@@ -265,7 +266,8 @@ func capabilities() lsp.ClientCapabilities {
 			InlayHint:           &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true},
 			TextDocumentContent: &lsp.TextDocumentContentClientCapabilities{},
 			Diagnostics:         &lsp.DiagnosticWorkspaceClientCapabilities{RefreshSupport: true},
-			CodeLens:            &lsp.CodeLensWorkspaceClientCapabilities{RefreshSupport: true}},
+			CodeLens:            &lsp.CodeLensWorkspaceClientCapabilities{RefreshSupport: true},
+			FoldingRange:        &lsp.FoldingRangeWorkspaceClientCapabilities{RefreshSupport: true}},
 	}
 }
 
