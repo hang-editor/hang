@@ -138,6 +138,18 @@ type Editor struct {
 	// an error.
 	Message string
 	IsError bool
+
+	// ReadOnly refuses every change to the text, undo and redo included,
+	// such as of an output pane; the program may lift it for its own.
+	ReadOnly bool
+}
+
+// refused tells whether the text may not change, saying so.
+func (e *Editor) refused() bool {
+	if e.ReadOnly {
+		e.Message, e.IsError = "The buffer is read-only", true
+	}
+	return e.ReadOnly
 }
 
 // New returns an editor holding s, with the cursor on its first grapheme.
@@ -222,6 +234,9 @@ func (e *Editor) Apply(c text.ChangeSet, sel *text.Selection) {
 	if c.IsEmpty() && sel == nil {
 		return
 	}
+	if !c.IsEmpty() && e.refused() {
+		return
+	}
 	e.beginChange()
 	composed := e.pending.Compose(c)
 	e.pending = &composed
@@ -258,6 +273,9 @@ func (e *Editor) Commit() {
 
 // Undo steps back count revisions.
 func (e *Editor) Undo(count int) {
+	if e.refused() {
+		return
+	}
 	e.Commit()
 	for i := 0; i < max(count, 1); i++ {
 		c, sel, ok := e.history.Undo()
@@ -279,6 +297,9 @@ func (e *Editor) Earlier(count int) { e.travel(count, true) }
 func (e *Editor) Later(count int) { e.travel(count, false) }
 
 func (e *Editor) travel(count int, earlier bool) {
+	if e.refused() {
+		return
+	}
 	e.Commit()
 	for i := 0; i < max(count, 1); i++ {
 		var steps []text.Step
@@ -306,6 +327,9 @@ func (e *Editor) travel(count int, earlier bool) {
 
 // Redo steps forward count revisions.
 func (e *Editor) Redo(count int) {
+	if e.refused() {
+		return
+	}
 	e.Commit()
 	for i := 0; i < max(count, 1); i++ {
 		c, sel, ok := e.history.Redo()

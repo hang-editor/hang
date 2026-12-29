@@ -88,7 +88,13 @@ line and the status line say how (`[done in 1.2s]`,
 `:run` with no command runs the last one again in the same window, and
 `:run-stop` stops it along with what it started.
 
-A command that reads its input gets what you send: `:run-input yes`
+The output pane is read-only. In insert mode, what you type goes to the
+command instead, as in a terminal: it shows at the end of the pane,
+`backspace` takes back a character, `enter` sends the line, `ctrl+d`
+sends what you typed and ends the input, and `esc` leaves insert mode.
+Pasting sends the pasted lines.
+
+From any window, a command that reads its input gets what you send: `:run-input yes`
 sends a line, `:run-input` alone sends the selections (a line each), and
 `:run-eof` ends the input, as `ctrl+d` does in a terminal. What you send
 shows in the output. Until `:run-eof`, a command that reads all its

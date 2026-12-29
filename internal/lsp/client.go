@@ -195,6 +195,9 @@ func (c *Client) initialize(ctx context.Context) error {
 func capabilities() lsp.ClientCapabilities {
 	return lsp.ClientCapabilities{
 		General: &lsp.GeneralClientCapabilities{PositionEncodings: []lsp.PositionEncodingKind{lsp.UTF8, lsp.UTF16}},
+		// Commands hang carries out itself when a lens or action names
+		// them (rust-analyzer shows its run lenses only to such clients).
+		Experimental: map[string]any{"commands": map[string]any{"commands": ClientCommands}},
 		TextDocument: lsp.TextDocumentClientCapabilities{
 			Synchronization:    &lsp.TextDocumentSyncClientCapabilities{DidSave: true, WillSave: true, WillSaveWaitUntil: true},
 			PublishDiagnostics: lsp.PublishDiagnosticsClientCapabilities{VersionSupport: true},

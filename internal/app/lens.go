@@ -170,10 +170,5 @@ func (m *Model) executeLens(l lens) tea.Cmd {
 	if l.cmd.Command == "" {
 		return nil // a lens that only shows something, like a count
 	}
-	m.syncDocuments()
-	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
-		defer cancel()
-		return lspExecuted{l.client.Execute(ctx, l.cmd)}
-	}
+	return m.executeCommand(l.client, l.cmd)
 }

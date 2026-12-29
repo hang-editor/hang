@@ -1,8 +1,14 @@
 package app
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
 )
 
 func TestRun(t *testing.T) {
@@ -99,5 +105,91 @@ func TestRunInput(t *testing.T) {
 	d.press(": " + keysOfText("run-input more") + " enter")
 	if !strings.Contains(m.message, "nothing is running") {
 		t.Errorf("input after the end: %q", m.message)
+	}
+}
+
+// rust-analyzer's run lenses run with :run, in the runnable's folder.
+func TestRunnableLens(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "fn one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_RUNNABLES="+dir)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 20)
+	d.until("the run lens", func() bool { return len(m.b.lenses.list) == 1 })
+	d.press("space L")
+	d.until("the run to end", func() bool { return m.job != nil && m.job.cmd == nil })
+	got := m.output.ed.Text().String()
+	if !strings.HasPrefix(got, `$ echo test --package 'it'\''s' -- one --exact`) || !strings.Contains(got, "\ntest --package it's -- one --exact\n[done in") {
+		t.Errorf("output:\n%s", got)
+	}
+	if m.job.dir != dir || strings.Join(m.job.env, " ") != "FAKE_RUN=yes" {
+		t.Errorf("dir %q env %v", m.job.dir, m.job.env)
+	}
+}
+
+func TestShellQuote(t *testing.T) {
+	for in, want := range map[string]string{"plain-1.0/x": "plain-1.0/x", "a b": "'a b'", "it's": `'it'\''s'`, "": "''"} {
+		if got := shellQuote(in); got != want {
+			t.Errorf("%q: %q, want %q", in, got, want)
+		}
+	}
+}
+
+// The output pane is read-only; insert mode in it types into the
+// running command, as a terminal does.
+func TestOutputPaneInsertMode(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "alpha\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 24)
+	d := drive(t, m)
+	d.press(": " + keysOfText("run cat") + " enter")
+	out := m.output
+	d.press("ctrl+w j")
+	if m.b != out {
+		t.Fatal("the output pane should have the focus")
+	}
+	// Editing commands are refused.
+	before := out.ed.Text().String()
+	d.press("g g x d")
+	if out.ed.Text().String() != before || !strings.Contains(m.message, "read-only") {
+		t.Errorf("deleting in the output pane: %q, %q", out.ed.Text().String(), m.message)
+	}
+	d.press("u")
+	if out.ed.Text().String() != before {
+		t.Errorf("undo in the output pane: %q", out.ed.Text().String())
+	}
+
+	// Insert mode types a line: backspace takes back, enter sends.
+	d.press("esc i h x backspace i enter")
+	d.until("cat to answer", func() bool { return strings.HasSuffix(out.ed.Text().String(), "$ cat\nhi\nhi\n") })
+	// Pasting sends whole lines and keeps the rest typed.
+	_, cmd := m.Update(tea.PasteMsg{Content: "p1\np2"})
+	d.run(cmd)
+	d.until("the pasted line", func() bool { return strings.HasSuffix(out.ed.Text().String(), "p1\np2p1\n") })
+	if m.job.typed != "p2" {
+		t.Errorf("kept %q", m.job.typed)
+	}
+	// ctrl+d sends the rest and ends the input; cat ends.
+	d.press("ctrl+d")
+	d.until("cat to end", func() bool { return m.job.cmd == nil })
+	if got := out.ed.Text().String(); !strings.Contains(got, "p1\np2p1\np2\n[done in") {
+		t.Errorf("after ctrl+d:\n%q", got)
+	}
+	if !out.ed.Mode().Insert {
+		t.Fatal("still in insert mode")
+	}
+	d.press("z")
+	if !strings.Contains(m.message, "nothing running reads input") || strings.HasSuffix(out.ed.Text().String(), "z") {
+		t.Errorf("typing after the end: %q", m.message)
+	}
+	d.press("esc")
+	if out.ed.Mode().Insert {
+		t.Error("esc should leave insert mode")
 	}
 }

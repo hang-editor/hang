@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -69,9 +70,12 @@ func (stdio) Write(b []byte) (int, error)                      { return os.Stdou
 func (stdio) Close() error                                     { return nil }
 
 type fake struct {
-	mu   sync.Mutex
-	conn *jsonrpc2.Connection
-	docs map[string]string
+	mu sync.Mutex
+	// runSingle: "fn x" lines get rust-analyzer's run lens, which only
+	// clients that run it themselves get.
+	runSingle bool
+	conn      *jsonrpc2.Connection
+	docs      map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
 	// deltaRequests counts the delta ones; sentTokens are the last tokens
@@ -107,6 +111,15 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	defer f.mu.Unlock()
 	switch req.Method {
 	case "initialize":
+		var ip struct {
+			Capabilities struct {
+				Experimental struct {
+					Commands struct{ Commands []string } `json:"commands"`
+				} `json:"experimental"`
+			} `json:"capabilities"`
+		}
+		json.Unmarshal(req.Params, &ip)
+		f.runSingle = os.Getenv("HANG_FAKE_LSP_RUNNABLES") != "" && slices.Contains(ip.Capabilities.Experimental.Commands.Commands, "rust-analyzer.runSingle")
 		enc := lsp.UTF8
 		if f.utf16 {
 			enc = lsp.UTF16
@@ -357,6 +370,14 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		lenses := []map[string]any{}
 		off := 0
 		for _, line := range strings.SplitAfter(s, "\n") {
+			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "fn "); ok && f.runSingle {
+				rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(strings.TrimRight(line, "\n")))}
+				runnable := map[string]any{"label": "test " + name, "kind": "cargo", "args": map[string]any{
+					"overrideCargo": "echo", "cwd": os.Getenv("HANG_FAKE_LSP_RUNNABLES"), "environment": map[string]string{"FAKE_RUN": "yes"},
+					"cargoArgs": []string{"test", "--package", "it's"}, "executableArgs": []string{name, "--exact"}}}
+				lenses = append(lenses, map[string]any{"range": rng, "command": map[string]any{
+					"title": "▶ Run Test", "command": "rust-analyzer.runSingle", "arguments": []any{runnable}}})
+			}
 			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "func "); ok {
 				name = strings.Fields(name + " ")[0]
 				rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(strings.TrimRight(line, "\n")))}

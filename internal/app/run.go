@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"regexp"
 	"strings"
@@ -19,6 +20,8 @@ import (
 // output buffer, which a window below shows.
 type runJob struct {
 	command string
+	dir     string    // where it runs; "" for the workspace
+	env     []string  // added to hang's environment
 	cmd     *exec.Cmd // nil once its end is handled
 	out     chan []byte
 	done    chan error
@@ -27,6 +30,7 @@ type runJob struct {
 	// stdin queues what :run-input sends; closing it ends the input.
 	stdin   chan string
 	stdinOK bool   // stdin is open
+	typed   string // what was typed in the output pane since the last line
 	pending []byte // the start of a character the next chunk ends
 }
 
@@ -51,12 +55,19 @@ func (m *Model) runShell(command string) tea.Cmd {
 			m.fail(":run needs a shell command")
 			return nil
 		}
-		command = m.job.command
+		return m.runIn(m.job.command, m.job.dir, m.job.env)
 	}
+	return m.runIn(command, "", nil)
+}
+
+// runIn runs command in dir ("" for the workspace) with env added to
+// hang's environment, as :run does.
+func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 	m.stopJob(false)
 	b := m.output
 	if b == nil || m.bufferIndex(b) < 0 {
 		b = m.addBuffer("", "")
+		b.ed.ReadOnly = true // insert mode types into the command instead
 		m.output = b
 	}
 	b.run = command
@@ -70,6 +81,12 @@ func (m *Model) runShell(command string) tea.Cmd {
 
 	cmd := exec.Command("sh", "-c", command)
 	cmd.Dir = m.opts.Root
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	if len(env) > 0 {
+		cmd.Env = append(os.Environ(), env...)
+	}
 	newProcessGroup(cmd)
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
@@ -78,7 +95,7 @@ func (m *Model) runShell(command string) tea.Cmd {
 		m.fail(err.Error())
 		return nil
 	}
-	job := &runJob{command: command, cmd: cmd, out: make(chan []byte, 16), done: make(chan error, 1), start: time.Now(),
+	job := &runJob{command: command, dir: dir, env: env, cmd: cmd, out: make(chan []byte, 16), done: make(chan error, 1), start: time.Now(),
 		stdin: make(chan string, 64), stdinOK: true}
 	if err := cmd.Start(); err != nil {
 		m.setOutput(b, "$ "+command+"\n"+err.Error()+"\n", true)
@@ -205,7 +222,7 @@ func cleanOutput(data []byte) string {
 // setOutput replaces the output buffer's text, with the cursor at its end.
 func (m *Model) setOutput(b *buffer, s string, cursorEnd bool) {
 	b.ed.Commit()
-	_ = b.ed.ApplyEdits([]text.Edit{{From: 0, To: b.ed.Text().Len(), Text: s}})
+	writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: 0, To: b.ed.Text().Len(), Text: s}}) })
 	b.ed.Commit()
 	b.saved = b.ed.Revision()
 	if cursorEnd {
@@ -223,7 +240,7 @@ func (m *Model) appendOutput(b *buffer, s string) {
 	}
 	end := b.ed.Text().Len()
 	follow := b.ed.Selection().PrimaryRange().To() >= end-1
-	_ = b.ed.ApplyEdits([]text.Edit{{From: end, To: end, Text: s}})
+	writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: end, To: end, Text: s}}) })
 	b.ed.Commit()
 	b.saved = b.ed.Revision()
 	if follow {
@@ -301,12 +318,109 @@ func (m *Model) runInput(arg string) {
 			s += f
 		}
 	}
+	if m.sendInput(j, s) {
+		m.appendOutput(m.output, s)
+	}
+}
+
+// sendInput queues s for the command's input; false when it is not
+// reading what it got before.
+func (m *Model) sendInput(j *runJob, s string) bool {
 	select {
 	case j.stdin <- s:
-		m.appendOutput(m.output, s)
+		return true
 	default:
 		m.fail(j.command + " is not reading its input")
+		return false
 	}
+}
+
+// writable runs f with the buffer's read-only flag lifted.
+func writable(b *buffer, f func()) {
+	ro := b.ed.ReadOnly
+	b.ed.ReadOnly = false
+	defer func() { b.ed.ReadOnly = ro }()
+	f()
+}
+
+// inputKey types a key of insert mode in the output pane into the
+// running command, as a terminal would: characters are echoed and kept
+// until enter sends the line, backspace takes back the last one, ctrl+d
+// sends what was typed and closes the input. esc leaves insert mode;
+// other keys do nothing. false when the editor should have the key.
+func (m *Model) inputKey(k string) bool {
+	if k == "esc" {
+		return false
+	}
+	j := m.job
+	if j == nil || j.cmd == nil || !j.stdinOK {
+		m.fail("nothing running reads input; esc leaves insert mode")
+		return true
+	}
+	switch k {
+	case "enter":
+		if m.sendInput(j, j.typed+"\n") {
+			j.typed = ""
+			m.appendOutput(m.output, "\n")
+		}
+	case "backspace":
+		if j.typed == "" {
+			return true
+		}
+		_, n := utf8.DecodeLastRuneInString(j.typed)
+		j.typed = j.typed[:len(j.typed)-n]
+		b := m.output
+		if end := b.ed.Text().Len(); end >= n {
+			writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: end - n, To: end}}) })
+			b.ed.Commit()
+			b.saved = b.ed.Revision()
+			m.toEnd(b)
+		}
+	case "ctrl+d":
+		if j.typed != "" && !m.sendInput(j, j.typed) {
+			return true
+		}
+		j.typed = ""
+		m.endInput(j)
+		m.message = "Closed the input of " + j.command
+	default:
+		s := k
+		switch {
+		case k == "space":
+			s = " "
+		case k == "tab":
+			s = "\t"
+		case utf8.RuneCountInString(k) != 1:
+			return true // moving, deleting and the like: not in a line of input
+		}
+		m.typeInput(s)
+	}
+	return true
+}
+
+// typeInput echoes text typed or pasted into the output pane and keeps
+// it for the line being typed; whole lines in it are sent.
+func (m *Model) typeInput(s string) {
+	j := m.job
+	if j == nil || j.cmd == nil || !j.stdinOK {
+		m.fail("nothing running reads input")
+		return
+	}
+	m.toEnd(m.output)
+	m.appendOutput(m.output, s)
+	j.typed += s
+	if i := strings.LastIndex(j.typed, "\n"); i >= 0 {
+		if m.sendInput(j, j.typed[:i+1]) {
+			j.typed = j.typed[i+1:]
+		}
+	}
+}
+
+// toEnd puts the cursor at the end of b.
+func (m *Model) toEnd(b *buffer) {
+	end := b.ed.Text().Len()
+	_ = b.ed.SelectRanges([]text.Range{{Anchor: end, Head: end}})
+	m.scrollOutput(b)
 }
 
 // runEOF is :run-eof: it closes the running command's input, as ctrl+d in

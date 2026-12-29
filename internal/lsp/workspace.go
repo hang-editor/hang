@@ -261,3 +261,8 @@ func (c *Client) Execute(ctx context.Context, cmd Command) error {
 	var raw json.RawMessage
 	return c.Call(ctx, ExecuteCommand, &lsp.ExecuteCommandParams{Command: cmd.Command, Arguments: cmd.Arguments}, &raw)
 }
+
+// ClientCommands are the commands of lenses and code actions that hang
+// runs itself instead of asking the server to (rust-analyzer's
+// runSingle runs a program, which a client does in its own way).
+var ClientCommands = []string{"rust-analyzer.runSingle"}

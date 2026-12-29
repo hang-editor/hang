@@ -391,13 +391,7 @@ func (m *Model) lspResolved(msg lspResolved) tea.Cmd {
 	if cmd == nil {
 		return nil
 	}
-	m.syncDocuments() // the server sees the edit before the command
-	c := msg.client
-	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
-		defer cancel()
-		return lspExecuted{c.Execute(ctx, *cmd)}
-	}
+	return m.executeCommand(msg.client, *cmd)
 }
 
 // eachClient runs fn for every running server.

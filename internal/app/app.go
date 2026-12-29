@@ -521,6 +521,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 			m.picker.SetQuery(m.picker.Query() + strings.ReplaceAll(msg.Content, "\n", " "))
 		} else if _, _, open := m.b.ed.Prompt(); open {
 			m.b.ed.PromptInsert(msg.Content)
+		} else if m.b == m.output && m.b.ed.Mode().Insert {
+			m.typeInput(msg.Content)
 		} else if m.b.ed.Mode().Insert {
 			m.b.ed.InsertText(msg.Content)
 			if m.comp != nil {
@@ -547,6 +549,10 @@ func (m *Model) key(k string) tea.Cmd {
 		return tea.Batch(cmd, m.resolveSelected())
 	}
 	if m.snip != nil && m.snippetKey(k) {
+		m.scroll()
+		return nil
+	}
+	if m.b == m.output && m.b.ed.Mode().Insert && m.inputKey(k) {
 		m.scroll()
 		return nil
 	}

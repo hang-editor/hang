@@ -46,7 +46,12 @@ parentheses.
 Also shown without asking: diagnostics, inlay hints (`:inlay-hints` or
 the `lsp.display-inlay-hints` option turn them off), semantic
 highlighting over the built-in colors, color swatches before color
-literals, and code lenses above the lines they belong to.
+literals, and code lenses, dimmed after the lines they belong to.
+
+`space L` runs the code lens on the cursor's line. rust-analyzer's
+"▶ Run" and "▶ Run Test" lenses run with [`:run`](/editing): their cargo
+command, in the crate's folder, with its output in the pane below,
+where `:run` alone runs it again and `:run-stop` stops it.
 
 ## Commands
 
