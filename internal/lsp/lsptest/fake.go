@@ -74,6 +74,11 @@ type fake struct {
 	docs map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
+	// deltaRequests counts the delta ones; sentTokens are the last tokens
+	// sent for each document, with their result id.
+	deltaRequests int
+	sentTokens    map[string]sentTokens
+	resultIDs     int
 	// pulls counts diagnostic requests; diagSuffix ends their messages.
 	pulls      int
 	diagSuffix string
@@ -118,7 +123,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentRangeFormattingProvider": true,
 			"renameProvider":                  map[string]any{"prepareProvider": true},
 			"documentSymbolProvider":          true,
-			"semanticTokensProvider": map[string]any{"full": true,
+			"semanticTokensProvider": map[string]any{"full": map[string]any{"delta": true},
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
 			"workspaceSymbolProvider":          true,
 			"workspace":                        map[string]any{"fileOperations": fileOps()},
@@ -540,7 +545,35 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.SemanticTokensParams
 		json.Unmarshal(req.Params, &p)
 		f.tokenRequests++
-		return map[string]any{"data": f.tokens(string(p.TextDocument.URI))}, nil
+		uri := string(p.TextDocument.URI)
+		return map[string]any{"data": f.tokens(uri), "resultId": f.remember(uri, f.tokens(uri))}, nil
+	case "textDocument/semanticTokens/full/delta": // one edit between the common prefix and suffix
+		var p lsp.SemanticTokensDeltaParams
+		json.Unmarshal(req.Params, &p)
+		f.tokenRequests++
+		f.deltaRequests++
+		uri := string(p.TextDocument.URI)
+		now := f.tokens(uri)
+		last, ok := f.sentTokens[uri]
+		if !ok || last.id != p.PreviousResultID {
+			return map[string]any{"data": now, "resultId": f.remember(uri, now)}, nil
+		}
+		a, b := last.data, now
+		pre := 0
+		for pre < len(a) && pre < len(b) && a[pre] == b[pre] {
+			pre++
+		}
+		suf := 0
+		for suf < len(a)-pre && suf < len(b)-pre && a[len(a)-1-suf] == b[len(b)-1-suf] {
+			suf++
+		}
+		edits := []map[string]any{}
+		if pre < len(a)-suf || pre < len(b)-suf {
+			edits = append(edits, map[string]any{"start": pre, "deleteCount": len(a) - suf - pre, "data": b[pre : len(b)-suf]})
+		}
+		return map[string]any{"edits": edits, "resultId": f.remember(uri, now)}, nil
+	case "fake/deltaRequests":
+		return f.deltaRequests, nil
 	case "fake/progress": // starts work and reports half of it done
 		f.mu.Unlock()
 		err := f.conn.Call(ctx, "window/workDoneProgress/create", map[string]any{"token": "w1"}).Await(ctx, nil)
@@ -1143,4 +1176,20 @@ func lineOffsets(s string) map[int]string {
 		off += len(line)
 	}
 	return out
+}
+
+type sentTokens struct {
+	id   string
+	data []uint32
+}
+
+// remember keeps the tokens sent for uri under a new result id.
+func (f *fake) remember(uri string, data []uint32) string {
+	if f.sentTokens == nil {
+		f.sentTokens = map[string]sentTokens{}
+	}
+	f.resultIDs++
+	id := fmt.Sprintf("r%d", f.resultIDs)
+	f.sentTokens[uri] = sentTokens{id, data}
+	return id
 }

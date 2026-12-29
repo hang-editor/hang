@@ -3,6 +3,8 @@ package lsp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"sort"
 	"strings"
 
 	"typefox.dev/lsp"
@@ -34,20 +36,93 @@ func (c *Client) SemanticTokens(ctx context.Context, uri string) ([]Token, error
 	if p == nil || p.Full == nil {
 		return nil, ErrUnsupported
 	}
-	var res struct {
-		Data []uint32 `json:"data"`
-	}
+	doc := lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}
+	c.tokensMu.Lock()
+	last, known := c.tokens[uri]
+	c.tokensMu.Unlock()
+	delta := p.Full.SemanticTokensFullDelta != nil && p.Full.SemanticTokensFullDelta.Delta
 	var raw json.RawMessage
-	if err := c.Call(ctx, SemanticTokens, &lsp.SemanticTokensParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}}, &raw); err != nil {
+	var err error
+	if delta && known && last.id != "" {
+		err = c.Call(ctx, SemanticTokensDelta, &lsp.SemanticTokensDeltaParams{TextDocument: doc, PreviousResultID: last.id}, &raw)
+	} else {
+		err = c.Call(ctx, SemanticTokens, &lsp.SemanticTokensParams{TextDocument: doc}, &raw)
+	}
+	if err != nil {
+		c.forgetTokens(uri)
 		return nil, err
 	}
 	if s := strings.TrimSpace(string(raw)); s == "" || s == "null" {
+		c.forgetTokens(uri)
 		return nil, nil
 	}
+	var res struct {
+		ResultID string    `json:"resultId"`
+		Data     *[]uint32 `json:"data"`
+		Edits    []struct {
+			Start       int      `json:"start"`
+			DeleteCount int      `json:"deleteCount"`
+			Data        []uint32 `json:"data"`
+		} `json:"edits"`
+	}
 	if err := json.Unmarshal(raw, &res); err != nil {
+		c.forgetTokens(uri)
 		return nil, err
 	}
-	return DecodeTokens(res.Data, p.Legend), nil
+	var data []uint32
+	if res.Data != nil { // full tokens
+		data = *res.Data
+	} else { // edits to the last ones, which apply in order of their start
+		data, err = applyTokenEdits(last.data, res.Edits)
+		if err != nil {
+			c.forgetTokens(uri)
+			return nil, err
+		}
+	}
+	c.tokensMu.Lock()
+	if c.tokens == nil {
+		c.tokens = map[string]tokenResult{}
+	}
+	c.tokens[uri] = tokenResult{res.ResultID, data}
+	c.tokensMu.Unlock()
+	return DecodeTokens(data, p.Legend), nil
+}
+
+// SemanticTokensDelta asks for the changes since the last tokens.
+const SemanticTokensDelta = "textDocument/semanticTokens/full/delta"
+
+// tokenResult is a document's last semantic tokens and their result id.
+type tokenResult struct {
+	id   string
+	data []uint32
+}
+
+func (c *Client) forgetTokens(uri string) {
+	c.tokensMu.Lock()
+	delete(c.tokens, uri)
+	c.tokensMu.Unlock()
+}
+
+// applyTokenEdits splices delta edits into the previous token data. The
+// edits refer to the previous data; they must not overlap.
+func applyTokenEdits(prev []uint32, edits []struct {
+	Start       int      `json:"start"`
+	DeleteCount int      `json:"deleteCount"`
+	Data        []uint32 `json:"data"`
+}) ([]uint32, error) {
+	sorted := append(edits[:0:0], edits...)
+	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Start < sorted[j].Start })
+	out := make([]uint32, 0, len(prev))
+	at := 0
+	for _, e := range sorted {
+		if e.Start < at || e.Start+e.DeleteCount > len(prev) || e.DeleteCount < 0 {
+			return nil, fmt.Errorf("semantic token edit %d+%d does not fit %d numbers", e.Start, e.DeleteCount, len(prev))
+		}
+		out = append(out, prev[at:e.Start]...)
+		out = append(out, e.Data...)
+		at = e.Start + e.DeleteCount
+	}
+	return append(out, prev[at:]...), nil
 }
 
 // DecodeTokens reads the relative encoding: five numbers per token, its

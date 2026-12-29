@@ -2,6 +2,7 @@ package lsp_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -57,6 +58,18 @@ func TestGopls(t *testing.T) {
 					t.Fatal(err)
 				}
 				t.Logf("%d semantic tokens, first %+v", len(tokens), tokens)
+				// After an edit the tokens come as a delta; they must equal a
+				// full answer for the same text.
+				src2 := src + "\nfunc H() { G(1) }\n"
+				c.DidChange(hlsp.URI(path), 2, []lsp.TextDocumentContentChangeEvent{{Text: src2}}, src2)
+				delta, err := c.SemanticTokens(ctx, hlsp.URI(path))
+				c.DidClose(hlsp.URI(path))
+				c.DidOpen(hlsp.URI(path), "go", 3, src2)
+				full, err2 := c.SemanticTokens(ctx, hlsp.URI(path))
+				if err != nil || err2 != nil || len(delta) <= len(tokens) || fmt.Sprint(delta) != fmt.Sprint(full) {
+					t.Errorf("delta tokens %d %v, full %d %v", len(delta), err, len(full), err2)
+				}
+				c.DidChange(hlsp.URI(path), 4, []lsp.TextDocumentContentChangeEvent{{Text: src}}, src)
 				hints, err := c.InlayHints(ctx, hlsp.URI(path), lsp.Range{End: lsp.Position{Line: 5}})
 				if err != nil {
 					t.Fatal(err)

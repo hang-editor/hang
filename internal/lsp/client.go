@@ -73,6 +73,10 @@ type Client struct {
 	// watchers are the file watchers the server registered, by id.
 	watchMu  sync.Mutex
 	watchers map[string][]watcher
+	// tokens are the last semantic tokens of each document, to ask for
+	// changes only (semanticTokens/full/delta).
+	tokensMu sync.Mutex
+	tokens   map[string]tokenResult
 	// Sync is how the server wants document changes: none, full or
 	// incremental; OpenClose whether it wants didOpen and didClose.
 	Sync      lsp.TextDocumentSyncKind
@@ -201,7 +205,8 @@ func capabilities() lsp.ClientCapabilities {
 			Rename:             &lsp.RenameClientCapabilities{PrepareSupport: true},
 			InlayHint:          &lsp.InlayHintClientCapabilities{},
 			SemanticTokens: lsp.SemanticTokensClientCapabilities{
-				Requests:   lsp.ClientSemanticTokensRequestOptions{Full: &lsp.ClientSemanticTokensRequestOptionsFull{Bool: ptr(true)}},
+				Requests: lsp.ClientSemanticTokensRequestOptions{Full: &lsp.ClientSemanticTokensRequestOptionsFull{
+					ClientSemanticTokensRequestFullDelta: &lsp.ClientSemanticTokensRequestFullDelta{Delta: true}}},
 				TokenTypes: TokenTypes, TokenModifiers: TokenModifiers, Formats: []lsp.TokenFormat{"relative"},
 				AugmentsSyntaxTokens: true},
 			DocumentSymbol: lsp.DocumentSymbolClientCapabilities{HierarchicalDocumentSymbolSupport: true},
@@ -304,6 +309,7 @@ func (c *Client) send(ev any) {
 
 // DidOpen opens a document on the server.
 func (c *Client) DidOpen(uri, languageID string, version int32, text string) {
+	c.forgetTokens(uri)
 	if !c.OpenClose {
 		return
 	}
@@ -363,6 +369,7 @@ func (c *Client) SaveEdits(ctx context.Context, uri string) ([]lsp.TextEdit, err
 
 // DidClose closes a document on the server.
 func (c *Client) DidClose(uri string) {
+	c.forgetTokens(uri)
 	if !c.OpenClose {
 		return
 	}

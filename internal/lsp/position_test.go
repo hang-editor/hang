@@ -334,3 +334,23 @@ func TestGlobMatch(t *testing.T) {
 		t.Error("ignoreCase")
 	}
 }
+
+func TestApplyTokenEdits(t *testing.T) {
+	type edit = struct {
+		Start       int      `json:"start"`
+		DeleteCount int      `json:"deleteCount"`
+		Data        []uint32 `json:"data"`
+	}
+	prev := []uint32{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}
+	got, err := applyTokenEdits(prev, []edit{{Start: 8, DeleteCount: 1, Data: []uint32{80, 81}}, {Start: 2, DeleteCount: 3}, {Start: 10, Data: []uint32{10}}})
+	want := []uint32{0, 1, 5, 6, 7, 80, 81, 9, 10}
+	if err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("got %v %v", got, err)
+	}
+	if _, err := applyTokenEdits(prev, []edit{{Start: 9, DeleteCount: 5}}); err == nil {
+		t.Error("an edit past the end is an error")
+	}
+	if _, err := applyTokenEdits(prev, []edit{{Start: 1, DeleteCount: 3}, {Start: 2, DeleteCount: 1}}); err == nil {
+		t.Error("overlapping edits are an error")
+	}
+}

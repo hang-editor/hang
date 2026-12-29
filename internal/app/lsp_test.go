@@ -578,6 +578,12 @@ func TestSemanticTokens(t *testing.T) {
 	if classAt(2) != syntax.None || classAt(11) != syntax.Keyword || classAt(15) != syntax.Variable {
 		t.Errorf("xxfunc is not a keyword, var still is: %+v", m.b.sem.Spans)
 	}
+	// The new tokens came as changes to the last ones.
+	var deltas int
+	m.b.docs[0].srv.client.Call(context.Background(), "fake/deltaRequests", nil, &deltas)
+	if deltas == 0 {
+		t.Error("no delta was asked for")
+	}
 
 	// The server can ask for every document's tokens again.
 	count := func() int {
