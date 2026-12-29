@@ -721,3 +721,46 @@ func TestHintsScroll(t *testing.T) {
 		t.Errorf("the cursor is off screen, left %d:\n%s", m.win.left, frame(m))
 	}
 }
+
+func TestCompletionResolve(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "beta\n\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 16)
+	d.until("the document open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	selectLabel := func(label string) {
+		t.Helper()
+		for n, i := range m.comp.shown {
+			if m.comp.items[i].Label == label {
+				m.comp.selected = n
+				return
+			}
+		}
+		t.Fatalf("%s is not shown", label)
+	}
+
+	// Selecting an item asks for its documentation, shown beside the menu.
+	// "edit" has no data of its own and resolves with the list's.
+	d.press("j i e d")
+	d.until("the menu", func() bool { return m.comp != nil })
+	selectLabel("edit")
+	m.comp.selected--
+	d.press("tab")
+	d.until("the documentation", func() bool { return strings.Contains(frame(m), "Docs for edit (defaults).") })
+	if !strings.Contains(frame(m), "a text edit") {
+		t.Errorf("the detail is shown too:\n%s", frame(m))
+	}
+	d.press("esc esc u")
+
+	// An item inserted before it was resolved gets its additional edits
+	// once the answer arrives.
+	d.press("i l a")
+	d.until("the menu", func() bool { return m.comp != nil })
+	selectLabel("lazy")
+	d.press("enter")
+	d.until("the additional edit", func() bool { return m.b.ed.Text().String() == "lazy import\nbeta\nlazy\n" })
+}

@@ -203,7 +203,9 @@ func capabilities() lsp.ClientCapabilities {
 				ActiveParameterSupport: true}},
 			RangeFormatting: &lsp.DocumentRangeFormattingClientCapabilities{},
 			Completion: lsp.CompletionClientCapabilities{
-				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true, DeprecatedSupport: true,
+				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true,
+					DocumentationFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},
+					ResolveSupport:      &lsp.ClientCompletionItemResolveOptions{Properties: []string{"documentation", "detail", "additionalTextEdits"}}, DeprecatedSupport: true,
 					InsertReplaceSupport: true, LabelDetailsSupport: false},
 				CompletionList: &lsp.CompletionListCapabilities{ItemDefaults: []string{"editRange", "insertTextFormat"}},
 			},

@@ -59,6 +59,9 @@ type Model struct {
 	// serverConfigs are the language servers in use: the built-in ones as
 	// the config changed them.
 	serverConfigs []hlsp.ServerConfig
+	// compCmd is work a completion menu key started, such as resolving
+	// the item it inserted.
+	compCmd tea.Cmd
 	// inlayHints shows the language servers' inlay hints; :inlay-hints
 	// turns them on and off.
 	inlayHints bool
@@ -288,6 +291,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspItem:
+		m.lspItem(msg)
 	case lspTokens:
 		m.lspTokens(msg)
 	case lspHints:
@@ -347,7 +352,9 @@ func (m *Model) key(k string) tea.Cmd {
 	}
 	if m.comp != nil && m.comp.b == m.b && m.b.ed.Mode().Insert && m.completionKey(k) {
 		m.scroll()
-		return nil
+		cmd := m.compCmd
+		m.compCmd = nil
+		return tea.Batch(cmd, m.resolveSelected())
 	}
 	before := m.b.ed.Version()
 	m.b.ed.HandleKey(k)

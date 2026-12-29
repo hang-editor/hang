@@ -102,7 +102,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		}
 		return map[string]any{"capabilities": map[string]any{"positionEncoding": enc, "textDocumentSync": sync,
 			"hoverProvider": true, "definitionProvider": map[string]any{}, "referencesProvider": true, "declarationProvider": true,
-			"completionProvider":              map[string]any{"triggerCharacters": []string{"."}},
+			"completionProvider":              map[string]any{"triggerCharacters": []string{"."}, "resolveProvider": true},
 			"documentFormattingProvider":      true,
 			"signatureHelpProvider":           map[string]any{"triggerCharacters": []string{"("}, "retriggerCharacters": []string{","}},
 			"documentRangeFormattingProvider": true,
@@ -178,6 +178,14 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.CompletionParams
 		json.Unmarshal(req.Params, &p)
 		return f.complete(string(p.TextDocument.URI), p), nil
+	case "completionItem/resolve": // documents the item and the data it came with
+		var it map[string]any
+		json.Unmarshal(req.Params, &it)
+		it["documentation"] = map[string]any{"kind": "markdown", "value": fmt.Sprintf("Docs for %v (%v).", it["label"], it["data"])}
+		if it["label"] == "lazy" {
+			it["additionalTextEdits"] = []map[string]any{{"range": lsp.Range{}, "newText": "lazy import\n"}}
+		}
+		return it, nil
 	case "textDocument/signatureHelp":
 		var p lsp.SignatureHelpParams
 		json.Unmarshal(req.Params, &p)
@@ -470,8 +478,9 @@ func (f *fake) complete(uri string, p lsp.CompletionParams) any {
 		map[string]any{"label": "snip", "kind": 15, "insertTextFormat": 2, "insertText": "snip(${1:arg})$0"},
 		map[string]any{"label": "edit", "kind": 3, "detail": "a text edit", "textEdit": map[string]any{"range": word, "newText": "edited"}},
 		map[string]any{"label": "imp", "kind": 9, "additionalTextEdits": []map[string]any{{"range": lsp.Range{}, "newText": "import\n"}}},
+		map[string]any{"label": "lazy", "kind": 9, "data": "own"},
 	)
-	return map[string]any{"isIncomplete": false, "items": items}
+	return map[string]any{"isIncomplete": false, "items": items, "itemDefaults": map[string]any{"data": "defaults"}}
 }
 
 // format collapses runs of spaces inside lines and indents lines that

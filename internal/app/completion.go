@@ -34,6 +34,19 @@ type completion struct {
 	shown      []int // indexes of matching items, best first
 	selected   int   // index into shown, -1 for none
 	incomplete bool
+	// resolved marks the items the server filled in, by index.
+	resolved map[int]bool
+}
+
+// lspItem is a resolved completion item. accepted is set when the item
+// was inserted before it was resolved: then only its additional edits
+// are applied, mapped from base.
+type lspItem struct {
+	comp     *completion
+	index    int
+	item     hlsp.CompletionItem
+	accepted bool
+	err      error
 }
 
 type lspCompleted struct {
@@ -113,7 +126,8 @@ func (m *Model) lspCompleted(msg lspCompleted) {
 		return
 	}
 	comp := &completion{b: msg.b, client: msg.client, version: msg.version, base: msg.base,
-		start: cs.MapPos(msg.start, text.Before), items: msg.res.Items, incomplete: msg.res.Incomplete}
+		start: cs.MapPos(msg.start, text.Before), items: msg.res.Items, incomplete: msg.res.Incomplete,
+		resolved: map[int]bool{}}
 	m.comp = comp
 	m.refilter()
 	if m.comp == nil && msg.manual {
@@ -177,8 +191,12 @@ func (m *Model) completionKey(k string) bool {
 			m.comp = nil
 			return false
 		}
-		m.accept(c.items[c.shown[c.selected]])
+		i := c.shown[c.selected]
+		m.accept(c.items[i])
 		m.comp = nil
+		if !c.resolved[i] && len(c.items[i].Additional) == 0 && c.client.CanResolve(c.items[i]) {
+			m.compCmd = m.resolveItem(c, i, true)
+		}
 	case "esc", "ctrl+c":
 		m.comp = nil
 	default:
@@ -297,6 +315,62 @@ func (m *Model) accept(it hlsp.CompletionItem) {
 	ed.SetSelection(sel.EnsureInvariants(nt))
 }
 
+// resolveSelected asks the server for the rest of the selected item, once.
+func (m *Model) resolveSelected() tea.Cmd {
+	c := m.comp
+	if c == nil || c.selected < 0 {
+		return nil
+	}
+	i := c.shown[c.selected]
+	if c.resolved[i] || !c.client.CanResolve(c.items[i]) {
+		return nil
+	}
+	c.resolved[i] = true // asked; a failure is not asked again
+	return m.resolveItem(c, i, false)
+}
+
+func (m *Model) resolveItem(c *completion, i int, accepted bool) tea.Cmd {
+	client, it := c.client, c.items[i]
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		res, err := client.ResolveCompletion(ctx, it)
+		return lspItem{c, i, res, accepted, err}
+	}
+}
+
+func (m *Model) lspItem(msg lspItem) {
+	c := msg.comp
+	if msg.err != nil {
+		return
+	}
+	if !msg.accepted {
+		if m.comp == c {
+			c.items[msg.index] = msg.item
+		}
+		return
+	}
+	// Inserted already: apply what the insertion did not have.
+	ed := c.b.ed
+	cs, ok := ed.ChangesSince(c.version)
+	if !ok || len(msg.item.Additional) == 0 {
+		return
+	}
+	t := ed.Text()
+	var edits []text.Edit
+	for _, a := range msg.item.Additional {
+		from := cs.MapPos(hlsp.Offset(c.base, a.Range.Start, c.client.Encoding), text.Before)
+		to := cs.MapPos(hlsp.Offset(c.base, a.Range.End, c.client.Encoding), text.After)
+		if from > to || to > t.Len() || len(edits) > 0 && from < edits[len(edits)-1].To {
+			return // the text changed under the edits
+		}
+		edits = append(edits, text.Edit{From: from, To: to, Text: a.NewText})
+	}
+	if err := ed.ApplyEdits(edits); err != nil {
+		m.fail("completion: " + err.Error())
+	}
+}
+
 func clamp(v, lo, hi int) int { return max(lo, min(v, hi)) }
 
 var (
@@ -313,6 +387,24 @@ var kindNames = map[lsp.CompletionItemKind]string{
 	8: "interface", 9: "module", 10: "property", 11: "unit", 12: "value", 13: "enum", 14: "keyword",
 	15: "snippet", 16: "color", 17: "file", 18: "reference", 19: "folder", 20: "enum_member",
 	21: "constant", 22: "struct", 23: "event", 24: "operator", 25: "type_param",
+}
+
+// renderCompletionDoc draws the selected item's detail and documentation,
+// or "" when it has none.
+func (m *Model) renderCompletionDoc(width, height int) string {
+	c := m.comp
+	if c.selected < 0 {
+		return ""
+	}
+	it := c.items[c.shown[c.selected]]
+	body := it.Doc
+	if it.Detail != "" {
+		body = "```\n" + it.Detail + "\n```\n" + body
+	}
+	if strings.TrimSpace(body) == "" {
+		return ""
+	}
+	return renderHover(body, width, height)
 }
 
 // renderCompletion draws the menu: a page of items around the selected

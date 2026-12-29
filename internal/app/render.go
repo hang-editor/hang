@@ -111,6 +111,19 @@ func (m *Model) View() tea.View {
 			y = max(cur.Y-mh, 0)
 		}
 		layers := []*lipgloss.Layer{lipgloss.NewLayer(base), lipgloss.NewLayer(menu).X(x).Y(y).Z(1)}
+		// The selected item's documentation goes right of the menu, or
+		// left of it when there is more room there.
+		if right, left := m.width-(x+mw), x; max(right, left) >= 20 {
+			room := max(right, left)
+			if doc := m.renderCompletionDoc(min(room, 60), min(m.height-1, 15)); doc != "" {
+				dx := x + mw
+				if right < left {
+					dx = x - lipgloss.Width(doc)
+				}
+				dy := min(y, max(m.height-1-lipgloss.Height(doc), 0))
+				layers = append(layers, lipgloss.NewLayer(doc).X(dx).Y(dy).Z(1))
+			}
+		}
 		if sig := m.signatureLayer(cur); sig != nil && y > cur.Y {
 			layers = append(layers, sig)
 		}

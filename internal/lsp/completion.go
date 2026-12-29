@@ -28,6 +28,10 @@ type CompletionItem struct {
 	Replace    *lsp.Range
 	Additional []lsp.TextEdit
 	Deprecated bool
+	// Doc is the documentation, markdown or plain text.
+	Doc string
+	// raw is the item as the server sent it, for completionItem/resolve.
+	raw json.RawMessage
 }
 
 // Completions is a server's answer.
@@ -89,21 +93,39 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 		Additional       []lsp.TextEdit         `json:"additionalTextEdits"`
 		Deprecated       bool                   `json:"deprecated"`
 		Tags             []int                  `json:"tags"`
+		Documentation    json.RawMessage        `json:"documentation"`
+		Data             json.RawMessage        `json:"data"`
 	}
 	var list struct {
-		Incomplete bool   `json:"isIncomplete"`
-		Items      []item `json:"items"`
+		Incomplete bool              `json:"isIncomplete"`
+		Raw        []json.RawMessage `json:"items"`
 		Defaults   struct {
 			EditRange        json.RawMessage      `json:"editRange"`
 			InsertTextFormat lsp.InsertTextFormat `json:"insertTextFormat"`
+			Data             json.RawMessage      `json:"data"`
 		} `json:"itemDefaults"`
+		Items []item
 	}
 	if strings.HasPrefix(s, "[") {
-		if err := json.Unmarshal(raw, &list.Items); err != nil {
+		if err := json.Unmarshal(raw, &list.Raw); err != nil {
 			return Completions{}, err
 		}
 	} else if err := json.Unmarshal(raw, &list); err != nil {
 		return Completions{}, err
+	}
+	list.Items = make([]item, len(list.Raw))
+	for i, r := range list.Raw {
+		if err := json.Unmarshal(r, &list.Items[i]); err != nil {
+			return Completions{}, err
+		}
+		// An item without data gets the list's, for resolving.
+		if list.Items[i].Data == nil && len(list.Defaults.Data) > 0 {
+			var fields map[string]json.RawMessage
+			if json.Unmarshal(r, &fields) == nil {
+				fields["data"] = list.Defaults.Data
+				list.Raw[i], _ = json.Marshal(fields)
+			}
+		}
 	}
 	// The default edit range is a Range or {insert, replace}.
 	var defInsert, defReplace *lsp.Range
@@ -117,9 +139,13 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 		}
 	}
 	out := Completions{Incomplete: list.Incomplete, Items: make([]CompletionItem, 0, len(list.Items))}
-	for _, it := range list.Items {
+	for n, it := range list.Items {
 		ci := CompletionItem{Label: it.Label, Kind: it.Kind, Detail: it.Detail, SortText: it.SortText,
-			FilterText: it.FilterText, Insert: it.Label, Additional: it.Additional, Deprecated: it.Deprecated}
+			FilterText: it.FilterText, Insert: it.Label, Additional: it.Additional, Deprecated: it.Deprecated,
+			raw: list.Raw[n]}
+		if len(it.Documentation) > 0 && string(it.Documentation) != "null" {
+			ci.Doc = hoverContents(it.Documentation)
+		}
 		for _, tag := range it.Tags {
 			ci.Deprecated = ci.Deprecated || tag == 1
 		}
@@ -253,4 +279,40 @@ func number(s string) (int, string) {
 		i++
 	}
 	return n, s[i:]
+}
+
+// CompletionResolve asks for the rest of a completion item.
+const CompletionResolve = "completionItem/resolve"
+
+// CanResolve tells whether the server fills in items on request.
+func (c *Client) CanResolve(it CompletionItem) bool {
+	p := c.Caps.CompletionProvider
+	return it.raw != nil && p != nil && p.ResolveProvider
+}
+
+// ResolveCompletion asks the server for an item's documentation, detail
+// and additional edits. The rest of the item stays as it was.
+func (c *Client) ResolveCompletion(ctx context.Context, it CompletionItem) (CompletionItem, error) {
+	if !c.CanResolve(it) {
+		return it, ErrUnsupported
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, CompletionResolve, it.raw, &raw); err != nil {
+		return it, err
+	}
+	res, err := parseCompletions(append(append(json.RawMessage("["), raw...), ']'))
+	if err != nil || len(res.Items) != 1 {
+		return it, err
+	}
+	r := res.Items[0]
+	if r.Detail != "" {
+		it.Detail = r.Detail
+	}
+	if r.Doc != "" {
+		it.Doc = r.Doc
+	}
+	if len(r.Additional) > 0 {
+		it.Additional = r.Additional
+	}
+	return it, nil
 }
