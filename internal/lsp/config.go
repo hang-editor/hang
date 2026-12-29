@@ -20,7 +20,9 @@ type ServerConfig struct {
 	// Env is added to hang's environment for the server.
 	Env []string
 	// Files maps file extensions (".go") or file names ("go.mod") to the
-	// language id sent to the server.
+	// language id sent to the server. "*" serves every other file, and
+	// "!.env" or "!name" leaves files out: a server for all languages,
+	// such as GitHub Copilot's. An empty id is detected (DetectLanguageID).
 	Files map[string]string
 	// RootMarkers are the files whose folder is the workspace root, found
 	// by walking up from the file.
@@ -60,17 +62,68 @@ func (c ServerConfig) Section(section string) any {
 	return cur
 }
 
-// LanguageID returns the language id of path, if the server serves it.
+// LanguageID returns the language id of path, if the server serves it;
+// "" when it is to be detected.
 func (c ServerConfig) LanguageID(path string) (string, bool) {
-	if id, ok := c.Files[filepath.Base(path)]; ok {
-		return id, true
-	}
-	ext := filepath.Ext(path)
-	if ext == "" {
+	base, ext := filepath.Base(path), filepath.Ext(path)
+	if _, out := c.Files["!"+base]; out {
 		return "", false
 	}
-	id, ok := c.Files[ext]
+	if _, out := c.Files["!"+ext]; out && ext != "" {
+		return "", false
+	}
+	if id, ok := c.Files[base]; ok {
+		return id, true
+	}
+	if id, ok := c.Files[ext]; ok && ext != "" {
+		return id, true
+	}
+	id, ok := c.Files["*"]
 	return id, ok
+}
+
+// Global reports whether the server serves every file ("*") but those
+// it leaves out.
+func (c ServerConfig) Global() bool {
+	_, ok := c.Files["*"]
+	return ok
+}
+
+// DetectLanguageID is the language id of path for a server that serves
+// every file: what another of servers names it, else a common id for its
+// extension, else "plaintext".
+func DetectLanguageID(path string, servers []ServerConfig) string {
+	for _, s := range servers {
+		if s.Global() {
+			continue
+		}
+		if id, ok := s.LanguageID(path); ok && id != "" {
+			return id
+		}
+	}
+	base, ext := filepath.Base(path), strings.ToLower(filepath.Ext(path))
+	if id, ok := commonIDs[base]; ok {
+		return id
+	}
+	if id, ok := commonIDs[ext]; ok {
+		return id
+	}
+	return "plaintext"
+}
+
+// commonIDs are the language ids of LSP's specification for common
+// extensions and file names.
+var commonIDs = map[string]string{
+	".go": "go", "go.mod": "go.mod", ".rs": "rust", ".py": "python", ".js": "javascript", ".mjs": "javascript",
+	".cjs": "javascript", ".jsx": "javascriptreact", ".ts": "typescript", ".tsx": "typescriptreact",
+	".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".hpp": "cpp", ".cs": "csharp", ".java": "java",
+	".kt": "kotlin", ".swift": "swift", ".rb": "ruby", ".php": "php", ".lua": "lua", ".zig": "zig",
+	".sh": "shellscript", ".bash": "shellscript", ".zsh": "shellscript", ".fish": "fish",
+	".json": "json", ".jsonc": "jsonc", ".yaml": "yaml", ".yml": "yaml", ".toml": "toml", ".xml": "xml",
+	".html": "html", ".css": "css", ".scss": "scss", ".md": "markdown", ".typ": "typst", ".tex": "latex",
+	".sql": "sql", ".zirr": "zirric", "Cavefile": "zirric", "Dockerfile": "dockerfile", "Makefile": "makefile",
+	".dart": "dart", ".ex": "elixir", ".exs": "elixir", ".erl": "erlang", ".hs": "haskell", ".ml": "ocaml",
+	".scala": "scala", ".vue": "vue", ".svelte": "svelte", ".nix": "nix", ".proto": "proto3",
 }
 
 // Installed reports whether the server's command can be found.
@@ -168,4 +221,20 @@ func (c *Client) UpdateSettings(settings map[string]any) {
 		payload = map[string]any{}
 	}
 	c.notify(DidChangeConfiguration, &lsp.DidChangeConfigurationParams{Settings: payload})
+}
+
+// initOptions are the initialization options sent to a server: its
+// settings, and what its program needs besides. GitHub Copilot's server
+// wants to know the editor (editorInfo, editorPluginInfo).
+func initOptions(c ServerConfig) map[string]any {
+	if len(c.Command) == 0 || strings.TrimSuffix(filepath.Base(c.Command[0]), ".exe") != "copilot-language-server" {
+		return c.Settings
+	}
+	opts := map[string]any{}
+	for k, v := range c.Settings {
+		opts[k] = v
+	}
+	opts["editorInfo"] = map[string]any{"name": "hang", "version": "0.1.0"}
+	opts["editorPluginInfo"] = map[string]any{"name": "hang", "version": "0.1.0"}
+	return opts
 }

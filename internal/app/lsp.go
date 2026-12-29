@@ -1,11 +1,13 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -94,10 +96,19 @@ func (m *Model) attachServers() tea.Cmd {
 			continue
 		}
 		b.lspChecked = true
-		for _, cfg := range m.serverConfigs {
+		// Servers for the file's language come first, so that they answer
+		// what only one server is asked; servers of every file follow.
+		configs := slices.Clone(m.serverConfigs)
+		slices.SortStableFunc(configs, func(a, c hlsp.ServerConfig) int {
+			return cmp.Compare(boolInt(a.Global()), boolInt(c.Global()))
+		})
+		for _, cfg := range configs {
 			lang, ok := cfg.LanguageID(b.path)
 			if !ok || !cfg.Installed() {
 				continue
+			}
+			if lang == "" {
+				lang = hlsp.DetectLanguageID(b.path, m.serverConfigs)
 			}
 			root := hlsp.Root(b.path, cfg.RootMarkers)
 			key := cfg.Name + "\x00" + root
@@ -535,4 +546,11 @@ func openExternal(uri string) error {
 		name = "open"
 	}
 	return exec.Command(name, uri).Start()
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

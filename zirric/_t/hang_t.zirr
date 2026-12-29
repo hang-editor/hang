@@ -112,3 +112,15 @@ fn testAutoFormat() -> Result {
 	const config = hang.autoFormat(hang.Config([], [server("a", "a")], noTheme(), [:]), "a", true)
 	return assert.equal(true, config.servers[0].autoFormat)
 }
+
+@tests.Test()
+fn testGlobal() -> Result {
+	const s = hang.global("spell", ["spell-lsp"], [".lock", "go.sum"])
+	return assert.equal(["", "", ""], [s.files["*"], s.files["!.lock"], s.files["!go.sum"]])
+}
+
+@tests.Test()
+fn testCopilot() -> Result {
+	const s = hang.copilot()
+	return assert.equal(["copilot", "copilot-language-server", ""], [s.name, s.command[0], s.files["!.env"]])
+}

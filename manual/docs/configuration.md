@@ -111,6 +111,32 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 ```
 
+### Servers for every file
+
+Some servers are for every language: spell checkers, typst's for
+documents in any file, GitHub Copilot. `hang.global` serves every file
+except those you name, so you do not list each language:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	const spelling = hang.serve(config, hang.global("harper", ["harper-ls", "--stdio"], [".lock", "go.sum"]))
+	return hang.serve(spelling, hang.copilot())
+}
+```
+
+A server for every file comes after the servers of a file's language,
+so they answer hover, definitions and the like, and it gets the
+language id they would send (or a common one for the extension). In
+`files`, `"*"` is every other file and `"!.env"` leaves `.env` files
+out, if you build the server yourself.
+
+`hang.copilot()` is GitHub Copilot's language server
+(`npm install -g @github/copilot-language-server`) for every file but
+`.env` and `.envrc` files. Its suggestions appear in the completion menu
+with the others, labelled `copilot`. It sends your code to GitHub, so
+hang uses it only when your config adds it. Signing in to Copilot from
+hang is not there yet.
+
 Naming a server that does not exist in `hang.settings` or
 `hang.autoFormat` is a config error. The built-in servers are `gopls`,
 `zirric`, `rust-analyzer`, `typescript-language-server`, `pyright` and

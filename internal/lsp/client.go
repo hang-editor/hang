@@ -172,8 +172,8 @@ func (c *Client) initialize(ctx context.Context) error {
 			WorkspaceFolders: []lsp.WorkspaceFolder{{URI: URI(c.Root), Name: filepath.Base(c.Root)}},
 		},
 	}
-	if c.Config.Settings != nil {
-		params.InitializationOptions = c.Config.Settings
+	if opts := initOptions(c.Config); opts != nil {
+		params.InitializationOptions = opts
 	}
 	var raw json.RawMessage
 	if err := lsp.Call(ctx, c.conn, "initialize", &params, &raw); err != nil {

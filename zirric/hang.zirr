@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.7.0"
+const version = "0.8.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -96,7 +96,9 @@ data LanguageServer {
 	// The program and its arguments, such as ["gopls"].
 	command: [String]
 	// File extensions (".go") or file names ("go.mod"), each with the
-	// language id sent to the server: [".go": "go"].
+	// language id sent to the server: [".go": "go"]. "*" stands for every
+	// other file and "!.env" or "!name" leaves files out, as global
+	// writes them; an empty id is detected from the file.
 	files: Dict
 	// Files whose folder is the workspace root, nearest first, such as
 	// ["go.mod", ".git"].
@@ -189,6 +191,26 @@ fn serve(config: Config, server: LanguageServer) -> Config {
 // LanguageServer for other root markers.
 fn server(name: String, command: [String], files: Dict) -> LanguageServer {
 	return LanguageServer(name, command, files, [".git"], false, [:])
+}
+
+// A language server for every file except those named in except
+// (extensions such as ".env" or file names), such as a spell checker or
+// GitHub Copilot's. It comes after the servers of a file's language, and
+// gets the language id they would send.
+fn global(name: String, command: [String], except: [String]) -> LanguageServer {
+	var files = ["*": ""]
+	for e <- except {
+		files["!" + e] = ""
+	}
+	return LanguageServer(name, command, files, [".git"], false, [:])
+}
+
+// GitHub Copilot's language server (npm @github/copilot-language-server),
+// for every file but .env files. Its suggestions join the completion
+// menu. Your code is sent to GitHub, so it is only used when added:
+// hang.serve(config, hang.copilot()).
+fn copilot() -> LanguageServer {
+	return global("copilot", ["copilot-language-server", "--stdio"], [".env", ".envrc"])
 }
 
 // Merges values into the settings of the language server of a name, as

@@ -52,3 +52,40 @@ func TestInlineCompletionsInMenu(t *testing.T) {
 		return slices.Contains(ops, "accepted inline")
 	})
 }
+
+// A server of every file comes after the file's own servers and gets the
+// language id they send; excluded files do not get it.
+func TestGlobalServer(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n", "b.py": "y\n", "c.skip": "z\n"})
+	global := lsptest.Config(".none")
+	global.Name, global.Files = "everywhere", map[string]string{"*": "", "!.skip": ""}
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.py"), filepath.Join(dir, "c.skip")},
+		Options{Servers: []hlsp.ServerConfig{global, lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	docs := func(name string) string {
+		for _, b := range m.bufs {
+			if filepath.Base(b.path) == name {
+				var out []string
+				for _, d := range b.docs {
+					out = append(out, d.srv.cfg.Name+":"+d.lang)
+				}
+				return strings.Join(out, " ")
+			}
+		}
+		return "?"
+	}
+	d.until("the servers", func() bool { return docs("a.fake") != "" && docs("b.py") != "" })
+	if got := docs("a.fake"); got != "fake:fake everywhere:fake" {
+		t.Errorf("a.fake: %s", got)
+	}
+	if got := docs("b.py"); got != "everywhere:python" {
+		t.Errorf("b.py: %s", got)
+	}
+	if got := docs("c.skip"); got != "" {
+		t.Errorf("c.skip: %s", got)
+	}
+}
