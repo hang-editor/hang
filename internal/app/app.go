@@ -96,6 +96,8 @@ type Model struct {
 	pickerKind string
 	// lastPicker is the picker closed last, which space ' reopens.
 	lastPicker lastPicker
+	// exitCode is what :cquit asks the program to exit with.
+	exitCode int
 	// searchQuery and searchSeq are the global search's last pattern and
 	// request; older answers are dropped.
 	searchQuery string
@@ -716,6 +718,9 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			})
 		})
 	default:
+		if cmd, ok := m.typedCommand(name, args); ok {
+			return cmd
+		}
 		m.fail(fmt.Sprintf("no command %q", name))
 	}
 	return nil
