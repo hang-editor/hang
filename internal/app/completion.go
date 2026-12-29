@@ -395,10 +395,10 @@ func (m *Model) lspItem(msg lspItem) {
 func clamp(v, lo, hi int) int { return max(lo, min(v, hi)) }
 
 var (
-	styleMenu           = lipgloss.NewStyle().Background(lipgloss.Color("#1f2335")).Foreground(lipgloss.Color("#c0caf5"))
-	styleMenuSelected   = lipgloss.NewStyle().Background(lipgloss.Color("#364a82")).Foreground(lipgloss.Color("#c0caf5"))
-	styleMenuKind       = lipgloss.NewStyle().Foreground(lipgloss.Color("#7aa2f7"))
-	styleMenuDeprecated = lipgloss.NewStyle().Strikethrough(true)
+	styleMenu           lipgloss.Style
+	styleMenuSelected   lipgloss.Style
+	styleMenuKind       lipgloss.Style
+	styleMenuDeprecated lipgloss.Style
 )
 
 const menuRows = 10

@@ -297,6 +297,12 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.b.lexed = -1
 		configure(m.b)
 		return m.syncHighlights(), true
+	case "theme":
+		if arg == "" {
+			m.message = m.theme
+		} else if !m.setTheme(arg) {
+			m.fail("unknown theme " + arg + " (" + strings.Join(ThemeNames(), ", ") + ")")
+		}
 	case "encoding":
 		if arg != "" && !strings.EqualFold(strings.ReplaceAll(arg, "-", ""), "utf8") {
 			m.fail("only utf-8 is supported")

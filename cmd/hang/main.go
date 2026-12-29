@@ -50,7 +50,7 @@ func run(args []string) error {
 			args = []string{"."}
 		}
 	}
-	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults(), DiskPoll: time.Second})
+	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
 	if err != nil {
 		return err
 	}

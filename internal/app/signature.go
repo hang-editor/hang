@@ -85,7 +85,7 @@ func (m *Model) lspSignature(msg lspSignature) {
 	m.sig = &signature{msg.b, msg.sig}
 }
 
-var styleSigParam = lipgloss.NewStyle().Underline(true).Bold(true).Foreground(lipgloss.Color("#e0af68"))
+var styleSigParam lipgloss.Style
 
 // signatureLayer draws the signature above the cursor, or below when there
 // is no room, with the active parameter marked.

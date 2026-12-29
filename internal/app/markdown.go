@@ -10,12 +10,12 @@ import (
 )
 
 var (
-	styleMdHeading = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#7aa2f7"))
-	styleMdBold    = lipgloss.NewStyle().Bold(true)
-	styleMdItalic  = lipgloss.NewStyle().Italic(true)
-	styleMdCode    = lipgloss.NewStyle().Foreground(lipgloss.Color("#e0af68"))
-	styleMdLink    = lipgloss.NewStyle().Underline(true).Foreground(lipgloss.Color("#7dcfff"))
-	styleMdQuote   = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
+	styleMdHeading lipgloss.Style
+	styleMdBold    lipgloss.Style
+	styleMdItalic  lipgloss.Style
+	styleMdCode    lipgloss.Style
+	styleMdLink    lipgloss.Style
+	styleMdQuote   lipgloss.Style
 )
 
 // renderMarkdown draws the markdown language servers send (hover and

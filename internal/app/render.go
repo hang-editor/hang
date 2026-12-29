@@ -20,39 +20,29 @@ import (
 
 // The built-in theme. Themes become configurable with the Zirric config.
 var (
-	stylePlain          = lipgloss.NewStyle()
-	styleSelection      = lipgloss.NewStyle().Background(lipgloss.Color("#3b4261"))
-	styleCursor         = lipgloss.NewStyle().Background(lipgloss.Color("#a0a8cd")).Foreground(lipgloss.Color("#1a1b26"))
-	styleSecondary      = lipgloss.NewStyle().Background(lipgloss.Color("#6b7089")).Foreground(lipgloss.Color("#1a1b26"))
-	styleGutter         = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
-	styleAdded          = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ece6a"))
-	styleModified       = lipgloss.NewStyle().Foreground(lipgloss.Color("#e0af68"))
-	styleDeleted        = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
-	styleGutterCurrent  = lipgloss.NewStyle().Foreground(lipgloss.Color("#c0caf5"))
-	styleStatus         = lipgloss.NewStyle().Background(lipgloss.Color("#292e42")).Foreground(lipgloss.Color("#c0caf5"))
-	styleStatusInactive = lipgloss.NewStyle().Background(lipgloss.Color("#1f2335")).Foreground(lipgloss.Color("#737aa2"))
-	styleBorder         = lipgloss.NewStyle().Foreground(lipgloss.Color("#3b4261"))
-	styleHint           = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89")).Italic(true)
-	styleJumpLabel      = lipgloss.NewStyle().Foreground(lipgloss.Color("#ff007c")).Bold(true)
-	styleError          = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
-	stylePopup          = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
-	stylePopupTitle     = lipgloss.NewStyle().Bold(true)
-	stylePopupKey       = lipgloss.NewStyle().Foreground(lipgloss.Color("#7aa2f7"))
-	modeStyles          = map[string]lipgloss.Style{
-		"normal": lipgloss.NewStyle().Background(lipgloss.Color("#7aa2f7")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
-		"insert": lipgloss.NewStyle().Background(lipgloss.Color("#9ece6a")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
-		"select": lipgloss.NewStyle().Background(lipgloss.Color("#ff9e64")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
-	}
-	modeLabels = map[string]string{"normal": "NOR", "insert": "INS", "select": "SEL"}
+	stylePlain          lipgloss.Style
+	styleSelection      lipgloss.Style
+	styleCursor         lipgloss.Style
+	styleSecondary      lipgloss.Style
+	styleGutter         lipgloss.Style
+	styleAdded          lipgloss.Style
+	styleModified       lipgloss.Style
+	styleDeleted        lipgloss.Style
+	styleGutterCurrent  lipgloss.Style
+	styleStatus         lipgloss.Style
+	styleStatusInactive lipgloss.Style
+	styleBorder         lipgloss.Style
+	styleHint           lipgloss.Style
+	styleJumpLabel      lipgloss.Style
+	styleError          lipgloss.Style
+	stylePopup          lipgloss.Style
+	stylePopupTitle     lipgloss.Style
+	stylePopupKey       lipgloss.Style
+	modeStyles          map[string]lipgloss.Style
+	modeLabels          = map[string]string{"normal": "NOR", "insert": "INS", "select": "SEL"}
 
 	// syntaxColors are the foregrounds of the syntax classes.
-	syntaxColors = map[syntax.Class]string{
-		syntax.Keyword: "#bb9af7", syntax.Type: "#2ac3de", syntax.Function: "#7aa2f7",
-		syntax.Variable: "#c0caf5", syntax.Constant: "#ff9e64", syntax.String: "#9ece6a",
-		syntax.Escape: "#89ddff", syntax.Number: "#ff9e64", syntax.Comment: "#565f89",
-		syntax.Operator: "#89ddff", syntax.Punctuation: "#a9b1d6", syntax.Attribute: "#e0af68",
-		syntax.Namespace: "#7dcfff", syntax.Tag: "#f7768e", syntax.Invalid: "#f7768e",
-	}
+	syntaxColors map[syntax.Class]string
 )
 
 // Cell layers: what a cell is besides its syntax class.
@@ -66,7 +56,9 @@ const (
 
 // cellStyles combine each layer with each syntax class. Cursors keep their
 // own colors so they stay visible on any text.
-var cellStyles = func() (t [numLayers][syntax.NumClasses]lipgloss.Style) {
+var cellStyles [numLayers][syntax.NumClasses]lipgloss.Style
+
+func makeCellStyles() (t [numLayers][syntax.NumClasses]lipgloss.Style) {
 	for c := syntax.Class(0); c < syntax.NumClasses; c++ {
 		plain := stylePlain
 		if col, ok := syntaxColors[c]; ok {
@@ -81,7 +73,7 @@ var cellStyles = func() (t [numLayers][syntax.NumClasses]lipgloss.Style) {
 		t[layerSecondary][c] = styleSecondary
 	}
 	return t
-}()
+}
 
 func (m *Model) View() tea.View {
 	if m.quitting {
@@ -185,11 +177,8 @@ func gutterWidth(b *buffer) int {
 // severityStyles color diagnostic signs; diagnosticUnderlines mark their
 // text.
 var (
-	severityColors = map[editor.Severity]string{
-		editor.SeverityError: "#f7768e", editor.SeverityWarning: "#e0af68",
-		editor.SeverityInfo: "#0db9d7", editor.SeverityHint: "#1abc9c",
-	}
-	severitySigns = map[editor.Severity]string{
+	severityColors map[editor.Severity]string
+	severitySigns  = map[editor.Severity]string{
 		editor.SeverityError: "●", editor.SeverityWarning: "▲", editor.SeverityInfo: "■", editor.SeverityHint: "◆",
 	}
 )

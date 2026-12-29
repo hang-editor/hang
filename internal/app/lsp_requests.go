@@ -191,8 +191,8 @@ func (m *Model) lspHover(msg lspHover) {
 }
 
 var (
-	styleHover     = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
-	styleHoverCode = lipgloss.NewStyle().Foreground(lipgloss.Color("#7dcfff"))
+	styleHover     lipgloss.Style
+	styleHoverCode lipgloss.Style
 )
 
 // renderHover draws hover text as a box at most width wide and height

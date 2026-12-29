@@ -98,6 +98,8 @@ type Model struct {
 	lastPicker lastPicker
 	// exitCode is what :cquit asks the program to exit with.
 	exitCode int
+	// theme names the built-in theme in use.
+	theme string
 	// searchQuery and searchSeq are the global search's last pattern and
 	// request; older answers are dropped.
 	searchQuery string
@@ -213,6 +215,9 @@ type Options struct {
 	// DiskPoll is how often open files are checked for changes made
 	// elsewhere; zero never checks.
 	DiskPoll time.Duration
+	// Theme names the built-in theme to start with; empty is
+	// DefaultTheme.
+	Theme string
 }
 
 // Open loads files into a new model, showing the first. A missing file
@@ -260,6 +265,10 @@ func newModel(opts Options) *Model {
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
+	m.setTheme(DefaultTheme)
+	if opts.Theme != "" && !m.setTheme(opts.Theme) {
+		m.fail("unknown theme " + opts.Theme)
+	}
 	m.loadConfig()
 	return m
 }

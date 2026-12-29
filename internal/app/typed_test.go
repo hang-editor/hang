@@ -228,3 +228,30 @@ func TestResetDiffChange(t *testing.T) {
 }
 
 func diffOf(a, b string) []diff.Hunk { return diff.Compare(a, b) }
+
+func TestThemeCommand(t *testing.T) {
+	m := sized(New("a.go", "package main\n", Options{}), 60, 12)
+	cmdline(m, "theme")
+	if m.message != DefaultTheme {
+		t.Errorf("theme: %q", m.message)
+	}
+	before := frame(m)
+	cmdline(m, "theme ansi")
+	cmdline(m, "theme")
+	if m.message != "ansi" {
+		t.Errorf("theme after switching: %q", m.message)
+	}
+	if frame(m) == before {
+		t.Error("the frame should change with the theme")
+	}
+	cmdline(m, "theme nope")
+	if !m.isError || !strings.Contains(m.message, "tokyonight-day") {
+		t.Errorf("unknown theme: %q", m.message)
+	}
+	// A new model starts with its own theme again.
+	n := New("b.txt", "", Options{Theme: "tokyonight-day"})
+	if n.theme != "tokyonight-day" {
+		t.Errorf("option: %q", n.theme)
+	}
+	New("c.txt", "", Options{})
+}

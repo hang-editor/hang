@@ -5,6 +5,7 @@ package picker
 
 import (
 	"fmt"
+	"image/color"
 	"sort"
 	"strings"
 	"sync"
@@ -203,13 +204,23 @@ func (p *Picker) move(d int) {
 
 // Styles of a picker.
 var (
-	styleBox      = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
-	styleTitle    = lipgloss.NewStyle().Bold(true)
-	styleCount    = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
-	styleCursor   = lipgloss.NewStyle().Background(lipgloss.Color("#3b4261"))
-	styleMatch    = lipgloss.NewStyle().Foreground(lipgloss.Color("#ff9e64")).Bold(true)
-	styleMatchSel = styleMatch.Background(lipgloss.Color("#3b4261"))
+	styleBox, styleTitle, styleCount, styleCursor, styleMatch, styleMatchSel lipgloss.Style
 )
+
+func init() {
+	SetColors(lipgloss.Color("#565f89"), lipgloss.Color("#3b4261"), lipgloss.Color("#ff9e64"))
+}
+
+// SetColors themes pickers: the border and count, the line under the
+// cursor, and the matched characters.
+func SetColors(muted, cursor, match color.Color) {
+	styleBox = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(muted).Padding(0, 1)
+	styleTitle = lipgloss.NewStyle().Bold(true)
+	styleCount = lipgloss.NewStyle().Foreground(muted)
+	styleCursor = lipgloss.NewStyle().Background(cursor)
+	styleMatch = lipgloss.NewStyle().Foreground(match).Bold(true)
+	styleMatchSel = styleMatch.Background(cursor)
+}
 
 // View draws the picker as a box of the given outer size. It returns the
 // box and the column of the cursor in its query line, relative to the box.
