@@ -188,7 +188,7 @@ func (m *Model) workspaceCommands(line string) tea.Cmd {
 				m.message = "Running " + cmd
 				return m.runCommandWithArgs(c, hlsp.Command{Command: cmd, Arguments: args})
 			}
-			items = append(items, picker.Item{Label: cmd + "  " + c.Config.Name, Value: workspaceCommand{c, cmd}})
+			items = append(items, picker.Item{Label: cmd + "\x00" + c.Config.Name, Value: workspaceCommand{c, cmd}})
 		}
 	}
 	switch {
@@ -200,6 +200,13 @@ func (m *Model) workspaceCommands(line string) tea.Cmd {
 		return nil
 	}
 	m.picker, m.pickerKind = picker.New("Workspace commands"), "workspace_commands"
+	rows := make([][]string, len(items))
+	for i, it := range items {
+		rows[i] = strings.Split(it.Label, "\x00")
+	}
+	for i, label := range picker.Columns(rows) {
+		items[i].Label = label
+	}
 	m.picker.SetItems(items)
 	return nil
 }

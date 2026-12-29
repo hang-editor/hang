@@ -1,6 +1,7 @@
 package picker
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -93,5 +94,53 @@ func TestView(t *testing.T) {
 	}
 	if col != 8 {
 		t.Errorf("cursor column %d", col)
+	}
+}
+
+// Columns lines fields up by display width, leaving empty fields at a
+// row's end out.
+func TestColumns(t *testing.T) {
+	got := Columns([][]string{
+		{"main", "function", "pkg"},
+		{"wörld", "variable", ""},
+		{"世界", "constant", "x"},
+	})
+	want := []string{
+		"main   function  pkg",
+		"wörld  variable",
+		"世界   constant  x",
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// ctrl+d and ctrl+u move by the rows shown, as Helix's picker; before
+// the first view, by 10.
+func TestPageKeys(t *testing.T) {
+	p := New("Items")
+	var items []Item
+	for i := 0; i < 50; i++ {
+		items = append(items, Item{Label: fmt.Sprintf("item %02d", i)})
+	}
+	p.Ordered = true
+	p.SetItems(items)
+	at := func() string { it, _ := p.Selected(); return it.Label }
+	p.Key("ctrl+d")
+	if at() != "item 10" {
+		t.Errorf("before a view: %s", at())
+	}
+	p.View(40, 12) // 7 rows
+	p.Key("ctrl+d")
+	if at() != "item 17" {
+		t.Errorf("ctrl+d: %s", at())
+	}
+	p.Key("ctrl+u")
+	p.Key("ctrl+u")
+	if at() != "item 03" {
+		t.Errorf("ctrl+u: %s", at())
+	}
+	if p.Query() != "" {
+		t.Errorf("ctrl+u changed the query: %q", p.Query())
 	}
 }

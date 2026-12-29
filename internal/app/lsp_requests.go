@@ -98,8 +98,14 @@ func (m *Model) lspLocations(msg lspLocations) tea.Cmd {
 		m.picker.Ordered = true
 		lines := map[string][]string{}
 		items := make([]picker.Item, 0, len(msg.locs))
+		rows := make([][]string, 0, len(msg.locs))
 		for _, l := range msg.locs {
-			items = append(items, picker.Item{Label: m.locationLabel(l, lines), Value: locationItem{l, msg.client.Encoding}})
+			place, text := m.locationLabel(l, lines)
+			rows = append(rows, []string{place, text})
+			items = append(items, picker.Item{Value: locationItem{l, msg.client.Encoding}})
+		}
+		for i, label := range picker.Columns(rows) {
+			items[i].Label = label
 		}
 		m.picker.SetItems(items)
 	}
@@ -112,8 +118,9 @@ type locationItem struct {
 	enc lsp.PositionEncodingKind
 }
 
-// locationLabel shows a location as "path:line:col  text of the line".
-func (m *Model) locationLabel(l hlsp.Location, cache map[string][]string) string {
+// locationLabel shows a location as "path:line:col" and the text of its
+// line.
+func (m *Model) locationLabel(l hlsp.Location, cache map[string][]string) (string, string) {
 	path := hlsp.Path(l.URI)
 	line := int(l.Range.Start.Line)
 	label := fmt.Sprintf("%s:%d:%d", displayPath(path), line+1, l.Range.Start.Character+1)
@@ -127,9 +134,9 @@ func (m *Model) locationLabel(l hlsp.Location, cache map[string][]string) string
 		cache[path] = lines
 	}
 	if line < len(lines) {
-		label += "  " + strings.TrimSpace(lines[line])
+		return label, strings.TrimSpace(lines[line])
 	}
-	return label
+	return label, ""
 }
 
 // displayPath shows a path relative to the working directory when inside

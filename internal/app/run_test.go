@@ -266,7 +266,7 @@ func TestWorkspaceCommands(t *testing.T) {
 	if m.picker == nil || m.pickerKind != "workspace_commands" {
 		t.Fatalf("no picker: %q", m.message)
 	}
-	if got := strings.Join(m.picker.Matches(), "|"); !strings.Contains(got, "fake.hello  fake") || !strings.Contains(got, "fake.makeFile  fake") {
+	if got := strings.Join(m.picker.Matches(), "|"); !strings.Contains(got, "fake.hello     fake") || !strings.Contains(got, "fake.makeFile  fake") {
 		t.Errorf("commands %q", got)
 	}
 	d.press("h e l l o enter")

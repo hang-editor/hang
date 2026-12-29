@@ -21,9 +21,10 @@ in any order; an upper-case letter makes the match case-sensitive.
 | `space ?` | every command |
 | `space '` | the last picker again |
 
-In a picker, `up` and `down` (or `ctrl+p`, `ctrl+n`, `tab`) move, `enter`
-opens, `esc` closes and `ctrl+u` clears what you typed. The mouse wheel
-moves too.
+In a picker, `up` and `down` (or `ctrl+p`, `ctrl+n`, `tab`) move,
+`ctrl+u` and `ctrl+d` (or `page up` and `page down`) move by a page,
+`home` and `end` to the first and last item, `enter` opens and `esc`
+closes. The mouse wheel moves too.
 
 ## Files and folders
 

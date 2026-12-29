@@ -146,6 +146,7 @@ func (m *Model) commandPalette() {
 	m.picker, m.pickerKind = picker.New("Commands"), "commands"
 	bound := keysOf(m.b.ed.Mode().Keys)
 	var items []picker.Item
+	var rows [][]string
 	for _, name := range editor.CommandNames() {
 		c, _ := editor.CommandByName(name)
 		help := ""
@@ -155,11 +156,15 @@ func (m *Model) commandPalette() {
 		case *editor.Action:
 			help = c.Help
 		}
-		label := name + "  " + help
+		keys := ""
 		if ks := bound[c]; len(ks) > 0 {
-			label += "  (" + strings.Join(ks, ", ") + ")"
+			keys = "(" + strings.Join(ks, ", ") + ")"
 		}
-		items = append(items, picker.Item{Label: label, Value: commandItem{c}})
+		rows = append(rows, []string{name, help, keys})
+		items = append(items, picker.Item{Value: commandItem{c}})
+	}
+	for i, label := range picker.Columns(rows) {
+		items[i].Label = label
 	}
 	m.picker.SetItems(items)
 }

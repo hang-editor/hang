@@ -32,6 +32,8 @@ type match struct {
 
 // Picker is the state of an open picker.
 type Picker struct {
+	// page is how many items the last View showed, for ctrl+u and ctrl+d.
+	page  int
 	Title string
 	// Loading is shown until items arrive.
 	Loading bool
@@ -223,10 +225,10 @@ func (p *Picker) Key(k string) Outcome {
 		p.move(-1)
 	case "down", "ctrl+n", "tab", "ctrl+j":
 		p.move(1)
-	case "pgup":
-		p.move(-10)
-	case "pgdown":
-		p.move(10)
+	case "pgup", "ctrl+u": // as Helix's picker
+		p.move(-p.pageSize())
+	case "pgdown", "ctrl+d":
+		p.move(p.pageSize())
 	case "home":
 		p.cursor = 0
 	case "end":
@@ -236,9 +238,6 @@ func (p *Picker) Key(k string) Outcome {
 			p.query = p.query[:len(p.query)-1]
 			p.filter()
 		}
-	case "ctrl+u":
-		p.query = nil
-		p.filter()
 	case "space":
 		p.query = append(p.query, ' ')
 		p.filter()
@@ -283,6 +282,7 @@ func SetColors(muted, cursor, match color.Color) {
 func (p *Picker) View(width, height int) (string, int) {
 	inner := max(width-4, 10) // border and padding
 	rows := max(height-5, 1)  // border, title, query, separator
+	p.page = rows
 	var b strings.Builder
 
 	count := fmt.Sprintf("%d/%d", len(p.matches), len(p.items))
@@ -371,4 +371,44 @@ func Score(query, s string) (int, bool) {
 	chars := util.ToChars([]byte(s))
 	res, _ := algo.FuzzyMatchV2(caseSensitive, true, true, &chars, pat, false, nil)
 	return res.Score, res.Start >= 0
+}
+
+// pageSize is how far ctrl+u and ctrl+d move: the rows shown, or 10
+// before the picker was drawn.
+func (p *Picker) pageSize() int {
+	if p.page > 0 {
+		return p.page
+	}
+	return 10
+}
+
+// Columns lays rows of fields out as a table: every field but the last
+// padded to its column's widest, two spaces apart, so labels line up as
+// in Helix's pickers. Empty fields at a row's end are left out.
+func Columns(rows [][]string) []string {
+	var widths []int
+	for _, r := range rows {
+		for i, f := range r {
+			if i == len(widths) {
+				widths = append(widths, 0)
+			}
+			widths[i] = max(widths[i], lipgloss.Width(f))
+		}
+	}
+	out := make([]string, len(rows))
+	for n, r := range rows {
+		last := len(r) - 1
+		for last > 0 && r[last] == "" {
+			last--
+		}
+		var b strings.Builder
+		for i := 0; i <= last; i++ {
+			b.WriteString(r[i])
+			if i < last {
+				b.WriteString(strings.Repeat(" ", widths[i]-lipgloss.Width(r[i])+2))
+			}
+		}
+		out[n] = b.String()
+	}
+	return out
 }

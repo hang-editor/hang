@@ -94,19 +94,21 @@ func (m *Model) lspSymbols(msg lspSymbols) {
 		return
 	}
 	items := make([]picker.Item, 0, len(msg.symbols))
+	rows := make([][]string, 0, len(msg.symbols))
 	for _, s := range msg.symbols {
-		label := s.Name + "  " + hlsp.KindName(s.Kind)
-		if s.Container != "" {
-			label += "  " + s.Container
-		}
+		row := []string{s.Name, hlsp.KindName(s.Kind), s.Container}
 		if msg.kind == "workspace_symbols" {
-			label += "  " + displayPath(hlsp.Path(s.Location.URI))
+			row = append(row, displayPath(hlsp.Path(s.Location.URI)))
 		}
+		rows = append(rows, row)
 		var v any = locationItem{s.Location, msg.client.Encoding}
 		if s.Unresolved {
 			v = unresolvedSymbol{s, msg.client}
 		}
-		items = append(items, picker.Item{Label: label, Value: v})
+		items = append(items, picker.Item{Value: v})
+	}
+	for i, label := range picker.Columns(rows) {
+		items[i].Label = label
 	}
 	m.picker.SetItems(items)
 }
