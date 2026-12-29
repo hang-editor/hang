@@ -31,6 +31,7 @@ type runJob struct {
 	stdin   chan string
 	stdinOK bool   // stdin is open
 	typed   string // what was typed in the output pane since the last line
+	marked  bool   // the output's last line has input, after inputMark
 	pending []byte // the start of a character the next chunk ends
 }
 
@@ -179,7 +180,10 @@ func (m *Model) runOutput(msg runOutput) tea.Cmd {
 			}
 		}
 		j.pending = append([]byte(nil), data[cut:]...)
-		m.appendOutput(b, cleanOutput(data[:cut]))
+		if out := cleanOutput(data[:cut]); out != "" {
+			m.appendOutput(b, out)
+			j.marked = false // typing on is marked again
+		}
 		return j.next()
 	}
 	took := time.Since(j.start).Round(100 * time.Millisecond)
@@ -319,8 +323,32 @@ func (m *Model) runInput(arg string) {
 		}
 	}
 	if m.sendInput(j, s) {
-		m.appendOutput(m.output, s)
+		m.echoInput(j, s)
 	}
+}
+
+// inputMark starts each line of input echoed into the output, telling it
+// from what the command prints.
+const inputMark = "› "
+
+// echoInput shows input in the output pane, each of its lines after
+// inputMark.
+func (m *Model) echoInput(j *runJob, s string) {
+	var out strings.Builder
+	for _, line := range strings.SplitAfter(s, "\n") {
+		if line == "" {
+			continue
+		}
+		if !j.marked {
+			out.WriteString(inputMark)
+			j.marked = true
+		}
+		out.WriteString(line)
+		if strings.HasSuffix(line, "\n") {
+			j.marked = false
+		}
+	}
+	m.appendOutput(m.output, out.String())
 }
 
 // sendInput queues s for the command's input; false when it is not
@@ -361,7 +389,7 @@ func (m *Model) inputKey(k string) bool {
 	case "enter":
 		if m.sendInput(j, j.typed+"\n") {
 			j.typed = ""
-			m.appendOutput(m.output, "\n")
+			m.echoInput(j, "\n")
 		}
 	case "backspace":
 		if j.typed == "" {
@@ -407,7 +435,7 @@ func (m *Model) typeInput(s string) {
 		return
 	}
 	m.toEnd(m.output)
-	m.appendOutput(m.output, s)
+	m.echoInput(j, s)
 	j.typed += s
 	if i := strings.LastIndex(j.typed, "\n"); i >= 0 {
 		if m.sendInput(j, j.typed[:i+1]) {

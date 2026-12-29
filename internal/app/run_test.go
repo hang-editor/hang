@@ -99,7 +99,7 @@ func TestRunInput(t *testing.T) {
 	d.press(": " + keysOfText("run-eof") + " enter")
 	d.until("cat to end", func() bool { return m.job.cmd == nil })
 	got := out.ed.Text().String()
-	if !strings.HasPrefix(got, "$ read a") || !strings.Contains(got, "hello there\ngot:hello there\nline one\nline one\n[done in") {
+	if !strings.HasPrefix(got, "$ read a") || !strings.Contains(got, "› hello there\ngot:hello there\n› line one\nline one\n[done in") {
 		t.Errorf("transcript:\n%s", got)
 	}
 	d.press(": " + keysOfText("run-input more") + " enter")
@@ -167,18 +167,23 @@ func TestOutputPaneInsertMode(t *testing.T) {
 
 	// Insert mode types a line: backspace takes back, enter sends.
 	d.press("esc i h x backspace i enter")
-	d.until("cat to answer", func() bool { return strings.HasSuffix(out.ed.Text().String(), "$ cat\nhi\nhi\n") })
+	d.until("cat to answer", func() bool { return strings.HasSuffix(out.ed.Text().String(), "$ cat\n› hi\nhi\n") })
 	// Pasting sends whole lines and keeps the rest typed.
 	_, cmd := m.Update(tea.PasteMsg{Content: "p1\np2"})
 	d.run(cmd)
-	d.until("the pasted line", func() bool { return strings.HasSuffix(out.ed.Text().String(), "p1\np2p1\n") })
+	d.until("the pasted line", func() bool { return strings.HasSuffix(out.ed.Text().String(), "› p1\n› p2p1\n") })
 	if m.job.typed != "p2" {
 		t.Errorf("kept %q", m.job.typed)
+	}
+	// After the command printed, typing on is marked again.
+	d.press("q")
+	if got := out.ed.Text().String(); !strings.HasSuffix(got, "› p2p1\n› q") || m.job.typed != "p2q" {
+		t.Errorf("typing after output: %q, kept %q", got, m.job.typed)
 	}
 	// ctrl+d sends the rest and ends the input; cat ends.
 	d.press("ctrl+d")
 	d.until("cat to end", func() bool { return m.job.cmd == nil })
-	if got := out.ed.Text().String(); !strings.Contains(got, "p1\np2p1\np2\n[done in") {
+	if got := out.ed.Text().String(); !strings.Contains(got, "› p1\n› p2p1\n› qp2q\n[done in") {
 		t.Errorf("after ctrl+d:\n%q", got)
 	}
 	if !out.ed.Mode().Insert {
