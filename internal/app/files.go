@@ -5,6 +5,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
+
+	"code.knabel.dev/zirric-lang/hang/internal/editorconfig"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
 // readFile returns the contents of path, or "" if it does not exist yet:
@@ -52,4 +56,58 @@ func writeFile(path, contents string) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// editorConfig returns the .editorconfig properties of path; problems
+// reading them are shown and leave the defaults.
+func (m *Model) editorConfig(path string) editorconfig.Properties {
+	if path == "" {
+		return nil
+	}
+	p, err := editorconfig.For(path)
+	if err != nil {
+		m.fail(".editorconfig: " + err.Error())
+		return nil
+	}
+	return p
+}
+
+// fixWhitespace applies trim_trailing_whitespace and insert_final_newline
+// to the buffer before it is saved, as one undoable change, so the buffer
+// and the file agree.
+func (m *Model) fixWhitespace(b *buffer) {
+	trim, _ := b.config.Bool("trim_trailing_whitespace")
+	final, _ := b.config.Bool("insert_final_newline")
+	if !trim && !final {
+		return
+	}
+	t := b.ed.Text()
+	s := t.String()
+	var edits []text.Edit
+	if trim {
+		pos := 0
+		for _, line := range strings.SplitAfter(s, "\n") {
+			body := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
+			kept := strings.TrimRight(body, " \t")
+			if len(kept) < len(body) {
+				edits = append(edits, text.Edit{From: pos + len(kept), To: pos + len(body)})
+			}
+			pos += len(line)
+		}
+	}
+	if final && s != "" && !strings.HasSuffix(s, "\n") {
+		if len(edits) > 0 && edits[len(edits)-1].To == len(s) {
+			edits[len(edits)-1].Text = "\n"
+		} else {
+			edits = append(edits, text.Edit{From: len(s), To: len(s), Text: "\n"})
+		}
+	}
+	if len(edits) == 0 {
+		return
+	}
+	if err := b.ed.ApplyEdits(edits); err != nil {
+		m.fail(err.Error())
+		return
+	}
+	b.ed.Commit()
 }

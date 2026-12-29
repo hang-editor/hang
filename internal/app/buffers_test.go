@@ -184,3 +184,33 @@ func TestNoMarkersOutsideGit(t *testing.T) {
 		t.Error("a file outside git has nothing to compare with")
 	}
 }
+
+func TestEditorConfig(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		".editorconfig": "root = true\n[*]\nindent_style = space\nindent_size = 2\ntrim_trailing_whitespace = true\ninsert_final_newline = true\n[*.go]\nindent_style = tab\n",
+		"a.txt":         "one  \ntwo\t\nthree",
+		"b.go":          "package b\n",
+	})
+	m, err := Open([]string{filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.go")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.b.ed.Indent(); got != "  " {
+		t.Errorf("a.txt indents with %q", got)
+	}
+	if got := m.bufs[1].ed.Indent(); got != "\t" {
+		t.Errorf("b.go indents with %q", got)
+	}
+	press(m, "> : w enter")
+	data, _ := os.ReadFile(filepath.Join(dir, "a.txt"))
+	if string(data) != "  one\ntwo\nthree\n" {
+		t.Errorf("saved %q", data)
+	}
+	if m.b.ed.Text().String() != string(data) || m.b.ed.Modified(m.b.saved) {
+		t.Error("the buffer should match the file after saving")
+	}
+	press(m, "u")
+	if got := m.b.ed.Text().String(); got != "  one  \ntwo\t\nthree" {
+		t.Errorf("undo takes the whitespace fixes back: %q", got)
+	}
+}

@@ -13,6 +13,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/editorconfig"
 	"code.knabel.dev/zirric-lang/hang/internal/recovery"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
@@ -72,6 +73,9 @@ type buffer struct {
 	onDisk     bool
 	offer      *recovery.Entry
 	recoverErr error
+
+	// config holds the .editorconfig properties of the file.
+	config editorconfig.Properties
 
 	// Changes against git: base is the file's text in HEAD, or nil.
 	baseState int
@@ -139,8 +143,9 @@ func newModel(opts Options) *Model {
 func (m *Model) addBuffer(path, contents string) *buffer {
 	ed := editor.NewShared(contents, m.modes, "normal", m.shared)
 	ed.Path = path
-	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1,
+	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
+	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
 	m.bufs = append(m.bufs, b)
 	return b
 }
@@ -326,15 +331,18 @@ func (m *Model) runCommand(line string) tea.Cmd {
 }
 
 func (m *Model) write(args []string) bool {
-	if len(args) > 0 {
+	if len(args) > 0 && args[0] != m.b.path {
+		m.dropRecovery(m.b) // the copy is named after the old path
 		m.b.path = args[0]
 		m.b.ed.Path = m.b.path
+		m.b.config = m.editorConfig(m.b.path)
 	}
 	if m.b.path == "" {
 		m.fail("no file name, use :w <path>")
 		return false
 	}
 	m.b.ed.Commit()
+	m.fixWhitespace(m.b)
 	if err := writeFile(m.b.path, m.b.ed.Text().String()); err != nil {
 		m.fail(err.Error())
 		return false
