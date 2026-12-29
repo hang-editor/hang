@@ -27,6 +27,9 @@ import (
 
 // Model is the whole program state. Only Update changes it.
 type Model struct {
+	job    *runJob // the shell command :run started last
+	output *buffer // the buffer :run writes to
+
 	// bufs are the open files, in the order they were opened; b is the one
 	// shown. They share registers and macros.
 	bufs   []*buffer
@@ -146,7 +149,9 @@ type buffer struct {
 	path string
 	// uri names a document a language server provides
 	// (workspace/textDocumentContent); such a buffer has no path.
-	uri   string
+	uri string
+	// run is the command whose output the buffer shows (:run).
+	run   string
 	saved int // the editor revision last written to path
 	// stamp is what the file looked like when last read or written.
 	stamp stamp
@@ -475,6 +480,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
+	case runOutput:
+		return m.runOutput(msg)
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:
@@ -886,6 +893,9 @@ func (m *Model) checkUnsaved() bool {
 }
 
 func (b *buffer) name() string {
+	if b.run != "" {
+		return "[run] " + b.run
+	}
 	if b.uri != "" {
 		return b.uri
 	}

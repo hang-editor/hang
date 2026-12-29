@@ -83,6 +83,8 @@ var commandDocs = []commandGroup{
 		{[]string{"insert-output"}, "command", "Insert what a shell command prints before the selections."},
 		{[]string{"append-output"}, "command", "Insert what a shell command prints after the selections."},
 		{[]string{"run-shell-command", "sh", "!"}, "command", "Run a shell command and show what it prints."},
+		{[]string{"run"}, "[command]", "Run a shell command in the background, its output streaming into a window below; again with no command."},
+		{[]string{"run-stop"}, "", "Stop the command :run started, and what it started."},
 	}},
 	{"Registers and clipboard", []commandDoc{
 		{[]string{"yank-join"}, "[separator]", "Yank the selections joined into one."},

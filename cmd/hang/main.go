@@ -54,6 +54,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
+	defer m.Close()
 	_, err = tea.NewProgram(m).Run()
 	if err == nil && m.ExitCode() != 0 {
 		os.Exit(m.ExitCode()) // :cquit

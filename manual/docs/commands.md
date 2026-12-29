@@ -87,6 +87,8 @@ set: see [Keys](/keys).
 | `:insert-output command` |  | Insert what a shell command prints before the selections. |
 | `:append-output command` |  | Insert what a shell command prints after the selections. |
 | `:run-shell-command command` | `:sh` `:!` | Run a shell command and show what it prints. |
+| `:run [command]` |  | Run a shell command in the background, its output streaming into a window below; again with no command. |
+| `:run-stop` |  | Stop the command :run started, and what it started. |
 
 ## Registers and clipboard
 

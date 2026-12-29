@@ -1,0 +1,13 @@
+//go:build windows
+
+package app
+
+import "os/exec"
+
+func newProcessGroup(cmd *exec.Cmd) {}
+
+func killProcessGroup(cmd *exec.Cmd) {
+	if cmd.Process != nil {
+		_ = cmd.Process.Kill()
+	}
+}

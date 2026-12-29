@@ -75,3 +75,18 @@ copy and paste.
 between windows, `q` closes one, `o` keeps only the current one.
 `:bn` and `:bp` switch buffers, `space b` picks one, and `:bc` closes
 it.
+
+## Running programs
+
+`:run go test ./...` runs a shell command in the background, in the
+workspace folder. What it prints streams into a `[run]` buffer in a
+window below, which follows the output while its cursor is at the end;
+you keep typing where you were. When the command ends, the buffer's last
+line and the status line say how (`[done in 1.2s]`,
+`[exit status 1 after 3s]`).
+
+`:run` with no command runs the last one again in the same window, and
+`:run-stop` stops it along with what it started. The output is a normal
+buffer: search it, copy from it, or `:w` it to a file. For a command
+whose output should replace or go next to the selections, see `:pipe`
+and `:insert-output` in [Commands](/commands).

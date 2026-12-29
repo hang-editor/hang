@@ -187,6 +187,10 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		}
 		m.b.ed.RunShell(arg, name)
 		m.editorMessage()
+	case "run":
+		return m.runShell(arg), true
+	case "run-stop":
+		m.stopJob(true)
 	case "run-shell-command":
 		if arg == "" {
 			m.fail(":sh needs a shell command")

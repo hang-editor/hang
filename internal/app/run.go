@@ -1,0 +1,256 @@
+package app
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"os/exec"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	tea "charm.land/bubbletea/v2"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// runJob is a shell command :run started; its output streams into the
+// output buffer, which a window below shows.
+type runJob struct {
+	command string
+	cmd     *exec.Cmd // nil once its end is handled
+	out     chan []byte
+	done    chan error
+	start   time.Time
+	stopped bool
+	pending []byte // the start of a character the next chunk ends
+}
+
+// runOutput is a chunk of a job's output, or, with done, its end.
+type runOutput struct {
+	job  *runJob
+	data []byte
+	done bool
+	err  error
+}
+
+// ansiEscape matches the terminal escapes programs print for colors and
+// cursor movement, which an output buffer shows as plain text.
+var ansiEscape = regexp.MustCompile("\x1b\\[[0-9;?]*[ -/]*[@-~]|\x1b\\][^\x07\x1b]*(\x07|\x1b\\\\)|\x1b[@-Z\\\\-_]")
+
+// runShell is :run: it runs command (the last one if empty) with sh in
+// the workspace, replacing the output buffer's text, and shows the buffer
+// in a window below the focused one unless one shows it already.
+func (m *Model) runShell(command string) tea.Cmd {
+	if command == "" {
+		if m.job == nil {
+			m.fail(":run needs a shell command")
+			return nil
+		}
+		command = m.job.command
+	}
+	m.stopJob(false)
+	b := m.output
+	if b == nil || m.bufferIndex(b) < 0 {
+		b = m.addBuffer("", "")
+		m.output = b
+	}
+	b.run = command
+	m.setOutput(b, "$ "+command+"\n", true)
+	if !m.visible(b) {
+		focused := m.win
+		m.split(false)
+		m.showOnly(b)
+		m.focus(focused)
+	}
+
+	cmd := exec.Command("sh", "-c", command)
+	cmd.Dir = m.opts.Root
+	newProcessGroup(cmd)
+	r, w := io.Pipe()
+	cmd.Stdout, cmd.Stderr = w, w
+	job := &runJob{command: command, cmd: cmd, out: make(chan []byte, 16), done: make(chan error, 1), start: time.Now()}
+	if err := cmd.Start(); err != nil {
+		m.setOutput(b, "$ "+command+"\n"+err.Error()+"\n", true)
+		m.fail(err.Error())
+		return nil
+	}
+	m.job = job
+	go func() {
+		job.done <- cmd.Wait()
+		w.Close()
+	}()
+	go func() {
+		defer close(job.out)
+		buf := make([]byte, 32*1024)
+		for {
+			n, err := r.Read(buf)
+			if n > 0 {
+				job.out <- append([]byte(nil), buf[:n]...)
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	m.message = "Running " + command
+	return job.next()
+}
+
+// next waits for the job's next output, taking what else has arrived too.
+func (j *runJob) next() tea.Cmd {
+	return func() tea.Msg {
+		data, ok := <-j.out
+		if !ok {
+			return runOutput{job: j, done: true, err: <-j.done}
+		}
+		for len(data) < 256*1024 {
+			select {
+			case more, ok := <-j.out:
+				if !ok {
+					return runOutput{job: j, data: data}
+				}
+				data = append(data, more...)
+				continue
+			default:
+			}
+			break
+		}
+		return runOutput{job: j, data: data}
+	}
+}
+
+// runOutput appends a chunk to the output buffer, or tells how the job
+// ended. Output of a job a later :run replaced is dropped.
+func (m *Model) runOutput(msg runOutput) tea.Cmd {
+	j := msg.job
+	b := m.output
+	if j != m.job || b == nil || m.bufferIndex(b) < 0 {
+		return nil
+	}
+	if !msg.done {
+		data := append(j.pending, msg.data...)
+		cut := len(data)
+		for i := len(data) - 1; i >= 0 && i >= len(data)-utf8.UTFMax; i-- {
+			if utf8.RuneStart(data[i]) {
+				if !utf8.FullRune(data[i:]) {
+					cut = i
+				}
+				break
+			}
+		}
+		j.pending = append([]byte(nil), data[cut:]...)
+		m.appendOutput(b, cleanOutput(data[:cut]))
+		return j.next()
+	}
+	took := time.Since(j.start).Round(100 * time.Millisecond)
+	var status string
+	switch {
+	case j.stopped:
+		status = "stopped after " + took.String()
+	case msg.err == nil:
+		status = "done in " + took.String()
+	default:
+		code := -1
+		if ee, ok := msg.err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		}
+		status = fmt.Sprintf("exit status %d after %s", code, took)
+	}
+	tail := ""
+	if t := b.ed.Text(); t.Len() > 0 && !strings.HasSuffix(t.String(), "\n") {
+		tail = "\n"
+	}
+	m.appendOutput(b, tail+"["+status+"]\n")
+	m.job.cmd = nil
+	if msg.err != nil && !j.stopped {
+		m.fail(j.command + ": " + status)
+	} else {
+		m.message = j.command + ": " + status
+	}
+	return nil
+}
+
+// cleanOutput drops terminal escapes and carriage returns.
+func cleanOutput(data []byte) string {
+	data = ansiEscape.ReplaceAll(data, nil)
+	data = bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
+	data = bytes.ReplaceAll(data, []byte("\r"), []byte("\n"))
+	return strings.ToValidUTF8(string(data), "\uFFFD")
+}
+
+// setOutput replaces the output buffer's text, with the cursor at its end.
+func (m *Model) setOutput(b *buffer, s string, cursorEnd bool) {
+	b.ed.Commit()
+	_ = b.ed.ApplyEdits([]text.Edit{{From: 0, To: b.ed.Text().Len(), Text: s}})
+	b.ed.Commit()
+	b.saved = b.ed.Revision()
+	if cursorEnd {
+		end := b.ed.Text().Len()
+		_ = b.ed.SelectRanges([]text.Range{{Anchor: end, Head: end}})
+	}
+	m.scrollOutput(b)
+}
+
+// appendOutput adds s to the end of the output buffer. A cursor at the end
+// stays there, so the windows showing it follow the output.
+func (m *Model) appendOutput(b *buffer, s string) {
+	if s == "" {
+		return
+	}
+	end := b.ed.Text().Len()
+	follow := b.ed.Selection().PrimaryRange().To() >= end-1
+	_ = b.ed.ApplyEdits([]text.Edit{{From: end, To: end, Text: s}})
+	b.ed.Commit()
+	b.saved = b.ed.Revision()
+	if follow {
+		end = b.ed.Text().Len()
+		_ = b.ed.SelectRanges([]text.Range{{Anchor: end, Head: end}})
+	}
+	m.scrollOutput(b)
+}
+
+// scrollOutput scrolls the windows showing the output buffer to its
+// cursor.
+func (m *Model) scrollOutput(b *buffer) {
+	focused := m.win
+	for _, w := range m.windows() {
+		if w.b == b && w != focused {
+			m.focus(w)
+			m.scroll()
+		}
+	}
+	m.focus(focused)
+}
+
+// visible tells whether a window shows b.
+func (m *Model) visible(b *buffer) bool {
+	for _, w := range m.windows() {
+		if w.b == b {
+			return true
+		}
+	}
+	return false
+}
+
+// stopJob stops the running job, if any; report says so in the status
+// line.
+func (m *Model) stopJob(report bool) {
+	j := m.job
+	if j == nil || j.cmd == nil { // cmd is cleared when it ends
+		if report {
+			m.fail("nothing is running")
+		}
+		return
+	}
+	j.stopped = true
+	killProcessGroup(j.cmd)
+	if report {
+		m.message = "Stopping " + j.command
+	}
+}
+
+// Close stops what the model started that would outlive it: the command
+// :run is running.
+func (m *Model) Close() { m.stopJob(false) }
