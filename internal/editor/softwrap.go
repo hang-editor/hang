@@ -197,10 +197,10 @@ func (l Layout) visualRowCol(pos int) (int, int) {
 	return 0, 0
 }
 
-// posAt is the position at column col of row, as Helix's
+// PosAt is the position at column col of row, as Helix's
 // char_idx_at_visual_offset: the grapheme covering col, the row's last
 // one if the row is shorter, the row's first if col is in its indent.
-func (l Layout) posAt(row, col int) int {
+func (l Layout) PosAt(row, col int) int {
 	last := -1
 	for _, g := range l.Glyphs {
 		if g.Virtual > 0 {
@@ -263,7 +263,7 @@ func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal,
 			}
 		}
 	}
-	newPos := l.posAt(row, col)
+	newPos := l.PosAt(row, col)
 	if extend && t.LineStart(line) == t.Len() {
 		return r, col
 	}

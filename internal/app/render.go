@@ -173,6 +173,9 @@ func (m *Model) View() tea.View {
 
 	v := tea.NewView(content)
 	v.AltScreen = true
+	if m.mouseOn {
+		v.MouseMode = tea.MouseModeCellMotion
+	}
 	v.WindowTitle = "hang " + filepath.Base(m.b.path)
 	switch {
 	case pickerCursor != nil:

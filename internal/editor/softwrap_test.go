@@ -71,7 +71,7 @@ func TestLayoutLineVirtualTextWraps(t *testing.T) {
 	// Positions skip the hint: the x after it is still found.
 	l := LayoutLineWith(r, 0, 16, 4, []Virtual{{At: 5, Text: ": SomeLongType"}})
 	row, col := l.visualRowCol(5)
-	if p := l.posAt(row, col); p != 5 {
+	if p := l.PosAt(row, col); p != 5 {
 		t.Errorf("posAt(visualRowCol(5)) = %d", p)
 	}
 }

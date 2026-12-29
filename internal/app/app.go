@@ -88,6 +88,10 @@ type Model struct {
 	softWrap bool
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
+	// mouseOn takes clicks, drags and the wheel (mouse), drag the
+	// selection being made.
+	mouseOn bool
+	drag    *drag
 	// scrolloff and textWidth are the options of those names.
 	scrolloff, textWidth int
 	// farDiags are diagnostics for files no buffer shows, by URI.
@@ -283,7 +287,7 @@ func newModel(opts Options) *Model {
 		shared.Clipboard = systemClipboard()
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
-		scrolloff: 3, textWidth: editor.DefaultTextWidth,
+		scrolloff: 3, textWidth: editor.DefaultTextWidth, mouseOn: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
@@ -407,6 +411,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
 		return m.key(msg.String())
+	case tea.MouseMsg:
+		return m.mouse(msg)
 	case pluginDone:
 		return m.pluginDone(msg)
 	case lexed:
