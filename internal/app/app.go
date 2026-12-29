@@ -323,6 +323,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspCompleted(msg)
 	case lspWillMove:
 		m.lspWillMove(msg)
+	case lspFileTargets:
+		m.openTargets(msg.b, msg.targets)
 	case lspPulled:
 		m.lspPulled(msg)
 	case lspSaveEdits:
@@ -430,6 +432,8 @@ func (m *Model) effects() tea.Cmd {
 			cmds = append(cmds, m.callPlugin(eff))
 		case editor.SwitchBuffer:
 			m.switchBuffer(eff.Delta)
+		case editor.OpenFiles:
+			cmds = append(cmds, m.gotoFiles(eff.Targets))
 		case editor.WindowCommand:
 			m.windowCommand(eff.Name)
 		case editor.LSPRequest:

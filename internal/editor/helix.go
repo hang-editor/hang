@@ -458,6 +458,7 @@ func HelixModes() []*Mode {
 	g.MustBind("l", GotoLineEnd)
 	g.MustBind("s", GotoFirstNonWhitespace)
 	g.MustBind("d", GotoDefinition)
+	g.MustBind("f", GotoFile)
 	g.MustBind("D", GotoDeclaration)
 	g.MustBind("y", GotoTypeDefinition)
 	g.MustBind("i", GotoImplementation)

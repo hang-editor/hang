@@ -48,6 +48,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.DocumentHighlightProvider != nil
 	case WillSaveWaitUntil:
 		return caps.TextDocumentSync != nil && caps.TextDocumentSync.WillSaveWaitUntil
+	case DocumentLink:
+		return caps.DocumentLinkProvider != nil
 	case DocumentDiagnostic:
 		return caps.DiagnosticProvider != nil
 	case SelectionRange:
@@ -316,4 +318,58 @@ func parseReport(raw json.RawMessage) (Report, error) {
 		out.Related[uri] = items
 	}
 	return out, nil
+}
+
+// DocumentLink asks for the links in a document, such as imports.
+const DocumentLink = "textDocument/documentLink"
+
+// Link is a range of a document that points somewhere.
+type Link struct {
+	Range lsp.Range
+	// Target is a URI, or "" until the link is resolved.
+	Target string
+	raw    json.RawMessage
+}
+
+// DocumentLinks asks for a document's links.
+func (c *Client) DocumentLinks(ctx context.Context, uri string) ([]Link, error) {
+	if !c.Supports(DocumentLink) {
+		return nil, ErrUnsupported
+	}
+	var raws []json.RawMessage
+	if err := c.Call(ctx, DocumentLink, &lsp.DocumentLinkParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}}, &raws); err != nil {
+		return nil, err
+	}
+	links := make([]Link, 0, len(raws))
+	for _, raw := range raws {
+		l, err := parseLink(raw)
+		if err != nil {
+			return nil, err
+		}
+		links = append(links, l)
+	}
+	return links, nil
+}
+
+// ResolveLink fills in a link's target, when the server can.
+func (c *Client) ResolveLink(ctx context.Context, l Link) (Link, error) {
+	if l.Target != "" || c.Caps.DocumentLinkProvider == nil || !c.Caps.DocumentLinkProvider.ResolveProvider {
+		return l, nil
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, "documentLink/resolve", l.raw, &raw); err != nil {
+		return l, err
+	}
+	return parseLink(raw)
+}
+
+func parseLink(raw json.RawMessage) (Link, error) {
+	var l struct {
+		Range  lsp.Range `json:"range"`
+		Target string    `json:"target"`
+	}
+	if err := json.Unmarshal(raw, &l); err != nil {
+		return Link{}, err
+	}
+	return Link{Range: l.Range, Target: l.Target, raw: raw}, nil
 }

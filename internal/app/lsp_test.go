@@ -1110,3 +1110,61 @@ func TestWatchedFiles(t *testing.T) {
 		t.Errorf("after unregistering: %s", got)
 	}
 }
+
+func TestGotoFile(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"a.txt":     "read sub/b.txt or b.txt:2:3 now\n",
+		"sub/b.txt": "one\ntwo\nthree\n",
+		"b.txt":     "first\nsecond line\n",
+		"m.fake":    "import \"sub/b.txt\" see:z\n",
+		"z.fake":    "z1\nz2 here\n",
+	})
+	var opened []string
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")},
+		OpenExternal: func(u string) error { opened = append(opened, u); return nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	cursor := func() (int, int) {
+		t := m.b.ed.Text()
+		c := m.b.ed.Selection().PrimaryRange().Cursor(t)
+		l := t.ByteToLine(c)
+		return l + 1, c - t.LineStart(l) + 1
+	}
+
+	// The path under the cursor, relative to the file.
+	d.press("w w ; g f")
+	if filepath.Base(m.b.path) != "b.txt" || filepath.Base(filepath.Dir(m.b.path)) != "sub" {
+		t.Fatalf("opened %q (%s)", m.b.path, m.message)
+	}
+	// A selection's text, with :line:col.
+	d.press("ctrl+o")
+	if filepath.Base(m.b.path) != "a.txt" {
+		t.Fatalf("back in %q", m.b.path)
+	}
+	d.press("g g 1 8 l v 8 l g f")
+	if l, c := cursor(); m.b.path != filepath.Join(dir, "b.txt") || l != 2 || c != 3 {
+		t.Errorf("at %s %d:%d (%s)", m.b.path, l, c, m.message)
+	}
+	// A URL goes to the system's opener.
+	m.b.ed.Commit()
+	d.press("g g O h t t p s : / / x . o r g / a esc h g f")
+	if strings.Join(opened, " ") != "https://x.org/a" {
+		t.Errorf("opened %v", opened)
+	}
+
+	// Document links win: the server links the quoted path and resolves
+	// see:z to z.fake#L2,3.
+	d.press(": o space " + strings.Join(strings.Split(filepath.Join(dir, "m.fake"), ""), " ") + " enter")
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	d.press("g g 9 l g f")
+	d.until("the link", func() bool { return strings.HasSuffix(m.b.path, filepath.Join("sub", "b.txt")) })
+	d.press("ctrl+o g l b g f")
+	d.until("the resolved link", func() bool { return filepath.Base(m.b.path) == "z.fake" })
+	if l, c := cursor(); l != 2 || c != 3 {
+		t.Errorf("at %d:%d", l, c)
+	}
+}

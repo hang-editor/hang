@@ -183,6 +183,7 @@ func capabilities() lsp.ClientCapabilities {
 			PublishDiagnostics: lsp.PublishDiagnosticsClientCapabilities{VersionSupport: true},
 			DocumentHighlight:  &lsp.DocumentHighlightClientCapabilities{},
 			SelectionRange:     &lsp.SelectionRangeClientCapabilities{},
+			DocumentLink:       &lsp.DocumentLinkClientCapabilities{},
 			Diagnostic:         &lsp.DiagnosticClientCapabilities{RelatedDocumentSupport: true},
 			Hover:              &lsp.HoverClientCapabilities{ContentFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText}},
 			Definition:         &lsp.DefinitionClientCapabilities{LinkSupport: true},

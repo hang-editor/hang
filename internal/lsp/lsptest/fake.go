@@ -126,6 +126,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentHighlightProvider": true,
 			"selectionRangeProvider":    true,
 			"diagnosticProvider":        diagProvider(),
+			"documentLinkProvider":      map[string]any{"resolveProvider": true},
 			"codeActionProvider":        map[string]any{"resolveProvider": true},
 			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -243,6 +244,45 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		for _, e := range p.Changes {
 			f.fileOps = append(f.fileOps, fmt.Sprintf("watched %v %s", e.Type, filepath.Base(string(e.URI))))
 		}
+	case "textDocument/documentLink": // "name" links to name next to the document; see:x resolves later
+		var p lsp.DocumentLinkParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		s := f.docs[uri]
+		dir := uri[:strings.LastIndex(uri, "/")+1]
+		links := []map[string]any{}
+		for i := 0; ; {
+			j := strings.IndexByte(s[i:], '"')
+			if j < 0 {
+				break
+			}
+			k := strings.IndexByte(s[i+j+1:], '"')
+			if k < 0 {
+				break
+			}
+			from, to := i+j+1, i+j+1+k
+			links = append(links, map[string]any{"range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, "target": dir + s[from:to]})
+			i = to + 1
+		}
+		for i := 0; ; {
+			j := strings.Index(s[i:], "see:")
+			if j < 0 {
+				break
+			}
+			from := i + j
+			to := from + 4
+			for to < len(s) && s[to] != ' ' && s[to] != '\n' {
+				to++
+			}
+			links = append(links, map[string]any{"range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, "data": dir + s[from+4:to] + ".fake#L2,3"})
+			i = to
+		}
+		return links, nil
+	case "documentLink/resolve":
+		var l map[string]any
+		json.Unmarshal(req.Params, &l)
+		l["target"] = l["data"]
+		return l, nil
 	case "fake/fileOps":
 		return f.fileOps, nil
 	case "fake/saves":
