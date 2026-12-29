@@ -446,6 +446,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspTokens(msg)
 	case lspHints:
 		m.lspHints(msg)
+	case lspResolvedSymbol:
+		m.lspResolvedSymbol(msg)
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:

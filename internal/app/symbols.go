@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -101,7 +102,11 @@ func (m *Model) lspSymbols(msg lspSymbols) {
 		if msg.kind == "workspace_symbols" {
 			label += "  " + displayPath(hlsp.Path(s.Location.URI))
 		}
-		items = append(items, picker.Item{Label: label, Value: locationItem{s.Location, msg.client.Encoding}})
+		var v any = locationItem{s.Location, msg.client.Encoding}
+		if s.Unresolved {
+			v = unresolvedSymbol{s, msg.client}
+		}
+		items = append(items, picker.Item{Label: label, Value: v})
 	}
 	m.picker.SetItems(items)
 }
@@ -172,4 +177,39 @@ func (m *Model) diagnosticItems(workspace bool) []picker.Item {
 		}
 	}
 	return items
+}
+
+// unresolvedSymbol is a workspace symbol whose range the server gives
+// when it is chosen (workspaceSymbol/resolve).
+type unresolvedSymbol struct {
+	sym    hlsp.Symbol
+	client *hlsp.Client
+}
+
+type lspResolvedSymbol struct {
+	loc hlsp.Location
+	enc lsp.PositionEncodingKind
+	err error
+}
+
+// resolveSymbol asks for a chosen symbol's range, then jumps there; the
+// start of its file when the server cannot say.
+func (m *Model) resolveSymbol(u unresolvedSymbol) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		s, err := u.client.ResolveWorkspaceSymbol(ctx, u.sym)
+		if errors.Is(err, hlsp.ErrUnsupported) {
+			err = nil
+		}
+		return lspResolvedSymbol{s.Location, u.client.Encoding, err}
+	}
+}
+
+func (m *Model) lspResolvedSymbol(msg lspResolvedSymbol) {
+	if msg.err != nil {
+		m.fail("symbol: " + oneLine(msg.err.Error()))
+		return
+	}
+	m.jumpTo(msg.loc, msg.enc)
 }

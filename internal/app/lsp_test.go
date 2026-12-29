@@ -1684,3 +1684,37 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("workspace/configuration would answer %v (%T)", got, got)
 	}
 }
+
+func TestWorkspaceSymbolResolve(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n", "b.fake": "\n\nfunc lazyOne\n"})
+	a, b := filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.fake")
+	m, err := Open([]string{a, b}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 16)
+	d.until("both open", func() bool {
+		return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	c := m.bufs[0].docs[0].srv.client
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, " | ")
+	}
+	d.press("space S")
+	d.until("the lazy symbol listed", func() bool { return m.picker != nil && m.picker.Len() == 1 })
+	if got := ops(); strings.Contains(got, "resolved") {
+		t.Errorf("resolved before choosing: %q", got)
+	}
+	d.press("enter")
+	d.until("jumped into b.fake", func() bool { return m.b.path == b })
+	if got := m.b.ed.Selection().PrimaryRange().From(); got != 7 {
+		t.Errorf("cursor at %d, want the name on line 3 (7)", got)
+	}
+	if got := ops(); !strings.Contains(got, "resolved lazyOne") {
+		t.Errorf("not resolved: %q", got)
+	}
+}

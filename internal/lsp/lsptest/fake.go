@@ -127,7 +127,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentSymbolProvider":          true,
 			"semanticTokensProvider": map[string]any{"full": map[string]any{"delta": true},
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
-			"workspaceSymbolProvider":          true,
+			"workspaceSymbolProvider":          map[string]any{"resolveProvider": true},
 			"workspace":                        map[string]any{"fileOperations": fileOps()},
 			"inlayHintProvider":                true,
 			"documentHighlightProvider":        true,
@@ -691,6 +691,16 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.DocumentSymbolParams
 		json.Unmarshal(req.Params, &p)
 		return f.documentSymbols(string(p.TextDocument.URI)), nil
+	case "workspaceSymbol/resolve":
+		var sym map[string]any
+		json.Unmarshal(req.Params, &sym)
+		loc, _ := sym["location"].(map[string]any)
+		if loc == nil || sym["data"] == nil {
+			return nil, fmt.Errorf("nothing to resolve")
+		}
+		loc["range"] = sym["data"]
+		f.fileOps = append(f.fileOps, "resolved "+fmt.Sprint(sym["name"]))
+		return sym, nil
 	case "workspace/symbol":
 		var p lsp.WorkspaceSymbolParams
 		json.Unmarshal(req.Params, &p)
@@ -1135,9 +1145,16 @@ func (f *fake) workspaceSymbols(query string) any {
 			for to < len(s) && isWord(s[to]) {
 				to++
 			}
-			if name := s[from:to]; strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
+			rng := lsp.Range{Start: f.position(s, from), End: f.position(s, to)}
+			name := s[from:to]
+			switch {
+			case !strings.Contains(strings.ToLower(name), strings.ToLower(query)):
+			case strings.HasPrefix(name, "lazy"): // its range comes with workspaceSymbol/resolve
 				out = append(out, map[string]any{"name": name, "kind": lsp.Function, "containerName": "fake",
-					"location": map[string]any{"uri": u, "range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}}})
+					"location": map[string]any{"uri": u}, "data": rng})
+			default:
+				out = append(out, map[string]any{"name": name, "kind": lsp.Function, "containerName": "fake",
+					"location": map[string]any{"uri": u, "range": rng}})
 			}
 			i = to
 		}

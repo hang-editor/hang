@@ -237,6 +237,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			m.show(v)
 		case locationItem:
 			m.jumpTo(v.loc, v.enc)
+		case unresolvedSymbol:
+			return m.resolveSymbol(v)
 		case actionItem:
 			return m.runAction(v)
 		case lensItem:

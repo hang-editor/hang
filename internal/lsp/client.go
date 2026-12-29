@@ -252,7 +252,8 @@ func capabilities() lsp.ClientCapabilities {
 				RelativePatternSupport: true},
 			FileOperations: &lsp.FileOperationClientCapabilities{DidCreate: true, WillCreate: true, DidRename: true,
 				WillRename: true, DidDelete: true, WillDelete: true},
-			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{},
+			Symbol: &lsp.WorkspaceSymbolClientCapabilities{
+				ResolveSupport: &lsp.ClientSymbolResolveOptions{Properties: []string{"location.range"}}},
 			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true},
 			InlayHint:      &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true},
 			Diagnostics:    &lsp.DiagnosticWorkspaceClientCapabilities{RefreshSupport: true},

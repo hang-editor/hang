@@ -12,6 +12,8 @@ import (
 const (
 	DocumentSymbol  = "textDocument/documentSymbol"
 	WorkspaceSymbol = "workspace/symbol"
+	// WorkspaceSymbolResolve fills in a workspace symbol's range.
+	WorkspaceSymbolResolve = "workspaceSymbol/resolve"
 )
 
 // Symbol is a named thing in the code and where it is.
@@ -22,6 +24,28 @@ type Symbol struct {
 	// Range is the whole symbol, such as a function with its body; the
 	// location's range is its name when the server tells them apart.
 	Range lsp.Range
+	// Unresolved is true for a workspace symbol whose location has no
+	// range yet: ResolveWorkspaceSymbol asks for it, with Raw.
+	Unresolved bool
+	Raw        json.RawMessage
+}
+
+// ResolveWorkspaceSymbol asks for the range of a workspace symbol that
+// came without one.
+func (c *Client) ResolveWorkspaceSymbol(ctx context.Context, s Symbol) (Symbol, error) {
+	p := c.Caps.WorkspaceSymbolProvider
+	if p == nil || !p.ResolveProvider {
+		return s, ErrUnsupported
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, WorkspaceSymbolResolve, s.Raw, &raw); err != nil {
+		return s, err
+	}
+	syms, err := parseSymbols(json.RawMessage("["+string(raw)+"]"), "")
+	if err != nil || len(syms) == 0 {
+		return s, err
+	}
+	return syms[0], nil
 }
 
 var symbolKinds = []string{"", "file", "module", "namespace", "package", "class", "method", "property", "field",
@@ -94,6 +118,8 @@ func parseSymbols(raw json.RawMessage, uri string) ([]Symbol, error) {
 				s.Location.URI = it.Location.URI
 				if it.Location.Range != nil {
 					s.Location.Range = *it.Location.Range
+				} else {
+					s.Unresolved, s.Raw = true, r
 				}
 			case it.SelectionRange != nil:
 				s.Location = Location{uri, *it.SelectionRange}
