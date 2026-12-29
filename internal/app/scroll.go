@@ -38,7 +38,7 @@ func (m *Model) scrollView(name string, count int) {
 	case "align_view_top", "align_view_center", "align_view_bottom":
 		w := m.win
 		t := w.b.ed.Text()
-		line := t.ByteToLine(w.b.ed.Selection().PrimaryRange().Cursor(t))
+		cur := m.vposOf(w, w.b.ed.Selection().PrimaryRange().Cursor(t))
 		rel := 0
 		switch name {
 		case "align_view_center":
@@ -46,7 +46,8 @@ func (m *Model) scrollView(name string, count int) {
 		case "align_view_bottom":
 			rel = h - 1
 		}
-		w.top = max(line-rel, 0)
+		top, _ := m.step(w, cur, -rel)
+		w.setTop(top)
 		m.scroll() // the margin still holds
 	case "goto_window_top", "goto_window_center", "goto_window_bottom":
 		m.gotoWindow(name, count)
@@ -59,7 +60,79 @@ func (m *Model) scrollView(name string, count int) {
 	}
 }
 
-// scrollBy moves the view n lines (up for n < 0). With cursor, every
+// vpos is a row of the screen's text: a line and, with soft wrap, a row
+// of it.
+type vpos struct{ line, row int }
+
+// rows counts the rows of a line in w: one without soft wrap.
+func (m *Model) rows(w *window, line int) int {
+	wrap := m.wrapWidth(w)
+	if wrap == 0 {
+		return 1
+	}
+	return editor.LayoutLine(w.b.ed.Text(), line, wrap, w.b.ed.TabWidth()).Rows()
+}
+
+// step moves v n rows down (up for n < 0), stopping at the text's first
+// and last rows. It returns where it got and how many rows it moved.
+func (m *Model) step(w *window, v vpos, n int) (vpos, int) {
+	last := w.b.ed.Text().LenLines() - 1
+	moved := 0
+	for ; n > 0; n-- {
+		if v.row+1 < m.rows(w, v.line) {
+			v.row++
+		} else if v.line < last {
+			v = vpos{v.line + 1, 0}
+		} else {
+			break
+		}
+		moved++
+	}
+	for ; n < 0; n++ {
+		if v.row > 0 {
+			v.row--
+		} else if v.line > 0 {
+			v = vpos{v.line - 1, m.rows(w, v.line-1) - 1}
+		} else {
+			break
+		}
+		moved++
+	}
+	return v, moved
+}
+
+// rowStart is the position of a row's first grapheme.
+func (m *Model) rowStart(w *window, v vpos) int {
+	t := w.b.ed.Text()
+	v.line = min(v.line, t.LenLines()-1)
+	wrap := m.wrapWidth(w)
+	if wrap == 0 || v.row == 0 {
+		return t.LineStart(v.line)
+	}
+	for _, g := range editor.LayoutLine(t, v.line, wrap, w.b.ed.TabWidth()).Glyphs {
+		if g.Row == v.row {
+			return g.Pos
+		}
+	}
+	return t.LineStart(v.line)
+}
+
+// vposOf is the row pos is on.
+func (m *Model) vposOf(w *window, pos int) vpos {
+	t := w.b.ed.Text()
+	line := t.ByteToLine(pos)
+	wrap := m.wrapWidth(w)
+	if wrap == 0 {
+		return vpos{line, 0}
+	}
+	return vpos{line, editor.LayoutLine(t, line, wrap, w.b.ed.TabWidth()).RowOf(pos)}
+}
+
+func (w *window) topV() vpos { return vpos{w.top, w.topRow} }
+
+func (w *window) setTop(v vpos) { w.top, w.topRow = v.line, v.row }
+
+// scrollBy moves the view n rows (up for n < 0). With cursor, every
 // selection moves along, keeping its column (extending in select mode);
 // without, only a primary cursor the view leaves is put at its edge,
 // inside the margin, as a point (or extended to there in select mode).
@@ -68,13 +141,14 @@ func (m *Model) scrollBy(n int, cursor bool) {
 	ed := w.b.ed
 	t := ed.Text()
 	h := m.textHeight()
-	w.top = max(0, min(w.top+n, t.LenLines()-1))
+	top, _ := m.step(w, w.topV(), n)
+	w.setTop(top)
 	extend := ed.Mode().Name == "select"
 	if cursor {
 		sel := ed.Selection()
 		ranges := make([]text.Range, len(sel.Ranges))
 		for i, r := range sel.Ranges {
-			ranges[i], _ = editor.MoveVertically(t, r, abs(n), n > 0, extend, -1, ed.TabWidth())
+			ranges[i], _ = editor.MoveVisually(t, r, abs(n), n > 0, extend, -1, ed.TabWidth(), m.wrapWidth(w))
 		}
 		ed.SetSelection(text.Selection{Ranges: ranges, Primary: sel.Primary}.EnsureInvariants(t))
 		m.scroll()
@@ -86,12 +160,14 @@ func (m *Model) scrollBy(n int, cursor bool) {
 	cur := r.Cursor(t)
 	var head int
 	if n > 0 {
-		head = t.LineStart(min(w.top+mg, t.LenLines()-1))
+		v, _ := m.step(w, top, mg)
+		head = m.rowStart(w, v)
 		if head <= cur {
 			return
 		}
 	} else {
-		head = t.LineStart(min(w.top+h-mg-1, t.LenLines()-1))
+		v, _ := m.step(w, top, h-mg-1)
+		head = m.rowStart(w, v)
 		if head >= cur {
 			return
 		}
@@ -114,7 +190,7 @@ func abs(n int) int {
 }
 
 // gotoWindow puts the cursors at the start of the window's top (after the
-// margin and count-1 more lines), middle or bottom line, as Helix's
+// margin and count-1 more rows), middle or bottom row, as Helix's
 // goto_window_*.
 func (m *Model) gotoWindow(name string, count int) {
 	w := m.win
@@ -122,7 +198,7 @@ func (m *Model) gotoWindow(name string, count int) {
 	t := ed.Text()
 	h := m.textHeight()
 	mg := m.margin(h)
-	last := min(h-1, t.LenLines()-1-w.top) // the last line shown, from the top
+	_, last := m.step(w, w.topV(), h-1) // the last row shown, from the top
 	n := max(count, 1) - 1
 	var row int
 	switch name {
@@ -134,7 +210,8 @@ func (m *Model) gotoWindow(name string, count int) {
 		row = max(last-(mg+n), 0)
 	}
 	row = min(max(row, mg), max(last-mg, 0))
-	pos := t.LineStart(min(w.top+row, t.LenLines()-1))
+	v, _ := m.step(w, w.topV(), row)
+	pos := m.rowStart(w, v)
 	extend := ed.Mode().Name == "select"
 	ed.SetSelection(ed.Selection().Transform(func(r text.Range) text.Range { return r.PutCursor(t, pos, extend) }))
 	m.scroll()

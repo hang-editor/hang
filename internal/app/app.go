@@ -358,6 +358,7 @@ func (m *Model) showOnly(b *buffer) {
 		w.scrolls[w.b] = [2]int{w.top, w.left}
 		s := w.scrolls[b]
 		w.top, w.left = min(s[0], max(b.ed.Text().LenLines()-1, 0)), s[1]
+		w.topRow = 0
 	}
 	m.win.b = b
 	m.focus(m.win)
@@ -887,7 +888,7 @@ func (m *Model) closeBuffer(force bool) {
 		for _, w := range m.windows() {
 			delete(w.scrolls, b)
 			if w.b == b {
-				w.b, w.top, w.left = next, 0, 0
+				w.b, w.top, w.left, w.topRow = next, 0, 0, 0
 				if s, ok := w.scrolls[next]; ok {
 					w.top, w.left = min(s[0], max(next.ed.Text().LenLines()-1, 0)), s[1]
 				}

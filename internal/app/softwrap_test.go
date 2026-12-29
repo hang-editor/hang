@@ -58,3 +58,40 @@ func TestSoftWrapScrollsByRows(t *testing.T) {
 		t.Errorf("g g: top %d row %d", m.win.top, m.win.topRow)
 	}
 }
+
+func TestSoftWrapScrollCommands(t *testing.T) {
+	long := strings.TrimSpace(strings.Repeat("word ", 60)) + "\n" // 6 rows at 26 columns
+	m := sized(New("a.txt", long+long+long+"end\n", Options{}), 30, 9)
+	cmdline(m, "set soft-wrap.enable true")
+	h := m.textHeight()
+	press(m, "1 0 j")
+	top0 := m.win.topV()
+	press(m, "ctrl+d")
+	if want, _ := m.step(m.win, top0, h/2); m.win.topV() != want {
+		t.Errorf("ctrl+d: top %+v, want %+v", m.win.topV(), want)
+	}
+	if _, cur := m.renderText(m.win); cur == nil {
+		t.Errorf("ctrl+d left the cursor off screen:\n%s", frame(m))
+	}
+	top1 := m.win.topV()
+	press(m, "z j z j")
+	if want, _ := m.step(m.win, top1, 2); m.win.topV() != want {
+		t.Errorf("z j: top %+v, want %+v", m.win.topV(), want)
+	}
+	press(m, "g g")
+	if got := m.win.topV(); got != (vpos{0, 0}) {
+		t.Errorf("g g to the top: %+v", got)
+	}
+	// z t puts the cursor's row at the top, the margin above it.
+	press(m, "1 0 j z t")
+	cur := m.vposOf(m.win, m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()))
+	if back, _ := m.step(m.win, cur, -m.margin(h)); back != m.win.topV() {
+		t.Errorf("z t: top %+v, cursor %+v", m.win.topV(), cur)
+	}
+	// g t goes to the row after the margin, inside the wrapped line.
+	press(m, "g g ctrl+d g t")
+	pos := m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text())
+	if v, _ := m.step(m.win, m.win.topV(), m.margin(h)); m.vposOf(m.win, pos) != v {
+		t.Errorf("g t: cursor at %+v, top %+v", m.vposOf(m.win, pos), m.win.topV())
+	}
+}
