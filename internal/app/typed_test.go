@@ -92,3 +92,97 @@ func TestCloseOthersAndForcedWrite(t *testing.T) {
 		t.Errorf(":cq: quitting %v code %d", m.quitting, m.ExitCode())
 	}
 }
+
+func keysOfText(s string) string {
+	out := make([]string, 0, len(s))
+	for _, r := range s {
+		if r == ' ' {
+			out = append(out, "space")
+		} else {
+			out = append(out, string(r))
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func cmdline(m *Model, line string) { press(m, ": "+keysOfText(line)+" enter") }
+
+func TestTypedCommandsPart2(t *testing.T) {
+	m := sized(New("a.txt", "c\nb\na\n", Options{Shell: func(cmd string, in *string) (string, error) {
+		if in != nil {
+			return strings.ToUpper(*in), nil
+		}
+		return "out of " + cmd + "\n", nil
+	}}), 60, 12)
+	txt := func() string { return m.b.ed.Text().String() }
+	press(m, "% s . enter")
+	cmdline(m, "sort")
+	if txt() != "a\nb\nc\n" {
+		t.Errorf("sort: %q", txt())
+	}
+	cmdline(m, "sort -r")
+	if txt() != "c\nb\na\n" {
+		t.Errorf("sort -r: %q", txt())
+	}
+	press(m, "esc ,")
+	cmdline(m, "sort")
+	if !m.isError {
+		t.Error("sort with one selection should fail")
+	}
+	cmdline(m, "| up")
+	if txt() != "C\nb\na\n" {
+		t.Errorf("pipe: %q", txt())
+	}
+	cmdline(m, "sh ls")
+	if m.hover != "out of ls" || m.message != "Command run" {
+		t.Errorf("sh: %q %q", m.hover, m.message)
+	}
+	// yank-join and clear-register.
+	press(m, "% s . enter")
+	cmdline(m, "yank-join ,")
+	if got := m.b.ed.Register("\""); len(got) != 1 || got[0] != "C,b,a" {
+		t.Errorf("yank-join: %q", got)
+	}
+	cmdline(m, "clear-register \"")
+	if got := m.b.ed.Register("\""); len(got) != 0 || m.message != "Register \" cleared" {
+		t.Errorf("clear-register: %q %q", got, m.message)
+	}
+	// line-ending converts.
+	cmdline(m, "line-ending crlf")
+	if txt() != "C\r\nb\r\na\r\n" {
+		t.Errorf("line-ending: %q", txt())
+	}
+	cmdline(m, "line-ending")
+	if m.message != "crlf" {
+		t.Errorf("line-ending report: %q", m.message)
+	}
+	cmdline(m, "indent-style 2")
+	cmdline(m, "indent-style")
+	if m.message != "2 spaces" {
+		t.Errorf("indent-style: %q", m.message)
+	}
+	cmdline(m, "indent-style t")
+	cmdline(m, "indent-style")
+	if m.message != "tabs" {
+		t.Errorf("indent-style tabs: %q", m.message)
+	}
+	cmdline(m, "lang go")
+	cmdline(m, "lang")
+	if m.message != "Go" {
+		t.Errorf("set-language: %q", m.message)
+	}
+}
+
+func TestReadCommand(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "xy\n", "in.txt": "IN"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 12)
+	press(m, "l")
+	cmdline(m, "r in.txt")
+	if got := m.b.ed.Text().String(); got != "xyIN\n" { // at the head, after the selected y, as Helix
+		t.Errorf("read: %q (%s)", got, m.message)
+	}
+}
