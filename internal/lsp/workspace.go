@@ -265,7 +265,17 @@ func (c *Client) Execute(ctx context.Context, cmd Command) error {
 // ClientCommands are the commands of lenses and code actions that hang
 // runs itself instead of asking the server to (rust-analyzer's
 // runSingle runs a program, which a client does in its own way).
-var ClientCommands = []string{"rust-analyzer.runSingle"}
+var ClientCommands = []string{"rust-analyzer.runSingle", "rust-analyzer.showReferences", "editor.action.showReferences"}
+
+// ShowReferences reads the arguments of rust-analyzer.showReferences and
+// VS Code's editor.action.showReferences: a document, a position in it,
+// and the places to show.
+func ShowReferences(args []json.RawMessage) ([]Location, error) {
+	if len(args) < 3 {
+		return nil, fmt.Errorf("showReferences takes a document, a position and locations, got %d arguments", len(args))
+	}
+	return parseLocations(args[2])
+}
 
 // Commands are the commands the server runs with workspace/executeCommand
 // (executeCommandProvider): workspace-wide actions such as organizing

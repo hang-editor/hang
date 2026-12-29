@@ -54,7 +54,10 @@ literals, and code lenses, dimmed after the lines they belong to.
 `space L` runs the code lens on the cursor's line. rust-analyzer's
 "▶ Run" and "▶ Run Test" lenses run with [`:run`](/editing): their cargo
 command, in the crate's folder, with its output in the pane below,
-where `:run` alone runs it again and `:run-stop` stops it.
+where `:run` alone runs it again and `:run-stop` stops it. Lenses such
+as rust-analyzer's "3 references" or "2 implementations" list those
+places in a picker. Its "Debug" lenses end in an error: hang has no
+debugger.
 `:lsp-workspace-command` lists the commands the buffer's servers offer
 for the whole workspace, such as organizing imports or reloading the
 project, and runs the one you pick; `:lsp-workspace-command <name>` runs

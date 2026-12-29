@@ -119,8 +119,8 @@ func TestRunnableLens(t *testing.T) {
 	d := drive(t, m)
 	d.run(m.Init())
 	sized(m, 80, 20)
-	d.until("the run lens", func() bool { return len(m.b.lenses.list) == 1 })
-	d.press("space L")
+	d.until("the run lens", func() bool { return len(m.b.lenses.list) == 2 }) // and references
+	d.press("space L " + keysOfText("run") + " enter")
 	d.until("the run to end", func() bool { return m.job != nil && m.job.cmd == nil })
 	got := m.output.ed.Text().String()
 	if !strings.HasPrefix(got, `$ echo test --package 'it'\''s' -- one --exact`) || !strings.Contains(got, "\ntest --package it's -- one --exact\n[done in") {
@@ -274,5 +274,32 @@ func TestWorkspaceCommands(t *testing.T) {
 	d.press(": " + keysOfText("lsp-workspace-command") + " enter")
 	if !strings.Contains(m.message, "offers commands") {
 		t.Errorf("no server: %q", m.message)
+	}
+}
+
+// rust-analyzer's references lenses show their places in the locations
+// picker.
+func TestShowReferencesLens(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "fn one\nx\nuse one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_RUNNABLES="+dir)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 20)
+	d.until("the lenses", func() bool { return len(m.b.lenses.list) == 2 })
+	d.press("space L")
+	if m.picker == nil {
+		t.Fatalf("no lens picker: %q", m.message)
+	}
+	d.press(keysOfText("references") + " enter")
+	d.until("the references", func() bool { return m.picker != nil && m.pickerKind == "locations" })
+	if got := strings.Join(m.picker.Matches(), "|"); !strings.Contains(got, "a.fake:1:1  fn one") || !strings.Contains(got, "a.fake:3:1  use one") {
+		t.Errorf("references %q", got)
+	}
+	d.press("down enter")
+	if r := m.b.ed.Selection().PrimaryRange(); m.b.ed.Text().ByteToLine(r.Cursor(m.b.ed.Text())) != 2 {
+		t.Errorf("cursor on line %d", m.b.ed.Text().ByteToLine(r.Cursor(m.b.ed.Text())))
 	}
 }

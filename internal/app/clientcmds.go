@@ -19,6 +19,9 @@ func (m *Model) executeCommand(c *hlsp.Client, cmd hlsp.Command) tea.Cmd {
 	switch cmd.Command {
 	case "rust-analyzer.runSingle":
 		return m.runRunnable(cmd.Arguments)
+	case "rust-analyzer.showReferences", "editor.action.showReferences":
+		locs, err := hlsp.ShowReferences(cmd.Arguments)
+		return m.lspLocations(lspLocations{name: "references", client: c, locs: locs, err: err})
 	}
 	m.syncDocuments() // the server sees edits before the command
 	return func() tea.Msg {

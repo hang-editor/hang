@@ -74,6 +74,9 @@ type fake struct {
 	// runSingle: "fn x" lines get rust-analyzer's run lens, which only
 	// clients that run it themselves get.
 	runSingle bool
+	// showRefs is set when the client carries out
+	// rust-analyzer.showReferences: "fn x" lines get a references lens.
+	showRefs bool
 	conn      *jsonrpc2.Connection
 	docs      map[string]string
 	// tokenRequests counts semantic token requests.
@@ -120,6 +123,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		}
 		json.Unmarshal(req.Params, &ip)
 		f.runSingle = os.Getenv("HANG_FAKE_LSP_RUNNABLES") != "" && slices.Contains(ip.Capabilities.Experimental.Commands.Commands, "rust-analyzer.runSingle")
+		f.showRefs = os.Getenv("HANG_FAKE_LSP_RUNNABLES") != "" && slices.Contains(ip.Capabilities.Experimental.Commands.Commands, "rust-analyzer.showReferences")
 		enc := lsp.UTF8
 		if f.utf16 {
 			enc = lsp.UTF16
@@ -396,6 +400,19 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 				runnable := fakeRunnable(name)
 				lenses = append(lenses, map[string]any{"range": rng, "command": map[string]any{
 					"title": "▶ Run Test", "command": "rust-analyzer.runSingle", "arguments": []any{runnable}}})
+			}
+			if _, ok := strings.CutPrefix(strings.TrimSpace(line), "fn "); ok && f.showRefs {
+				// rust-analyzer's references lens: the places are the
+				// document's first and last line.
+				rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(strings.TrimRight(line, "\n")))}
+				last := f.position(s, len(strings.TrimRight(s, "\n")))
+				last.Character = 0
+				locs := []any{
+					map[string]any{"uri": p.TextDocument.URI, "range": lsp.Range{}},
+					map[string]any{"uri": p.TextDocument.URI, "range": lsp.Range{Start: last, End: last}},
+				}
+				lenses = append(lenses, map[string]any{"range": rng, "command": map[string]any{
+					"title": "2 references", "command": "rust-analyzer.showReferences", "arguments": []any{p.TextDocument.URI, rng.Start, locs}}})
 			}
 			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "func "); ok {
 				name = strings.Fields(name + " ")[0]
