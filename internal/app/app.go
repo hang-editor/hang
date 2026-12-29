@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -336,6 +337,8 @@ func (m *Model) dropScratch(b *buffer) {
 // keeps a view's offset per document.
 func (m *Model) showOnly(b *buffer) {
 	if w := m.win; b != w.b {
+		// As Helix's docs_access_history: each buffer once, the last left last.
+		w.accessed = append(slices.DeleteFunc(w.accessed, func(o *buffer) bool { return o == w.b }), w.b)
 		if w.scrolls == nil {
 			w.scrolls = map[*buffer][2]int{}
 		}
@@ -494,7 +497,11 @@ func (m *Model) key(k string) tea.Cmd {
 		return nil
 	}
 	before, wasInsert := m.b.ed.Version(), m.b.ed.Mode().Insert
+	edited, win := m.b, m.win
 	m.b.ed.HandleKey(k)
+	if edited.ed.Version() != before && win.modified[0] != edited {
+		win.modified = [2]*buffer{edited, win.modified[0]}
+	}
 	m.editorMessage()
 	cmd := tea.Batch(m.effects(), m.compCmd) // compCmd: a commit character accepted an item
 	m.compCmd = nil

@@ -472,6 +472,8 @@ func HelixModes() []*Mode {
 	g.MustBind("c", GotoWindowCenter)
 	g.MustBind("b", GotoWindowBottom)
 	g.MustBind(".", GotoLastModification)
+	g.MustBind("a", GotoLastAccessedFile)
+	g.MustBind("m", GotoLastModifiedFile)
 	g.MustBind("k", MoveLineUp)
 	g.MustBind("j", MoveLineDown)
 	if err := normal.BindSubmap("g", g); err != nil {

@@ -12,6 +12,10 @@ type window struct {
 	scrolls map[*buffer][2]int
 	// jumps is the window's jump list, across the buffers it shows.
 	jumps *editor.JumpList
+	// accessed are the buffers the window showed before, the last one last
+	// (g a); modified the two it edited last, the latest first (g m).
+	accessed []*buffer
+	modified [2]*buffer
 
 	// The screen area, status line included, set by layout.
 	x, y, w, h int
@@ -270,6 +274,25 @@ func outside(p, from, to int) int {
 // windowCommand runs a window action from the keymap.
 func (m *Model) windowCommand(name string) {
 	switch name {
+	case "goto_last_accessed_file":
+		w := m.win
+		for len(w.accessed) > 0 {
+			b := w.accessed[len(w.accessed)-1]
+			w.accessed = w.accessed[:len(w.accessed)-1]
+			if m.bufferIndex(b) >= 0 && b != w.b {
+				m.showOnly(b)
+				return
+			}
+		}
+		m.fail("no last accessed buffer")
+	case "goto_last_modified_file":
+		for _, b := range m.win.modified {
+			if b != nil && b != m.win.b && m.bufferIndex(b) >= 0 {
+				m.showOnly(b)
+				return
+			}
+		}
+		m.fail("no last modified buffer")
 	case "vsplit":
 		m.split(true)
 	case "hsplit":
