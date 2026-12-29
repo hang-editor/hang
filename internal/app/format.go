@@ -185,10 +185,10 @@ func (m *Model) saveEdits(b *buffer, then func() tea.Cmd) tea.Cmd {
 func (m *Model) lspSaveEdits(msg lspSaveEdits) tea.Cmd {
 	switch {
 	case msg.err != nil:
-		m.fail("before saving: " + oneLine(msg.err.Error()))
+		m.saveNote = "before saving: " + oneLine(msg.err.Error())
 	case msg.b.ed.Version() == msg.version && len(msg.edits) > 0:
 		if err := applyTextEdits(msg.b.ed, msg.edits, msg.enc); err != nil {
-			m.fail("before saving: " + err.Error())
+			m.saveNote = "before saving: " + err.Error()
 		} else {
 			msg.b.ed.Commit()
 		}

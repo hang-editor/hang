@@ -970,6 +970,10 @@ func TestSaveNotifications(t *testing.T) {
 	if took := time.Since(start); took < saveWait/2 || took > 2*time.Second {
 		t.Errorf("writing took %v", took)
 	}
+	// The message says the file was written, and why without the edits.
+	if !m.isError || !strings.Contains(m.message, `"slow.fake" written`) || !strings.Contains(m.message, "before saving:") {
+		t.Errorf("message %q (error %v)", m.message, m.isError)
+	}
 }
 
 func TestPullDiagnostics(t *testing.T) {

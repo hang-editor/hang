@@ -101,6 +101,9 @@ type Model struct {
 	configErr error
 	// linked are the ranges typed into together, during insert mode.
 	linked *linked
+	// saveNote is a problem met while preparing a write, shown with its
+	// result.
+	saveNote string
 }
 
 // buffer is one open file, with what the view remembers of it.
@@ -691,6 +694,10 @@ func (m *Model) write(args []string) bool {
 	m.didSave(m.b)
 	m.b.baseState = baseUnknown
 	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
+	if m.saveNote != "" { // what went wrong on the way, which the write would hide
+		m.fail(m.message + "; " + m.saveNote)
+		m.saveNote = ""
+	}
 	return true
 }
 
