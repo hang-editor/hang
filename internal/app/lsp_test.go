@@ -1800,3 +1800,56 @@ func TestProvidedDocument(t *testing.T) {
 		t.Error("a refresh is not a change of the user's")
 	}
 }
+
+func TestSemanticTokensRange(t *testing.T) {
+	var sb strings.Builder
+	for i := range 1200 {
+		fmt.Fprintf(&sb, "var v%d\n", i)
+	}
+	long := sb.String()
+	lineOf := func(m *Model, s syntax.Span) int { return m.b.ed.Text().ByteToLine(s.From) }
+
+	t.Run("range only", func(t *testing.T) {
+		dir := writeFiles(t, map[string]string{"a.fake": long[:len("var v0\n")*10+len("var v10\n")*90]})
+		m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_TOKENS=range")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := drive(t, m)
+		d.run(m.Init())
+		sized(m, 40, 8)
+		d.until("the visible lines' tokens", func() bool { return len(m.b.sem.Spans) > 0 && !m.b.semRangeBusy })
+		for _, s := range m.b.sem.Spans {
+			if l := lineOf(m, s); l >= m.textHeight() {
+				t.Fatalf("a token on line %d, below the window", l)
+			}
+		}
+		n := len(m.b.sem.Spans)
+		// Going to the end asks for the lines that came into view; the
+		// others stay.
+		d.press("g e")
+		d.until("the end's tokens", func() bool {
+			return !m.b.semRangeBusy && len(m.b.sem.Spans) > n && lineOf(m, m.b.sem.Spans[len(m.b.sem.Spans)-1]) == 99
+		})
+		if lineOf(m, m.b.sem.Spans[0]) != 0 {
+			t.Errorf("the first lines' tokens were dropped")
+		}
+	})
+
+	t.Run("long document", func(t *testing.T) {
+		dir := writeFiles(t, map[string]string{"a.fake": long})
+		m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := drive(t, m)
+		d.run(m.Init())
+		sized(m, 40, 8)
+		d.until("all tokens", func() bool { return len(m.b.sem.Spans) == 2400 })
+		var ops []string
+		m.b.docs[0].srv.client.Call(context.Background(), "fake/fileOps", nil, &ops)
+		if len(ops) == 0 || !strings.HasPrefix(ops[0], "tokens 0-") {
+			t.Errorf("the visible lines were not asked for first: %v", ops)
+		}
+	})
+}

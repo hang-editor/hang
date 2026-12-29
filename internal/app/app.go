@@ -155,6 +155,13 @@ type buffer struct {
 	sem      syntax.Highlights
 	semAsked int
 	semBusy  bool
+	// semRange is the version and lines last asked for with
+	// semanticTokens/range (the visible ones), semRangeBusy is true while
+	// that request runs.
+	semRange     [3]int
+	semRangeBusy bool
+	// semFull is the version the last whole-document answer was for.
+	semFull int
 	// hints are the server's inlay hints; hintsAsked and hintsBusy work
 	// like semAsked and semBusy.
 	hints      hints
@@ -290,7 +297,7 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 	ed.Path = path
 	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
-		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1,
+		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, semRange: [3]int{-1}, semFull: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1,
 		lenses: lenses{version: ed.Version()}, lensAsked: -1, swatches: hints{version: ed.Version()}, colorsAsked: -1}
 	configure(b)
 	b.stamp = stampOf(path)

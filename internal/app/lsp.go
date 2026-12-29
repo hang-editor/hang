@@ -250,6 +250,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 			for _, d := range b.docs {
 				if d.srv.client == ev.Client {
 					b.semAsked, b.hintsAsked, b.lensAsked = -1, -1, -1
+					b.semRange = [3]int{-1}
 					d.pulled = -1
 				}
 			}

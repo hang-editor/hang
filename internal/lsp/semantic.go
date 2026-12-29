@@ -88,6 +88,34 @@ func (c *Client) SemanticTokens(ctx context.Context, uri string) ([]Token, error
 	return DecodeTokens(data, p.Legend), nil
 }
 
+// SemanticTokensRange asks for the classes of the names in some lines.
+const SemanticTokensRange = "textDocument/semanticTokens/range"
+
+// SemanticTokensIn returns the tokens of a range of a document, which
+// servers answer faster than the whole document; they may give tokens
+// beyond the range too.
+func (c *Client) SemanticTokensIn(ctx context.Context, uri string, rng lsp.Range) ([]Token, error) {
+	if !c.Supports(SemanticTokensRange) {
+		return nil, ErrUnsupported
+	}
+	var raw json.RawMessage
+	err := c.Call(ctx, SemanticTokensRange, &lsp.SemanticTokensRangeParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Range: rng}, &raw)
+	if err != nil {
+		return nil, err
+	}
+	if s := strings.TrimSpace(string(raw)); s == "" || s == "null" {
+		return nil, nil
+	}
+	var res struct {
+		Data []uint32 `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &res); err != nil {
+		return nil, err
+	}
+	return DecodeTokens(res.Data, c.Caps.SemanticTokensProvider.Legend), nil
+}
+
 // SemanticTokensDelta asks for the changes since the last tokens.
 const SemanticTokensDelta = "textDocument/semanticTokens/full/delta"
 

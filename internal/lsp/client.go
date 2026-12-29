@@ -219,7 +219,8 @@ func capabilities() lsp.ClientCapabilities {
 			InlayHint:          &lsp.InlayHintClientCapabilities{},
 			SemanticTokens: lsp.SemanticTokensClientCapabilities{
 				Requests: lsp.ClientSemanticTokensRequestOptions{Full: &lsp.ClientSemanticTokensRequestOptionsFull{
-					ClientSemanticTokensRequestFullDelta: &lsp.ClientSemanticTokensRequestFullDelta{Delta: true}}},
+					ClientSemanticTokensRequestFullDelta: &lsp.ClientSemanticTokensRequestFullDelta{Delta: true}},
+					Range: &lsp.ClientSemanticTokensRequestOptionsRange{Bool: &yes}},
 				TokenTypes: TokenTypes, TokenModifiers: TokenModifiers, Formats: []lsp.TokenFormat{"relative"},
 				AugmentsSyntaxTokens: true},
 			DocumentSymbol: lsp.DocumentSymbolClientCapabilities{HierarchicalDocumentSymbolSupport: true},
@@ -475,3 +476,6 @@ func (c *Client) Call(ctx context.Context, method string, params, result any) er
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// yes is true, for capabilities that take a *bool.
+var yes = true

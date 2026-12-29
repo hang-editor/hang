@@ -128,9 +128,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentRangeFormattingProvider": map[string]any{"rangesSupport": true},
 			"renameProvider":                  map[string]any{"prepareProvider": true},
 			"documentSymbolProvider":          true,
-			"semanticTokensProvider": map[string]any{"full": map[string]any{"delta": true},
-				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
-			"workspaceSymbolProvider": map[string]any{"resolveProvider": true},
+			"semanticTokensProvider":          tokenProvider(),
+			"workspaceSymbolProvider":         map[string]any{"resolveProvider": true},
 			"workspace": map[string]any{"fileOperations": fileOps(),
 				"textDocumentContent": map[string]any{"schemes": []string{"fake"}}},
 			"inlayHintProvider":                true,
@@ -616,6 +615,11 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.SignatureHelpParams
 		json.Unmarshal(req.Params, &p)
 		return f.signature(string(p.TextDocument.URI), p.Position), nil
+	case "textDocument/semanticTokens/range":
+		var p lsp.SemanticTokensRangeParams
+		json.Unmarshal(req.Params, &p)
+		f.fileOps = append(f.fileOps, fmt.Sprintf("tokens %d-%d", p.Range.Start.Line, p.Range.End.Line))
+		return map[string]any{"data": f.tokensIn(string(p.TextDocument.URI), int(p.Range.Start.Line), int(p.Range.End.Line))}, nil
 	case "textDocument/semanticTokens/full":
 		var p lsp.SemanticTokensParams
 		json.Unmarshal(req.Params, &p)
@@ -1194,12 +1198,19 @@ func (f *fake) workspaceSymbols(query string) any {
 
 // tokens classifies "func" and "var"/"const" as keywords and the names
 // after them as functions, variables and read-only variables.
-func (f *fake) tokens(uri string) []uint32 {
+func (f *fake) tokens(uri string) []uint32 { return f.tokensIn(uri, 0, -1) }
+
+// tokensIn are the tokens of the lines from first to before end (-1: all).
+func (f *fake) tokensIn(uri string, first, end int) []uint32 {
 	s := f.docs[uri]
 	var data []uint32
 	var prevLine, prevChar uint32
 	emit := func(from, to int, typ, mods uint32) {
-		start, end := f.position(s, from), f.position(s, to)
+		start, end_ := f.position(s, from), f.position(s, to)
+		if int(start.Line) < first || end >= 0 && int(start.Line) >= end {
+			return
+		}
+		end := end_
 		dl, dc := start.Line-prevLine, start.Character
 		if dl == 0 {
 			dc = start.Character - prevChar
@@ -1331,4 +1342,15 @@ func (f *fake) remember(uri string, data []uint32) string {
 	id := fmt.Sprintf("r%d", f.resultIDs)
 	f.sentTokens[uri] = sentTokens{id, data}
 	return id
+}
+
+// tokenProvider answers full (with deltas) and range requests;
+// HANG_FAKE_LSP_TOKENS=range leaves out full ones.
+func tokenProvider() map[string]any {
+	p := map[string]any{"range": true,
+		"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}}
+	if os.Getenv("HANG_FAKE_LSP_TOKENS") != "range" {
+		p["full"] = map[string]any{"delta": true}
+	}
+	return p
 }
