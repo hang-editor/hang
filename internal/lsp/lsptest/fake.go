@@ -162,6 +162,15 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
+		if os.Getenv("HANG_FAKE_LSP_COPILOT") != "" {
+			f.conn.Notify(ctx, "didChangeStatus", map[string]any{"kind": "Error", "message": "You are not signed into GitHub.", "busy": false})
+		}
+	case "signIn":
+		return map[string]any{"userCode": "ABCD-EFGH", "command": map[string]any{"command": "github.copilot.finishDeviceFlow", "arguments": []any{}, "title": "Sign in"}}, nil
+	case "signOut":
+		f.fileOps = append(f.fileOps, "signed out")
+		f.conn.Notify(ctx, "didChangeStatus", map[string]any{"kind": "Error", "message": "You are not signed into GitHub."})
+		return map[string]any{"status": "NotSignedIn"}, nil
 	case "textDocument/didOpen":
 		var p lsp.DidOpenTextDocumentParams
 		json.Unmarshal(req.Params, &p)
@@ -815,6 +824,11 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	case "workspace/executeCommand":
 		var p lsp.ExecuteCommandParams
 		json.Unmarshal(req.Params, &p)
+		if p.Command == "github.copilot.finishDeviceFlow" {
+			f.fileOps = append(f.fileOps, "finished sign-in")
+			f.conn.Notify(ctx, "didChangeStatus", map[string]any{"kind": "Normal", "message": ""})
+			return map[string]any{"status": "OK", "user": "octocat"}, nil
+		}
 		if p.Command == "fake.acceptInline" { // an inline completion
 			f.fileOps = append(f.fileOps, "accepted inline")
 			return nil, nil

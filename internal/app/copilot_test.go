@@ -1,0 +1,75 @@
+package app
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
+)
+
+func TestCopilotSignIn(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n"})
+	cfg := lsptest.Config(".fake", "HANG_FAKE_LSP_COPILOT=1")
+	cfg.Name = "copilot"
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{cfg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 20)
+	// Not signed in: the status line says so, and how to.
+	d.until("the status", func() bool { return strings.Contains(m.message, "You are not signed into GitHub. (:copilot-sign-in)") })
+	if !m.isError {
+		t.Error("not being signed in should show as an error")
+	}
+	srv := m.copilot()
+	ops := func() []string {
+		var out []string
+		srv.client.Call(context.Background(), "fake/fileOps", nil, &out)
+		return out
+	}
+
+	// Signing in: the code is copied and shown; going on finishes it.
+	d.press(": " + keysOfText("copilot-sign-in") + " enter")
+	d.until("the question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	if got := strings.Join(m.picker.Matches(), "|"); got != "Open GitHub to enter ABCD-EFGH|Cancel" {
+		t.Errorf("actions %q", got)
+	}
+	if code, _ := m.shared.Clipboard.Read(false); code != "ABCD-EFGH" {
+		t.Errorf("clipboard %q", code)
+	}
+	if !strings.Contains(m.message, "enter the code ABCD-EFGH (copied) at GitHub") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press("enter")
+	d.until("signed in", func() bool { return m.message == "Signed in to Copilot" })
+	d.until("the new status", func() bool { return srv.status.Kind == "Normal" })
+	if !slices.Contains(ops(), "finished sign-in") {
+		t.Errorf("ops %v", ops())
+	}
+
+	// Canceling does not go on to GitHub.
+	d.press(": " + keysOfText("copilot-sign-in") + " enter")
+	d.until("the question again", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	d.press("down enter")
+	d.until("canceled", func() bool { return m.message == "Copilot sign-in canceled" })
+	if n := strings.Count(strings.Join(ops(), " "), "finished sign-in"); n != 1 {
+		t.Errorf("finished %d times", n)
+	}
+
+	d.press(": " + keysOfText("copilot-sign-out") + " enter")
+	d.until("signed out", func() bool { return srv.status.Kind == "Error" && slices.Contains(ops(), "signed out") })
+}
+
+func TestCopilotSignInWithoutServer(t *testing.T) {
+	m := sized(New("", "", Options{}), 80, 20)
+	m.runCommand("copilot-sign-in")
+	if !strings.Contains(m.message, "no Copilot server is running") {
+		t.Errorf("message %q", m.message)
+	}
+}

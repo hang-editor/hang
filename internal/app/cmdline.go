@@ -53,6 +53,7 @@ var typableCommands = map[string]argKind{
 	"lsp-stop": argNone, "color-presentation": argNone, "replace-all": argNone, "replace": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
 	"insert-output": argNone, "append-output": argNone, "run-shell-command": argNone,
 	"run": argNone, "run-stop": argNone, "run-input": argNone, "run-eof": argNone, "runnables": argNone,
+	"copilot-sign-in": argNone, "copilot-sign-out": argNone,
 	"clear-register": argNone, "yank-join": argNone,
 	"clipboard-yank": argNone, "primary-clipboard-yank": argNone,
 	"clipboard-yank-join": argNone, "primary-clipboard-yank-join": argNone,

@@ -480,6 +480,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
+	case copilotSignIn:
+		return m.copilotSignedIn(msg)
+	case copilotDone:
+		m.copilotDone(msg)
 	case lspRunnables:
 		m.lspRunnables(msg)
 	case runOutput:

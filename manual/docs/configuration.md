@@ -134,8 +134,13 @@ out, if you build the server yourself.
 (`npm install -g @github/copilot-language-server`) for every file but
 `.env` and `.envrc` files. Its suggestions appear in the completion menu
 with the others, labelled `copilot`. It sends your code to GitHub, so
-hang uses it only when your config adds it. Signing in to Copilot from
-hang is not there yet.
+hang uses it only when your config adds it.
+
+To sign in, run `:copilot-sign-in` with a file open. hang copies a code
+to the clipboard and asks whether to open GitHub, where you paste it;
+the status line says when you are signed in. Until then, and whenever
+Copilot has a problem, the status line says so. `:copilot-sign-out`
+signs out.
 
 Naming a server that does not exist in `hang.settings` or
 `hang.autoFormat` is a config error. The built-in servers are `gopls`,

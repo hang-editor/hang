@@ -125,6 +125,8 @@ set: see [Keys](/keys).
 | `:supertypes` |  | Pick a supertype of the type under the cursor. |
 | `:subtypes` |  | Pick a subtype of the type under the cursor. |
 | `:color-presentation` |  | Write the color under the cursor another way, chosen in a picker. |
+| `:copilot-sign-in` |  | Sign in to GitHub Copilot: copies a code and opens GitHub to enter it. |
+| `:copilot-sign-out` |  | Sign out of GitHub Copilot. |
 | `:runnables` |  | Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run. |
 
 ## Settings and config

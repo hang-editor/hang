@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -136,7 +137,7 @@ func Start(ctx context.Context, cfg ServerConfig, root string, events chan<- any
 	c.cmd = cmd
 	rwc := &pipes{r: stdout, w: stdin}
 	// The connection lives on after ctx, which only bounds starting.
-	conn, err := jsonrpc2.Dial(context.WithoutCancel(ctx), dialer{rwc}, jsonrpc2.ConnectionOptions{Handler: lsp.ClientHandler(&handler{c})})
+	conn, err := jsonrpc2.Dial(context.WithoutCancel(ctx), dialer{rwc}, jsonrpc2.ConnectionOptions{Handler: c.handler()})
 	if err != nil {
 		cmd.Process.Kill()
 		return nil, err
@@ -483,3 +484,20 @@ func ptr[T any](v T) *T { return &v }
 
 // yes is true, for capabilities that take a *bool.
 var yes = true
+
+// handler answers the protocol's messages, and the ones servers add, such
+// as GitHub Copilot's didChangeStatus.
+func (c *Client) handler() jsonrpc2.Handler {
+	std := lsp.ClientHandler(&handler{c})
+	return jsonrpc2.HandlerFunc(func(ctx context.Context, req *jsonrpc2.Request) (any, error) {
+		if strings.HasSuffix(req.Method, "didChangeStatus") {
+			st := Status{}
+			if err := json.Unmarshal(req.Params, &st); err == nil {
+				st.Client = c
+				c.send(st)
+			}
+			return nil, nil
+		}
+		return std(ctx, req)
+	})
+}

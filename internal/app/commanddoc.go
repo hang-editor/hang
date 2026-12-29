@@ -115,6 +115,8 @@ var commandDocs = []commandGroup{
 		{[]string{"supertypes"}, "", "Pick a supertype of the type under the cursor."},
 		{[]string{"subtypes"}, "", "Pick a subtype of the type under the cursor."},
 		{[]string{"color-presentation"}, "", "Write the color under the cursor another way, chosen in a picker."},
+		{[]string{"copilot-sign-in"}, "", "Sign in to GitHub Copilot: copies a code and opens GitHub to enter it."},
+		{[]string{"copilot-sign-out"}, "", "Sign out of GitHub Copilot."},
 		{[]string{"runnables"}, "", "Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run."},
 	}},
 	{"Settings and config", []commandDoc{

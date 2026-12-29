@@ -32,6 +32,8 @@ type server struct {
 	log      []string
 	// progress is the work the server reports, by token, oldest first.
 	progress []*progress
+	// status is what GitHub Copilot's server last said of itself.
+	status hlsp.Status
 }
 
 // progress is one piece of work a server reports.
@@ -256,6 +258,8 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		m.ask(ev)
 	case hlsp.ShowDocument:
 		ev.Reply <- m.showDocument(ev)
+	case hlsp.Status:
+		m.copilotStatus(ev)
 	case hlsp.Refresh:
 		for _, b := range m.bufs {
 			for _, d := range b.docs {

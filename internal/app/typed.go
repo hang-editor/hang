@@ -195,6 +195,10 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.runInput(arg)
 	case "run-eof":
 		m.runEOF()
+	case "copilot-sign-in":
+		return m.copilotSignIn(), true
+	case "copilot-sign-out":
+		return m.copilotSignOut(), true
 	case "runnables":
 		return m.runnables(), true
 	case "run-shell-command":
