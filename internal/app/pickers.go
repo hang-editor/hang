@@ -144,6 +144,9 @@ type commandItem struct{ cmd keys.Command }
 
 // commandPalette lists every built-in command with its help, as Helix's
 // command_palette; choosing one runs it.
+// typedItem is a : command in the command palette.
+type typedItem struct{ doc commandDoc }
+
 func (m *Model) commandPalette() {
 	m.picker, m.pickerKind = picker.New("Commands"), "commands"
 	bound := keysOf(m.b.ed.Mode().Keys)
@@ -164,6 +167,17 @@ func (m *Model) commandPalette() {
 		}
 		rows = append(rows, []string{name, help, keys})
 		items = append(items, picker.Item{Value: commandItem{c}})
+	}
+	// The : commands, under their main names, with what they take.
+	for _, g := range commandDocs {
+		for _, d := range g.commands {
+			name := ":" + d.names[0]
+			if d.args != "" {
+				name += " " + d.args
+			}
+			rows = append(rows, []string{name, d.help, ""})
+			items = append(items, picker.Item{Value: typedItem{d}})
+		}
 	}
 	for i, label := range picker.Columns(rows) {
 		items[i].Label = label
@@ -273,6 +287,15 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		case commandItem:
 			m.b.ed.Execute(v.cmd, editor.Ctx{})
 			return m.effects()
+		case typedItem:
+			name := v.doc.names[0]
+			if v.doc.args == "" {
+				return m.runCommand(name)
+			}
+			// It takes arguments: the prompt starts with its name.
+			m.b.ed.Execute(editor.CommandMode, editor.Ctx{})
+			m.b.ed.PromptInsert(name + " ")
+			return nil
 		case *buffer:
 			m.show(v)
 		case locationItem:

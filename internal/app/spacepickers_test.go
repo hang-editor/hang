@@ -74,3 +74,18 @@ func TestSpaceWindow(t *testing.T) {
 		t.Errorf("windows %d", n)
 	}
 }
+
+func TestCommandPaletteTypedCommands(t *testing.T) {
+	m := New("t.txt", "one\n", Options{})
+	sized(m, 120, 30)
+	press(m, "space ?")
+	press(m, ":"+" "+keysOfText("lsp-log"))
+	it, ok := m.picker.Selected()
+	if v, isTyped := it.Value.(typedItem); !ok || !isTyped || v.doc.names[0] != "lsp-log" {
+		t.Fatalf("selected %+v", it)
+	}
+	press(m, "esc space ? "+keysOfText(":terminal")+" enter")
+	if _, input, open := m.b.ed.Prompt(); !open || input != "terminal " {
+		t.Errorf("prompt %q open %v", input, open)
+	}
+}
