@@ -331,6 +331,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspCompleted(msg)
 	case lspWillMove:
 		m.lspWillMove(msg)
+	case lspOnType:
+		m.lspOnType(msg)
 	case lspLinked:
 		m.lspLinked(msg)
 	case lspHierarchy:
@@ -431,7 +433,7 @@ func (m *Model) key(k string) tea.Cmd {
 	if k == "space" {
 		typed = " "
 	}
-	cmd = tea.Batch(cmd, m.linkedAfterKey(wasInsert, before), m.afterInsertKey(k, before), m.signatureAfterKey(typed, m.b.ed.Version() != before))
+	cmd = tea.Batch(cmd, m.linkedAfterKey(wasInsert, before), m.formatOnType(k, before), m.afterInsertKey(k, before), m.signatureAfterKey(typed, m.b.ed.Version() != before))
 	m.scroll()
 	return cmd
 }

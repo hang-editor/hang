@@ -187,6 +187,7 @@ func capabilities() lsp.ClientCapabilities {
 			CodeLens:           &lsp.CodeLensClientCapabilities{},
 			CallHierarchy:      &lsp.CallHierarchyClientCapabilities{},
 			LinkedEditingRange: &lsp.LinkedEditingRangeClientCapabilities{},
+			OnTypeFormatting:   &lsp.DocumentOnTypeFormattingClientCapabilities{},
 			TypeHierarchy:      &lsp.TypeHierarchyClientCapabilities{},
 			Diagnostic:         &lsp.DiagnosticClientCapabilities{RelatedDocumentSupport: true},
 			Hover:              &lsp.HoverClientCapabilities{ContentFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText}},

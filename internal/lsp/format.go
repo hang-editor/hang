@@ -47,3 +47,27 @@ func (c *Client) Format(ctx context.Context, uri string, rng *lsp.Range, opts ls
 	err := json.Unmarshal(raw, &edits)
 	return edits, err
 }
+
+// OnTypeFormatting asks for edits after a trigger character is typed.
+const OnTypeFormatting = "textDocument/onTypeFormatting"
+
+// OnTypeTriggers are the characters after which the server formats.
+func (c *Client) OnTypeTriggers() []string {
+	o := c.Caps.DocumentOnTypeFormattingProvider
+	if o == nil {
+		return nil
+	}
+	return append([]string{o.FirstTriggerCharacter}, o.MoreTriggerCharacter...)
+}
+
+// FormatOnType asks for the edits after ch was typed, with pos just after
+// it.
+func (c *Client) FormatOnType(ctx context.Context, uri string, pos lsp.Position, ch string, opts lsp.FormattingOptions) ([]lsp.TextEdit, error) {
+	if c.Caps.DocumentOnTypeFormattingProvider == nil {
+		return nil, ErrUnsupported
+	}
+	var edits []lsp.TextEdit
+	err := c.Call(ctx, OnTypeFormatting, &lsp.DocumentOnTypeFormattingParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)},
+		Position: pos, Ch: ch, Options: opts}, &edits)
+	return edits, err
+}

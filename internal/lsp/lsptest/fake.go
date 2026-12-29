@@ -120,19 +120,20 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentSymbolProvider":          true,
 			"semanticTokensProvider": map[string]any{"full": true,
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
-			"workspaceSymbolProvider":    true,
-			"workspace":                  map[string]any{"fileOperations": fileOps()},
-			"inlayHintProvider":          true,
-			"documentHighlightProvider":  true,
-			"selectionRangeProvider":     true,
-			"diagnosticProvider":         diagProvider(),
-			"documentLinkProvider":       map[string]any{"resolveProvider": true},
-			"codeLensProvider":           map[string]any{"resolveProvider": true},
-			"callHierarchyProvider":      true,
-			"linkedEditingRangeProvider": true,
-			"typeHierarchyProvider":      map[string]any{},
-			"codeActionProvider":         map[string]any{"resolveProvider": true},
-			"executeCommandProvider":     map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
+			"workspaceSymbolProvider":          true,
+			"workspace":                        map[string]any{"fileOperations": fileOps()},
+			"inlayHintProvider":                true,
+			"documentHighlightProvider":        true,
+			"selectionRangeProvider":           true,
+			"diagnosticProvider":               diagProvider(),
+			"documentLinkProvider":             map[string]any{"resolveProvider": true},
+			"codeLensProvider":                 map[string]any{"resolveProvider": true},
+			"callHierarchyProvider":            true,
+			"linkedEditingRangeProvider":       true,
+			"documentOnTypeFormattingProvider": map[string]any{"firstTriggerCharacter": ";", "moreTriggerCharacter": []string{"\n"}},
+			"typeHierarchyProvider":            map[string]any{},
+			"codeActionProvider":               map[string]any{"resolveProvider": true},
+			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -377,6 +378,32 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			}
 		}
 		return out, nil
+	case "textDocument/onTypeFormatting": // ";" trims the spaces before it; a new line gets the indent of "{" lines plus a tab
+		var p lsp.DocumentOnTypeFormattingParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		s := f.docs[uri]
+		off := f.offset(s, p.Position)
+		f.fileOps = append(f.fileOps, fmt.Sprintf("onType %q", p.Ch))
+		switch p.Ch {
+		case ";":
+			end := off - 1
+			from := end
+			for from > 0 && s[from-1] == ' ' {
+				from--
+			}
+			if from == end {
+				return []any{}, nil
+			}
+			return []lsp.TextEdit{{Range: lsp.Range{Start: f.position(s, from), End: f.position(s, end)}}}, nil
+		case "\n":
+			prev := s[:off-1]
+			if !strings.HasSuffix(strings.TrimRight(prev, " "), "{") {
+				return []any{}, nil
+			}
+			return []lsp.TextEdit{{Range: lsp.Range{Start: f.position(s, off), End: f.position(s, off)}, NewText: "\t"}}, nil
+		}
+		return []any{}, nil
 	case "textDocument/linkedEditingRange": // the names of <x> and </x>; names are letters
 		var p lsp.TextDocumentPositionParams
 		json.Unmarshal(req.Params, &p)
