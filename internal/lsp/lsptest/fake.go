@@ -165,6 +165,16 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if os.Getenv("HANG_FAKE_LSP_COPILOT") != "" {
 			f.conn.Notify(ctx, "didChangeStatus", map[string]any{"kind": "Error", "message": "You are not signed into GitHub.", "busy": false})
 		}
+	case "textDocument/didFocus":
+		var p struct {
+			TextDocument *struct{ URI string } `json:"textDocument"`
+		}
+		json.Unmarshal(req.Params, &p)
+		name := "none"
+		if p.TextDocument != nil {
+			name = filepath.Base(p.TextDocument.URI)
+		}
+		f.fileOps = append(f.fileOps, "focus "+name)
 	case "signIn":
 		return map[string]any{"userCode": "ABCD-EFGH", "command": map[string]any{"command": "github.copilot.finishDeviceFlow", "arguments": []any{}, "title": "Sign in"}}, nil
 	case "signOut":

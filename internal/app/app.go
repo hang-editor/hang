@@ -407,6 +407,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
+	m.syncFocus()
 	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncColors(), m.syncPull(), m.syncDiff(), m.attachServers())
 }
 

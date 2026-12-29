@@ -49,3 +49,13 @@ func (c *Client) SignOut(ctx context.Context) error {
 	var raw json.RawMessage
 	return c.Call(ctx, "signOut", map[string]any{}, &raw)
 }
+
+// DidFocus tells Copilot's server which document is shown (its
+// textDocument/didFocus), or that none of its documents is, with "".
+func (c *Client) DidFocus(uri string) {
+	params := map[string]any{}
+	if uri != "" {
+		params["textDocument"] = map[string]any{"uri": uri}
+	}
+	c.notify("textDocument/didFocus", params)
+}

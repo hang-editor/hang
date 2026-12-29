@@ -34,6 +34,10 @@ type server struct {
 	progress []*progress
 	// status is what GitHub Copilot's server last said of itself.
 	status hlsp.Status
+	// focused is the document Copilot's server was told is shown, "" for
+	// none; told is set once it was told anything.
+	focused string
+	told    bool
 }
 
 // progress is one piece of work a server reports.

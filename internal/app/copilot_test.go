@@ -73,3 +73,43 @@ func TestCopilotSignInWithoutServer(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+// Copilot hears which of its documents is shown.
+func TestCopilotFocus(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n", "b.fake": "y\n", "c.txt": "z\n"})
+	cfg := lsptest.Config(".fake", "HANG_FAKE_LSP_COPILOT=1")
+	cfg.Name = "copilot"
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.fake"), filepath.Join(dir, "c.txt")}, Options{Servers: []hlsp.ServerConfig{cfg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	d.until("the server", func() bool { return m.copilot() != nil })
+	focus := func() string {
+		var ops, out []string
+		m.copilot().client.Call(context.Background(), "fake/fileOps", nil, &ops)
+		for _, o := range ops {
+			if strings.HasPrefix(o, "focus ") {
+				out = append(out, strings.TrimPrefix(o, "focus "))
+			}
+		}
+		return strings.Join(out, " ")
+	}
+	d.until("the first focus", func() bool { return focus() == "a.fake" })
+	show := func(name string) {
+		for _, b := range m.bufs {
+			if filepath.Base(b.path) == name {
+				m.show(b)
+			}
+		}
+		d.press("l") // any key, for an update
+	}
+	show("b.fake")
+	d.until("b", func() bool { return focus() == "a.fake b.fake" })
+	show("c.txt")
+	d.until("none", func() bool { return focus() == "a.fake b.fake none" })
+	show("c.txt")
+	show("a.fake")
+	d.until("a again, once", func() bool { return focus() == "a.fake b.fake none a.fake" })
+}

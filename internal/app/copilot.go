@@ -139,3 +139,24 @@ func (m *Model) copilotStatus(st hlsp.Status) {
 		m.message = srv.cfg.Name + ": " + oneLine(text)
 	}
 }
+
+// syncFocus tells Copilot's servers which of their documents is shown,
+// when that changed.
+func (m *Model) syncFocus() {
+	for _, srv := range m.servers {
+		if srv.client == nil || !hlsp.IsCopilot(srv.cfg) {
+			continue
+		}
+		uri := ""
+		for _, d := range m.b.docs {
+			if d.srv == srv && d.open {
+				uri = d.uri
+			}
+		}
+		if srv.told && srv.focused == uri {
+			continue
+		}
+		srv.focused, srv.told = uri, true
+		srv.client.DidFocus(uri)
+	}
+}
