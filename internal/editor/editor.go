@@ -91,6 +91,8 @@ type Editor struct {
 	machine keys.Machine
 	// awaiting receives the next key's text, for commands like f and r.
 	awaiting func(arg string)
+	// awaitCancel runs when the awaited key types nothing, such as esc.
+	awaitCancel func()
 	// goals are the visual columns vertical motions aim for, per range.
 	goals []int
 	// restoreCursor moves the cursor back one grapheme when append mode ends.
@@ -267,7 +269,10 @@ func (e *Editor) Redo(count int) {
 }
 
 // Await makes the next key's text go to f instead of the keymap.
-func (e *Editor) Await(f func(arg string)) { e.awaiting = f }
+func (e *Editor) Await(f func(arg string)) { e.awaiting, e.awaitCancel = f, nil }
+
+// AwaitOr is Await with cancel run when the next key types nothing.
+func (e *Editor) AwaitOr(f func(arg string), cancel func()) { e.awaiting, e.awaitCancel = f, cancel }
 
 // HandleKey processes one key press.
 func (e *Editor) HandleKey(key string) {
@@ -281,9 +286,12 @@ func (e *Editor) HandleKey(key string) {
 		return
 	}
 	if f := e.awaiting; f != nil {
-		e.awaiting = nil
+		cancel := e.awaitCancel
+		e.awaiting, e.awaitCancel = nil, nil
 		if arg := keys.KeyText(key); arg != "" {
 			f(arg)
+		} else if cancel != nil {
+			cancel()
 		}
 		e.afterCommand()
 		return

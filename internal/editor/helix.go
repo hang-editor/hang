@@ -471,6 +471,9 @@ func HelixModes() []*Mode {
 	match.MustBind("m", MatchBrackets)
 	match.MustBind("i", SelectTextobjectInner)
 	match.MustBind("a", SelectTextobjectAround)
+	match.MustBind("s", SurroundAdd)
+	match.MustBind("r", SurroundReplace)
+	match.MustBind("d", SurroundDelete)
 	if err := normal.BindSubmap("m", match); err != nil {
 		panic(err)
 	}

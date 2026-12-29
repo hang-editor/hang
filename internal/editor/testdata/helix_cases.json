@@ -2907,5 +2907,385 @@
   "name": "textobj m i p count 2",
   "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
   "keys": "2 m i p"
+ },
+ {
+  "name": "surround m s ( word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s ("
+ },
+ {
+  "name": "surround m s ) word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s )"
+ },
+ {
+  "name": "surround m s [ word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s ["
+ },
+ {
+  "name": "surround m s { word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s {"
+ },
+ {
+  "name": "surround m s \" word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s \""
+ },
+ {
+  "name": "surround m s ' word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s '"
+ },
+ {
+  "name": "surround m s < word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s <"
+ },
+ {
+  "name": "surround m s * word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s *"
+ },
+ {
+  "name": "surround m s space word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s space"
+ },
+ {
+  "name": "surround m s enter word",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s enter"
+ },
+ {
+  "name": "surround m s ( selection",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j w v e m s ("
+ },
+ {
+  "name": "surround m s ( backward",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j e b m s ("
+ },
+ {
+  "name": "surround m s ( multi cursor",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j C m s ["
+ },
+ {
+  "name": "surround m s ( select mode exits",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j v l l m s {"
+ },
+ {
+  "name": "surround m s ( two selections",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j w C m s ("
+ },
+ {
+  "name": "surround m s tab ignored",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m s tab"
+ },
+ {
+  "name": "surround m d ( inner",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m d ("
+ },
+ {
+  "name": "surround m d [ inner",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m d ["
+ },
+ {
+  "name": "surround m d { inner",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m d {"
+ },
+ {
+  "name": "surround m d \" inner",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m d \""
+ },
+ {
+  "name": "surround m d ' inner",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m d '"
+ },
+ {
+  "name": "surround m d ( outer",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f a m d ("
+ },
+ {
+  "name": "surround m d [ outer",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f a m d ["
+ },
+ {
+  "name": "surround m d { outer",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f a m d {"
+ },
+ {
+  "name": "surround m d \" outer",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f a m d \""
+ },
+ {
+  "name": "surround m d ' outer",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f a m d '"
+ },
+ {
+  "name": "surround m d ( bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f d m d ("
+ },
+ {
+  "name": "surround m d [ bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f d m d ["
+ },
+ {
+  "name": "surround m d { bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f d m d {"
+ },
+ {
+  "name": "surround m d \" bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f d m d \""
+ },
+ {
+  "name": "surround m d ' bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f d m d '"
+ },
+ {
+  "name": "surround m d ( quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m d ("
+ },
+ {
+  "name": "surround m d [ quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m d ["
+ },
+ {
+  "name": "surround m d { quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m d {"
+ },
+ {
+  "name": "surround m d \" quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m d \""
+ },
+ {
+  "name": "surround m d ' quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m d '"
+ },
+ {
+  "name": "surround m d ( single",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f x m d ("
+ },
+ {
+  "name": "surround m d [ single",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f x m d ["
+ },
+ {
+  "name": "surround m d { single",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f x m d {"
+ },
+ {
+  "name": "surround m d \" single",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f x m d \""
+ },
+ {
+  "name": "surround m d ' single",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f x m d '"
+ },
+ {
+  "name": "surround m d ( on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ( m d ("
+ },
+ {
+  "name": "surround m d [ on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ( m d ["
+ },
+ {
+  "name": "surround m d { on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ( m d {"
+ },
+ {
+  "name": "surround m d \" on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ( m d \""
+ },
+ {
+  "name": "surround m d ' on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ( m d '"
+ },
+ {
+  "name": "surround m d ( on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ) m d ("
+ },
+ {
+  "name": "surround m d [ on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ) m d ["
+ },
+ {
+  "name": "surround m d { on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ) m d {"
+ },
+ {
+  "name": "surround m d \" on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ) m d \""
+ },
+ {
+  "name": "surround m d ' on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f ) m d '"
+ },
+ {
+  "name": "surround m d ( multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j f s m d ("
+ },
+ {
+  "name": "surround m d [ multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j f s m d ["
+ },
+ {
+  "name": "surround m d { multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j f s m d {"
+ },
+ {
+  "name": "surround m d \" multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j f s m d \""
+ },
+ {
+  "name": "surround m d ' multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j f s m d '"
+ },
+ {
+  "name": "surround m d ( count 2",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b 2 m d ("
+ },
+ {
+  "name": "surround m d ( count 3 missing",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b 3 m d ("
+ },
+ {
+  "name": "surround m d \" on quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f \" m d \""
+ },
+ {
+  "name": "surround m d ( not found",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m d ("
+ },
+ {
+  "name": "surround m d nested",
+  "text": "((a)) b\n",
+  "keys": "l l m d ("
+ },
+ {
+  "name": "surround m d nested count",
+  "text": "((a)) b\n",
+  "keys": "l l 2 m d ("
+ },
+ {
+  "name": "surround m d enter ignored",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m d enter"
+ },
+ {
+  "name": "surround m r ( [",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m r ( ["
+ },
+ {
+  "name": "surround m r ( }",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m r ( }"
+ },
+ {
+  "name": "surround m r [ (",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m r [ ("
+ },
+ {
+  "name": "surround m r \" '",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m r \" '"
+ },
+ {
+  "name": "surround m r ' <",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f x m r ' <"
+ },
+ {
+  "name": "surround m r { *",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f q m r { *"
+ },
+ {
+  "name": "surround m r ( esc restores",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m r ( esc"
+ },
+ {
+  "name": "surround m r ( enter restores",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m r ( enter"
+ },
+ {
+  "name": "surround m r not found",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "j j m r ( ["
+ },
+ {
+  "name": "surround m r count 2",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b 2 m r ( ["
+ },
+ {
+  "name": "surround m r multi cursor",
+  "text": "(a) x\n(b) y\n",
+  "keys": "f b C m r ( ["
+ },
+ {
+  "name": "surround m d overlap",
+  "text": "(ab\ncd)\n",
+  "keys": "l C m d ("
+ },
+ {
+  "name": "surround m r then undo",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
+  "keys": "f b m r ( [ u"
  }
 ]
