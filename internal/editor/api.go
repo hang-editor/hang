@@ -169,6 +169,7 @@ func builtinCommands() []keys.Command {
 		IndentLines, UnindentLines,
 		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
 		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, Completion, FormatSelections, RenameSymbol, CodeAction,
+		SymbolPicker, WorkspaceSymbolPicker, DiagnosticsPicker, WorkspaceDiagnosticsPicker,
 		GotoNextDiag, GotoPrevDiag, GotoFirstDiag, GotoLastDiag,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,
 	}

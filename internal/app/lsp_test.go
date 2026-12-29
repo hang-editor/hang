@@ -476,3 +476,60 @@ func TestRenameAndCodeActions(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestSymbolAndDiagnosticPickers(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"a.fake": "func alpha\n\tvar inner\nfunc beta bad\nelsewhere\n",
+		"b.fake": "func gamma meh\n",
+	})
+	a, b := filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.fake")
+	m, err := Open([]string{a, b}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 16)
+	d.until("diagnostics in both", func() bool {
+		return len(m.bufs[0].ed.Diagnostics()) == 1 && len(m.bufs[1].ed.Diagnostics()) == 1 && len(m.farDiags) == 1
+	})
+
+	d.press("space s")
+	d.until("document symbols", func() bool { return m.picker != nil && m.picker.Len() == 3 })
+	if got := m.picker.Matches(); got[0] != "alpha  function" || got[1] != "inner  variable  alpha" {
+		t.Errorf("symbols %v", got)
+	}
+	d.press("b e t enter")
+	if r := m.b.ed.Selection().PrimaryRange(); m.b.path != a || r.From() != 27 || r.To() != 31 {
+		t.Errorf("jumped to beta: %s %+v", m.b.path, r)
+	}
+
+	// Workspace symbols: the server is asked again as the query changes.
+	d.press("space S")
+	d.until("workspace symbols", func() bool { return m.picker != nil && m.picker.Len() == 3 })
+	d.press("g a")
+	d.until("the server's answer for ga", func() bool { return m.symbolQuery == "ga" && m.picker.Len() == 1 })
+	if got := m.picker.Matches()[0]; !strings.HasPrefix(got, "gamma  function  fake  ") || !strings.HasSuffix(got, "b.fake") {
+		t.Errorf("workspace symbol %q", got)
+	}
+	d.press("enter")
+	if m.b.path != b || m.b.ed.Selection().PrimaryRange().From() != 5 {
+		t.Errorf("jumped to gamma: %s", m.b.path)
+	}
+
+	// Diagnostics of this buffer, then of all files, open or not.
+	d.press("space d")
+	if got := m.picker.Matches(); len(got) != 1 || !strings.HasSuffix(got[0], "b.fake:1:12  warning  meh word") {
+		t.Errorf("diagnostics %v", got)
+	}
+	d.press("esc space D")
+	got := m.picker.Matches()
+	if len(got) != 3 || !strings.Contains(got[0], "a.fake:3:11  error  bad word") ||
+		!strings.Contains(got[1], "b.fake:1:12") || !strings.Contains(got[2], "elsewhere.fake:2:3  error  far away") {
+		t.Fatalf("workspace diagnostics %v", got)
+	}
+	d.press("f a r enter")
+	if !strings.HasSuffix(m.b.path, "elsewhere.fake") {
+		t.Errorf("opened %s", m.b.path)
+	}
+}

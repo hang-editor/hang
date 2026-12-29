@@ -164,6 +164,7 @@ func capabilities() lsp.ClientCapabilities {
 			References:         &lsp.ReferenceClientCapabilities{},
 			Formatting:         &lsp.DocumentFormattingClientCapabilities{},
 			Rename:             &lsp.RenameClientCapabilities{PrepareSupport: true},
+			DocumentSymbol:     lsp.DocumentSymbolClientCapabilities{HierarchicalDocumentSymbolSupport: true},
 			CodeAction: lsp.CodeActionClientCapabilities{IsPreferredSupport: true, DisabledSupport: true, DataSupport: true,
 				ResolveSupport: &lsp.ClientCodeActionResolveOptions{Properties: []string{"edit"}},
 				CodeActionLiteralSupport: lsp.ClientCodeActionLiteralOptions{CodeActionKind: lsp.ClientCodeActionKindOptions{
@@ -183,7 +184,8 @@ func capabilities() lsp.ClientCapabilities {
 		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true, ApplyEdit: true,
 			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,
 				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},
-			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{}},
+			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{},
+			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{}},
 	}
 }
 

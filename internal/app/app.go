@@ -51,6 +51,14 @@ type Model struct {
 	comp    *completion
 	compSeq int
 
+	// symbolSeq numbers symbol requests; symbolClient and symbolQuery are
+	// the server and query of the open workspace symbol picker.
+	symbolSeq    int
+	symbolClient *hlsp.Client
+	symbolQuery  string
+	// farDiags are diagnostics for files no buffer shows, by URI.
+	farDiags map[string]farDiagnostics
+
 	// sig is the signature help shown in insert mode, or nil.
 	sig    *signature
 	sigSeq int
@@ -252,6 +260,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspSymbols:
+		m.lspSymbols(msg)
 	case lspPrepared:
 		m.lspPrepared(msg)
 	case lspEdited:

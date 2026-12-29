@@ -272,6 +272,17 @@ func (m *Model) serverExited(ev hlsp.Exited) tea.Cmd {
 // the version they were computed for, then moved through later edits.
 func (m *Model) diagnostics(ev hlsp.Diagnostics) {
 	path := hlsp.Path(ev.URI)
+	if b := m.bufferOf(path); b == nil || len(b.docs) == 0 {
+		if m.farDiags == nil {
+			m.farDiags = map[string]farDiagnostics{}
+		}
+		if len(ev.Items) == 0 {
+			delete(m.farDiags, ev.URI)
+		} else {
+			m.farDiags[ev.URI] = farDiagnostics{ev.Client, ev.Items}
+		}
+		return
+	}
 	for _, b := range m.bufs {
 		for _, d := range b.docs {
 			if d.srv.client != ev.Client || !d.open || !samePath(path, b.path) {

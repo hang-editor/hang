@@ -113,3 +113,14 @@ var (
 	RenameSymbol = lspAction("rename_symbol", "rename", "Rename symbol")
 	CodeAction   = lspAction("code_action", "code_action", "Perform code action")
 )
+
+func pickerAction(name, kind, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(OpenPicker{Kind: kind}) }}
+}
+
+var (
+	SymbolPicker               = pickerAction("symbol_picker", "symbols", "Open symbol picker")
+	WorkspaceSymbolPicker      = pickerAction("workspace_symbol_picker", "workspace_symbols", "Open workspace symbol picker")
+	DiagnosticsPicker          = pickerAction("diagnostics_picker", "diagnostics", "Open diagnostic picker")
+	WorkspaceDiagnosticsPicker = pickerAction("workspace_diagnostics_picker", "workspace_diagnostics", "Open workspace diagnostic picker")
+)

@@ -103,6 +103,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"signatureHelpProvider":           map[string]any{"triggerCharacters": []string{"("}, "retriggerCharacters": []string{","}},
 			"documentRangeFormattingProvider": true,
 			"renameProvider":                  map[string]any{"prepareProvider": true},
+			"documentSymbolProvider":          true,
+			"workspaceSymbolProvider":         true,
 			"codeActionProvider":              map[string]any{"resolveProvider": true},
 			"executeCommandProvider":          map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -173,6 +175,14 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.SignatureHelpParams
 		json.Unmarshal(req.Params, &p)
 		return f.signature(string(p.TextDocument.URI), p.Position), nil
+	case "textDocument/documentSymbol":
+		var p lsp.DocumentSymbolParams
+		json.Unmarshal(req.Params, &p)
+		return f.documentSymbols(string(p.TextDocument.URI)), nil
+	case "workspace/symbol":
+		var p lsp.WorkspaceSymbolParams
+		json.Unmarshal(req.Params, &p)
+		return f.workspaceSymbols(p.Query), nil
 	case "textDocument/prepareRename":
 		var p lsp.PrepareRenameParams
 		json.Unmarshal(req.Params, &p)
@@ -283,6 +293,12 @@ func (f *fake) publish(ctx context.Context, uri string, version int32) {
 		}
 	}
 	f.conn.Notify(ctx, "textDocument/publishDiagnostics", lsp.PublishDiagnosticsParams{URI: lsp.DocumentURI(uri), Version: version, Diagnostics: diags})
+	if strings.Contains(s, "elsewhere") { // a problem in a file that is not open
+		far := uri[:strings.LastIndex(uri, "/")+1] + "elsewhere.fake"
+		f.conn.Notify(ctx, "textDocument/publishDiagnostics", lsp.PublishDiagnosticsParams{URI: lsp.DocumentURI(far),
+			Diagnostics: []lsp.Diagnostic{{Range: lsp.Range{Start: lsp.Position{Line: 1, Character: 2}}, Severity: lsp.SeverityError,
+				Message: lsp.DiagnosticMessageFromString("far away")}}})
+	}
 }
 
 func (f *fake) position(s string, off int) lsp.Position {
@@ -498,4 +514,66 @@ func (f *fake) codeActions(p lsp.CodeActionParams) any {
 		map[string]any{"title": "Cannot do this", "disabled": map[string]any{"reason": "not today"}},
 	)
 	return actions
+}
+
+// documentSymbols: "func NAME" lines are functions, "var NAME" lines
+// below them their children.
+func (f *fake) documentSymbols(uri string) any {
+	s := f.docs[uri]
+	out := []map[string]any{}
+	off := 0
+	for _, line := range strings.SplitAfter(s, "\n") {
+		body := strings.TrimSpace(line)
+		for _, kw := range []struct {
+			word string
+			kind lsp.SymbolKind
+		}{{"func ", lsp.Function}, {"var ", lsp.Variable}} {
+			if !strings.HasPrefix(body, kw.word) {
+				continue
+			}
+			name := strings.Fields(body)[1]
+			at := off + strings.Index(line, name)
+			r := lsp.Range{Start: f.position(s, at), End: f.position(s, at+len(name))}
+			sym := map[string]any{"name": name, "kind": kw.kind, "range": r, "selectionRange": r, "children": []map[string]any{}}
+			if kw.kind == lsp.Variable && len(out) > 0 {
+				parent := out[len(out)-1]
+				parent["children"] = append(parent["children"].([]map[string]any), sym)
+			} else {
+				out = append(out, sym)
+			}
+		}
+		off += len(line)
+	}
+	return out
+}
+
+// workspaceSymbols finds the functions of all documents whose name
+// contains the query.
+func (f *fake) workspaceSymbols(query string) any {
+	out := []map[string]any{}
+	uris := make([]string, 0, len(f.docs))
+	for u := range f.docs {
+		uris = append(uris, u)
+	}
+	sort.Strings(uris)
+	for _, u := range uris {
+		s := f.docs[u]
+		for i := 0; ; {
+			j := strings.Index(s[i:], "func ")
+			if j < 0 {
+				break
+			}
+			from := i + j + 5
+			to := from
+			for to < len(s) && isWord(s[to]) {
+				to++
+			}
+			if name := s[from:to]; strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
+				out = append(out, map[string]any{"name": name, "kind": lsp.Function, "containerName": "fake",
+					"location": map[string]any{"uri": u, "range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}}})
+			}
+			i = to
+		}
+	}
+	return out
 }

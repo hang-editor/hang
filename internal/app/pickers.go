@@ -43,6 +43,8 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 			items = append(items, picker.Item{Label: label, Value: b})
 		}
 		m.picker.SetItems(items)
+	default:
+		return m.lspPicker(kind)
 	}
 	return nil
 }
@@ -65,6 +67,8 @@ func (m *Model) filesListed(msg filesListed) {
 
 func (m *Model) pickerKey(k string) tea.Cmd {
 	switch m.picker.Key(k) {
+	case picker.Stay:
+		return m.workspaceSymbolQuery()
 	case picker.Close:
 		m.picker = nil
 	case picker.Choose:

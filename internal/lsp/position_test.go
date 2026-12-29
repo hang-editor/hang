@@ -234,3 +234,15 @@ func TestParseWorkspaceEdit(t *testing.T) {
 		t.Errorf("code action: %+v", a)
 	}
 }
+
+func TestParseSymbols(t *testing.T) {
+	r := `{"start":{"line":1,"character":2},"end":{"line":1,"character":3}}`
+	syms, err := parseSymbols([]byte(`[{"name":"F","kind":12,"range":`+r+`,"selectionRange":`+r+`,"children":[{"name":"x","kind":13,"range":`+r+`,"selectionRange":`+r+`}]}]`), "file:///a")
+	if err != nil || len(syms) != 2 || syms[1].Container != "F" || syms[1].Location.URI != "file:///a" || KindName(syms[0].Kind) != "function" {
+		t.Errorf("document symbols: %+v %v", syms, err)
+	}
+	syms, err = parseSymbols([]byte(`[{"name":"G","kind":5,"containerName":"p","location":{"uri":"file:///b","range":`+r+`}},{"name":"H","kind":5,"location":{"uri":"file:///c"}}]`), "")
+	if err != nil || len(syms) != 2 || syms[0].Container != "p" || syms[0].Location.Range.Start.Line != 1 || syms[1].Location.URI != "file:///c" {
+		t.Errorf("symbol information: %+v %v", syms, err)
+	}
+}

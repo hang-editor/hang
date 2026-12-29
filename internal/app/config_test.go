@@ -72,7 +72,7 @@ func TestPluginBindings(t *testing.T) {
 	if m.message != "hello" || m.b.ed.Selection().PrimaryRange().To() != 7 {
 		t.Errorf("message %q selection %+v", m.message, m.b.ed.Selection())
 	}
-	sized(m, 60, 20)
+	sized(m, 60, 30)
 	press(m, "space")
 	if !strings.Contains(frame(m), "Uppercase") {
 		t.Errorf("the space popup should list the plugin's help:\n%s", frame(m))
