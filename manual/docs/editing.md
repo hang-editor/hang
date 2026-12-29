@@ -88,6 +88,8 @@ commit. `] g` and `[ g` jump to the next and previous change, and
 - `:stage-hunk` stages the changes under the selections, as the buffer
   has them (unsaved edits too), and leaves the rest of the file
   unstaged. Select the whole file with `%` to stage all of it.
+- `:unstage-hunk` takes the staged changes under the selections back
+  out of the index; the file keeps them.
 - The `inline-blame` option shows who last changed the cursor line,
   when and why (`:toggle inline-blame`).
 

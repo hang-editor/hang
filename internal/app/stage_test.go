@@ -66,3 +66,74 @@ func TestStageHunkNewFile(t *testing.T) {
 		t.Errorf("index %q %v, message %q", out, err, m.message)
 	}
 }
+
+func TestUnstageHunk(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\nthree\nfour\nfive\n"})
+	git(t, dir, "init", "-q")
+	git(t, dir, "add", "a.txt")
+	git(t, dir, "commit", "-q", "-m", "first")
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 10)
+	d := drive(t, m)
+	index := func() string {
+		out, err := exec.Command("git", "-C", dir, "show", ":a.txt").Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(out)
+	}
+	cmd := func(name string) {
+		d.press(": " + keysOfText(name) + " enter")
+		d.until(name, func() bool { return m.message != "" })
+	}
+	// Stage both changes, then add a line above them in the buffer only,
+	// so buffer and index lines no longer match.
+	d.press("A " + keysOfText("!") + " esc g e A " + keysOfText("?") + " esc %")
+	cmd("stage-hunk")
+	d.press("g g O " + keysOfText("zero") + " esc")
+	// The cursor on the last line: unstage only that change.
+	d.press("g e")
+	cmd("unstage-hunk")
+	if m.message != "Unstaged 1 change" {
+		t.Fatalf("message %q", m.message)
+	}
+	if got := index(); got != "one!\ntwo\nthree\nfour\nfive\n" {
+		t.Errorf("index %q", got)
+	}
+	if got := m.b.ed.Text().String(); got != "zero\none!\ntwo\nthree\nfour\nfive?\n" {
+		t.Errorf("the buffer changed: %q", got)
+	}
+	cmd("unstage-hunk")
+	if !strings.Contains(m.message, "no staged changes") {
+		t.Errorf("message %q", m.message)
+	}
+	// The first line (now the buffer's second) unstages too.
+	d.press("g g j")
+	cmd("unstage-hunk")
+	if got := index(); got != "one\ntwo\nthree\nfour\nfive\n" {
+		t.Errorf("index %q, message %q", got, m.message)
+	}
+}
+
+func TestUnstageHunkNewFile(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"new.txt": "fresh\n", "old.txt": "x\n"})
+	git(t, dir, "init", "-q")
+	git(t, dir, "add", "old.txt")
+	git(t, dir, "commit", "-q", "-m", "first")
+	git(t, dir, "add", "new.txt")
+	m, err := Open([]string{filepath.Join(dir, "new.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 10)
+	d := drive(t, m)
+	d.press(": " + keysOfText("unstage-hunk") + " enter")
+	d.until("unstaged", func() bool { return m.message != "" })
+	out, _ := exec.Command("git", "-C", dir, "ls-files", "--", "new.txt").Output()
+	if len(out) != 0 || m.message != "Unstaged 1 change" {
+		t.Errorf("still in the index: %q, message %q", out, m.message)
+	}
+}
