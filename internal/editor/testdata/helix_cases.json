@@ -3287,5 +3287,165 @@
   "name": "surround m r then undo",
   "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
   "keys": "f b m r ( [ u"
+ },
+ {
+  "name": "closest m i m at a",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l l m i m"
+ },
+ {
+  "name": "closest m a m at a",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l l m a m"
+ },
+ {
+  "name": "closest m i m at b",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l m i m"
+ },
+ {
+  "name": "closest m a m at b",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l m a m"
+ },
+ {
+  "name": "closest m i m at c",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m i m"
+ },
+ {
+  "name": "closest m a m at c",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m a m"
+ },
+ {
+  "name": "closest m i m at d",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 5 l m i m"
+ },
+ {
+  "name": "closest m a m at d",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 5 l m a m"
+ },
+ {
+  "name": "closest m i m at x",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m i m"
+ },
+ {
+  "name": "closest m a m at x",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m a m"
+ },
+ {
+  "name": "closest m i m at y",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j 3 l m i m"
+ },
+ {
+  "name": "closest m a m at y",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j 3 l m a m"
+ },
+ {
+  "name": "closest m i m at close",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 6 l m i m"
+ },
+ {
+  "name": "closest m a m at close",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 6 l m a m"
+ },
+ {
+  "name": "closest m i m at open",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l m i m"
+ },
+ {
+  "name": "closest m a m at open",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l m a m"
+ },
+ {
+  "name": "closest m i m twice",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m i m m i m"
+ },
+ {
+  "name": "closest 2 m a m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l 2 m a m"
+ },
+ {
+  "name": "closest 3 m i m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l 3 m i m"
+ },
+ {
+  "name": "closest m a m backward word",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 1 l b m a m"
+ },
+ {
+  "name": "closest m i ( backward",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 1 l b m i ("
+ },
+ {
+  "name": "closest m a [ backward",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 1 l b m a ["
+ },
+ {
+  "name": "closest m i m selection",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l v 3 l m i m"
+ },
+ {
+  "name": "closest m i m guillemets",
+  "text": "say «hi (there)» and “so”\n",
+  "keys": "9 l m i m"
+ },
+ {
+  "name": "closest m a m curly quotes",
+  "text": "say «hi (there)» and “so”\n",
+  "keys": "2 3 l m a m"
+ },
+ {
+  "name": "closest m i m multi cursor",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l C m i m"
+ },
+ {
+  "name": "closest m d m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m d m"
+ },
+ {
+  "name": "closest 2 m d m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l 2 m d m"
+ },
+ {
+  "name": "closest m r m [",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l m r m ["
+ },
+ {
+  "name": "closest m r m m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j 3 l m r m m"
+ },
+ {
+  "name": "closest m d m none",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m d m"
+ },
+ {
+  "name": "closest m i m none",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m i m"
  }
 ]

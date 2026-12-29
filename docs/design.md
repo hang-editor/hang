@@ -149,7 +149,7 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 | Registers, macros | `"`, `Q`, `q` | text |
 | View and space modes | `z`, `Z`, `space` submaps | text, pickers, LSP |
 
-**Built:** `m m` (plain text bracket matching), and `m i` / `m a` with `w`, `W`, `p` and any pair character, following Helix's plain text algorithms, checked with the oracle (including Helix's paragraph quirk on blank lines). `m s` (also with enter for line breaks), `m r` and `m d` with counts and Helix's error messages. Still to do: `m i m`, `m r m` and `m d m` (closest pair).
+**Built:** `m m` (plain text bracket matching), and `m i` / `m a` with `w`, `W`, `p` and any pair character, following Helix's plain text algorithms, checked with the oracle (including Helix's paragraph quirk on blank lines). `m s` (also with enter for line breaks), `m r` and `m d` with counts and Helix's error messages. `m` stands for the closest bracket pair (`m i m`, `m a m`, `m r m`, `m d m`), with Helix's plain text search; pair objects keep the selection's direction, and the curly quotes ‘’ and “” pair as in Helix.
 
 **Built:** `alt+o`/`alt+up` grow every selection to the smallest server selection range that strictly contains it (`textDocument/selectionRange`); without a server they grow through the nearest bracket or quote pair (inside, then around), the line and the whole text. Helix does nothing there without tree-sitter; hang's fallback is deliberate. `alt+i`/`alt+down` go back while the selection still contains the remembered one, as Helix's `shrink_selection`; shrinking to a first child needs a tree.
 

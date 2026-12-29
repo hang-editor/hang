@@ -4591,5 +4591,229 @@
   "keys": "f b m r ( [ u",
   "extents": "|call(a, (b| c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n",
   "cursors": "call(a, (^b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\nword other\n"
+ },
+ {
+  "name": "closest m i m at a",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l l m i m",
+  "extents": "f(|a, [b, {c}], d|)\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], ^d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m at a",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l l m a m",
+  "extents": "f|(a, [b, {c}], d)|\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], d^)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m at b",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l m i m",
+  "extents": "f(a, [|b, {c}|], d)\nx (y) z\n",
+  "cursors": "f(a, [b, {c^}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m at b",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l m a m",
+  "extents": "f(a, |[b, {c}]|, d)\nx (y) z\n",
+  "cursors": "f(a, [b, {c}^], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m at c",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m i m",
+  "extents": "f(a, [b, {|c|}], d)\nx (y) z\n",
+  "cursors": "f(a, [b, {^c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m at c",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m a m",
+  "extents": "f(a, [b, |{c}|], d)\nx (y) z\n",
+  "cursors": "f(a, [b, {c^}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m at d",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 5 l m i m",
+  "extents": "f(|a, [b, {c}], d|)\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], ^d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m at d",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 5 l m a m",
+  "extents": "f|(a, [b, {c}], d)|\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], d^)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m at x",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m i m",
+  "extents": "f(a, [b, {c}], d)\n|x| (y) z\n",
+  "cursors": "f(a, [b, {c}], d)\n^x (y) z\n"
+ },
+ {
+  "name": "closest m a m at x",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m a m",
+  "extents": "f(a, [b, {c}], d)\n|x| (y) z\n",
+  "cursors": "f(a, [b, {c}], d)\n^x (y) z\n"
+ },
+ {
+  "name": "closest m i m at y",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j 3 l m i m",
+  "extents": "f(a, [b, {c}], d)\nx (|y|) z\n",
+  "cursors": "f(a, [b, {c}], d)\nx (^y) z\n"
+ },
+ {
+  "name": "closest m a m at y",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j 3 l m a m",
+  "extents": "f(a, [b, {c}], d)\nx |(y)| z\n",
+  "cursors": "f(a, [b, {c}], d)\nx (y^) z\n"
+ },
+ {
+  "name": "closest m i m at close",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 6 l m i m",
+  "extents": "f(|a, [b, {c}], d|)\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], ^d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m at close",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 6 l m a m",
+  "extents": "f|(a, [b, {c}], d)|\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], d^)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m at open",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l m i m",
+  "extents": "f|(|a, [b, {c}], d)\nx (y) z\n",
+  "cursors": "f^(a, [b, {c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m at open",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "l m a m",
+  "extents": "f|(|a, [b, {c}], d)\nx (y) z\n",
+  "cursors": "f^(a, [b, {c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m twice",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m i m m i m",
+  "extents": "f(a, [b, {|c|}], d)\nx (y) z\n",
+  "cursors": "f(a, [b, {^c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest 2 m a m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l 2 m a m",
+  "extents": "f(a, |[b, {c}]|, d)\nx (y) z\n",
+  "cursors": "f(a, [b, {c}^], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest 3 m i m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l 3 m i m",
+  "extents": "f(|a, [b, {c}], d|)\nx (y) z\n",
+  "cursors": "f(a, [b, {c}], ^d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a m backward word",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 1 l b m a m",
+  "extents": "f(a, [b, |{c}|], d)\nx (y) z\n",
+  "cursors": "f(a, [b, ^{c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i ( backward",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 1 l b m i (",
+  "extents": "f(|a, [b, {c}], d|)\nx (y) z\n",
+  "cursors": "f(^a, [b, {c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m a [ backward",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 1 l b m a [",
+  "extents": "f(a, |[b, {c}]|, d)\nx (y) z\n",
+  "cursors": "f(a, ^[b, {c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m selection",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l v 3 l m i m",
+  "extents": "f(a, [|b, {c}|], d)\nx (y) z\n",
+  "cursors": "f(a, [b, {c^}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m i m guillemets",
+  "text": "say «hi (there)» and “so”\n",
+  "keys": "9 l m i m",
+  "extents": "say «hi (|there|)» and “so”\n",
+  "cursors": "say «hi (ther^e)» and “so”\n"
+ },
+ {
+  "name": "closest m a m curly quotes",
+  "text": "say «hi (there)» and “so”\n",
+  "keys": "2 3 l m a m",
+  "extents": "say «hi (there)» and |“so”|\n",
+  "cursors": "say «hi (there)» and “so^”\n"
+ },
+ {
+  "name": "closest m i m multi cursor",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l C m i m",
+  "extents": "f(a, [b, {|c|}], d)\nx (y) z\n",
+  "cursors": "f(a, [b, {^c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m d m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l m d m",
+  "extents": "f(a, [b, |c|], d)\nx (y) z\n",
+  "cursors": "f(a, [b, ^c], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest 2 m d m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "1 0 l 2 m d m",
+  "extents": "f(a, b, {|c|}, d)\nx (y) z\n",
+  "cursors": "f(a, b, {^c}, d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m r m [",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "6 l m r m [",
+  "extents": "f(a, [|b|, {c}], d)\nx (y) z\n",
+  "cursors": "f(a, [^b, {c}], d)\nx (y) z\n"
+ },
+ {
+  "name": "closest m r m m",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j 3 l m r m m",
+  "extents": "f(a, [b, {c}], d)\nx m|y|m z\n",
+  "cursors": "f(a, [b, {c}], d)\nx m^ym z\n"
+ },
+ {
+  "name": "closest m d m none",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m d m",
+  "extents": "f(a, [b, {c}], d)\n|x| (y) z\n",
+  "cursors": "f(a, [b, {c}], d)\n^x (y) z\n"
+ },
+ {
+  "name": "closest m i m none",
+  "text": "f(a, [b, {c}], d)\nx (y) z\n",
+  "keys": "j m i m",
+  "extents": "f(a, [b, {c}], d)\n|x| (y) z\n",
+  "cursors": "f(a, [b, {c}], d)\n^x (y) z\n"
  }
 ]

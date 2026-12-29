@@ -12,7 +12,70 @@ import (
 
 // bracketPairs are the pairs Helix matches and surrounds with. Other
 // characters pair with themselves.
-var bracketPairs = [][2]rune{{'(', ')'}, {'[', ']'}, {'{', '}'}, {'<', '>'}, {'«', '»'}, {'「', '」'}, {'（', '）'}}
+var bracketPairs = [][2]rune{{'(', ')'}, {'{', '}'}, {'[', ']'}, {'<', '>'}, {'‘', '’'}, {'“', '”'}, {'«', '»'}, {'「', '」'}, {'（', '）'}}
+
+func isOpenBracket(c rune) bool {
+	for _, p := range bracketPairs {
+		if p[0] == c {
+			return true
+		}
+	}
+	return false
+}
+
+func isCloseBracket(c rune) bool {
+	for _, p := range bracketPairs {
+		if p[1] == c {
+			return true
+		}
+	}
+	return false
+}
+
+// closestPair is Helix's find_nth_closest_pairs_plain: the count-th
+// bracket pair that encloses r, found by walking forward to a closing
+// bracket whose opening one lies before r. It returns the opening and
+// closing positions.
+func closestPair(t text.Rope, r text.Range, skip int) (int, int, bool) {
+	var stack []rune
+	pos := r.From()
+	limit := r.To()
+	if limit > 0 {
+		_, size := t.RuneBefore(limit)
+		limit -= size
+	}
+	after := pos // one char past pos
+	if pos < t.Len() {
+		_, size := t.RuneAt(pos)
+		after = pos + size
+	}
+	for p := pos; p < t.Len(); {
+		ch, size := t.RuneAt(p)
+		closePos := p
+		p += size
+		if isOpenBracket(ch) {
+			stack = append(stack, ch)
+			continue
+		}
+		if !isCloseBracket(ch) {
+			continue
+		}
+		open, close := pairOf(ch)
+		if len(stack) > 0 && stack[len(stack)-1] == open {
+			stack = stack[:len(stack)-1]
+			continue
+		}
+		openPos, ok := findNthOpen(t, open, close, closePos, 1)
+		if ok && openPos <= after && closePos >= limit {
+			if skip > 1 {
+				skip--
+				continue
+			}
+			return openPos, closePos, true
+		}
+	}
+	return 0, 0, false
+}
 
 // pairOf returns the open and close character for ch.
 func pairOf(ch rune) (rune, rune) {
@@ -368,15 +431,28 @@ func findNthPrevRune(t text.Rope, ch rune, pos, n int) (int, bool) {
 }
 
 // pairObject is Helix's textobject_pair_surround.
+// The character m stands for the closest pair of brackets.
 func pairObject(t text.Rope, r text.Range, around bool, ch rune, count int) text.Range {
-	from, to, ok := pairPositions(t, ch, r, count)
+	var from, to int
+	var ok bool
+	if ch == 'm' {
+		from, to, ok = closestPair(t, r, count)
+	} else {
+		from, to, ok = pairPositions(t, ch, r, count)
+	}
 	if !ok {
 		return r
 	}
-	if around {
+	// The selection keeps its direction.
+	switch {
+	case around && r.Forward():
 		return text.Range{Anchor: from, Head: text.NextGraphemeBoundary(t, to)}
+	case around:
+		return text.Range{Anchor: text.NextGraphemeBoundary(t, to), Head: from}
+	case r.Forward():
+		return text.Range{Anchor: text.NextGraphemeBoundary(t, from), Head: to}
 	}
-	return text.Range{Anchor: text.NextGraphemeBoundary(t, from), Head: to}
+	return text.Range{Anchor: to, Head: text.NextGraphemeBoundary(t, from)}
 }
 
 func isASCIIAlnum(c rune) bool {
@@ -399,7 +475,7 @@ func textObject(name, help string, around bool) *Action {
 				return e.symbolObject(r, "function", around)
 			case ch == 't':
 				return e.symbolObject(r, "type", around)
-			case !isASCIIAlnum(ch):
+			case ch == 'm' || !isASCIIAlnum(ch):
 				return pairObject(t, r, around, ch, c.Count)
 			}
 			return r

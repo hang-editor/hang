@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"slices"
 	"sort"
 
 	"code.knabel.dev/zirric-lang/hang/internal/text"
@@ -13,6 +14,17 @@ import (
 func surroundPositions(t text.Rope, sel text.Selection, ch rune, n int) ([]int, string) {
 	var pos []int
 	for _, r := range sel.Ranges {
+		if ch == 'm' { // the closest pair
+			from, to, ok := closestPair(t, r, n)
+			if !ok {
+				return nil, "Surround pair not found around all cursors"
+			}
+			if slices.Contains(pos, from) || slices.Contains(pos, to) {
+				return nil, "Cursors overlap for a single surround pair range"
+			}
+			pos = append(pos, from, to)
+			continue
+		}
 		if t.LenChars() < 2 {
 			return nil, "Surround pair not found around all cursors"
 		}
@@ -72,8 +84,8 @@ var (
 	}}
 	SurroundDelete = &Action{Name: "surround_delete", Help: "Surround delete", Arg: true, Run: func(e *Editor, c Ctx) {
 		ch, ok := surroundChar(c.Arg)
-		if !ok || ch == 'm' {
-			return // m (the closest pair) needs a syntax tree
+		if !ok {
+			return
 		}
 		t := e.text
 		pos, err := surroundPositions(t, e.sel, ch, c.Count)
@@ -91,7 +103,7 @@ var (
 	}}
 	SurroundReplace = &Action{Name: "surround_replace", Help: "Surround replace", Arg: true, Run: func(e *Editor, c Ctx) {
 		ch, ok := surroundChar(c.Arg)
-		if !ok || ch == 'm' {
+		if !ok {
 			return
 		}
 		t := e.text
