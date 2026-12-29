@@ -46,6 +46,11 @@ type Model struct {
 	// hover is documentation shown by the cursor until the next key.
 	hover string
 
+	// comp is the open completion menu, or nil; compSeq numbers requests
+	// so that only the latest answer opens it.
+	comp    *completion
+	compSeq int
+
 	// picker is open over the text, or nil.
 	picker     *picker.Picker
 	pickerKind string
@@ -241,6 +246,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspLocations(msg)
 	case lspHover:
 		m.lspHover(msg)
+	case lspCompleted:
+		m.lspCompleted(msg)
 	case lspRestart:
 		if msg.srv.client == nil && !m.quitting {
 			return m.startServer(msg.srv)
@@ -260,6 +267,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 			m.b.ed.PromptInsert(msg.Content)
 		} else if m.b.ed.Mode().Insert {
 			m.b.ed.InsertText(msg.Content)
+			if m.comp != nil {
+				m.refilter()
+			}
 		}
 	}
 	m.scroll()
@@ -273,9 +283,15 @@ func (m *Model) key(k string) tea.Cmd {
 	if m.picker != nil {
 		return m.pickerKey(k)
 	}
+	if m.comp != nil && m.comp.b == m.b && m.b.ed.Mode().Insert && m.completionKey(k) {
+		m.scroll()
+		return nil
+	}
+	before := m.b.ed.Version()
 	m.b.ed.HandleKey(k)
 	m.editorMessage()
 	cmd := m.effects()
+	cmd = tea.Batch(cmd, m.afterInsertKey(k, before))
 	m.scroll()
 	return cmd
 }
@@ -294,7 +310,11 @@ func (m *Model) effects() tea.Cmd {
 		case editor.WindowCommand:
 			m.windowCommand(eff.Name)
 		case editor.LSPRequest:
-			cmds = append(cmds, m.lspRequest(eff.Name))
+			if eff.Name == "completion" {
+				cmds = append(cmds, m.complete("", true))
+			} else {
+				cmds = append(cmds, m.lspRequest(eff.Name))
+			}
 		case editor.OpenPicker:
 			cmds = append(cmds, m.openPicker(eff.Kind))
 		}

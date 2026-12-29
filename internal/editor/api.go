@@ -168,7 +168,7 @@ func builtinCommands() []keys.Command {
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,
 		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
-		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover,
+		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, Completion,
 		GotoNextDiag, GotoPrevDiag, GotoFirstDiag, GotoLastDiag,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,
 	}

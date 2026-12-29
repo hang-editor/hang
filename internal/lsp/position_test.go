@@ -143,3 +143,51 @@ func TestHoverContents(t *testing.T) {
 		t.Errorf("single location: %+v %v", locs, err)
 	}
 }
+
+func TestSnippet(t *testing.T) {
+	for _, c := range []struct {
+		in, out  string
+		from, to int
+	}{
+		{"plain", "plain", 5, 5},
+		{"f($1)$0", "f()", 2, 2},
+		{"func ${1:name}() {\n\t$0\n}", "func name() {\n\t\n}", 5, 9},
+		{"${2:b} ${1:a${3:c}}", "b ac", 2, 4},
+		{`a\$b \} ${1|one,two|}`, "a$b } one", 6, 9},
+		{"${TM_FILENAME:file}.$0", "file.", 5, 5},
+		{"x$0y", "xy", 1, 1},
+	} {
+		out, from, to := Snippet(c.in)
+		if out != c.out || from != c.from || to != c.to {
+			t.Errorf("%q: %q %d..%d, want %q %d..%d", c.in, out, from, to, c.out, c.from, c.to)
+		}
+	}
+}
+
+func TestParseCompletions(t *testing.T) {
+	r := `{"start":{"line":0,"character":1},"end":{"line":0,"character":3}}`
+	got, err := parseCompletions([]byte(`{"isIncomplete":true,"itemDefaults":{"insertTextFormat":2,"editRange":{"insert":` + r + `,"replace":` + r + `}},"items":[
+		{"label":"a"},
+		{"label":"b","insertText":"bee","insertTextFormat":1,"sortText":"0"},
+		{"label":"c","textEdit":{"range":` + r + `,"newText":"see"},"tags":[1]},
+		{"label":"d","textEditText":"dee"}]}`))
+	if err != nil || !got.Incomplete || len(got.Items) != 4 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	a, b, c, d := got.Items[0], got.Items[1], got.Items[2], got.Items[3]
+	if !a.Snippet || a.Insert != "a" || a.Edit == nil || a.Replace == nil || a.SortText != "a" {
+		t.Errorf("defaults: %+v", a)
+	}
+	if b.Snippet || b.Insert != "bee" || b.SortText != "0" {
+		t.Errorf("insert text: %+v", b)
+	}
+	if c.Insert != "see" || c.Edit.Start.Character != 1 || c.Replace != nil || !c.Deprecated {
+		t.Errorf("text edit: %+v", c)
+	}
+	if d.Insert != "dee" {
+		t.Errorf("textEditText: %+v", d)
+	}
+	if l, err := parseCompletions([]byte(`[{"label":"x"}]`)); err != nil || len(l.Items) != 1 || l.Incomplete {
+		t.Errorf("array: %+v %v", l, err)
+	}
+}

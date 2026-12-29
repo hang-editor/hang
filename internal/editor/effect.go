@@ -100,3 +100,7 @@ var (
 	GotoReference      = lspAction("goto_reference", "references", "Goto references")
 	Hover              = lspAction("hover", "hover", "Show docs for item under cursor")
 )
+
+// Completion asks for the completion menu, as Helix's ctrl+x in insert
+// mode does.
+var Completion = lspAction("completion", "completion", "Invoke completion popup")

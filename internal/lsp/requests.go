@@ -44,6 +44,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.ReferencesProvider != nil
 	case Hover:
 		return caps.HoverProvider != nil
+	case Completion:
+		return caps.CompletionProvider != nil
 	}
 	return false
 }

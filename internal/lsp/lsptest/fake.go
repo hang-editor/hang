@@ -96,7 +96,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			sync = change
 		}
 		return map[string]any{"capabilities": map[string]any{"positionEncoding": enc, "textDocumentSync": sync,
-			"hoverProvider": true, "definitionProvider": map[string]any{}, "referencesProvider": true, "declarationProvider": true},
+			"hoverProvider": true, "definitionProvider": map[string]any{}, "referencesProvider": true, "declarationProvider": true,
+			"completionProvider": map[string]any{"triggerCharacters": []string{"."}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -155,6 +156,10 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		json.Unmarshal(req.Params, &p)
 		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
 		return f.occurrences(string(p.TextDocument.URI), word), nil
+	case "textDocument/completion":
+		var p lsp.CompletionParams
+		json.Unmarshal(req.Params, &p)
+		return f.complete(string(p.TextDocument.URI), p), nil
 	case "textDocument/declaration":
 		return json.RawMessage("null"), nil
 	case "fake/text": // the fake's copy of a document, to compare
@@ -286,4 +291,42 @@ func (f *fake) occurrences(uri, word string) []lsp.Location {
 		}
 	}
 	return out
+}
+
+// complete offers the words of the open documents, and after "." the
+// members "length" and "lower". Three special items: "snip" is a snippet,
+// "edit" replaces the word with a text edit, "imp" adds a line at the top.
+func (f *fake) complete(uri string, p lsp.CompletionParams) any {
+	s := f.docs[uri]
+	off := f.offset(s, p.Position)
+	if p.Context.TriggerCharacter == "." || off > 0 && s[off-1] == '.' {
+		return []map[string]any{{"label": "length", "kind": 2}, {"label": "lower", "kind": 2}}
+	}
+	from := off
+	for from > 0 && isWord(s[from-1]) {
+		from--
+	}
+	typed := s[from:off]
+	seen := map[string]bool{typed: true}
+	var words []string
+	for _, d := range f.docs {
+		for _, w := range strings.FieldsFunc(d, func(r rune) bool { return r > 127 || !isWord(byte(r)) }) {
+			if !seen[w] {
+				seen[w] = true
+				words = append(words, w)
+			}
+		}
+	}
+	sort.Strings(words)
+	items := []map[string]any{}
+	for _, w := range words {
+		items = append(items, map[string]any{"label": w, "kind": 6})
+	}
+	word := lsp.Range{Start: f.position(s, from), End: f.position(s, off)}
+	items = append(items,
+		map[string]any{"label": "snip", "kind": 15, "insertTextFormat": 2, "insertText": "snip(${1:arg})$0"},
+		map[string]any{"label": "edit", "kind": 3, "detail": "a text edit", "textEdit": map[string]any{"range": word, "newText": "edited"}},
+		map[string]any{"label": "imp", "kind": 9, "additionalTextEdits": []map[string]any{{"range": lsp.Range{}, "newText": "import\n"}}},
+	)
+	return map[string]any{"isIncomplete": false, "items": items}
 }

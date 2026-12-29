@@ -233,3 +233,101 @@ func TestLanguageServerRequests(t *testing.T) {
 		t.Errorf("unsupported: %q", m.message)
 	}
 }
+
+func TestCompletion(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "alpha alpine beta\n\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 16)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	line := func() string { return strings.Split(m.b.ed.Text().String(), "\n")[1] }
+	shown := func() []string {
+		var out []string
+		for _, i := range m.comp.shown {
+			out = append(out, m.comp.items[i].Label)
+		}
+		return out
+	}
+
+	// Two characters of a word open the menu, filtered by what was typed.
+	d.press("j i a")
+	if m.comp != nil {
+		t.Fatal("one character does not open the menu")
+	}
+	d.press("l")
+	d.until("the menu", func() bool { return m.comp != nil })
+	if got := shown(); len(got) != 2 || got[0] != "alpha" && got[0] != "alpine" {
+		t.Fatalf("shown %v", got)
+	}
+	if f := frame(m); !strings.Contains(f, "alpine") || !strings.Contains(f, "variable") {
+		t.Errorf("menu drawn:\n%s", f)
+	}
+	d.press("p i")
+	if got := shown(); len(got) != 1 || got[0] != "alpine" {
+		t.Errorf("refiltered %v", got)
+	}
+	d.press("tab enter")
+	if line() != "alpine" || m.comp != nil || !m.b.ed.Mode().Insert {
+		t.Errorf("accepted: %q, still in insert", line())
+	}
+
+	// enter without a selection closes the menu and makes a new line.
+	d.press("space b e")
+	d.until("the menu again", func() bool { return m.comp != nil })
+	d.press("enter")
+	if m.comp != nil || !strings.Contains(m.b.ed.Text().String(), "alpine be\n") {
+		t.Errorf("enter passes through: %q", m.b.ed.Text().String())
+	}
+
+	// ctrl+x asks by hand; a snippet puts the cursor in its placeholder.
+	d.press("ctrl+x")
+	d.until("the manual menu", func() bool { return m.comp != nil })
+	d.press("s n i")
+	if got := shown(); len(got) != 1 || got[0] != "snip" {
+		t.Fatalf("snippet shown %v", got)
+	}
+	d.press("tab enter x")
+	if l := strings.Split(m.b.ed.Text().String(), "\n")[2]; l != "snip(argx)" {
+		t.Errorf("snippet: %q", l)
+	}
+
+	// A trigger character asks again, with members (still inside the
+	// parentheses, where the snippet left the cursor).
+	d.press(".")
+	d.until("members", func() bool { return m.comp != nil && len(m.comp.shown) == 2 })
+	d.press("l o tab enter")
+	if l := strings.Split(m.b.ed.Text().String(), "\n")[2]; l != "snip(argx.lower)" {
+		t.Errorf("member: %q", l)
+	}
+
+	// A text edit replaces the word; additional edits change other lines.
+	d.press("space e d")
+	d.until("the menu for ed", func() bool { return m.comp != nil })
+	d.press("ctrl+p enter")
+	got := m.b.ed.Text().String()
+	if !strings.HasSuffix(strings.TrimSuffix(got, "\n"), "snip(argx.lower edited)") {
+		t.Errorf("text edit: %q", got)
+	}
+	d.press("space i m")
+	d.until("the menu for im", func() bool { return m.comp != nil })
+	d.press("tab enter")
+	if got := m.b.ed.Text().String(); !strings.HasPrefix(got, "import\nalpha") || !strings.HasSuffix(strings.TrimSuffix(got, "\n"), "edited imp)") {
+		t.Errorf("additional edit: %q", got)
+	}
+
+	// esc closes only the menu; a second leaves insert mode.
+	d.press("space a l")
+	d.until("the menu to close", func() bool { return m.comp != nil })
+	d.press("esc")
+	if m.comp != nil || !m.b.ed.Mode().Insert {
+		t.Error("esc closes the menu, stays in insert")
+	}
+	d.press("esc")
+	if m.b.ed.Mode().Insert {
+		t.Error("the second esc leaves insert mode")
+	}
+}

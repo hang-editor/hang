@@ -99,6 +99,17 @@ func (m *Model) View() tea.View {
 		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)).Render()
 		pickerCursor = tea.NewCursor(x+col, y+2)
 		pickerCursor.Shape = tea.CursorBar
+	} else if m.comp != nil && m.comp.b == m.b && cur != nil {
+		menu := m.renderCompletion(min(m.width, 60))
+		mw, mh := lipgloss.Width(menu), lipgloss.Height(menu)
+		t := m.b.ed.Text()
+		typed := lipgloss.Width(t.Slice(m.comp.start, m.b.ed.Selection().PrimaryRange().Cursor(t)))
+		x := max(min(cur.X-typed-1, m.width-mw), 0) // the labels line up with the word
+		y := cur.Y + 1
+		if y+mh > m.height-1 {
+			y = max(cur.Y-mh, 0)
+		}
+		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(menu).X(x).Y(y).Z(1)).Render()
 	} else if m.hover != "" && cur != nil {
 		box := renderHover(m.hover, min(m.width-2, 80), max(m.height/2, 5))
 		bw, bh := lipgloss.Width(box), lipgloss.Height(box)

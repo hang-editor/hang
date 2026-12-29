@@ -162,6 +162,11 @@ func capabilities() lsp.ClientCapabilities {
 			TypeDefinition:     &lsp.TypeDefinitionClientCapabilities{LinkSupport: true},
 			Implementation:     &lsp.ImplementationClientCapabilities{LinkSupport: true},
 			References:         &lsp.ReferenceClientCapabilities{},
+			Completion: lsp.CompletionClientCapabilities{
+				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true, DeprecatedSupport: true,
+					InsertReplaceSupport: true, LabelDetailsSupport: false},
+				CompletionList: &lsp.CompletionListCapabilities{ItemDefaults: []string{"editRange", "insertTextFormat"}},
+			},
 		},
 		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true},
 	}

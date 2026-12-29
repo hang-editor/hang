@@ -256,3 +256,21 @@ func (p *Picker) row(m match, width int, selected bool) string {
 	}
 	return b.String()
 }
+
+// Score matches query against s as the picker matches one term: fuzzy,
+// case-insensitive unless query has an upper-case letter. An empty query
+// matches everything with score 0.
+func Score(query, s string) (int, bool) {
+	initAlgo.Do(func() { algo.Init("default") })
+	if query == "" {
+		return 0, true
+	}
+	caseSensitive := strings.ToLower(query) != query
+	pat := []rune(query)
+	if !caseSensitive {
+		pat = []rune(strings.ToLower(query))
+	}
+	chars := util.ToChars([]byte(s))
+	res, _ := algo.FuzzyMatchV2(caseSensitive, true, true, &chars, pat, false, nil)
+	return res.Score, res.Start >= 0
+}

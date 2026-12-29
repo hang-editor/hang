@@ -558,6 +558,7 @@ func HelixModes() []*Mode {
 	insert.MustBind("enter", InsertNewline)
 	insert.MustBind("tab", InsertTab)
 	insert.MustBind("ctrl+r", InsertRegister)
+	insert.MustBind("ctrl+x", Completion)
 
 	return []*Mode{
 		{Name: "normal", Keys: normal, Motion: Select, Counts: true, RegisterKey: `"`},
