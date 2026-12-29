@@ -275,6 +275,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runAction(v)
 		case lensItem:
 			return m.executeLens(v.l)
+		case workspaceCommand:
+			return m.runWorkspaceCommand(v)
 		case runnableItem:
 			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:

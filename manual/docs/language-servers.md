@@ -52,6 +52,11 @@ literals, and code lenses, dimmed after the lines they belong to.
 "▶ Run" and "▶ Run Test" lenses run with [`:run`](/editing): their cargo
 command, in the crate's folder, with its output in the pane below,
 where `:run` alone runs it again and `:run-stop` stops it.
+`:lsp-workspace-command` lists the commands the buffer's servers offer
+for the whole workspace, such as organizing imports or reloading the
+project, and runs the one you pick; `:lsp-workspace-command <name>` runs
+one directly.
+
 `:runnables` lists everything rust-analyzer can run at the cursor, the
 nearest first, such as the test under it, its module's tests and the
 crate's binaries; choosing one runs it the same way.

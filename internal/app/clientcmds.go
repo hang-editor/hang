@@ -147,3 +147,48 @@ func (m *Model) lspRunnables(msg lspRunnables) {
 	m.picker.Ordered = true // as the server lists them: nearest first
 	m.picker.SetItems(items)
 }
+
+// workspaceCommand is a command a server offers, as a picker item.
+type workspaceCommand struct {
+	client *hlsp.Client
+	name   string
+}
+
+// workspaceCommands is :lsp-workspace-command, as Helix's: without a name,
+// a picker of the commands the buffer's servers offer
+// (executeCommandProvider); with one, that command runs, without
+// arguments.
+func (m *Model) workspaceCommands(name string) tea.Cmd {
+	var items []picker.Item
+	seen := map[*hlsp.Client]bool{}
+	for _, d := range m.b.docs {
+		c := d.srv.client
+		if !d.open || c == nil || seen[c] {
+			continue
+		}
+		seen[c] = true
+		for _, cmd := range c.Commands() {
+			if name == cmd {
+				m.message = "Running " + cmd
+				return m.executeCommand(c, hlsp.Command{Command: cmd})
+			}
+			items = append(items, picker.Item{Label: cmd + "  " + c.Config.Name, Value: workspaceCommand{c, cmd}})
+		}
+	}
+	switch {
+	case name != "":
+		m.fail("no language server of " + m.b.name() + " offers " + name)
+		return nil
+	case len(items) == 0:
+		m.fail("no language server of " + m.b.name() + " offers commands")
+		return nil
+	}
+	m.picker, m.pickerKind = picker.New("Workspace commands"), "workspace_commands"
+	m.picker.SetItems(items)
+	return nil
+}
+
+func (m *Model) runWorkspaceCommand(w workspaceCommand) tea.Cmd {
+	m.message = "Running " + w.name
+	return m.executeCommand(w.client, hlsp.Command{Command: w.name})
+}

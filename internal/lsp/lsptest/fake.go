@@ -159,7 +159,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentOnTypeFormattingProvider": map[string]any{"firstTriggerCharacter": ";", "moreTriggerCharacter": []string{"\n"}},
 			"typeHierarchyProvider":            map[string]any{},
 			"codeActionProvider":               map[string]any{"resolveProvider": true},
-			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
+			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run", "fake.hello"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 		if os.Getenv("HANG_FAKE_LSP_COPILOT") != "" {
@@ -834,6 +834,10 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	case "workspace/executeCommand":
 		var p lsp.ExecuteCommandParams
 		json.Unmarshal(req.Params, &p)
+		if p.Command == "fake.hello" { // a workspace command
+			f.fileOps = append(f.fileOps, "hello")
+			return nil, nil
+		}
 		if p.Command == "github.copilot.finishDeviceFlow" {
 			f.fileOps = append(f.fileOps, "finished sign-in")
 			f.conn.Notify(ctx, "didChangeStatus", map[string]any{"kind": "Normal", "message": ""})

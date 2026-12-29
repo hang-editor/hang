@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -229,5 +230,49 @@ func TestRunnablesPicker(t *testing.T) {
 	d.press(": " + keysOfText("runnables") + " enter")
 	if !strings.Contains(m.message, "no language server offers runnables") {
 		t.Errorf("message %q", m.message)
+	}
+}
+
+// :lsp-workspace-command picks a command the buffer's servers offer, or
+// runs one by name.
+func TestWorkspaceCommands(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n", "b.txt": "y\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.txt")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 20)
+	d.until("the server", func() bool { return len(m.b.docs) > 0 && m.b.docs[0].open && m.b.docs[0].srv.client != nil })
+	c := m.b.docs[0].srv.client
+	hellos := func() int {
+		var ops []string
+		c.Call(context.Background(), "fake/fileOps", nil, &ops)
+		return strings.Count(strings.Join(ops, " "), "hello")
+	}
+	d.press(": " + keysOfText("lsp-workspace-command") + " enter")
+	if m.picker == nil || m.pickerKind != "workspace_commands" {
+		t.Fatalf("no picker: %q", m.message)
+	}
+	if got := strings.Join(m.picker.Matches(), "|"); !strings.Contains(got, "fake.hello  fake") || !strings.Contains(got, "fake.makeFile  fake") {
+		t.Errorf("commands %q", got)
+	}
+	d.press("h e l l o enter")
+	d.until("the command to run", func() bool { return hellos() == 1 })
+	d.press(": " + keysOfText("lsp-workspace-command fake.hello") + " enter")
+	d.until("it to run by name", func() bool { return hellos() == 2 })
+	d.press(": " + keysOfText("lsp-workspace-command nope") + " enter")
+	if !strings.Contains(m.message, "offers nope") {
+		t.Errorf("unknown command: %q", m.message)
+	}
+	for _, b := range m.bufs {
+		if filepath.Base(b.path) == "b.txt" {
+			m.show(b)
+		}
+	}
+	d.press(": " + keysOfText("lsp-workspace-command") + " enter")
+	if !strings.Contains(m.message, "offers commands") {
+		t.Errorf("no server: %q", m.message)
 	}
 }

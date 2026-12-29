@@ -266,3 +266,13 @@ func (c *Client) Execute(ctx context.Context, cmd Command) error {
 // runs itself instead of asking the server to (rust-analyzer's
 // runSingle runs a program, which a client does in its own way).
 var ClientCommands = []string{"rust-analyzer.runSingle"}
+
+// Commands are the commands the server runs with workspace/executeCommand
+// (executeCommandProvider): workspace-wide actions such as organizing
+// imports or reloading a project.
+func (c *Client) Commands() []string {
+	if c.Caps.ExecuteCommandProvider == nil {
+		return nil
+	}
+	return c.Caps.ExecuteCommandProvider.Commands
+}

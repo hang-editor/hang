@@ -199,6 +199,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.copilotSignIn(), true
 	case "copilot-sign-out":
 		return m.copilotSignOut(), true
+	case "lsp-workspace-command":
+		return m.workspaceCommands(arg), true
 	case "runnables":
 		return m.runnables(), true
 	case "run-shell-command":
