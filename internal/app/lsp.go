@@ -241,7 +241,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		for _, b := range m.bufs {
 			for _, d := range b.docs {
 				if d.srv.client == ev.Client {
-					b.semAsked = -1
+					b.semAsked, b.hintsAsked = -1, -1
 				}
 			}
 		}

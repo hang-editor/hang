@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"encoding/json"
 	"math/rand"
 	"strings"
 	"testing"
@@ -267,5 +268,28 @@ func TestSettingsSection(t *testing.T) {
 	if c.Section("gopls") == nil || c.Section("") == nil || c.Section("gopls.a.b") != 1 || c.Section("a.b") != 1 ||
 		c.Section("c") != true || c.Section("a.x") != nil || c.Section("c.d") != nil || (ServerConfig{}).Section("x") != nil {
 		t.Error("sections")
+	}
+}
+
+func TestParseHints(t *testing.T) {
+	hints, err := parseHints(json.RawMessage(`[
+		{"position": {"line": 1, "character": 2}, "label": ": int", "kind": 1},
+		{"position": {"line": 0, "character": 5}, "label": [{"value": "n"}, {"value": ":", "tooltip": "x"}], "kind": 2, "paddingRight": true},
+		{"position": {"line": 0, "character": 0}, "label": "a\nb", "paddingLeft": true}
+	]`))
+	if err != nil || len(hints) != 3 {
+		t.Fatal(hints, err)
+	}
+	if h := hints[0]; h.Label != ": int" || h.Kind != 1 || h.Position.Line != 1 || h.Position.Character != 2 {
+		t.Errorf("string label: %+v", h)
+	}
+	if h := hints[1]; h.Label != "n:" || !h.PadRight || h.PadLeft {
+		t.Errorf("label parts: %+v", h)
+	}
+	if h := hints[2]; h.Label != "a b" || !h.PadLeft {
+		t.Errorf("line breaks: %+v", h)
+	}
+	if hints, err := parseHints(json.RawMessage(`null`)); err != nil || hints != nil {
+		t.Errorf("null: %v %v", hints, err)
 	}
 }

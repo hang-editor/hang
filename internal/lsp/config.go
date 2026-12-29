@@ -132,7 +132,9 @@ func Defaults() []ServerConfig {
 	return []ServerConfig{
 		{Name: "gopls", Command: []string{"gopls"}, Files: map[string]string{".go": "go", "go.mod": "go.mod", "go.work": "go.work"},
 			RootMarkers: []string{"go.work", "go.mod", ".git"}, AutoFormat: true,
-			Settings: map[string]any{"semanticTokens": true}},
+			Settings: map[string]any{"semanticTokens": true, "hints": map[string]any{
+				"assignVariableTypes": true, "compositeLiteralFields": true, "compositeLiteralTypes": true, "constantValues": true,
+				"functionTypeParameters": true, "parameterNames": true, "rangeVariableTypes": true}}},
 		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric"},
 			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true},
 		{Name: "rust-analyzer", Command: []string{"rust-analyzer"}, Files: map[string]string{".rs": "rust"},

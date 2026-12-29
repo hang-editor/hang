@@ -49,6 +49,8 @@ func (c *Client) Supports(method string) bool {
 	case SemanticTokens:
 		p := caps.SemanticTokensProvider
 		return p != nil && p.Full != nil
+	case InlayHint:
+		return caps.InlayHintProvider != nil
 	case DocumentSymbol:
 		return caps.DocumentSymbolProvider != nil
 	case WorkspaceSymbol:

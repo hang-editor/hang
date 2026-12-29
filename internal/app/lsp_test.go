@@ -665,3 +665,38 @@ func TestProgressAndShowDocument(t *testing.T) {
 		t.Errorf("a file is not opened externally: %v", opened)
 	}
 }
+
+func TestInlayHints(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x := 1\ncall(y)\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 40, 6)
+	row := func(i int) string {
+		return strings.TrimRight(strings.Split(frame(m), "\n")[i], " ")
+	}
+	d.until("hints", func() bool { return strings.HasSuffix(row(0), "█: int := 1") && strings.HasSuffix(row(1), "call(n: y)") })
+
+	// Hints move with edits before new ones arrive, and the cursor stays on
+	// the text.
+	d.press("i z z")
+	if !strings.Contains(row(0), "zz█: int := 1") { // the cursor is on the x
+		t.Errorf("moved hint: %q", row(0))
+	}
+	d.until("hints after the edit", func() bool { return m.b.hints.version == m.b.ed.Version() && !m.b.hintsBusy })
+	d.press("esc esc") // the first closes the completion menu
+
+	// The server asks for new hints.
+	go m.b.docs[0].srv.client.Call(context.Background(), "fake/hintRefresh", nil, nil)
+	d.until("refreshed hints", func() bool { return strings.Contains(row(0), "zz█: num := 1") })
+
+	d.press(": i n l a y - h i n t s space o f f enter")
+	if strings.Contains(row(0), "num") || !strings.HasSuffix(row(1), "call(y)") {
+		t.Errorf("hints off: %q %q", row(0), row(1))
+	}
+	d.press(": i n l a y - h i n t s enter")
+	d.until("hints on again", func() bool { return strings.Contains(row(0), "zz█: num := 1") })
+}

@@ -59,6 +59,9 @@ type Model struct {
 	// serverConfigs are the language servers in use: the built-in ones as
 	// the config changed them.
 	serverConfigs []hlsp.ServerConfig
+	// inlayHints shows the language servers' inlay hints; :inlay-hints
+	// turns them on and off.
+	inlayHints bool
 	// farDiags are diagnostics for files no buffer shows, by URI.
 	farDiags map[string]farDiagnostics
 
@@ -104,6 +107,11 @@ type buffer struct {
 	sem      syntax.Highlights
 	semAsked int
 	semBusy  bool
+	// hints are the server's inlay hints; hintsAsked and hintsBusy work
+	// like semAsked and semBusy.
+	hints      hints
+	hintsAsked int
+	hintsBusy  bool
 
 	// Recovery: recovered is the version last copied, onDisk whether a
 	// copy exists, and offer a copy left by an earlier session.
@@ -182,7 +190,7 @@ func newModel(opts Options) *Model {
 	if shared.Clipboard == nil {
 		shared.Clipboard = systemClipboard()
 	}
-	m := &Model{shared: shared, width: 80, height: 24, opts: opts,
+	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	m.loadConfig()
 	return m
@@ -194,7 +202,7 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 	ed.Path = path
 	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
-		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1}
+		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1}
 	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
 	m.bufs = append(m.bufs, b)
 	return b
@@ -255,7 +263,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncDiff(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncDiff(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -282,6 +290,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspCompleted(msg)
 	case lspTokens:
 		m.lspTokens(msg)
+	case lspHints:
+		m.lspHints(msg)
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:
@@ -453,6 +463,21 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		return m.restartServers()
 	case "lsp-info":
 		m.lspInfo()
+	case "inlay-hints":
+		switch strings.Join(args, " ") {
+		case "on":
+			m.inlayHints = true
+		case "off":
+			m.inlayHints = false
+		case "":
+			m.inlayHints = !m.inlayHints
+		default:
+			m.fail(":inlay-hints takes on or off")
+			return nil
+		}
+		for _, b := range m.bufs {
+			b.hintsAsked = -1 // ask again when turned on
+		}
 	case "recover":
 		m.recover()
 	case "recover-discard":

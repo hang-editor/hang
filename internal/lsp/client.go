@@ -52,8 +52,8 @@ type (
 		Selection           *lsp.Range
 		Reply               chan<- bool
 	}
-	// Refresh asks for the semantic tokens of the server's documents
-	// again.
+	// Refresh asks for the semantic tokens and inlay hints of the
+	// server's documents again.
 	Refresh struct{ Client *Client }
 	// Exited reports that the server process ended.
 	Exited struct {
@@ -186,6 +186,7 @@ func capabilities() lsp.ClientCapabilities {
 			References:         &lsp.ReferenceClientCapabilities{},
 			Formatting:         &lsp.DocumentFormattingClientCapabilities{},
 			Rename:             &lsp.RenameClientCapabilities{PrepareSupport: true},
+			InlayHint:          &lsp.InlayHintClientCapabilities{},
 			SemanticTokens: lsp.SemanticTokensClientCapabilities{
 				Requests:   lsp.ClientSemanticTokensRequestOptions{Full: &lsp.ClientSemanticTokensRequestOptionsFull{Bool: ptr(true)}},
 				TokenTypes: TokenTypes, TokenModifiers: TokenModifiers, Formats: []lsp.TokenFormat{"relative"},
@@ -214,7 +215,8 @@ func capabilities() lsp.ClientCapabilities {
 				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},
 			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{},
 			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{},
-			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true}},
+			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true},
+			InlayHint:      &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true}},
 	}
 }
 

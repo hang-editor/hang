@@ -72,8 +72,10 @@ type fake struct {
 	docs map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
-	versions      map[string]int32
-	utf16         bool
+	// hintType is the type the hints of := show.
+	hintType string
+	versions map[string]int32
+	utf16    bool
 }
 
 func (f *fake) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.ConnectionOptions, error) {
@@ -109,6 +111,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"semanticTokensProvider": map[string]any{"full": true,
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
 			"workspaceSymbolProvider": true,
+			"inlayHintProvider":       true,
 			"codeActionProvider":      map[string]any{"resolveProvider": true},
 			"executeCommandProvider":  map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -210,6 +213,16 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		err := f.conn.Call(ctx, "workspace/semanticTokens/refresh", nil).Await(ctx, nil)
 		f.mu.Lock()
 		return nil, err
+	case "fake/hintRefresh": // changes the type hints and asks for them again
+		f.hintType = "num"
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "workspace/inlayHint/refresh", nil).Await(ctx, nil)
+		f.mu.Lock()
+		return nil, err
+	case "textDocument/inlayHint":
+		var p lsp.InlayHintParams
+		json.Unmarshal(req.Params, &p)
+		return f.hints(string(p.TextDocument.URI)), nil
 	case "textDocument/documentSymbol":
 		var p lsp.DocumentSymbolParams
 		json.Unmarshal(req.Params, &p)
@@ -652,4 +665,27 @@ func (f *fake) tokens(uri string) []uint32 {
 		off += len(line)
 	}
 	return data
+}
+
+// hints shows ": int" before each " :=" and a parameter name "n:" after
+// each "call(", given as label parts.
+func (f *fake) hints(uri string) []map[string]any {
+	typ := f.hintType
+	if typ == "" {
+		typ = "int"
+	}
+	var out []map[string]any
+	for line, s := range strings.Split(f.docs[uri], "\n") {
+		for i := 0; i < len(s); i++ {
+			switch {
+			case strings.HasPrefix(s[i:], " :="):
+				out = append(out, map[string]any{"position": map[string]any{"line": line, "character": i},
+					"label": ": " + typ, "kind": 1})
+			case strings.HasPrefix(s[i:], "call("):
+				out = append(out, map[string]any{"position": map[string]any{"line": line, "character": i + 5},
+					"label": []map[string]any{{"value": "n"}, {"value": ":"}}, "kind": 2, "paddingRight": true})
+			}
+		}
+	}
+	return out
 }

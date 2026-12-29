@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"typefox.dev/lsp"
+
 	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 )
 
@@ -21,7 +23,7 @@ func TestGopls(t *testing.T) {
 	}
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ngo 1.22\n"), 0o644)
-	src := "package x\n\nfunc F() int { return \"no\" }\n"
+	src := "package x\n\nfunc F() int { return \"no\" }\n\nfunc G(n int) { x := F(); G(x) }\n"
 	path := filepath.Join(dir, "x.go")
 	os.WriteFile(path, []byte(src), 0o644)
 
@@ -49,6 +51,14 @@ func TestGopls(t *testing.T) {
 					t.Fatal(err)
 				}
 				t.Logf("%d semantic tokens, first %+v", len(tokens), tokens)
+				hints, err := c.InlayHints(ctx, hlsp.URI(path), lsp.Range{End: lsp.Position{Line: 5}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Logf("inlay hints %+v", hints)
+				if len(hints) < 2 {
+					t.Error("gopls should hint the type of x and the parameter n")
+				}
 				return
 			}
 		case <-ctx.Done():

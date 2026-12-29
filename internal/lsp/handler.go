@@ -95,8 +95,11 @@ func (h *handler) WorkDoneProgressCreate(context.Context, *lsp.WorkDoneProgressC
 func (h *handler) CodeLensRefresh(context.Context) error     { return nil }
 func (h *handler) DiagnosticRefresh(context.Context) error   { return nil }
 func (h *handler) FoldingRangeRefresh(context.Context) error { return nil }
-func (h *handler) InlayHintRefresh(context.Context) error    { return nil }
-func (h *handler) InlineValueRefresh(context.Context) error  { return nil }
+func (h *handler) InlayHintRefresh(context.Context) error {
+	h.c.send(Refresh{Client: h.c})
+	return nil
+}
+func (h *handler) InlineValueRefresh(context.Context) error { return nil }
 
 // SemanticTokensRefresh asks for the tokens of every document again.
 func (h *handler) SemanticTokensRefresh(context.Context) error {

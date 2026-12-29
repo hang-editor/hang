@@ -32,6 +32,7 @@ var (
 	styleStatus         = lipgloss.NewStyle().Background(lipgloss.Color("#292e42")).Foreground(lipgloss.Color("#c0caf5"))
 	styleStatusInactive = lipgloss.NewStyle().Background(lipgloss.Color("#1f2335")).Foreground(lipgloss.Color("#737aa2"))
 	styleBorder         = lipgloss.NewStyle().Foreground(lipgloss.Color("#3b4261"))
+	styleHint           = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89")).Italic(true)
 	styleError          = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
 	stylePopup          = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
 	stylePopupTitle     = lipgloss.NewStyle().Bold(true)
@@ -366,6 +367,41 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		s := t.Slice(start, end)
 		pos, col := start, 0
 		state := -1
+		var lineHints []hint
+		if m.inlayHints {
+			to := end // the last line has no line break to draw hints before
+			if line < t.LenLines()-1 {
+				to = end - 1
+			}
+			lineHints = win.b.hints.in(start, to)
+		}
+		// draw puts a grapheme of width w at col, clipped to the window.
+		draw := func(g string, st *lipgloss.Style, w int) bool {
+			switch {
+			case col+w <= win.left:
+			case col < win.left: // a wide grapheme cut by the left edge
+				r.add(strings.Repeat(" ", col+w-win.left), st, col+w-win.left)
+			case col-win.left+w > textWidth:
+				return false
+			default:
+				r.add(g, st, w)
+			}
+			col += w
+			return true
+		}
+		// put draws text that is not part of the document.
+		put := func(s string, st *lipgloss.Style) bool {
+			state := -1
+			for len(s) > 0 {
+				var g string
+				var w int
+				g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+				if !draw(g, st, max(w, 1)) {
+					return false
+				}
+			}
+			return true
+		}
 		cell := func(p int, g string, w int) bool {
 			layer := layerPlain
 			switch {
@@ -381,20 +417,16 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 				u := st.UnderlineStyle(lipgloss.UnderlineCurly).UnderlineColor(lipgloss.Color(severityColors[sev]))
 				st = &u
 			}
+			for len(lineHints) > 0 && lineHints[0].at <= p {
+				if !put(lineHints[0].label, &styleHint) {
+					return false
+				}
+				lineHints = lineHints[1:]
+			}
 			if p == primary {
 				cur = tea.NewCursor(gw+col-win.left, y)
 			}
-			switch {
-			case col+w <= win.left:
-			case col < win.left: // a wide grapheme cut by the left edge
-				r.add(strings.Repeat(" ", col+w-win.left), st, col+w-win.left)
-			case col-win.left+w > textWidth:
-				return false
-			default:
-				r.add(g, st, w)
-			}
-			col += w
-			return true
+			return draw(g, st, w)
 		}
 		for len(s) > 0 {
 			var g string
@@ -412,6 +444,11 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 				w = max(w, 1)
 			}
 			if !cell(p, g, w) {
+				break
+			}
+		}
+		for _, h := range lineHints { // at the end of the text
+			if !put(h.label, &styleHint) {
 				break
 			}
 		}
