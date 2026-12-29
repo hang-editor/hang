@@ -74,3 +74,9 @@ fn testUnserve() -> Result {
 	const config = hang.unserve(hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1]), "a")
 	return assert.equal(["b"], for s <- config.servers { s.name })
 }
+
+@tests.Test()
+fn testModes() -> Result {
+	const config = hang.bind(hang.Config([], [], noTheme(), [:]), hang.Command(hang.select, "x", "extend_line"))
+	return assert.equal(["normal", "insert", "select"], [hang.normal, hang.insert, config.bindings[0].mode])
+}

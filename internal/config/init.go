@@ -67,8 +67,9 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Options take their :set names, such as
 	// hang.set(themed, "soft-wrap.enable", true).
 	const themed = hang.theme(config, "tokyonight")
-	const withWords = hang.bind(themed, hang.Command("normal", "space w", "move_next_word_start"))
-	return hang.bind(withWords, hang.Binding("normal", "space u", "Uppercase selections", upper))
+	// Modes are hang.normal, hang.insert and hang.select.
+	const withWords = hang.bind(themed, hang.Command(hang.normal, "space w", "move_next_word_start"))
+	return hang.bind(withWords, hang.Binding(hang.normal, "space u", "Uppercase selections", upper))
 }
 
 // Turns every selection to upper case.

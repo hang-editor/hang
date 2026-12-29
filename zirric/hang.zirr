@@ -2,7 +2,13 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.4.0"
+const version = "0.5.0"
+
+// The built-in modes, for bindings and Context.mode. A mode is a string,
+// so plugins can bind keys in modes of their own.
+const normal = "normal"
+const insert = "insert"
+const select = "select"
 
 // A selection as byte offsets into the document. The anchor stays where the
 // selection started; the head moves with the cursor.
@@ -28,7 +34,7 @@ data Context {
 	selections: fn() -> [Span]
 	// The text a span covers.
 	text: fn(Span) -> String
-	// The active mode, such as "normal" or "insert".
+	// The active mode, such as hang.normal or hang.insert.
 	mode: String
 	// The count typed before the keys, or 1.
 	count: Int
