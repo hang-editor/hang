@@ -4467,5 +4467,70 @@
   "name": "goto word punctuation",
   "text": "x.foo(bar_baz)\n",
   "keys": "g w a b"
+ },
+ {
+  "name": "reflow 20",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "x : r e f l o w space 2 0 enter"
+ },
+ {
+  "name": "reflow 30",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "x : r e f l o w space 3 0 enter"
+ },
+ {
+  "name": "reflow 10",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "x : r e f l o w space 1 0 enter"
+ },
+ {
+  "name": "reflow default",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\nThe quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "% : r e f l o w enter"
+ },
+ {
+  "name": "reflow comment",
+  "text": "// one two three four five six seven eight nine ten eleven twelve\n",
+  "keys": "x : r e f l o w space 2 5 enter"
+ },
+ {
+  "name": "reflow comment lines",
+  "text": "# alpha beta\n# gamma delta epsilon\n# zeta eta theta iota kappa\n",
+  "keys": "% : r e f l o w space 2 0 enter"
+ },
+ {
+  "name": "reflow indented",
+  "text": "    indented text that is long enough to wrap around twice or more\n",
+  "keys": "x : r e f l o w space 2 4 enter"
+ },
+ {
+  "name": "reflow join",
+  "text": "short\nlines\nget\njoined\n",
+  "keys": "% : r e f l o w space 4 0 enter"
+ },
+ {
+  "name": "reflow long word",
+  "text": "a supercalifragilisticexpialidocious word\n",
+  "keys": "x : r e f l o w space 1 0 enter"
+ },
+ {
+  "name": "reflow paragraphs",
+  "text": "one two three\n\nfour five six\n",
+  "keys": "% : r e f l o w space 8 enter"
+ },
+ {
+  "name": "reflow bullets",
+  "text": "- item one two three four five\n  continued six seven eight\n",
+  "keys": "% : r e f l o w space 1 6 enter"
+ },
+ {
+  "name": "reflow no newline",
+  "text": "aaa bbb ccc ddd eee",
+  "keys": "% : r e f l o w space 8 enter"
+ },
+ {
+  "name": "reflow multi selection",
+  "text": "aaa bbb ccc ddd\neee fff ggg hhh\n",
+  "keys": "x C : r e f l o w space 8 enter"
  }
 ]

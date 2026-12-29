@@ -1,9 +1,11 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -28,7 +30,8 @@ var commandAliases = map[string]string{
 	"wqa!": "write-quit-all!", "xa!": "write-quit-all!", "cq": "cquit", "cq!": "cquit!",
 	"cd": "change-current-directory", "pwd": "show-directory",
 	"|": "pipe", "sh": "run-shell-command", "!": "run-shell-command", "r": "read",
-	"lang": "set-language",
+	"lang": "set-language", "diffget": "reset-diff-change", "diffg": "reset-diff-change",
+	"set": "set-option", "get": "get-option", "toggle": "toggle-option",
 }
 
 // ExitCode is the status the program asked to exit with (:cquit).
@@ -131,6 +134,34 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.runCommand("write"), true
 	case "character-info":
 		m.characterInfo()
+	case "reflow":
+		width := editor.DefaultTextWidth
+		if arg != "" {
+			n, err := strconv.Atoi(arg)
+			if err != nil || n < 0 {
+				m.fail(":reflow takes a width")
+				return nil, true
+			}
+			width = n
+		}
+		m.b.ed.ReflowSelections(width)
+	case "reset-diff-change":
+		m.resetDiffChange()
+	case "lsp-stop":
+		m.stopBufferServers(args)
+	case "config-open":
+		if m.opts.ConfigDir == "" {
+			m.fail("no config folder")
+			return nil, true
+		}
+		b, err := m.openFile(filepath.Join(m.opts.ConfigDir, "config.zirr"))
+		if err != nil {
+			m.fail(err.Error())
+			return nil, true
+		}
+		m.show(b)
+	case "set-option", "get-option", "toggle-option":
+		m.optionCommand(name, args)
 	case "sort":
 		reverse, insensitive := false, false
 		for _, a := range args {
@@ -474,4 +505,136 @@ func (m *Model) indentStyleCommand(arg string) {
 		return
 	}
 	ed.SetIndent(strings.Repeat(" ", n))
+}
+
+// resetDiffChange replaces the changes under the selections with the diff
+// base's lines, as Helix's :reset-diff-change.
+func (m *Model) resetDiffChange() {
+	b := m.b
+	if b.base == nil {
+		m.fail("Diff is not available in the current buffer")
+		return
+	}
+	t, base := b.ed.Text(), text.NewRope(*b.base)
+	lineAt := func(r text.Rope, line int) int {
+		if line >= r.LenLines() {
+			return r.Len()
+		}
+		return r.LineStart(line)
+	}
+	var edits []text.Edit
+	for _, h := range b.ed.Diff() {
+		hit := false
+		for _, r := range b.ed.Selection().Ranges {
+			first, last := r.LineRange(t)
+			if h.After.Start == h.After.End {
+				hit = hit || (h.After.Start >= first && h.After.Start <= last+1)
+			} else {
+				hit = hit || (h.After.Start <= last && h.After.End > first)
+			}
+		}
+		if hit {
+			edits = append(edits, text.Edit{From: lineAt(t, h.After.Start), To: lineAt(t, h.After.End),
+				Text: base.Slice(lineAt(base, h.Before.Start), lineAt(base, h.Before.End))})
+		}
+	}
+	if len(edits) == 0 {
+		m.fail("There are no changes under any selection")
+		return
+	}
+	if err := b.ed.ApplyEdits(edits); err != nil {
+		m.fail(err.Error())
+		return
+	}
+	b.ed.Commit()
+	plural := "s"
+	if len(edits) == 1 {
+		plural = ""
+	}
+	m.message = fmt.Sprintf("Reset %d change%s", len(edits), plural)
+}
+
+// stopBufferServers stops the shown buffer's language servers (or those
+// named), as Helix's :lsp-stop; every buffer loses them.
+func (m *Model) stopBufferServers(names []string) {
+	var stop []*server
+	for _, d := range m.b.docs {
+		if len(names) == 0 || slices.Contains(names, d.srv.cfg.Name) {
+			stop = append(stop, d.srv)
+		}
+	}
+	if len(stop) == 0 {
+		m.fail("no language server to stop")
+		return
+	}
+	for _, srv := range stop {
+		if c := srv.client; c != nil {
+			srv.client = nil // its exit is expected
+			go c.Close(context.Background())
+		}
+		for _, o := range srv.docs {
+			o.b.docs = slices.DeleteFunc(o.b.docs, func(d *document) bool { return d.srv == srv })
+			m.applyDiagnostics(o.b)
+		}
+		srv.docs = nil
+		for k, s := range m.servers {
+			if s == srv {
+				delete(m.servers, k)
+			}
+		}
+	}
+}
+
+// optionCommand sets, gets or toggles the options hang has, under
+// Helix's names.
+func (m *Model) optionCommand(name string, args []string) {
+	if len(args) == 0 {
+		m.fail(":" + strings.TrimSuffix(name, "-option") + " needs an option")
+		return
+	}
+	key := args[0]
+	value := strings.Join(args[1:], " ")
+	bools := map[string]*bool{"lsp.display-inlay-hints": &m.inlayHints}
+	switch name {
+	case "get-option":
+		if p, ok := bools[key]; ok {
+			m.message = strconv.FormatBool(*p)
+			return
+		}
+		switch key {
+		case "text-width":
+			m.message = strconv.Itoa(editor.DefaultTextWidth)
+			return
+		case "indent-style":
+			m.indentStyleCommand("")
+			return
+		}
+	case "toggle-option":
+		if p, ok := bools[key]; ok {
+			*p = !*p
+			m.message = strconv.FormatBool(*p)
+			m.optionChanged(key)
+			return
+		}
+	case "set-option":
+		if p, ok := bools[key]; ok {
+			v, err := strconv.ParseBool(value)
+			if err != nil {
+				m.fail(key + " takes true or false")
+				return
+			}
+			*p = v
+			m.optionChanged(key)
+			return
+		}
+	}
+	m.fail("unknown option " + key)
+}
+
+func (m *Model) optionChanged(key string) {
+	if key == "lsp.display-inlay-hints" {
+		for _, b := range m.bufs {
+			b.hintsAsked = -1
+		}
+	}
 }

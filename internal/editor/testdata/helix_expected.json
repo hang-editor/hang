@@ -6243,5 +6243,96 @@
   "keys": "g w a b",
   "extents": "x.foo(|bar_baz|)\n",
   "cursors": "x.foo(bar_ba^z)\n"
+ },
+ {
+  "name": "reflow 20",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "x : r e f l o w space 2 0 enter",
+  "extents": "|The quick brown\nfox jumps over the\nlazy dog and keeps\nrunning far away\ninto the distant\nhills.\n|",
+  "cursors": "The quick brown\nfox jumps over the\nlazy dog and keeps\nrunning far away\ninto the distant\nhills.^\n"
+ },
+ {
+  "name": "reflow 30",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "x : r e f l o w space 3 0 enter",
+  "extents": "|The quick brown fox jumps over\nthe lazy dog and keeps running\nfar away into the distant\nhills.\n|",
+  "cursors": "The quick brown fox jumps over\nthe lazy dog and keeps running\nfar away into the distant\nhills.^\n"
+ },
+ {
+  "name": "reflow 10",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "x : r e f l o w space 1 0 enter",
+  "extents": "|The quick\nbrown\nfox jumps\nover the\nlazy dog\nand keeps\nrunning\nfar away\ninto the\ndistant\nhills.\n|",
+  "cursors": "The quick\nbrown\nfox jumps\nover the\nlazy dog\nand keeps\nrunning\nfar away\ninto the\ndistant\nhills.^\n"
+ },
+ {
+  "name": "reflow default",
+  "text": "The quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\nThe quick brown fox jumps over the lazy dog and keeps running far away into the distant hills.\n",
+  "keys": "% : r e f l o w enter",
+  "extents": "|The quick brown fox jumps over the lazy dog and keeps running far away into the\ndistant hills. The quick brown fox jumps over the lazy dog and keeps running far\naway into the distant hills.\n|",
+  "cursors": "The quick brown fox jumps over the lazy dog and keeps running far away into the\ndistant hills. The quick brown fox jumps over the lazy dog and keeps running far\naway into the distant hills.^\n"
+ },
+ {
+  "name": "reflow comment",
+  "text": "// one two three four five six seven eight nine ten eleven twelve\n",
+  "keys": "x : r e f l o w space 2 5 enter",
+  "extents": "|// one two three four\nfive six seven eight nine\nten eleven twelve\n|",
+  "cursors": "// one two three four\nfive six seven eight nine\nten eleven twelve^\n"
+ },
+ {
+  "name": "reflow comment lines",
+  "text": "# alpha beta\n# gamma delta epsilon\n# zeta eta theta iota kappa\n",
+  "keys": "% : r e f l o w space 2 0 enter",
+  "extents": "|# alpha beta gamma\n# delta epsilon zeta\n# eta theta iota\n# kappa\n|",
+  "cursors": "# alpha beta gamma\n# delta epsilon zeta\n# eta theta iota\n# kappa^\n"
+ },
+ {
+  "name": "reflow indented",
+  "text": "    indented text that is long enough to wrap around twice or more\n",
+  "keys": "x : r e f l o w space 2 4 enter",
+  "extents": "|    indented text that\nis long enough to wrap\naround twice or more\n|",
+  "cursors": "    indented text that\nis long enough to wrap\naround twice or more^\n"
+ },
+ {
+  "name": "reflow join",
+  "text": "short\nlines\nget\njoined\n",
+  "keys": "% : r e f l o w space 4 0 enter",
+  "extents": "|short lines get joined\n|",
+  "cursors": "short lines get joined^\n"
+ },
+ {
+  "name": "reflow long word",
+  "text": "a supercalifragilisticexpialidocious word\n",
+  "keys": "x : r e f l o w space 1 0 enter",
+  "extents": "|a\nsupercalif\nragilistic\nexpialidoc\nious word\n|",
+  "cursors": "a\nsupercalif\nragilistic\nexpialidoc\nious word^\n"
+ },
+ {
+  "name": "reflow paragraphs",
+  "text": "one two three\n\nfour five six\n",
+  "keys": "% : r e f l o w space 8 enter",
+  "extents": "|one two\nthree\nfour\nfive six\n|",
+  "cursors": "one two\nthree\nfour\nfive six^\n"
+ },
+ {
+  "name": "reflow bullets",
+  "text": "- item one two three four five\n  continued six seven eight\n",
+  "keys": "% : r e f l o w space 1 6 enter",
+  "extents": "|- item one two\n  three four\n  five continued\n  six seven\n  eight\n|",
+  "cursors": "- item one two\n  three four\n  five continued\n  six seven\n  eight^\n"
+ },
+ {
+  "name": "reflow no newline",
+  "text": "aaa bbb ccc ddd eee",
+  "keys": "% : r e f l o w space 8 enter",
+  "extents": "|aaa bbb\nccc ddd\neee|",
+  "cursors": "aaa bbb\nccc ddd\nee^e"
+ },
+ {
+  "name": "reflow multi selection",
+  "text": "aaa bbb ccc ddd\neee fff ggg hhh\n",
+  "keys": "x C : r e f l o w space 8 enter",
+  "extents": "|a|aa bbb\nccc ddd\n|eee fff\nggg hhh\n|",
+  "cursors": "^aaa bbb\nccc ddd\neee fff\nggg hhh^\n"
  }
 ]

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"code.knabel.dev/zirric-lang/hang/internal/diff"
 )
 
 func TestTypedCommands(t *testing.T) {
@@ -186,3 +188,43 @@ func TestReadCommand(t *testing.T) {
 		t.Errorf("read: %q (%s)", got, m.message)
 	}
 }
+
+func TestTypedCommandsPart3(t *testing.T) {
+	m := sized(New("a.txt", "one two three four five six\n", Options{}), 60, 12)
+	press(m, "x")
+	cmdline(m, "reflow 10")
+	if got := m.b.ed.Text().String(); !strings.Contains(got, "\n") || strings.Count(got, "\n") < 3 {
+		t.Errorf("reflow: %q", got)
+	}
+	cmdline(m, "toggle lsp.display-inlay-hints")
+	if m.inlayHints || m.message != "false" {
+		t.Errorf("toggle: %v %q", m.inlayHints, m.message)
+	}
+	cmdline(m, "set lsp.display-inlay-hints true")
+	cmdline(m, "get lsp.display-inlay-hints")
+	if !m.inlayHints || m.message != "true" {
+		t.Errorf("set/get: %v %q", m.inlayHints, m.message)
+	}
+	cmdline(m, "set nonsense 1")
+	if !m.isError {
+		t.Error("unknown options fail")
+	}
+	cmdline(m, "reset-diff-change")
+	if !m.isError || !strings.Contains(m.message, "Diff is not available") {
+		t.Errorf("reset-diff-change without a base: %q", m.message)
+	}
+}
+
+func TestResetDiffChange(t *testing.T) {
+	m := sized(New("a.txt", "one\nTWO\nthree\nfour\n", Options{}), 60, 12)
+	base := "one\ntwo\nthree\n4\n"
+	m.b.base = &base
+	m.b.ed.SetDiff(diffOf(base, m.b.ed.Text().String()))
+	press(m, "j")
+	cmdline(m, "diffget")
+	if got := m.b.ed.Text().String(); got != "one\ntwo\nthree\nfour\n" || m.message != "Reset 1 change" {
+		t.Errorf("reset: %q %q", got, m.message)
+	}
+}
+
+func diffOf(a, b string) []diff.Hunk { return diff.Compare(a, b) }

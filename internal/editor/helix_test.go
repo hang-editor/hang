@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -77,7 +78,10 @@ func TestMatchesHelix(t *testing.T) {
 			if c.Base != nil {
 				e.SetDiff(diff.Compare(*c.Base, c.Text))
 			}
-			e.HandleKeys(c.Keys + " esc")
+			for _, k := range strings.Fields(c.Keys + " esc") {
+				e.HandleKey(k)
+				runCommandLines(e)
+			}
 			if got := markExtents(e.Text(), e.Selection()); got != c.Extents {
 				t.Errorf("keys %q on %q\nextents got  %q\n        want %q", c.Keys, c.Text, got, c.Extents)
 			}
@@ -85,5 +89,24 @@ func TestMatchesHelix(t *testing.T) {
 				t.Errorf("keys %q on %q\ncursors got  %q\n        want %q", c.Keys, c.Text, got, c.Cursors)
 			}
 		})
+	}
+}
+
+// runCommandLines runs the typable commands the oracle cases use, which
+// the app otherwise runs.
+func runCommandLines(e *Editor) {
+	for _, eff := range e.TakeEffects() {
+		cl, ok := eff.(CommandLine)
+		if !ok {
+			continue
+		}
+		f := strings.Fields(cl.Line)
+		if len(f) > 0 && f[0] == "reflow" {
+			w := DefaultTextWidth
+			if len(f) > 1 {
+				w, _ = strconv.Atoi(f[1])
+			}
+			e.ReflowSelections(w)
+		}
 	}
 }
