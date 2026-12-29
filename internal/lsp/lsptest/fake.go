@@ -479,6 +479,7 @@ func (f *fake) complete(uri string, p lsp.CompletionParams) any {
 		map[string]any{"label": "edit", "kind": 3, "detail": "a text edit", "textEdit": map[string]any{"range": word, "newText": "edited"}},
 		map[string]any{"label": "imp", "kind": 9, "additionalTextEdits": []map[string]any{{"range": lsp.Range{}, "newText": "import\n"}}},
 		map[string]any{"label": "lazy", "kind": 9, "data": "own"},
+		map[string]any{"label": "loop", "kind": 15, "insertTextFormat": 2, "insertText": "for ${1:i} in ${2:list} { ${1:i} }$0"},
 	)
 	return map[string]any{"isIncomplete": false, "items": items, "itemDefaults": map[string]any{"data": "defaults"}}
 }

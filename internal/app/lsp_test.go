@@ -4,6 +4,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"context"
+	"fmt"
 	"github.com/go-git/go-billy/v5/memfs"
 	"os"
 	"path/filepath"
@@ -293,7 +294,8 @@ func TestCompletion(t *testing.T) {
 		t.Errorf("enter passes through: %q", m.b.ed.Text().String())
 	}
 
-	// ctrl+x asks by hand; a snippet puts the cursor in its placeholder.
+	// ctrl+x asks by hand; a snippet selects its placeholder, which typing
+	// replaces.
 	d.press("ctrl+x")
 	d.until("the manual menu", func() bool { return m.comp != nil })
 	d.press("s n i")
@@ -301,7 +303,7 @@ func TestCompletion(t *testing.T) {
 		t.Fatalf("snippet shown %v", got)
 	}
 	d.press("tab enter x")
-	if l := strings.Split(m.b.ed.Text().String(), "\n")[2]; l != "snip(argx)" {
+	if l := strings.Split(m.b.ed.Text().String(), "\n")[2]; l != "snip(x)" {
 		t.Errorf("snippet: %q", l)
 	}
 
@@ -310,7 +312,7 @@ func TestCompletion(t *testing.T) {
 	d.press(".")
 	d.until("members", func() bool { return m.comp != nil && len(m.comp.shown) == 2 })
 	d.press("l o tab enter")
-	if l := strings.Split(m.b.ed.Text().String(), "\n")[2]; l != "snip(argx.lower)" {
+	if l := strings.Split(m.b.ed.Text().String(), "\n")[2]; l != "snip(x.lower)" {
 		t.Errorf("member: %q", l)
 	}
 
@@ -319,7 +321,7 @@ func TestCompletion(t *testing.T) {
 	d.until("the menu for ed", func() bool { return m.comp != nil })
 	d.press("ctrl+p enter")
 	got := m.b.ed.Text().String()
-	if !strings.HasSuffix(strings.TrimSuffix(got, "\n"), "snip(argx.lower edited)") {
+	if !strings.HasSuffix(strings.TrimSuffix(got, "\n"), "snip(x.lower edited)") {
 		t.Errorf("text edit: %q", got)
 	}
 	d.press("space i m")
@@ -763,4 +765,62 @@ func TestCompletionResolve(t *testing.T) {
 	selectLabel("lazy")
 	d.press("enter")
 	d.until("the additional edit", func() bool { return m.b.ed.Text().String() == "lazy import\nbeta\nlazy\n" })
+}
+
+func TestSnippetTabstops(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	line := func() string { return strings.Split(m.b.ed.Text().String(), "\n")[0] }
+	selected := func() []string {
+		var out []string
+		t := m.b.ed.Text()
+		for _, r := range m.b.ed.Selection().Ranges {
+			out = append(out, t.Slice(r.From(), r.To()))
+		}
+		return out
+	}
+
+	d.press("i l o o")
+	d.until("the menu", func() bool {
+		return m.comp != nil && len(m.comp.shown) > 0 && m.comp.items[m.comp.shown[0]].Label == "loop"
+	})
+	d.press("tab enter")
+	if line() != "for i in list { i }" || fmt.Sprint(selected()) != "[i i]" {
+		t.Fatalf("inserted %q, selected %q", line(), selected())
+	}
+	// Typing replaces the placeholder in both places.
+	d.press("k")
+	if line() != "for k in list { k }" {
+		t.Errorf("mirrored: %q", line())
+	}
+	// tab selects the next stop; backspace deletes it.
+	d.press("tab")
+	if fmt.Sprint(selected()) != "[list]" {
+		t.Errorf("second stop: %q", selected())
+	}
+	d.press("backspace x s")
+	if line() != "for k in xs { k }" {
+		t.Errorf("replaced: %q", line())
+	}
+	// shift+tab goes back, with what was typed.
+	d.press("shift+tab")
+	if fmt.Sprint(selected()) != "[k k]" {
+		t.Errorf("back: %q", selected())
+	}
+	// The last stop ends the session, after the snippet.
+	d.press("tab tab")
+	if m.snip != nil {
+		t.Error("the session ends at $0")
+	}
+	d.press("e n d")
+	if line() != "for k in xs { k }end" {
+		t.Errorf("after the snippet: %q", line())
+	}
 }

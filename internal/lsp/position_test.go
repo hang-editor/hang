@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"encoding/json"
+	"fmt"
 	"math/rand"
 	"strings"
 	"testing"
@@ -291,5 +292,21 @@ func TestParseHints(t *testing.T) {
 	}
 	if hints, err := parseHints(json.RawMessage(`null`)); err != nil || hints != nil {
 		t.Errorf("null: %v %v", hints, err)
+	}
+}
+
+func TestSnippetStops(t *testing.T) {
+	text, stops := SnippetStops("for ${1:i} in ${2:list} { ${1:i} }$0")
+	if text != "for i in list { i }" {
+		t.Fatalf("text %q", text)
+	}
+	want := [][]Span{{{4, 5}, {16, 17}}, {{9, 13}}, {{19, 19}}}
+	if fmt.Sprint(stops) != fmt.Sprint(want) {
+		t.Errorf("stops %v, want %v", stops, want)
+	}
+	// Without $0 the end is the last stop; numbers are visited in order.
+	_, stops = SnippetStops("f(${2:b}, $1)")
+	if fmt.Sprint(stops) != fmt.Sprint([][]Span{{{5, 5}}, {{2, 3}}, {{6, 6}}}) {
+		t.Errorf("stops %v", stops)
 	}
 }

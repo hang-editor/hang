@@ -60,6 +60,8 @@ type Model struct {
 	// serverConfigs are the language servers in use: the built-in ones as
 	// the config changed them.
 	serverConfigs []hlsp.ServerConfig
+	// snip is the snippet whose tabstops tab visits.
+	snip *snippet
 	// startPicker opens the file picker at start, for a directory given
 	// to Open.
 	startPicker bool
@@ -371,6 +373,10 @@ func (m *Model) key(k string) tea.Cmd {
 		cmd := m.compCmd
 		m.compCmd = nil
 		return tea.Batch(cmd, m.resolveSelected())
+	}
+	if m.snip != nil && m.snippetKey(k) {
+		m.scroll()
+		return nil
 	}
 	before := m.b.ed.Version()
 	m.b.ed.HandleKey(k)

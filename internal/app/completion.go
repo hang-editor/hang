@@ -265,10 +265,13 @@ func (m *Model) accept(it hlsp.CompletionItem) {
 		from, to = at(it.Edit.Start, text.Before), max(at(it.Edit.End, text.After), cur)
 		from = min(from, cur)
 	}
-	// The cursor goes to the end of the first tabstop's placeholder.
+	// The cursor goes to the end of the insertion; a snippet selects its
+	// first tabstop instead.
 	insert, selTo := it.Insert, len(it.Insert)
+	var stops [][]hlsp.Span
 	if it.Snippet {
-		insert, _, selTo = hlsp.Snippet(it.Insert)
+		insert, stops = hlsp.SnippetStops(it.Insert)
+		selTo = len(insert)
 	}
 	typed := t.Slice(from, cur)
 	edits := []text.Edit{{From: from, To: to, Text: insert}}
@@ -313,6 +316,9 @@ func (m *Model) accept(it hlsp.CompletionItem) {
 	sel.Ranges = append([]text.Range(nil), sel.Ranges...)
 	sel.Ranges[sel.Primary] = text.Range{Anchor: clamp(r.Anchor+delta, 0, nt.Len()), Head: clamp(r.Head+delta, 0, nt.Len())}
 	ed.SetSelection(sel.EnsureInvariants(nt))
+	if stops != nil {
+		m.startSnippet(c.b, from+shift, stops)
+	}
 }
 
 // resolveSelected asks the server for the rest of the selected item, once.

@@ -3,6 +3,7 @@ package lsp
 import (
 	"context"
 	"encoding/json"
+	"sort"
 	"strings"
 
 	"typefox.dev/lsp"
@@ -180,8 +181,43 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 // and the range of the first tabstop to select: the lowest numbered one
 // above zero, else $0, else the end.
 func Snippet(s string) (string, int, int) {
+	out, stops := SnippetStops(s)
+	return out, stops[0][0].From, stops[0][0].To
+}
+
+// Span is a byte range in an expanded snippet.
+type Span struct{ From, To int }
+
+// SnippetStops expands LSP snippet syntax to plain text and returns its
+// tabstops in the order they are visited: $1, $2, ... then $0, or the end
+// of the text when there is no $0. Each stop lists every place it
+// appears, for mirrored tabstops.
+func SnippetStops(s string) (string, [][]Span) {
+	out, stops := expandSnippet(s)
+	byNumber := map[int][]Span{}
+	var numbers []int
+	for _, st := range stops {
+		if _, ok := byNumber[st.n]; !ok && st.n > 0 {
+			numbers = append(numbers, st.n)
+		}
+		byNumber[st.n] = append(byNumber[st.n], Span{st.from, st.to})
+	}
+	sort.Ints(numbers)
+	var order [][]Span
+	for _, n := range numbers {
+		order = append(order, byNumber[n])
+	}
+	if last, ok := byNumber[0]; ok {
+		order = append(order, last[:1])
+	} else {
+		order = append(order, []Span{{len(out), len(out)}})
+	}
+	return out, order
+}
+
+func expandSnippet(s string) (string, []snippetStop) {
 	var b strings.Builder
-	type stop struct{ n, from, to int }
+	type stop = snippetStop
 	var stops []stop
 	var expand func(s string, nested bool) string
 	expand = func(s string, nested bool) string {
@@ -247,25 +283,10 @@ func Snippet(s string) (string, int, int) {
 		return ""
 	}
 	expand(s, false)
-	out := b.String()
-	best := -1
-	for i, st := range stops {
-		if st.n > 0 && (best < 0 || st.n < stops[best].n) {
-			best = i
-		}
-	}
-	if best < 0 {
-		for i, st := range stops {
-			if st.n == 0 {
-				best = i
-			}
-		}
-	}
-	if best < 0 {
-		return out, len(out), len(out)
-	}
-	return out, stops[best].from, stops[best].to
+	return b.String(), stops
 }
+
+type snippetStop struct{ n, from, to int }
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
 func isIdent(c byte) bool {
