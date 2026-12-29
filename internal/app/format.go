@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"sort"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
@@ -131,11 +132,66 @@ func (m *Model) formatCommand(selections bool) tea.Cmd {
 // beforeWrite formats the buffers that a server formats before writing,
 // one after another, then runs write.
 func (m *Model) beforeWrite(bufs []*buffer, write func() tea.Cmd) tea.Cmd {
-	for i, b := range bufs {
-		if d := formatter(b, hlsp.Formatting, true); d != nil {
-			rest := bufs[i+1:]
-			return m.format(b, d, nil, func() tea.Cmd { return m.beforeWrite(rest, write) })
+	if len(bufs) == 0 {
+		return write()
+	}
+	b, rest := bufs[0], bufs[1:]
+	next := func() tea.Cmd { return m.beforeWrite(rest, write) }
+	m.syncDocuments()
+	for _, d := range b.docs {
+		if d.open && d.srv.client != nil {
+			d.srv.client.WillSave(d.uri)
 		}
 	}
-	return write()
+	return m.saveEdits(b, func() tea.Cmd {
+		if d := formatter(b, hlsp.Formatting, true); d != nil {
+			return m.format(b, d, nil, next)
+		}
+		return next()
+	})
+}
+
+// saveWait is how long willSaveWaitUntil may take before the buffer is
+// written without its edits.
+const saveWait = time.Second
+
+type lspSaveEdits struct {
+	b       *buffer
+	version int
+	enc     lsp.PositionEncodingKind
+	edits   []lsp.TextEdit
+	err     error
+	then    func() tea.Cmd
+}
+
+// saveEdits applies the edits a server asks for before saving
+// (willSaveWaitUntil), then runs then. A slow or failing server does not
+// keep the buffer from being written.
+func (m *Model) saveEdits(b *buffer, then func() tea.Cmd) tea.Cmd {
+	for _, d := range b.docs {
+		if d.open && d.srv.client != nil && d.srv.client.Supports(hlsp.WillSaveWaitUntil) {
+			c, uri, version := d.srv.client, d.uri, b.ed.Version()
+			return func() tea.Msg {
+				ctx, cancel := context.WithTimeout(context.Background(), saveWait)
+				defer cancel()
+				edits, err := c.SaveEdits(ctx, uri)
+				return lspSaveEdits{b, version, c.Encoding, edits, err, then}
+			}
+		}
+	}
+	return then()
+}
+
+func (m *Model) lspSaveEdits(msg lspSaveEdits) tea.Cmd {
+	switch {
+	case msg.err != nil:
+		m.fail("before saving: " + oneLine(msg.err.Error()))
+	case msg.b.ed.Version() == msg.version && len(msg.edits) > 0:
+		if err := applyTextEdits(msg.b.ed, msg.edits, msg.enc); err != nil {
+			m.fail("before saving: " + err.Error())
+		} else {
+			msg.b.ed.Commit()
+		}
+	}
+	return msg.then()
 }

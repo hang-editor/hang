@@ -176,7 +176,7 @@ func capabilities() lsp.ClientCapabilities {
 	return lsp.ClientCapabilities{
 		General: &lsp.GeneralClientCapabilities{PositionEncodings: []lsp.PositionEncodingKind{lsp.UTF8, lsp.UTF16}},
 		TextDocument: lsp.TextDocumentClientCapabilities{
-			Synchronization:    &lsp.TextDocumentSyncClientCapabilities{DidSave: true},
+			Synchronization:    &lsp.TextDocumentSyncClientCapabilities{DidSave: true, WillSave: true, WillSaveWaitUntil: true},
 			PublishDiagnostics: lsp.PublishDiagnosticsClientCapabilities{VersionSupport: true},
 			DocumentHighlight:  &lsp.DocumentHighlightClientCapabilities{},
 			SelectionRange:     &lsp.SelectionRangeClientCapabilities{},
@@ -319,6 +319,29 @@ func (c *Client) DidSave(uri, text string) {
 		p.Text = &text
 	}
 	c.notify("textDocument/didSave", p)
+}
+
+// WillSave tells the server a document is about to be saved by hand.
+func (c *Client) WillSave(uri string) {
+	if o := c.Caps.TextDocumentSync; o == nil || !o.WillSave {
+		return
+	}
+	c.notify("textDocument/willSave", &lsp.WillSaveTextDocumentParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Reason: lsp.Manual})
+}
+
+// WillSaveWaitUntil asks for edits to make before a document is saved.
+const WillSaveWaitUntil = "textDocument/willSaveWaitUntil"
+
+// SaveEdits asks the server for the edits to make before saving.
+func (c *Client) SaveEdits(ctx context.Context, uri string) ([]lsp.TextEdit, error) {
+	if !c.Supports(WillSaveWaitUntil) {
+		return nil, ErrUnsupported
+	}
+	var edits []lsp.TextEdit
+	err := c.Call(ctx, WillSaveWaitUntil, &lsp.WillSaveTextDocumentParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Reason: lsp.Manual}, &edits)
+	return edits, err
 }
 
 // DidClose closes a document on the server.

@@ -46,6 +46,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.HoverProvider != nil
 	case DocumentHighlight:
 		return caps.DocumentHighlightProvider != nil
+	case WillSaveWaitUntil:
+		return caps.TextDocumentSync != nil && caps.TextDocumentSync.WillSaveWaitUntil
 	case SelectionRange:
 		return caps.SelectionRangeProvider != nil
 	case Completion:

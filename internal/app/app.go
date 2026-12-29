@@ -313,6 +313,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspSaveEdits:
+		return m.lspSaveEdits(msg)
 	case lspOutline:
 		m.lspOutline(msg)
 	case lspExpanded:

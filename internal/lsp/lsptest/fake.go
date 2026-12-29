@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf16"
 
 	"golang.org/x/exp/jsonrpc2"
@@ -72,6 +73,8 @@ type fake struct {
 	docs map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
+	// saves records willSave, willSaveWaitUntil and didSave in order.
+	saves []string
 	// hintType is the type the hints of := show.
 	hintType string
 	versions map[string]int32
@@ -96,7 +99,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if os.Getenv("HANG_FAKE_LSP_FULL") != "" {
 			change = lsp.Full
 		}
-		var sync any = map[string]any{"openClose": true, "change": change, "save": map[string]any{"includeText": true}}
+		var sync any = map[string]any{"openClose": true, "change": change, "save": map[string]any{"includeText": true},
+			"willSave": true, "willSaveWaitUntil": true}
 		if os.Getenv("HANG_FAKE_LSP_SYNC_NUMBER") != "" {
 			sync = change
 		}
@@ -139,9 +143,36 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		}
 		f.versions[uri] = p.TextDocument.Version
 		f.publish(ctx, uri, p.TextDocument.Version)
+	case "textDocument/willSave":
+		var p lsp.WillSaveTextDocumentParams
+		json.Unmarshal(req.Params, &p)
+		f.saves = append(f.saves, fmt.Sprintf("willSave %d %s", p.Reason, f.docs[string(p.TextDocument.URI)]))
+	case "textDocument/willSaveWaitUntil": // TODO becomes DONE; "slow" takes 3s
+		var p lsp.WillSaveTextDocumentParams
+		json.Unmarshal(req.Params, &p)
+		s := f.docs[string(p.TextDocument.URI)]
+		f.saves = append(f.saves, "willSaveWaitUntil")
+		if strings.Contains(s, "slow") {
+			f.mu.Unlock()
+			time.Sleep(3 * time.Second)
+			f.mu.Lock()
+		}
+		edits := []lsp.TextEdit{}
+		for i := 0; ; {
+			j := strings.Index(s[i:], "TODO")
+			if j < 0 {
+				break
+			}
+			edits = append(edits, lsp.TextEdit{Range: lsp.Range{Start: f.position(s, i+j), End: f.position(s, i+j+4)}, NewText: "DONE"})
+			i += j + 4
+		}
+		return edits, nil
+	case "fake/saves":
+		return f.saves, nil
 	case "textDocument/didSave":
 		var p lsp.DidSaveTextDocumentParams
 		json.Unmarshal(req.Params, &p)
+		f.saves = append(f.saves, "didSave")
 		text := "<none>"
 		if p.Text != nil {
 			text = *p.Text

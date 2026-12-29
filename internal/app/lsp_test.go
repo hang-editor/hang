@@ -924,3 +924,49 @@ func TestFunctionObjects(t *testing.T) {
 	d.press("g g O f u n c space z space { enter } esc")
 	d.until("three functions", func() bool { return len(m.b.ed.Symbols()) == 3 })
 }
+
+func TestSaveNotifications(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one TODO\n", "slow.fake": "slow TODO\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "slow.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("both open", func() bool {
+		return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	saves := func() []string {
+		var out []string
+		if err := m.bufs[0].docs[0].srv.client.Call(context.Background(), "fake/saves", nil, &out); err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+
+	// The server's edits are made before writing, in order with the
+	// notifications.
+	d.press(": w enter")
+	d.until("written", func() bool {
+		data, _ := os.ReadFile(filepath.Join(dir, "a.fake"))
+		return string(data) == "one DONE\n"
+	})
+	d.until("didSave", func() bool { return len(saves()) == 3 })
+	if got := strings.Join(saves(), " | "); got != "willSave Manual one TODO\n | willSaveWaitUntil | didSave" {
+		t.Errorf("saves %q", got)
+	}
+
+	// A slow server does not keep the file from being written: after a
+	// second it is written without the server's edits.
+	d.press("g n i x esc")
+	start := time.Now()
+	d.press(": w enter")
+	d.until("the slow one written", func() bool {
+		data, _ := os.ReadFile(filepath.Join(dir, "slow.fake"))
+		return string(data) == "xslow TODO\n"
+	})
+	if took := time.Since(start); took < saveWait/2 || took > 2*time.Second {
+		t.Errorf("writing took %v", took)
+	}
+}
