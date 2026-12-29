@@ -9,6 +9,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/app"
 	"code.knabel.dev/zirric-lang/hang/internal/config"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"code.knabel.dev/zirric-lang/hang/internal/recovery"
 )
 
@@ -37,7 +38,7 @@ func run(args []string) error {
 			return fmt.Errorf(usage, config.Dir())
 		}
 	}
-	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir()})
+	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults()})
 	if err != nil {
 		return err
 	}

@@ -1,0 +1,349 @@
+package lsp
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"golang.org/x/exp/jsonrpc2"
+	"typefox.dev/lsp"
+)
+
+// Events a client delivers, in the order the server sent them.
+type (
+	// Diagnostics replaces the diagnostics of a document. Version is the
+	// document version they were computed for, or 0 if the server did not
+	// say.
+	Diagnostics struct {
+		Client  *Client
+		URI     string
+		Version int32
+		Items   []lsp.Diagnostic
+	}
+	// Message is a message for the user (window/showMessage) or the log
+	// (window/logMessage).
+	Message struct {
+		Client *Client
+		Type   lsp.MessageType
+		Text   string
+		Log    bool
+	}
+	// Exited reports that the server process ended.
+	Exited struct {
+		Client *Client
+		Err    error
+	}
+)
+
+// Client is one running language server.
+type Client struct {
+	Config ServerConfig
+	Root   string
+	// Encoding is the position encoding the server chose.
+	Encoding lsp.PositionEncodingKind
+	// Caps are what the server offers.
+	Caps lsp.ServerCapabilities
+	// Sync is how the server wants document changes: none, full or
+	// incremental; OpenClose whether it wants didOpen and didClose.
+	Sync      lsp.TextDocumentSyncKind
+	OpenClose bool
+
+	cmd    *exec.Cmd
+	conn   *jsonrpc2.Connection
+	events chan<- any
+	queue  chan notification
+	done   chan struct{} // closed when the process has ended
+	stderr *tailBuffer
+
+	closeOnce sync.Once
+}
+
+type notification struct {
+	method string
+	params any
+}
+
+// Start runs a server in root and initializes it. Events go to events
+// until the server exits.
+func Start(ctx context.Context, cfg ServerConfig, root string, events chan<- any) (*Client, error) {
+	if len(cfg.Command) == 0 {
+		return nil, errors.New("no command")
+	}
+	c := &Client{Config: cfg, Root: root, events: events, queue: make(chan notification, 4096),
+		done: make(chan struct{}), stderr: &tailBuffer{max: 4096}}
+	cmd := exec.Command(cfg.Command[0], cfg.Command[1:]...)
+	cmd.Dir = root
+	cmd.Env = append(os.Environ(), cfg.Env...)
+	cmd.Stderr = c.stderr
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	c.cmd = cmd
+	rwc := &pipes{r: stdout, w: stdin}
+	// The connection lives on after ctx, which only bounds starting.
+	conn, err := jsonrpc2.Dial(context.WithoutCancel(ctx), dialer{rwc}, jsonrpc2.ConnectionOptions{Handler: lsp.ClientHandler(&handler{c})})
+	if err != nil {
+		cmd.Process.Kill()
+		return nil, err
+	}
+	c.conn = conn
+	go func() {
+		err := cmd.Wait()
+		close(c.done)
+		conn.Close()
+		if err != nil && c.stderr.Len() > 0 {
+			err = fmt.Errorf("%w: %s", err, bytes.TrimSpace(c.stderr.Bytes()))
+		}
+		c.send(Exited{c, err})
+	}()
+	go c.sendLoop()
+
+	if err := c.initialize(ctx); err != nil {
+		c.kill()
+		return nil, fmt.Errorf("%s: initialize: %w", cfg.Name, err)
+	}
+	return c, nil
+}
+
+func (c *Client) initialize(ctx context.Context) error {
+	params := lsp.ParamInitialize{
+		XInitializeParams: lsp.XInitializeParams{
+			ProcessID:    int32(os.Getpid()),
+			ClientInfo:   &lsp.ClientInfo{Name: "hang"},
+			RootURI:      lsp.DocumentURI(URI(c.Root)),
+			Capabilities: capabilities(),
+		},
+		WorkspaceFoldersInitializeParams: lsp.WorkspaceFoldersInitializeParams{
+			WorkspaceFolders: []lsp.WorkspaceFolder{{URI: URI(c.Root), Name: filepath.Base(c.Root)}},
+		},
+	}
+	var raw json.RawMessage
+	if err := lsp.Call(ctx, c.conn, "initialize", &params, &raw); err != nil {
+		return err
+	}
+	res, sync, openClose, err := parseInitializeResult(raw)
+	if err != nil {
+		return err
+	}
+	c.Caps, c.Sync, c.OpenClose = res.Capabilities, sync, openClose
+	c.Encoding = lsp.UTF16
+	if pe := res.Capabilities.PositionEncoding; pe != nil && *pe == lsp.UTF8 {
+		c.Encoding = lsp.UTF8
+	}
+	return c.conn.Notify(ctx, "initialized", &lsp.InitializedParams{})
+}
+
+// capabilities are what hang advertises: only what it does.
+func capabilities() lsp.ClientCapabilities {
+	return lsp.ClientCapabilities{
+		General: &lsp.GeneralClientCapabilities{PositionEncodings: []lsp.PositionEncodingKind{lsp.UTF8, lsp.UTF16}},
+		TextDocument: lsp.TextDocumentClientCapabilities{
+			Synchronization:    &lsp.TextDocumentSyncClientCapabilities{DidSave: true},
+			PublishDiagnostics: lsp.PublishDiagnosticsClientCapabilities{VersionSupport: true},
+		},
+		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true},
+	}
+}
+
+// parseInitializeResult reads the result of initialize, normalized for
+// typefox.dev/lsp's types (see normalize).
+func parseInitializeResult(raw json.RawMessage) (lsp.InitializeResult, lsp.TextDocumentSyncKind, bool, error) {
+	res, err := decodeCapabilities(raw)
+	if err != nil {
+		return res, 0, false, err
+	}
+	if o := res.Capabilities.TextDocumentSync; o != nil {
+		return res, o.Change, o.OpenClose, nil
+	}
+	return res, 0, false, nil
+}
+
+// notify queues a notification; they are sent in order, without blocking
+// the caller on the server.
+func (c *Client) notify(method string, params any) {
+	select {
+	case c.queue <- notification{method, params}:
+	case <-c.done:
+	}
+}
+
+func (c *Client) sendLoop() {
+	for {
+		select {
+		case n := <-c.queue:
+			if n.method == "" { // a flush marker
+				close(n.params.(chan struct{}))
+				continue
+			}
+			c.conn.Notify(context.Background(), n.method, n.params)
+		case <-c.done:
+			return
+		}
+	}
+}
+
+// flush waits until queued notifications have been written.
+func (c *Client) flush(ctx context.Context) {
+	ch := make(chan struct{})
+	select {
+	case c.queue <- notification{"", ch}:
+	case <-c.done:
+		return
+	case <-ctx.Done():
+		return
+	}
+	select {
+	case <-ch:
+	case <-c.done:
+	case <-ctx.Done():
+	}
+}
+
+func (c *Client) send(ev any) {
+	select {
+	case c.events <- ev:
+	case <-time.After(5 * time.Second): // nobody listens any more
+	}
+}
+
+// DidOpen opens a document on the server.
+func (c *Client) DidOpen(uri, languageID string, version int32, text string) {
+	if !c.OpenClose {
+		return
+	}
+	c.notify("textDocument/didOpen", &lsp.DidOpenTextDocumentParams{
+		TextDocument: lsp.TextDocumentItem{URI: lsp.DocumentURI(uri), LanguageID: lsp.LanguageKind(languageID), Version: version, Text: text}})
+}
+
+// DidChange sends changes, or the whole text when the server wants it or
+// changes is nil.
+func (c *Client) DidChange(uri string, version int32, changes []lsp.TextDocumentContentChangeEvent, text string) {
+	if c.Sync == lsp.None {
+		return
+	}
+	if c.Sync == lsp.Full || changes == nil {
+		changes = []lsp.TextDocumentContentChangeEvent{{Text: text}}
+	}
+	c.notify("textDocument/didChange", &lsp.DidChangeTextDocumentParams{
+		TextDocument:   lsp.VersionedTextDocumentIdentifier{TextDocumentIdentifier: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Version: version},
+		ContentChanges: changes})
+}
+
+// DidSave tells the server a document was saved.
+func (c *Client) DidSave(uri, text string) {
+	o := c.Caps.TextDocumentSync
+	if o == nil || o.Save == nil {
+		return
+	}
+	p := &lsp.DidSaveTextDocumentParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}}
+	if o.Save.IncludeText {
+		p.Text = &text
+	}
+	c.notify("textDocument/didSave", p)
+}
+
+// DidClose closes a document on the server.
+func (c *Client) DidClose(uri string) {
+	if !c.OpenClose {
+		return
+	}
+	c.notify("textDocument/didClose", &lsp.DidCloseTextDocumentParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}})
+}
+
+// Done is closed when the server process has ended.
+func (c *Client) Done() <-chan struct{} { return c.done }
+
+// Close shuts the server down politely, and kills it if it does not exit
+// in time.
+func (c *Client) Close(ctx context.Context) {
+	c.closeOnce.Do(func() {
+		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+		c.flush(ctx)
+		if err := lsp.Call(ctx, c.conn, "shutdown", nil, nil); err == nil {
+			c.conn.Notify(ctx, "exit", nil)
+		}
+		select {
+		case <-c.done:
+		case <-ctx.Done():
+			c.kill()
+		}
+	})
+}
+
+func (c *Client) kill() {
+	if c.cmd != nil && c.cmd.Process != nil {
+		c.cmd.Process.Kill()
+	}
+}
+
+// pipes joins the server's stdout and stdin into one stream.
+type pipes struct {
+	r io.ReadCloser
+	w io.WriteCloser
+}
+
+func (p *pipes) Read(b []byte) (int, error)  { return p.r.Read(b) }
+func (p *pipes) Write(b []byte) (int, error) { return p.w.Write(b) }
+func (p *pipes) Close() error {
+	err := p.w.Close()
+	if e := p.r.Close(); err == nil {
+		err = e
+	}
+	return err
+}
+
+type dialer struct{ rwc io.ReadWriteCloser }
+
+func (d dialer) Dial(context.Context) (io.ReadWriteCloser, error) { return d.rwc, nil }
+
+// tailBuffer keeps the last bytes written to it, for error messages.
+type tailBuffer struct {
+	mu  sync.Mutex
+	buf []byte
+	max int
+}
+
+func (t *tailBuffer) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > t.max {
+		t.buf = t.buf[len(t.buf)-t.max:]
+	}
+	return len(p), nil
+}
+
+func (t *tailBuffer) Bytes() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return append([]byte(nil), t.buf...)
+}
+
+func (t *tailBuffer) Len() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return len(t.buf)
+}
+
+// Call sends a request and waits for its answer.
+func (c *Client) Call(ctx context.Context, method string, params, result any) error {
+	c.flush(ctx) // requests see the notifications sent before them
+	return lsp.Call(ctx, c.conn, method, params, result)
+}

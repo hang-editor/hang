@@ -17,6 +17,7 @@ const maxLog = 256
 
 func (e *Editor) changed(c text.ChangeSet) {
 	e.mapViews(c)
+	e.mapDiagnostics(c)
 	e.version++
 	if len(e.log) == maxLog {
 		e.log = append(e.log[:0:0], e.log[1:]...)
@@ -167,6 +168,7 @@ func builtinCommands() []keys.Command {
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,
 		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
+		GotoNextDiag, GotoPrevDiag, GotoFirstDiag, GotoLastDiag,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,
 	}
 }

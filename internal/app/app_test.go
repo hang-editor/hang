@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
 	"flag"
 	"os"
 	"path/filepath"
@@ -36,6 +37,7 @@ func (c *memClipboard) Write(primary bool, s string) error {
 }
 
 func TestMain(m *testing.M) {
+	lsptest.Main() // the test binary doubles as a fake language server
 	systemClipboard = func() editor.Clipboard { return &memClipboard{} }
 	os.Exit(m.Run())
 }

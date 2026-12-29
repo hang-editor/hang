@@ -134,7 +134,44 @@ func (m *Model) View() tea.View {
 }
 
 func gutterWidth(b *buffer) int {
-	return max(len(strconv.Itoa(b.ed.Text().LenLines())), 3) + 1
+	w := max(len(strconv.Itoa(b.ed.Text().LenLines())), 3) + 1
+	if len(b.docs) > 0 {
+		w++ // the diagnostics column
+	}
+	return w
+}
+
+// severityStyles color diagnostic signs; diagnosticUnderlines mark their
+// text.
+var (
+	severityColors = map[editor.Severity]string{
+		editor.SeverityError: "#f7768e", editor.SeverityWarning: "#e0af68",
+		editor.SeverityInfo: "#0db9d7", editor.SeverityHint: "#1abc9c",
+	}
+	severitySigns = map[editor.Severity]string{
+		editor.SeverityError: "●", editor.SeverityWarning: "▲", editor.SeverityInfo: "■", editor.SeverityHint: "◆",
+	}
+)
+
+func severityStyle(s editor.Severity) lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(lipgloss.Color(severityColors[s]))
+}
+
+// diagnosticsIn returns the diagnostics touching [from, to), and the most
+// severe one's severity, 0 if none.
+func diagnosticsIn(ds []editor.Diagnostic, from, to int) ([]editor.Diagnostic, editor.Severity) {
+	var out []editor.Diagnostic
+	worst := editor.Severity(0)
+	for _, d := range ds {
+		if d.From > to || d.To < from || (d.From == to && d.From != d.To) {
+			continue
+		}
+		out = append(out, d)
+		if worst == 0 || d.Severity < worst {
+			worst = d.Severity
+		}
+	}
+	return out, worst
 }
 
 // renderNode draws a part of the layout as rows of its exact size, and
@@ -258,7 +295,19 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		if line == primaryLine {
 			gs = &styleGutterCurrent
 		}
-		r.add(fmt.Sprintf("%*d", gw-1, line+1), gs, gw-1)
+		start, end := t.LineStart(line), t.LineStart(line+1)
+		lineDiags, worst := diagnosticsIn(win.b.ed.Diagnostics(), start, max(end-1, start))
+		numWidth := gw - 1
+		if len(win.b.docs) > 0 {
+			numWidth--
+			if worst != 0 {
+				sign := severityStyle(worst)
+				r.add(severitySigns[worst], &sign, 1)
+			} else {
+				r.add(" ", gs, 1)
+			}
+		}
+		r.add(fmt.Sprintf("%*d", numWidth, line+1), gs, numWidth)
 		switch mark, ok := marks[line]; {
 		case !ok:
 			r.add(" ", gs, 1)
@@ -270,7 +319,6 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			r.add("▔", &styleDeleted, 1)
 		}
 
-		start, end := t.LineStart(line), t.LineStart(line+1)
 		ranges := rangesIn(sel, start, max(end, start+1))
 		spans := win.b.hl.In(start, end)
 		classAt := func(p int) syntax.Class {
@@ -296,6 +344,10 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 				layer = layerSelection
 			}
 			st := &cellStyles[layer][classAt(p)]
+			if sev := severityAt(lineDiags, p); sev != 0 {
+				u := st.UnderlineStyle(lipgloss.UnderlineCurly).UnderlineColor(lipgloss.Color(severityColors[sev]))
+				st = &u
+			}
 			if p == primary {
 				cur = tea.NewCursor(gw+col-win.left, y)
 			}
@@ -339,6 +391,17 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		cur = nil
 	}
 	return lines, cur
+}
+
+// severityAt is the worst severity of the diagnostics covering p.
+func severityAt(ds []editor.Diagnostic, p int) editor.Severity {
+	worst := editor.Severity(0)
+	for _, d := range ds {
+		if d.From <= p && p < d.To && (worst == 0 || d.Severity < worst) {
+			worst = d.Severity
+		}
+	}
+	return worst
 }
 
 func rangesIn(sel text.Selection, from, to int) []text.Range {
@@ -392,6 +455,9 @@ func (m *Model) renderStatus(w *window, focused bool) string {
 			right += "  [plugin running]"
 		}
 	}
+	if errs, warns := countDiagnostics(w.b.ed.Diagnostics()); errs+warns > 0 {
+		right += fmt.Sprintf("  ●%d ▲%d", errs, warns)
+	}
 	if sel.Len() > 1 {
 		right += fmt.Sprintf("  %d/%d sels", sel.Primary+1, sel.Len())
 	}
@@ -422,12 +488,48 @@ func (m *Model) renderStatus(w *window, focused bool) string {
 	return status
 }
 
+func countDiagnostics(ds []editor.Diagnostic) (errs, warns int) {
+	for _, d := range ds {
+		switch d.Severity {
+		case editor.SeverityError:
+			errs++
+		case editor.SeverityWarning:
+			warns++
+		}
+	}
+	return
+}
+
+// diagnosticAtCursor returns the message of the most severe diagnostic
+// under the primary cursor, styled, or "".
+func (m *Model) diagnosticAtCursor() string {
+	t := m.b.ed.Text()
+	pos := m.b.ed.Selection().PrimaryRange().Cursor(t)
+	var best *editor.Diagnostic
+	for i, d := range m.b.ed.Diagnostics() {
+		if d.From <= pos && (pos < d.To || pos == d.From) && (best == nil || d.Severity < best.Severity) {
+			best = &m.b.ed.Diagnostics()[i]
+		}
+	}
+	if best == nil {
+		return ""
+	}
+	msg := oneLine(best.Message)
+	if best.Source != "" {
+		msg = best.Source + ": " + msg
+	}
+	st := severityStyle(best.Severity)
+	return ansi.Truncate(st.Render(severitySigns[best.Severity]+" "+msg), m.width, "…")
+}
+
 func (m *Model) renderBottom() string {
 	switch {
 	case m.promptLine() != "":
 		return m.promptLine()
 	case m.isError:
 		return styleError.Render(m.message)
+	case m.message == "":
+		return m.diagnosticAtCursor()
 	default:
 		return m.message
 	}

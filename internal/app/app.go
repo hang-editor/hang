@@ -14,6 +14,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/editorconfig"
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"code.knabel.dev/zirric-lang/hang/internal/recovery"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
@@ -33,6 +34,11 @@ type Model struct {
 	root    *node
 	win     *window
 	nextWin int
+
+	// Language servers by name and root, and their events.
+	servers   map[string]*server
+	lspEvents chan any
+	listening bool
 
 	// recovering is true while copies of unsaved buffers are written.
 	recovering bool
@@ -78,6 +84,11 @@ type buffer struct {
 	offer      *recovery.Entry
 	recoverErr error
 
+	// docs are the buffer as its language servers know it; lspChecked
+	// says whether servers were looked for.
+	docs       []*document
+	lspChecked bool
+
 	// config holds the .editorconfig properties of the file.
 	config editorconfig.Properties
 
@@ -96,6 +107,8 @@ type Options struct {
 	Config config.Options
 	// Clipboard is the system clipboard; the default finds one.
 	Clipboard editor.Clipboard
+	// Servers are the language servers to start for matching files.
+	Servers []hlsp.ServerConfig
 	// RecoveryDir is where copies of unsaved buffers go; "" keeps none.
 	RecoveryDir string
 	// Root is the folder the file picker lists; "" is the working
@@ -138,7 +151,8 @@ func newModel(opts Options) *Model {
 	if shared.Clipboard == nil {
 		shared.Clipboard = systemClipboard()
 	}
-	m := &Model{shared: shared, width: 80, height: 24, opts: opts}
+	m := &Model{shared: shared, width: 80, height: 24, opts: opts,
+		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	m.loadConfig()
 	return m
 }
@@ -195,12 +209,13 @@ func (m *Model) show(b *buffer) {
 func (m *Model) Editor() *editor.Editor { return m.b.ed }
 
 func (m *Model) Init() tea.Cmd {
-	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery())
+	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.attachServers())
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncDiff())
+	m.syncDocuments()
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncDiff(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -215,6 +230,14 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lexedResult(msg)
 	case filesListed:
 		m.filesListed(msg)
+	case lspStarted:
+		return m.lspStarted(msg)
+	case lspEvent:
+		return m.lspEvent(msg)
+	case lspRestart:
+		if msg.srv.client == nil && !m.quitting {
+			return m.startServer(msg.srv)
+		}
 	case recoveryTick:
 		return tea.Batch(m.saveRecovery(), m.tickRecovery())
 	case recoveryWritten:
@@ -320,6 +343,10 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.dropRecovery(b) // the changes are thrown away on purpose
 		}
 		return m.quit()
+	case "lsp-restart":
+		return m.restartServers()
+	case "lsp-info":
+		m.lspInfo()
 	case "recover":
 		m.recover()
 	case "recover-discard":
@@ -379,6 +406,8 @@ func (m *Model) write(args []string) bool {
 		m.b.path = args[0]
 		m.b.ed.Path = m.b.path
 		m.b.config = m.editorConfig(m.b.path)
+		m.detach(m.b) // the servers of the new name take over
+		m.b.lspChecked = false
 	}
 	if m.b.path == "" {
 		m.fail("no file name, use :w <path>")
@@ -392,6 +421,7 @@ func (m *Model) write(args []string) bool {
 	}
 	m.b.saved = m.b.ed.Revision()
 	m.dropRecovery(m.b)
+	m.didSave(m.b)
 	m.b.baseState = baseUnknown
 	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
 	return true
@@ -461,6 +491,7 @@ func (m *Model) closeBuffer(force bool) {
 			continue
 		}
 		m.dropRecovery(b)
+		m.detach(b)
 		m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
 		var next *buffer
 		if len(m.bufs) == 0 {
@@ -483,6 +514,7 @@ func (m *Model) fail(msg string) { m.message, m.isError = msg, true }
 
 func (m *Model) quit() tea.Cmd {
 	m.quitting = true
+	m.stopServers()
 	return tea.Quit
 }
 

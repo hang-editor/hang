@@ -1,0 +1,49 @@
+package lsp_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+)
+
+// TestGopls runs against a real gopls when HANG_TEST_GOPLS is set.
+func TestGopls(t *testing.T) {
+	if os.Getenv("HANG_TEST_GOPLS") == "" {
+		t.Skip("set HANG_TEST_GOPLS=1 to test against gopls")
+	}
+	cfg := hlsp.Defaults()[0]
+	if !cfg.Installed() {
+		t.Skip("gopls is not installed")
+	}
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n\ngo 1.22\n"), 0o644)
+	src := "package x\n\nfunc F() int { return \"no\" }\n"
+	path := filepath.Join(dir, "x.go")
+	os.WriteFile(path, []byte(src), 0o644)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	events := make(chan any, 64)
+	c, err := hlsp.Start(ctx, cfg, dir, events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(context.Background())
+	t.Logf("encoding %s, sync %v", c.Encoding, c.Sync)
+	c.DidOpen(hlsp.URI(path), "go", 1, src)
+	for {
+		select {
+		case ev := <-events:
+			if d, ok := ev.(hlsp.Diagnostics); ok && len(d.Items) > 0 {
+				t.Logf("%s: %s", d.Items[0].Range, *d.Items[0].Message.String)
+				return
+			}
+		case <-ctx.Done():
+			t.Fatal("no diagnostics from gopls")
+		}
+	}
+}

@@ -70,6 +70,9 @@ type Editor struct {
 	// indent is the indent unit, such as "\t" or four spaces.
 	indent string
 
+	// diags are the language servers' diagnostics.
+	diags []Diagnostic
+
 	// hunks are the changes against git or the disk, set by the program.
 	hunks []diff.Hunk
 

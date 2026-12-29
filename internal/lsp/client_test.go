@@ -1,0 +1,149 @@
+package lsp_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"typefox.dev/lsp"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+func TestMain(m *testing.M) {
+	lsptest.Main()
+	os.Exit(m.Run())
+}
+
+func next[T any](t *testing.T, events <-chan any) T {
+	t.Helper()
+	timeout := time.After(10 * time.Second)
+	for {
+		select {
+		case ev := <-events:
+			if v, ok := ev.(T); ok {
+				return v
+			}
+		case <-timeout:
+			var zero T
+			t.Fatalf("no %T event", zero)
+			return zero
+		}
+	}
+}
+
+func TestClient(t *testing.T) {
+	for _, opts := range [][]string{nil, {lsptest.UTF16}, {lsptest.Full}, {lsptest.SyncNumber}} {
+		t.Run(strings.Join(opts, ","), func(t *testing.T) {
+			ctx := context.Background()
+			dir := t.TempDir()
+			events := make(chan any, 64)
+			// The start context ends right away: the connection must not.
+			startCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			c, err := hlsp.Start(startCtx, lsptest.Config(".txt", opts...), dir, events)
+			cancel()
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := lsp.UTF8
+			if len(opts) > 0 && opts[0] == lsptest.UTF16 {
+				want = lsp.UTF16
+			}
+			if c.Encoding != want || !c.OpenClose || c.Sync == lsp.None {
+				t.Fatalf("negotiated %s, openClose %v, sync %v", c.Encoding, c.OpenClose, c.Sync)
+			}
+
+			uri := hlsp.URI(filepath.Join(dir, "a.txt"))
+			old := text.NewRope("é😀 bad\nmeh\n")
+			c.DidOpen(uri, "fake", 1, old.String())
+			d := next[hlsp.Diagnostics](t, events)
+			if d.URI != uri || d.Version != 1 || len(d.Items) != 2 {
+				t.Fatalf("diagnostics %+v", d)
+			}
+			if got := hlsp.Offset(old, d.Items[0].Range.Start, c.Encoding); got != 7 {
+				t.Errorf("bad starts at byte %d", got)
+			}
+
+			// An edit before the diagnostic: the server's copy follows.
+			cs := text.NewChangeSet(old.Len(), []text.Edit{{From: 0, To: 2, Text: "ü😀"}, {From: 11, To: 11, Text: "bad "}})
+			now := cs.Apply(old)
+			c.DidChange(uri, 2, hlsp.ContentChanges(old, cs, c.Encoding), now.String())
+			var mirror string
+			if err := c.Call(ctx, "fake/text", uri, &mirror); err != nil || mirror != now.String() {
+				t.Fatalf("server copy %q (%v), want %q", mirror, err, now.String())
+			}
+			d = next[hlsp.Diagnostics](t, events)
+			if d.Version != 2 || len(d.Items) != 3 {
+				t.Fatalf("after the change: %+v", d)
+			}
+
+			// A bare sync kind says nothing about saves: no didSave then.
+			c.DidSave(uri, now.String())
+			if len(opts) == 0 || opts[0] != lsptest.SyncNumber {
+				if msg := next[hlsp.Message](t, events); !msg.Log || msg.Text != "saved "+now.String() {
+					t.Errorf("save: %+v", msg)
+				}
+			}
+			c.Call(ctx, "fake/say", "hello", nil)
+			if msg := next[hlsp.Message](t, events); msg.Log || msg.Text != "hello" || msg.Type != lsp.Warning {
+				t.Errorf("showMessage: %+v", msg)
+			}
+			c.DidClose(uri)
+			if msg := next[hlsp.Message](t, events); msg.Text != "closed" {
+				t.Errorf("close: %+v", msg)
+			}
+
+			c.Close(ctx)
+			select {
+			case <-c.Done():
+			case <-time.After(5 * time.Second):
+				t.Fatal("the server should exit after shutdown and exit")
+			}
+			if ex := next[hlsp.Exited](t, events); ex.Err != nil {
+				t.Errorf("clean exit: %v", ex.Err)
+			}
+		})
+	}
+}
+
+func TestCrash(t *testing.T) {
+	events := make(chan any, 16)
+	c, err := hlsp.Start(context.Background(), lsptest.Config(".txt"), t.TempDir(), events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c.Call(ctx, "fake/crash", nil, nil)
+	if ex := next[hlsp.Exited](t, events); ex.Err == nil {
+		t.Error("a crash is an error")
+	}
+	// Sending to a dead server does not block.
+	c.DidOpen("file:///x", "fake", 1, "x")
+	c.Close(context.Background())
+}
+
+func TestMissingCommand(t *testing.T) {
+	cfg := hlsp.ServerConfig{Name: "none", Command: []string{"hang-no-such-server"}}
+	if cfg.Installed() {
+		t.Fatal("not installed")
+	}
+	if _, err := hlsp.Start(context.Background(), cfg, t.TempDir(), make(chan any, 1)); err == nil {
+		t.Error("starting a missing server fails")
+	}
+}
+
+func TestRoot(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "mod", "pkg"), 0o755)
+	os.WriteFile(filepath.Join(dir, "mod", "go.mod"), []byte("module x\n"), 0o644)
+	got := hlsp.Root(filepath.Join(dir, "mod", "pkg", "a.go"), []string{"go.mod"})
+	if want, _ := filepath.EvalSymlinks(filepath.Join(dir, "mod")); got != filepath.Join(dir, "mod") && got != want {
+		t.Errorf("root %s", got)
+	}
+}

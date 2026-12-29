@@ -1,0 +1,383 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"typefox.dev/lsp"
+
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// server is a language server for one root, running or not.
+type server struct {
+	cfg    hlsp.ServerConfig
+	root   string
+	client *hlsp.Client // nil while starting or after it exited
+	err    error
+	// restarts counts restarts after crashes, for the growing delay.
+	restarts int
+	docs     []*document
+	log      []string
+}
+
+// document is a buffer as one server knows it.
+type document struct {
+	srv  *server
+	b    *buffer
+	uri  string
+	lang string
+	open bool
+	// version is the last version sent; sent remembers the texts of recent
+	// versions, to place diagnostics computed for them.
+	version int32
+	sent    []sentText
+	diags   []editor.Diagnostic
+}
+
+type sentText struct {
+	version int32
+	editor  int // the editor version it was
+	text    text.Rope
+}
+
+const (
+	maxSent      = 32
+	maxLog       = 500
+	maxRestarts  = 5
+	startTimeout = 30 * time.Second
+)
+
+type (
+	lspStarted struct {
+		srv    *server
+		client *hlsp.Client
+		err    error
+	}
+	lspEvent   struct{ ev any }
+	lspRestart struct{ srv *server }
+)
+
+// attachServers finds the servers of buffers not yet attached and starts
+// those not running.
+func (m *Model) attachServers() tea.Cmd {
+	var cmds []tea.Cmd
+	for _, b := range m.bufs {
+		if b.lspChecked || b.path == "" {
+			continue
+		}
+		b.lspChecked = true
+		for _, cfg := range m.opts.Servers {
+			lang, ok := cfg.LanguageID(b.path)
+			if !ok || !cfg.Installed() {
+				continue
+			}
+			root := hlsp.Root(b.path, cfg.RootMarkers)
+			key := cfg.Name + "\x00" + root
+			srv := m.servers[key]
+			if srv == nil {
+				srv = &server{cfg: cfg, root: root}
+				m.servers[key] = srv
+				cmds = append(cmds, m.startServer(srv))
+			}
+			d := &document{srv: srv, b: b, uri: hlsp.URI(b.path), lang: lang}
+			srv.docs = append(srv.docs, d)
+			b.docs = append(b.docs, d)
+			if srv.client != nil {
+				m.openDocument(d)
+			}
+		}
+	}
+	return tea.Batch(cmds...)
+}
+
+func (m *Model) startServer(srv *server) tea.Cmd {
+	cfg, root, events := srv.cfg, srv.root, m.lspEvents
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
+		defer cancel()
+		c, err := hlsp.Start(ctx, cfg, root, events)
+		return lspStarted{srv, c, err}
+	}
+}
+
+func (m *Model) lspStarted(msg lspStarted) tea.Cmd {
+	srv := msg.srv
+	if msg.err != nil {
+		srv.err = msg.err
+		m.fail(oneLine(msg.err.Error()))
+		return nil
+	}
+	if m.quitting {
+		go msg.client.Close(context.Background())
+		return nil
+	}
+	srv.client, srv.err = msg.client, nil
+	for _, d := range srv.docs {
+		m.openDocument(d)
+	}
+	return m.listen()
+}
+
+// listen waits for the next event of any server.
+func (m *Model) listen() tea.Cmd {
+	if m.listening {
+		return nil
+	}
+	m.listening = true
+	ch := m.lspEvents
+	return func() tea.Msg { return lspEvent{<-ch} }
+}
+
+func (m *Model) openDocument(d *document) {
+	t := d.b.ed.Text()
+	d.version, d.open = 1, true
+	d.sent = []sentText{{1, d.b.ed.Version(), t}}
+	d.srv.client.DidOpen(d.uri, d.lang, 1, t.String())
+}
+
+// syncDocuments sends the edits made since the last sync to the servers.
+func (m *Model) syncDocuments() {
+	for _, b := range m.bufs {
+		for _, d := range b.docs {
+			if !d.open || d.srv.client == nil {
+				continue
+			}
+			last := d.sent[len(d.sent)-1]
+			v := b.ed.Version()
+			if v == last.editor {
+				continue
+			}
+			now := b.ed.Text()
+			var changes []lsp.TextDocumentContentChangeEvent
+			if cs, ok := b.ed.ChangesSince(last.editor); ok {
+				changes = hlsp.ContentChanges(last.text, cs, d.srv.client.Encoding)
+			}
+			d.version++
+			d.srv.client.DidChange(d.uri, d.version, changes, now.String())
+			d.sent = append(d.sent, sentText{d.version, v, now})
+			if len(d.sent) > maxSent {
+				d.sent = d.sent[len(d.sent)-maxSent:]
+			}
+		}
+	}
+}
+
+// didSave tells the servers of b that it was saved.
+func (m *Model) didSave(b *buffer) {
+	m.syncDocuments()
+	for _, d := range b.docs {
+		if d.open && d.srv.client != nil {
+			d.srv.client.DidSave(d.uri, b.ed.Text().String())
+		}
+	}
+}
+
+// detach closes b's documents on their servers.
+func (m *Model) detach(b *buffer) {
+	for _, d := range b.docs {
+		if d.open && d.srv.client != nil {
+			d.srv.client.DidClose(d.uri)
+		}
+		for i, o := range d.srv.docs {
+			if o == d {
+				d.srv.docs = append(d.srv.docs[:i:i], d.srv.docs[i+1:]...)
+				break
+			}
+		}
+	}
+	b.docs = nil
+}
+
+func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
+	m.listening = false
+	switch ev := msg.ev.(type) {
+	case hlsp.Diagnostics:
+		m.diagnostics(ev)
+	case hlsp.Message:
+		srv := m.serverOf(ev.Client)
+		if srv != nil {
+			srv.log = append(srv.log, ev.Text)
+			if len(srv.log) > maxLog {
+				srv.log = srv.log[len(srv.log)-maxLog:]
+			}
+		}
+		if !ev.Log && ev.Type <= lsp.Warning && !m.isError {
+			name := ev.Client.Config.Name
+			if ev.Type == lsp.Error {
+				m.fail(name + ": " + oneLine(ev.Text))
+			} else {
+				m.message = name + ": " + oneLine(ev.Text)
+			}
+		}
+	case hlsp.Exited:
+		if cmd := m.serverExited(ev); cmd != nil {
+			return tea.Batch(cmd, m.listen())
+		}
+	}
+	return m.listen()
+}
+
+func (m *Model) serverOf(c *hlsp.Client) *server {
+	for _, srv := range m.servers {
+		if srv.client == c {
+			return srv
+		}
+	}
+	return nil
+}
+
+func (m *Model) serverExited(ev hlsp.Exited) tea.Cmd {
+	srv := m.serverOf(ev.Client)
+	if srv == nil {
+		return nil // stopped on purpose
+	}
+	srv.client = nil
+	for _, d := range srv.docs {
+		d.open, d.diags = false, nil
+		m.applyDiagnostics(d.b)
+	}
+	if m.quitting || ev.Err == nil {
+		return nil
+	}
+	srv.err = ev.Err
+	if srv.restarts >= maxRestarts {
+		m.fail(fmt.Sprintf("%s keeps crashing, use :lsp-restart: %s", srv.cfg.Name, oneLine(ev.Err.Error())))
+		return nil
+	}
+	delay := time.Second << srv.restarts
+	srv.restarts++
+	m.fail(fmt.Sprintf("%s crashed, restarting in %s: %s", srv.cfg.Name, delay, oneLine(ev.Err.Error())))
+	return tea.Tick(delay, func(time.Time) tea.Msg { return lspRestart{srv} })
+}
+
+// diagnostics places a server's report: positions are read in the text of
+// the version they were computed for, then moved through later edits.
+func (m *Model) diagnostics(ev hlsp.Diagnostics) {
+	path := hlsp.Path(ev.URI)
+	for _, b := range m.bufs {
+		for _, d := range b.docs {
+			if d.srv.client != ev.Client || !d.open || !samePath(path, b.path) {
+				continue
+			}
+			base := d.sent[len(d.sent)-1]
+			if ev.Version != 0 {
+				found := false
+				for _, s := range d.sent {
+					if s.version == ev.Version {
+						base, found = s, true
+					}
+				}
+				if !found {
+					return // too old to place
+				}
+			}
+			cs, ok := b.ed.ChangesSince(base.editor)
+			if !ok {
+				return
+			}
+			enc := ev.Client.Encoding
+			d.diags = d.diags[:0]
+			for _, item := range ev.Items {
+				from := cs.MapPos(hlsp.Offset(base.text, item.Range.Start, enc), text.After)
+				to := cs.MapPos(hlsp.Offset(base.text, item.Range.End, enc), text.Before)
+				msg := ""
+				if item.Message.String != nil {
+					msg = *item.Message.String
+				} else if item.Message.MarkupContent != nil {
+					msg = item.Message.MarkupContent.Value
+				}
+				sev := editor.Severity(item.Severity)
+				if sev == 0 {
+					sev = editor.SeverityError
+				}
+				d.diags = append(d.diags, editor.Diagnostic{From: from, To: max(from, to), Severity: sev, Message: msg, Source: item.Source})
+			}
+			m.applyDiagnostics(b)
+		}
+	}
+}
+
+// applyDiagnostics gives the editor the diagnostics of all b's servers.
+func (m *Model) applyDiagnostics(b *buffer) {
+	var all []editor.Diagnostic
+	for _, d := range b.docs {
+		all = append(all, d.diags...)
+	}
+	b.ed.SetDiagnostics(all)
+}
+
+func samePath(a, b string) bool {
+	if a == b {
+		return true
+	}
+	aa, _ := filepath.Abs(a)
+	bb, _ := filepath.Abs(b)
+	return aa == bb
+}
+
+// restartServers restarts the servers of the shown buffer.
+func (m *Model) restartServers() tea.Cmd {
+	var cmds []tea.Cmd
+	for _, d := range m.b.docs {
+		srv := d.srv
+		if c := srv.client; c != nil {
+			srv.client = nil // its exit is expected
+			go c.Close(context.Background())
+		}
+		srv.restarts = 0
+		for _, o := range srv.docs {
+			o.open, o.diags = false, nil
+			m.applyDiagnostics(o.b)
+		}
+		cmds = append(cmds, m.startServer(srv))
+	}
+	if len(cmds) == 0 {
+		m.fail("no language server for " + m.b.name())
+	}
+	return tea.Batch(cmds...)
+}
+
+// lspInfo describes the shown buffer's servers.
+func (m *Model) lspInfo() {
+	if len(m.b.docs) == 0 {
+		m.message = "no language server for " + m.b.name()
+		return
+	}
+	var parts []string
+	for _, d := range m.b.docs {
+		state := "starting"
+		switch {
+		case d.srv.client != nil:
+			state = fmt.Sprintf("running, %s positions", d.srv.client.Encoding)
+		case d.srv.err != nil:
+			state = "failed: " + oneLine(d.srv.err.Error())
+		}
+		parts = append(parts, fmt.Sprintf("%s in %s: %s", d.srv.cfg.Name, d.srv.root, state))
+	}
+	sort.Strings(parts)
+	m.message = strings.Join(parts, "; ")
+}
+
+// stopServers shuts every server down, in parallel, before quitting.
+func (m *Model) stopServers() {
+	done := make(chan struct{})
+	n := 0
+	for _, srv := range m.servers {
+		if c := srv.client; c != nil {
+			srv.client = nil
+			n++
+			go func() { c.Close(context.Background()); done <- struct{}{} }()
+		}
+	}
+	for i := 0; i < n; i++ {
+		<-done
+	}
+}

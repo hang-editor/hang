@@ -1,0 +1,116 @@
+// Package lsp is hang's language server client: starting servers, the
+// lifecycle, document sync and the messages servers send. It builds on the
+// protocol types and dispatch of typefox.dev/lsp.
+package lsp
+
+import (
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+// ServerConfig says how to run a language server and which files it serves.
+type ServerConfig struct {
+	Name    string
+	Command []string
+	// Env is added to hang's environment for the server.
+	Env []string
+	// Files maps file extensions (".go") or file names ("go.mod") to the
+	// language id sent to the server.
+	Files map[string]string
+	// RootMarkers are the files whose folder is the workspace root, found
+	// by walking up from the file.
+	RootMarkers []string
+}
+
+// LanguageID returns the language id of path, if the server serves it.
+func (c ServerConfig) LanguageID(path string) (string, bool) {
+	if id, ok := c.Files[filepath.Base(path)]; ok {
+		return id, true
+	}
+	ext := filepath.Ext(path)
+	if ext == "" {
+		return "", false
+	}
+	id, ok := c.Files[ext]
+	return id, ok
+}
+
+// Installed reports whether the server's command can be found.
+func (c ServerConfig) Installed() bool {
+	if len(c.Command) == 0 {
+		return false
+	}
+	_, err := exec.LookPath(c.Command[0])
+	return err == nil
+}
+
+// Root returns the workspace root of path: the nearest folder above it with
+// one of the markers, else the working directory if path is inside it, else
+// path's folder.
+func Root(path string, markers []string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return filepath.Dir(path)
+	}
+	for dir := filepath.Dir(abs); ; {
+		for _, m := range markers {
+			if _, err := os.Stat(filepath.Join(dir, m)); err == nil {
+				return dir
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			break
+		}
+		dir = parent
+	}
+	if wd, err := os.Getwd(); err == nil {
+		if rel, err := filepath.Rel(wd, abs); err == nil && !strings.HasPrefix(rel, "..") {
+			return wd
+		}
+	}
+	return filepath.Dir(abs)
+}
+
+// URI returns the file URI of a path.
+func URI(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		abs = path
+	}
+	return (&url.URL{Scheme: "file", Path: filepath.ToSlash(abs)}).String()
+}
+
+// Path returns the path of a file URI, or "" for other URIs.
+func Path(uri string) string {
+	u, err := url.Parse(uri)
+	if err != nil || u.Scheme != "file" {
+		return ""
+	}
+	return filepath.FromSlash(u.Path)
+}
+
+// Defaults are the servers hang knows without configuration. Only those
+// installed are started.
+func Defaults() []ServerConfig {
+	return []ServerConfig{
+		{Name: "gopls", Command: []string{"gopls"}, Files: map[string]string{".go": "go", "go.mod": "go.mod", "go.work": "go.work"},
+			RootMarkers: []string{"go.work", "go.mod", ".git"}},
+		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric"},
+			RootMarkers: []string{"Cavefile", ".git"}},
+		{Name: "rust-analyzer", Command: []string{"rust-analyzer"}, Files: map[string]string{".rs": "rust"},
+			RootMarkers: []string{"Cargo.toml", ".git"}},
+		{Name: "typescript-language-server", Command: []string{"typescript-language-server", "--stdio"},
+			Files: map[string]string{".ts": "typescript", ".tsx": "typescriptreact", ".js": "javascript", ".jsx": "javascriptreact",
+				".mjs": "javascript", ".cjs": "javascript"},
+			RootMarkers: []string{"package.json", "tsconfig.json", ".git"}},
+		{Name: "pyright", Command: []string{"pyright-langserver", "--stdio"}, Files: map[string]string{".py": "python"},
+			RootMarkers: []string{"pyproject.toml", "setup.py", ".git"}},
+		{Name: "clangd", Command: []string{"clangd"},
+			Files:       map[string]string{".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".hpp": "cpp"},
+			RootMarkers: []string{"compile_commands.json", ".clangd", ".git"}},
+	}
+}
