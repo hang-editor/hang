@@ -132,7 +132,5 @@ func (m *Model) committedResult(msg committed) {
 	}
 	first, _, _ := strings.Cut(strings.TrimSpace(msg.out), "\n")
 	m.message = first
-	for _, b := range m.bufs { // the gutter compares with the new HEAD
-		b.baseState = baseUnknown
-	}
+	m.reloadBases() // committing can change the index (hooks)
 }

@@ -225,6 +225,9 @@ func (m *Model) changedList(msg changedList) {
 		return
 	}
 	m.picker.SetItems(msg.items)
+	if msg.message != "" { // alt+s changed the index
+		m.reloadBases()
+	}
 	if msg.keep != "" {
 		m.picker.Reselect(func(it picker.Item) bool { v, _ := it.Value.(changedItem); return v.path == msg.keep })
 	}

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 func TestStageHunk(t *testing.T) {
@@ -136,4 +138,27 @@ func TestUnstageHunkNewFile(t *testing.T) {
 	if len(out) != 0 || m.message != "Unstaged 1 change" {
 		t.Errorf("still in the index: %q, message %q", out, m.message)
 	}
+}
+
+func TestGutterComparesWithTheIndex(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\nthree\n"})
+	git(t, dir, "init", "-q")
+	git(t, dir, "add", "a.txt")
+	git(t, dir, "commit", "-q", "-m", "first")
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
+	d.run(cmd) // loads the gutter's base
+	d.press("A " + keysOfText("!") + " esc g e A " + keysOfText("?") + " esc g g")
+	d.until("two changes", func() bool { return len(m.b.ed.Diff()) == 2 })
+	d.press(": " + keysOfText("stage-hunk") + " enter")
+	d.until("the staged change to lose its mark", func() bool { return len(m.b.ed.Diff()) == 1 })
+	if h := m.b.ed.Diff()[0]; h.After.Start != 2 {
+		t.Errorf("the mark left is on line %d", h.After.Start)
+	}
+	d.press(": " + keysOfText("unstage-hunk") + " enter")
+	d.until("the mark to come back", func() bool { return len(m.b.ed.Diff()) == 2 })
 }

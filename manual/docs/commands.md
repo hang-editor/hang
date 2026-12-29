@@ -76,7 +76,7 @@ with its name when it takes arguments.
 | `:line-ending [lf or crlf]` |  | Show or change the buffer's line ending. |
 | `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
 | `:encoding` |  | Show the buffer's encoding (always utf-8). |
-| `:reset-diff-change` | `:diffget` `:diffg` | Undo the changes since the last commit in the selections' hunks. |
+| `:reset-diff-change` | `:diffget` `:diffg` | Undo the unstaged changes in the selections' hunks. |
 | `:stage-hunk` |  | Stage the changes in the selections' hunks, as the buffer has them, with git add. |
 | `:terminal [command]` | `:term` | Run the command, or your shell, in a terminal split below; ctrl+\ gives the keys back to hang, i types again. |
 | `:commit [message]` |  | Commit what is staged: with the message, or in a buffer that commits when written. |

@@ -30,14 +30,15 @@ type diffed struct {
 	version int
 }
 
-// gitBase returns path's text in git's HEAD, or nil when it is not in a
-// repository or not committed.
+// gitBase returns path's text in git's index, which the gutter compares
+// with (so staged changes lose their marks), or nil when it is not in a
+// repository or not tracked.
 func gitBase(path string) *string {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil
 	}
-	cmd := exec.Command("git", "-C", filepath.Dir(abs), "show", "HEAD:./"+filepath.Base(abs))
+	cmd := exec.Command("git", "-C", filepath.Dir(abs), "show", ":./"+filepath.Base(abs))
 	out, err := cmd.Output()
 	if err != nil {
 		return nil
@@ -73,6 +74,9 @@ func (m *Model) syncDiff() tea.Cmd {
 func (m *Model) baseLoaded(msg baseLoaded) {
 	b := msg.b
 	b.baseState, b.base, b.diffed = baseKnown, msg.text, -1
+	if b.baseStale { // the index changed while loading: load again
+		b.baseState, b.baseStale = baseUnknown, false
+	}
 	if b.base == nil {
 		b.ed.SetDiff(nil)
 	}

@@ -79,14 +79,14 @@ it.
 
 ## Git
 
-In a git repository the gutter marks the lines changed since the last
-commit. `] g` and `[ g` jump to the next and previous change, and
+In a git repository the gutter marks the lines with changes you have not
+staged: staging a change clears its mark. `] g` and `[ g` jump to the next and previous change, and
 `space g` lists the changed files, with whether their changes are
 staged. There `alt+s` stages the selected file, or unstages it when all
 its changes are staged.
 
-- `:reset-diff-change` (or `:diffget`) undoes the changes under the
-  selections.
+- `:reset-diff-change` (or `:diffget`) undoes the unstaged changes
+  under the selections.
 - `:stage-hunk` stages the changes under the selections, as the buffer
   has them (unsaved edits too), and leaves the rest of the file
   unstaged. Select the whole file with `%` to stage all of it.

@@ -151,6 +151,8 @@ type Model struct {
 
 // buffer is one open file, with what the view remembers of it.
 type buffer struct {
+	// baseStale says the index changed while the gutter's base loaded.
+	baseStale bool
 	// term is the terminal a :terminal buffer shows.
 	term *terminal
 	// commitIn is the repository a commit message buffer commits in.

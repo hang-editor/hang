@@ -177,7 +177,7 @@ func TestChangeMarkers(t *testing.T) {
 	if rows := strings.Split(frame(m), "\n"); !strings.HasPrefix(rows[1], "  2▔three") {
 		t.Errorf("deletion mark: %q", rows[1])
 	}
-	// Saving reloads the base; it is still HEAD, so the mark stays.
+	// Saving reloads the base; the index did not change, so the mark stays.
 	pressRun(m, ": w enter")
 	if d := m.b.ed.Diff(); len(d) != 1 || d[0].Kind() != diff.Deleted {
 		t.Errorf("after saving: %v", d)

@@ -123,7 +123,22 @@ func stageLines(path, after string, lines [][2]int, unstage bool) (int, error) {
 	return n, err
 }
 
+// reloadBases has every buffer load its gutter's base again, after the
+// index changed.
+func (m *Model) reloadBases() {
+	for _, b := range m.bufs {
+		if b.baseState == baseLoading {
+			b.baseStale = true // its answer is older than the change
+		} else {
+			b.baseState = baseUnknown
+		}
+	}
+}
+
 func (m *Model) stagedResult(msg staged) {
+	if msg.err == nil && msg.n > 0 {
+		m.reloadBases()
+	}
 	switch {
 	case msg.err != nil:
 		m.fail(msg.err.Error())
