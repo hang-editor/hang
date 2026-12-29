@@ -199,18 +199,7 @@ var (
 // tall: code blocks lose their fences and get a color; other markdown is
 // shown as written.
 func renderHover(s string, width, height int) string {
-	var lines []string
-	inCode := false
-	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
-		if strings.HasPrefix(strings.TrimSpace(l), "```") {
-			inCode = !inCode
-			continue
-		}
-		if inCode {
-			l = styleHoverCode.Render(l)
-		}
-		lines = append(lines, l)
-	}
+	lines := renderMarkdown(s, max(width-4, 10))
 	inner := max(width-4, 10)
 	body := lipgloss.NewStyle().Width(inner).Render(strings.Join(lines, "\n"))
 	rows := strings.Split(body, "\n")

@@ -204,7 +204,7 @@ func TestLanguageServerRequests(t *testing.T) {
 	// Hover shows a box by the cursor until the next key.
 	d.press("w w space k")
 	d.until("hover", func() bool { return m.hover != "" })
-	if f := frame(m); !strings.Contains(f, "The word **thing**") || !strings.Contains(f, "╭") {
+	if f := frame(m); !strings.Contains(f, "The word thing.") || !strings.Contains(f, "╭") {
 		t.Errorf("hover popup:\n%s", f)
 	}
 	d.press("h")

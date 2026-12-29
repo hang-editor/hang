@@ -170,3 +170,16 @@ func classOf(t chroma.TokenType) Class {
 	}
 	return None
 }
+
+// LexerFor chooses a Chroma lexer by language name or alias, as written
+// after a markdown code fence; nil when there is none.
+func LexerFor(lang string) chroma.Lexer {
+	if lang == "" {
+		return nil
+	}
+	l := lexers.Get(lang)
+	if l == nil || l == lexers.Fallback {
+		return nil
+	}
+	return chroma.Coalesce(l)
+}
