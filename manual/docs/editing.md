@@ -143,6 +143,11 @@ program printed, and `g` returns to the live screen; the status line
 says how far back you are. The mouse wheel scrolls back too. Typing
 into the terminal again shows the live screen.
 
+While the terminal has the keys, it has the mouse too: programs that
+use it, such as `htop`, `lazygit` or `vim`, get clicks and drags, and
+full-screen programs get the wheel (as arrow keys if they do not ask for
+the mouse). Otherwise the wheel scrolls back through the history.
+
 To search or copy a terminal's text, press `v` (again after `ctrl+\`):
 its text, history included, opens in a read-only buffer, with the
 cursor on the line that was at the top. Search, select and yank there as

@@ -52,6 +52,9 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		return nil
 	}
 	ev := msg.Mouse()
+	if m.picker == nil && m.terminalMouse(msg) {
+		return nil
+	}
 	if m.picker != nil { // the wheel moves through a picker's items
 		if _, ok := msg.(tea.MouseWheelMsg); ok {
 			switch ev.Button {

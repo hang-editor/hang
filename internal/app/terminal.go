@@ -224,3 +224,38 @@ func (m *Model) terminalText() {
 	m.scroll()
 	m.message = "The terminal's text; ga goes back to the terminal"
 }
+
+// terminalMouse passes a mouse event to the program of the focused
+// terminal while it has the keys and the pointer is on its screen: clicks,
+// releases and motion always (cvt drops what the program did not ask
+// for), the wheel on the alternate screen only, since on the main screen
+// it scrolls back through the history. False leaves the event to hang.
+func (m *Model) terminalMouse(msg tea.MouseMsg) bool {
+	ev := msg.Mouse()
+	w := m.win
+	t := w.b.term
+	if t == nil || !t.typing || m.drag != nil {
+		return false
+	}
+	x, y := ev.X-w.x, ev.Y-w.y
+	if x < 0 || x >= w.w || y < 0 || y >= t.h {
+		return false
+	}
+	e := uv.Mouse{X: x, Y: y, Button: ev.Button, Mod: ev.Mod}
+	switch msg.(type) {
+	case tea.MouseClickMsg:
+		t.emu.SendMouse(uv.MouseClickEvent(e))
+	case tea.MouseReleaseMsg:
+		t.emu.SendMouse(uv.MouseReleaseEvent(e))
+	case tea.MouseMotionMsg:
+		t.emu.SendMouse(uv.MouseMotionEvent(e))
+	case tea.MouseWheelMsg:
+		if !t.emu.IsAltScreen() {
+			return false
+		}
+		t.emu.SendMouse(uv.MouseWheelEvent(e))
+	default:
+		return false
+	}
+	return true
+}

@@ -157,3 +157,25 @@ func TestTerminalText(t *testing.T) {
 		t.Errorf("g a shows %q", m.b.name())
 	}
 }
+
+func TestTerminalMouse(t *testing.T) {
+	m, err := Open(nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 60, 20)
+	d := drive(t, m)
+	d.press(": " + keysOfText(`terminal stty raw -echo; printf '\033[?1000h\033[?1006hready\n'; head -c 9 | od -An -c`) + " enter")
+	d.until("ready", func() bool { return showsRow(m, "ready") })
+	w := m.win
+	// A click on the terminal's third column, second row.
+	m.Update(tea.MouseClickMsg{X: w.x + 2, Y: w.y + 1, Button: tea.MouseLeft})
+	d.until("the program to report it", func() bool {
+		f := frame(m)
+		return strings.Contains(f, "<   0   ;   3   ;   2   M")
+	})
+	if m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()) != 0 {
+		t.Error("the click moved hang's cursor")
+	}
+}
