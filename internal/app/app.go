@@ -147,6 +147,8 @@ type Model struct {
 type buffer struct {
 	ed   *editor.Editor
 	path string
+	// title names a buffer hang writes, such as the servers' log.
+	title string
 	// uri names a document a language server provides
 	// (workspace/textDocumentContent); such a buffer has no path.
 	uri string
@@ -908,6 +910,9 @@ func (m *Model) checkUnsaved() bool {
 func (b *buffer) name() string {
 	if b.run != "" {
 		return "[run] " + b.run
+	}
+	if b.title != "" {
+		return b.title
 	}
 	if b.uri != "" {
 		return b.uri

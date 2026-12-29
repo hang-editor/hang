@@ -63,6 +63,7 @@ func (m *Model) copilotSignedIn(msg copilotSignIn) tea.Cmd {
 	case msg.err != nil:
 		m.fail("Copilot sign-in: " + oneLine(msg.err.Error()))
 		m.hover = "Copilot sign-in failed:\n" + msg.err.Error()
+		m.logTo(m.serverOf(msg.client), "sign-in failed: "+msg.err.Error())
 		return nil
 	case msg.res.UserCode == "" || msg.res.Command == nil:
 		who := msg.res.User
@@ -132,6 +133,7 @@ func (m *Model) copilotStatus(st hlsp.Status) {
 	}
 	srv.status = st
 	text := st.Message
+	m.logTo(srv, "status "+st.Kind+": "+text)
 	if text == "" {
 		return
 	}

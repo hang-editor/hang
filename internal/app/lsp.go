@@ -254,13 +254,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 	case hlsp.Diagnostics:
 		m.diagnostics(ev)
 	case hlsp.Message:
-		srv := m.serverOf(ev.Client)
-		if srv != nil {
-			srv.log = append(srv.log, ev.Text)
-			if len(srv.log) > maxLog {
-				srv.log = srv.log[len(srv.log)-maxLog:]
-			}
-		}
+		m.logTo(m.serverOf(ev.Client), ev.Text)
 		if !ev.Log && ev.Type <= lsp.Warning && !m.isError {
 			name := ev.Client.Config.Name
 			if ev.Type == lsp.Error {
@@ -593,4 +587,71 @@ func boolInt(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+// logTo adds a line to a server's log (:lsp-log), keeping the last
+// maxLog.
+func (m *Model) logTo(srv *server, text string) {
+	if srv == nil {
+		return
+	}
+	srv.log = append(srv.log, text)
+	if len(srv.log) > maxLog {
+		srv.log = srv.log[len(srv.log)-maxLog:]
+	}
+}
+
+// lspLog is :lsp-log: a read-only buffer with the logs of the shown
+// buffer's servers, or of every server when it has none, oldest line
+// first. Running it again brings the buffer up to date.
+func (m *Model) lspLog() {
+	var servers []*server
+	for _, d := range m.b.docs {
+		if !slices.Contains(servers, d.srv) {
+			servers = append(servers, d.srv)
+		}
+	}
+	if len(servers) == 0 {
+		for _, srv := range m.servers {
+			servers = append(servers, srv)
+		}
+		slices.SortFunc(servers, func(x, y *server) int { return cmp.Compare(x.cfg.Name+x.root, y.cfg.Name+y.root) })
+	}
+	if len(servers) == 0 {
+		m.fail("no language server is running")
+		return
+	}
+	var sb strings.Builder
+	for i, srv := range servers {
+		if i > 0 {
+			sb.WriteString("\n")
+		}
+		state := "running"
+		switch {
+		case srv.err != nil:
+			state = "failed: " + srv.err.Error()
+		case srv.client == nil:
+			state = "not running"
+		}
+		fmt.Fprintf(&sb, "── %s (%s) in %s, %s\n", srv.cfg.Name, strings.Join(srv.cfg.Command, " "), displayPath(srv.root), state)
+		if len(srv.log) == 0 {
+			sb.WriteString("(nothing logged)\n")
+		}
+		for _, line := range srv.log {
+			sb.WriteString(strings.TrimRight(line, "\n") + "\n")
+		}
+	}
+	var b *buffer
+	for _, o := range m.bufs {
+		if o.title == "[log] language servers" {
+			b = o
+		}
+	}
+	if b == nil {
+		b = m.addBuffer("", "")
+		b.title = "[log] language servers"
+		b.ed.ReadOnly = true
+	}
+	m.setOutput(b, sb.String(), true)
+	m.show(b)
 }

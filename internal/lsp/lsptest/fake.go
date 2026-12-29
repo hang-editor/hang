@@ -77,8 +77,8 @@ type fake struct {
 	// showRefs is set when the client carries out
 	// rust-analyzer.showReferences: "fn x" lines get a references lens.
 	showRefs bool
-	conn      *jsonrpc2.Connection
-	docs      map[string]string
+	conn     *jsonrpc2.Connection
+	docs     map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
 	// deltaRequests counts the delta ones; sentTokens are the last tokens

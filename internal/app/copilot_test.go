@@ -113,3 +113,38 @@ func TestCopilotFocus(t *testing.T) {
 	show("a.fake")
 	d.until("a again, once", func() bool { return focus() == "a.fake b.fake none a.fake" })
 }
+
+// :lsp-log shows what the buffer's servers logged, Copilot's statuses
+// included, read-only.
+func TestLSPLog(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n"})
+	cfg := lsptest.Config(".fake", "HANG_FAKE_LSP_COPILOT=1")
+	cfg.Name = "copilot"
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{cfg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 20)
+	d.until("the status", func() bool { return m.copilot() != nil && m.copilot().status.Kind == "Error" })
+	d.press(": w enter")
+	d.until("the save to be logged", func() bool { return len(m.copilot().log) >= 2 })
+	d.press(": " + keysOfText("lsp-log") + " enter")
+	got := m.b.ed.Text().String()
+	for _, want := range []string{"── copilot (", ", running\n", "status Error: You are not signed into GitHub.\n", "saved "} {
+		if !strings.Contains(got, want) {
+			t.Errorf("log lacks %q:\n%s", want, got)
+		}
+	}
+	if m.b.name() != "[log] language servers" || !m.b.ed.ReadOnly {
+		t.Errorf("buffer %q read-only %v", m.b.name(), m.b.ed.ReadOnly)
+	}
+	// From the log buffer, which no server serves, all servers' logs;
+	// the same buffer is reused.
+	n := len(m.bufs)
+	d.press(": " + keysOfText("lsp-log") + " enter")
+	if len(m.bufs) != n || !strings.Contains(m.b.ed.Text().String(), "── copilot (") {
+		t.Errorf("%d buffers, log:\n%s", len(m.bufs), m.b.ed.Text().String())
+	}
+}
