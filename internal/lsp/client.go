@@ -163,7 +163,11 @@ func capabilities() lsp.ClientCapabilities {
 			Implementation:     &lsp.ImplementationClientCapabilities{LinkSupport: true},
 			References:         &lsp.ReferenceClientCapabilities{},
 			Formatting:         &lsp.DocumentFormattingClientCapabilities{},
-			RangeFormatting:    &lsp.DocumentRangeFormattingClientCapabilities{},
+			SignatureHelp: &lsp.SignatureHelpClientCapabilities{SignatureInformation: &lsp.ClientSignatureInformationOptions{
+				DocumentationFormat:    []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},
+				ParameterInformation:   &lsp.ClientSignatureParameterInformationOptions{LabelOffsetSupport: true},
+				ActiveParameterSupport: true}},
+			RangeFormatting: &lsp.DocumentRangeFormattingClientCapabilities{},
 			Completion: lsp.CompletionClientCapabilities{
 				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true, DeprecatedSupport: true,
 					InsertReplaceSupport: true, LabelDetailsSupport: false},

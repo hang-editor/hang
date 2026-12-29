@@ -373,3 +373,37 @@ func TestFormatting(t *testing.T) {
 		t.Errorf("written at once: %q", data)
 	}
 }
+
+func TestSignatureHelp(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	active := func() string {
+		s := m.sig.sig
+		return s.Label[s.ParamFrom:s.ParamTo]
+	}
+	d.press("i f (")
+	d.until("help", func() bool { return m.sig != nil })
+	if active() != "a int" {
+		t.Errorf("first parameter: %q", active())
+	}
+	if f := frame(m); !strings.Contains(f, "f(a int, b int)") || !strings.Contains(f, "Calls f.") || strings.Contains(f, "More.") {
+		t.Errorf("drawn:\n%s", f)
+	}
+	d.press("1 ,")
+	d.until("the second parameter", func() bool { return m.sig != nil && active() == "b int" })
+	d.press("2 )")
+	d.until("help closed after the call", func() bool { return m.sig == nil })
+	d.press("space g (")
+	d.until("help again", func() bool { return m.sig != nil })
+	d.press("esc")
+	if m.sig != nil {
+		t.Error("leaving insert mode closes the help")
+	}
+}

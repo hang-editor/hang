@@ -51,6 +51,10 @@ type Model struct {
 	comp    *completion
 	compSeq int
 
+	// sig is the signature help shown in insert mode, or nil.
+	sig    *signature
+	sigSeq int
+
 	// picker is open over the text, or nil.
 	picker     *picker.Picker
 	pickerKind string
@@ -248,6 +252,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspSignature:
+		m.lspSignature(msg)
 	case lspFormatted:
 		return m.lspFormatted(msg)
 	case lspRestart:
@@ -293,7 +299,11 @@ func (m *Model) key(k string) tea.Cmd {
 	m.b.ed.HandleKey(k)
 	m.editorMessage()
 	cmd := m.effects()
-	cmd = tea.Batch(cmd, m.afterInsertKey(k, before))
+	typed := k
+	if k == "space" {
+		typed = " "
+	}
+	cmd = tea.Batch(cmd, m.afterInsertKey(k, before), m.signatureAfterKey(typed, m.b.ed.Version() != before))
 	m.scroll()
 	return cmd
 }

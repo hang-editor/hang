@@ -109,7 +109,13 @@ func (m *Model) View() tea.View {
 		if y+mh > m.height-1 {
 			y = max(cur.Y-mh, 0)
 		}
-		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(menu).X(x).Y(y).Z(1)).Render()
+		layers := []*lipgloss.Layer{lipgloss.NewLayer(base), lipgloss.NewLayer(menu).X(x).Y(y).Z(1)}
+		if sig := m.signatureLayer(cur); sig != nil && y > cur.Y {
+			layers = append(layers, sig)
+		}
+		content = lipgloss.NewCompositor(layers...).Render()
+	} else if sig := m.signatureLayer(cur); sig != nil {
+		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), sig).Render()
 	} else if m.hover != "" && cur != nil {
 		box := renderHover(m.hover, min(m.width-2, 80), max(m.height/2, 5))
 		bw, bh := lipgloss.Width(box), lipgloss.Height(box)

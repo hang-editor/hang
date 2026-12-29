@@ -191,3 +191,18 @@ func TestParseCompletions(t *testing.T) {
 		t.Errorf("array: %+v %v", l, err)
 	}
 }
+
+func TestParseSignature(t *testing.T) {
+	s, err := parseSignature([]byte(`{"signatures":[{"label":"f(x int)","parameters":[{"label":"x int"}]},
+		{"label":"g(é, y)","parameters":[{"label":[2,3]},{"label":[5,6]}],"activeParameter":1}],"activeSignature":1,"activeParameter":0}`))
+	if err != nil || s.Label != "g(é, y)" || s.Label[s.ParamFrom:s.ParamTo] != "y" || s.Count != 2 {
+		t.Errorf("%+v %v", s, err)
+	}
+	s, _ = parseSignature([]byte(`{"signatures":[{"label":"f(x int)","parameters":[{"label":"x int"}]}],"activeParameter":0}`))
+	if s.Label[s.ParamFrom:s.ParamTo] != "x int" {
+		t.Errorf("string label: %+v", s)
+	}
+	if s, err := parseSignature([]byte(`null`)); s != nil || err != nil {
+		t.Errorf("null: %+v %v", s, err)
+	}
+}

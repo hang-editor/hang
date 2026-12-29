@@ -99,6 +99,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"hoverProvider": true, "definitionProvider": map[string]any{}, "referencesProvider": true, "declarationProvider": true,
 			"completionProvider":              map[string]any{"triggerCharacters": []string{"."}},
 			"documentFormattingProvider":      true,
+			"signatureHelpProvider":           map[string]any{"triggerCharacters": []string{"("}, "retriggerCharacters": []string{","}},
 			"documentRangeFormattingProvider": true},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
@@ -162,6 +163,10 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.CompletionParams
 		json.Unmarshal(req.Params, &p)
 		return f.complete(string(p.TextDocument.URI), p), nil
+	case "textDocument/signatureHelp":
+		var p lsp.SignatureHelpParams
+		json.Unmarshal(req.Params, &p)
+		return f.signature(string(p.TextDocument.URI), p.Position), nil
 	case "textDocument/formatting":
 		var p lsp.DocumentFormattingParams
 		json.Unmarshal(req.Params, &p)
@@ -366,4 +371,40 @@ func (f *fake) format(uri string, rng *lsp.Range, opts lsp.FormattingOptions) []
 		}
 	}
 	return edits
+}
+
+// signature describes the call the cursor is in, on its line: every
+// function takes "a int, b int", given as label offsets.
+func (f *fake) signature(uri string, p lsp.Position) any {
+	s := f.docs[uri]
+	off := f.offset(s, p)
+	lineStart := strings.LastIndex(s[:off], "\n") + 1
+	depth, commas := 0, 0
+	for i := off - 1; i >= lineStart; i-- {
+		switch s[i] {
+		case ')':
+			depth++
+		case ',':
+			if depth == 0 {
+				commas++
+			}
+		case '(':
+			if depth > 0 {
+				depth--
+				continue
+			}
+			from := i
+			for from > lineStart && isWord(s[from-1]) {
+				from--
+			}
+			name := s[from:i]
+			label := name + "(a int, b int)"
+			n := len(name) + 1
+			return map[string]any{"signatures": []map[string]any{{"label": label,
+				"documentation": "Calls " + name + ".\n\nMore.",
+				"parameters":    []map[string]any{{"label": []int{n, n + 5}}, {"label": "b int"}}}},
+				"activeParameter": commas}
+		}
+	}
+	return json.RawMessage("null")
 }
