@@ -50,7 +50,7 @@ var typableCommands = map[string]argKind{
 	"cquit": argNone, "cquit!": argNone, "earlier": argNone, "later": argNone, "goto": argNone,
 	"echo": argNone, "noop": argNone, "redraw": argNone, "show-directory": argNone,
 	"update": argNone, "character-info": argNone, "reflow": argNone, "reset-diff-change": argNone,
-	"lsp-stop": argNone, "color-presentation": argNone, "replace-all": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
+	"lsp-stop": argNone, "color-presentation": argNone, "replace-all": argNone, "replace": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
 	"insert-output": argNone, "append-output": argNone, "run-shell-command": argNone,
 	"clear-register": argNone, "yank-join": argNone,
 	"clipboard-yank": argNone, "primary-clipboard-yank": argNone,

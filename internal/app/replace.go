@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -14,6 +15,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
 
 // searchRegexp compiles a search pattern as global_search does: by line
@@ -40,19 +42,24 @@ type replaceFound struct {
 	err         error
 }
 
-// replaceAllCommand parses ":replace-all <regex> <replacement>": the
-// regex is the first word (spaces as \s or \x20), the replacement the
-// rest of the line, with $1 or ${name} for groups.
-func (m *Model) replaceAllCommand(rest string) tea.Cmd {
+// replaceCommand parses ":replace <regex> <replacement>" (the shown
+// buffer) and ":replace-all" (the workspace): the regex is the first word
+// (spaces as \s or \x20), the replacement the rest of the line, with $1
+// or ${name} for groups. Both open the Replace picker.
+func (m *Model) replaceCommand(name, rest string) tea.Cmd {
 	rest = strings.TrimLeft(rest, " \t")
 	pattern, replacement, _ := strings.Cut(rest, " ")
 	if pattern == "" {
-		m.fail(":replace-all takes a regex and a replacement")
+		m.fail(":" + name + " takes a regex and a replacement")
 		return nil
 	}
 	re, err := searchRegexp(pattern)
 	if err != nil {
 		m.fail(err.Error())
+		return nil
+	}
+	if name == "replace" {
+		m.replacePicker(pattern, re, replacement, []*replaceFile{{m.b, m.b.path, m.b.ed.Text().String()}})
 		return nil
 	}
 	m.searchSeq++
@@ -91,21 +98,37 @@ func filesMatching(root string, re *regexp.Regexp) ([]string, error) {
 	return out, nil
 }
 
-// replaceFound replaces in the files that matched and in open buffers
-// below the root: each buffer's matches are one undo step, and nothing
-// is written (:wa writes it all).
+// replaceFile is a file :replace-all found matches in: its text when
+// searched, which it must still have when they are replaced.
+type replaceFile struct {
+	b    *buffer // the buffer searched, nil for a file that was not open
+	path string
+	base string
+}
+
+// replaceItem is one match in the Replace picker.
+type replaceItem struct {
+	file     *replaceFile
+	from, to int
+	text     string // what replaces it
+	line     int    // 0-based
+}
+
+// replaceFound lists every match of the files that matched on disk and
+// of open buffers below the root (as edited) in the Replace picker, all
+// checked: tab and ctrl+a uncheck the ones to keep, enter replaces.
 func (m *Model) replaceFound(msg replaceFound) {
 	if msg.seq != m.searchSeq {
 		return
 	}
+	m.message = ""
 	if msg.err != nil {
 		m.fail(msg.err.Error())
 		return
 	}
 	root, _ := filepath.Abs(m.opts.Root)
-	seen := map[string]bool{}
 	paths := append([]string{}, msg.paths...)
-	for _, b := range m.bufs { // open buffers, as edited, count too
+	for _, b := range m.bufs {
 		if b.path == "" {
 			continue
 		}
@@ -115,63 +138,130 @@ func (m *Model) replaceFound(msg replaceFound) {
 		}
 	}
 	sort.Strings(paths)
-	matches, files := 0, 0
+	var files []*replaceFile
+	seen := map[string]bool{}
 	for _, path := range paths {
 		if seen[path] {
 			continue
 		}
 		seen[path] = true
-		b := m.bufferOf(path)
+		if b := m.bufferOf(path); b != nil {
+			files = append(files, &replaceFile{b, path, b.ed.Text().String()})
+			continue
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
+			continue
+		}
+		files = append(files, &replaceFile{nil, path, string(data)})
+	}
+	m.replacePicker(msg.pattern, msg.re, msg.replacement, files)
+}
+
+// replacePicker lists the matches of files in the Replace picker, all
+// checked.
+func (m *Model) replacePicker(pattern string, re *regexp.Regexp, replacement string, files []*replaceFile) {
+	var items []picker.Item
+	for _, f := range files {
+		name := f.path
+		if f.b != nil {
+			name = f.b.name()
+		}
+		for _, it := range replacements(f.base, re, replacement) {
+			it.file = f
+			items = append(items, picker.Item{Label: replaceLabel(name, f.base, it), Value: it})
+		}
+	}
+	if len(items) == 0 {
+		m.message = "no matches for " + pattern
+		return
+	}
+	m.picker, m.pickerKind = picker.New("Replace "+pattern+" → "+replacement), "replace"
+	m.picker.Ordered, m.picker.Checkable = true, true
+	m.picker.SetItems(items)
+}
+
+// replacements are a text's matches that the replacement changes.
+func replacements(s string, re *regexp.Regexp, replacement string) []replaceItem {
+	var out []replaceItem
+	line, lineAt := 0, 0
+	for _, loc := range re.FindAllStringSubmatchIndex(s, -1) {
+		repl := string(re.ExpandString(nil, replacement, s, loc))
+		if repl == s[loc[0]:loc[1]] {
+			continue
+		}
+		line += strings.Count(s[lineAt:loc[0]], "\n")
+		lineAt = loc[0]
+		out = append(out, replaceItem{from: loc[0], to: loc[1], text: repl, line: line})
+	}
+	return out
+}
+
+// replaceLabel shows a match as "path:line  before → after", its lines
+// joined.
+func replaceLabel(path, s string, it replaceItem) string {
+	ls := strings.LastIndexByte(s[:it.from], '\n') + 1
+	le := strings.IndexByte(s[it.to:], '\n')
+	if le < 0 {
+		le = len(s)
+	} else {
+		le += it.to
+	}
+	before := s[ls:le]
+	after := s[ls:it.from] + it.text + s[it.to:le]
+	oneLine := func(x string) string { return strings.TrimSpace(strings.ReplaceAll(x, "\n", "⏎")) }
+	return fmt.Sprintf("%s:%d  %s → %s", displayPath(path), it.line+1, oneLine(before), oneLine(after))
+}
+
+// applyReplace replaces the checked matches, file by file as one undo
+// step each, in buffers (files not open are opened); a file that changed
+// since the search is left alone. Nothing is written.
+func (m *Model) applyReplace(items []picker.Item) {
+	byFile := map[*replaceFile][]text.Edit{}
+	var order []*replaceFile
+	for _, it := range items {
+		r := it.Value.(replaceItem)
+		if byFile[r.file] == nil {
+			order = append(order, r.file)
+		}
+		byFile[r.file] = append(byFile[r.file], text.Edit{From: r.from, To: r.to, Text: r.text})
+	}
+	n, files := 0, 0
+	var stale []string
+	for _, f := range order {
+		b := f.b
+		if b == nil || !slices.Contains(m.bufs, b) { // closed meanwhile
+			b = m.bufferOf(f.path)
+		}
+		if b == nil && f.path == "" {
+			stale = append(stale, "a closed buffer")
+			continue
+		}
 		if b == nil {
 			var err error
-			if b, err = m.openFile(path); err != nil {
+			if b, err = m.openFile(f.path); err != nil {
 				m.fail(err.Error())
 				return
 			}
 		}
-		n, err := replaceInBuffer(b.ed, msg.re, msg.replacement)
-		if err != nil {
-			m.fail(displayPath(path) + ": " + err.Error())
-			return
-		}
-		if n > 0 {
-			matches += n
-			files++
-		}
-	}
-	if matches == 0 {
-		m.message = "no matches for " + msg.pattern
-		return
-	}
-	m.message = fmt.Sprintf("replaced %d match(es) in %d file(s); :wa writes them", matches, files)
-	m.scroll()
-}
-
-// replaceInBuffer replaces every match in an editor's text as one undo
-// step and returns how many there were.
-func replaceInBuffer(ed *editor.Editor, re *regexp.Regexp, replacement string) (int, error) {
-	s := ed.Text().String()
-	locs := re.FindAllStringSubmatchIndex(s, -1)
-	var edits []text.Edit
-	for _, loc := range locs {
-		if loc[0] == loc[1] && len(locs) > 1 && replacement == "" {
-			continue // an empty match replaced by nothing changes nothing
-		}
-		out := re.ExpandString(nil, replacement, s, loc)
-		if string(out) == s[loc[0]:loc[1]] {
+		if b.ed.Text().String() != f.base {
+			stale = append(stale, displayPath(f.path))
 			continue
 		}
-		edits = append(edits, text.Edit{From: loc[0], To: loc[1], Text: string(out)})
+		b.ed.Commit()
+		if err := b.ed.ApplyEdits(byFile[f]); err != nil {
+			m.fail(displayPath(f.path) + ": " + err.Error())
+			return
+		}
+		b.ed.Commit()
+		n += len(byFile[f])
+		files++
 	}
-	if len(edits) == 0 {
-		return 0, nil
+	m.message = fmt.Sprintf("replaced %d match(es) in %d file(s); :wa writes them", n, files)
+	if len(stale) > 0 {
+		m.fail(m.message + "; changed since the search, left alone: " + strings.Join(stale, ", "))
 	}
-	ed.Commit()
-	if err := ed.ApplyEdits(edits); err != nil {
-		return 0, err
-	}
-	ed.Commit()
-	return len(edits), nil
+	m.scroll()
 }
 
 // replaceFromSearch closes the global search and starts a :replace-all of

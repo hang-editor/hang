@@ -195,6 +195,12 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		}
 		m.closePicker()
 	case picker.Choose:
+		if m.pickerKind == "replace" {
+			checked := m.picker.Checked()
+			m.closePicker()
+			m.applyReplace(checked)
+			return nil
+		}
 		item, _ := m.picker.Selected()
 		m.closePicker()
 		switch v := item.Value.(type) {

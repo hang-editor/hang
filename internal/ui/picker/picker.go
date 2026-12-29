@@ -41,7 +41,12 @@ type Picker struct {
 	// Unfiltered shows every item in order, whatever the query: the query
 	// is the program's to answer, as a global search's pattern.
 	Unfiltered bool
+	// Checkable shows a box before each item, all checked when the items
+	// are set: tab checks or unchecks the selected one and moves on,
+	// ctrl+a all that match. Checked lists them.
+	Checkable bool
 
+	checks  []bool
 	items   []Item
 	chars   []util.Chars
 	query   []rune
@@ -58,6 +63,10 @@ func New(title string) *Picker {
 // SetItems replaces the items and filters them again.
 func (p *Picker) SetItems(items []Item) {
 	p.items = items
+	p.checks = make([]bool, len(items))
+	for i := range p.checks {
+		p.checks[i] = true
+	}
 	p.chars = make([]util.Chars, len(items))
 	for i, it := range items {
 		p.chars[i] = util.ToChars([]byte(it.Label))
@@ -84,6 +93,29 @@ func (p *Picker) Selected() (Item, bool) {
 		return Item{}, false
 	}
 	return p.items[p.matches[p.cursor].item], true
+}
+
+// Checked returns the checked items, in the order they were set.
+func (p *Picker) Checked() []Item {
+	var out []Item
+	for i, it := range p.items {
+		if p.checks[i] {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// toggleAll unchecks the matching items if all are checked, else checks
+// them all.
+func (p *Picker) toggleAll() {
+	all := true
+	for _, m := range p.matches {
+		all = all && p.checks[m.item]
+	}
+	for _, m := range p.matches {
+		p.checks[m.item] = !all
+	}
 }
 
 // Matches returns the labels of matching items in rank order, for tests.
@@ -156,6 +188,22 @@ const (
 
 // Key handles one key press.
 func (p *Picker) Key(k string) Outcome {
+	if p.Checkable {
+		switch k {
+		case "tab":
+			if p.cursor < len(p.matches) {
+				i := p.matches[p.cursor].item
+				p.checks[i] = !p.checks[i]
+				p.move(1)
+			}
+			return Stay
+		case "ctrl+a":
+			p.toggleAll()
+			return Stay
+		case "enter":
+			return Choose
+		}
+	}
 	switch k {
 	case "esc", "ctrl+c":
 		return Close
@@ -230,6 +278,9 @@ func (p *Picker) View(width, height int) (string, int) {
 	var b strings.Builder
 
 	count := fmt.Sprintf("%d/%d", len(p.matches), len(p.items))
+	if p.Checkable {
+		count = fmt.Sprintf("%d checked  %s", len(p.Checked()), count)
+	}
 	if p.Loading {
 		count = "loading…"
 	}
@@ -270,6 +321,14 @@ func (p *Picker) row(m match, width int, selected bool) string {
 	}
 	var b strings.Builder
 	w := 0
+	if p.Checkable {
+		box := "[ ] "
+		if p.checks[m.item] {
+			box = "[x] "
+		}
+		b.WriteString(plain.Render(box))
+		w += 4
+	}
 	for i, r := range []rune(p.items[m.item].Label) {
 		rw := uniseg.StringWidth(string(r))
 		if w+rw > width {

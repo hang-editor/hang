@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
 func TestReplaceAll(t *testing.T) {
@@ -21,17 +23,38 @@ func TestReplaceAll(t *testing.T) {
 	}
 	d := drive(t, m)
 	d.run(m.Init())
-	sized(m, 80, 12)
+	sized(m, 100, 16)
 	cmd := func(line string) { d.press(": " + keysOfText(line) + " enter") }
+	txt := func(path string) string { return m.bufferOf(path).ed.Text().String() }
 
-	// Unsaved text counts: the buffer, not the file, is searched.
+	// Every match is listed, checked, unsaved text included; nothing
+	// changes before enter.
 	d.press("i f o o space esc")
 	cmd("replace-all f(o+) b$1")
-	d.until("replaced", func() bool { return strings.HasPrefix(m.message, "replaced") })
-	if m.message != "replaced 4 match(es) in 2 file(s); :wa writes them" {
+	d.until("the Replace picker", func() bool { return m.picker != nil && m.pickerKind == "replace" })
+	if got := m.picker.Matches(); len(got) != 4 || !strings.HasSuffix(got[0], "a.txt:1  foo foo bar → boo foo bar") ||
+		!strings.HasSuffix(got[3], "b.txt:1  x foo → x boo") {
+		t.Fatalf("matches %q", got)
+	}
+	if f := frame(m); !strings.Contains(f, "4 checked") || !strings.Contains(f, "[x] ") {
+		t.Errorf("the boxes:\n%s", f)
+	}
+	if txt(a) != "foo foo bar\nfoo\n" || m.bufferOf(b) != nil {
+		t.Error("replaced before enter")
+	}
+	// tab unchecks the selected match and moves on: keep the second.
+	d.press("down tab")
+	if f := frame(m); !strings.Contains(f, "3 checked") {
+		t.Errorf("after tab:\n%s", f)
+	}
+	d.press("enter")
+	if m.picker != nil {
+		t.Fatal("still open")
+	}
+	if m.message != "replaced 3 match(es) in 2 file(s); :wa writes them" {
 		t.Errorf("message %q", m.message)
 	}
-	if got := m.bufferOf(a).ed.Text().String(); got != "boo boo bar\nboo\n" {
+	if got := txt(a); got != "boo foo bar\nboo\n" {
 		t.Errorf("a.txt %q", got)
 	}
 	bb := m.bufferOf(b)
@@ -54,15 +77,34 @@ func TestReplaceAll(t *testing.T) {
 		t.Errorf("after u: %q", got)
 	}
 
-	// Replacements may have spaces; upper case makes the regex
-	// case-sensitive.
-	cmd("replace-all Foo never")
-	d.until("nothing", func() bool { return strings.HasPrefix(m.message, "no matches") })
-	cmd("replace-all bar a b")
-	d.until("replaced with spaces", func() bool { return strings.HasPrefix(m.message, "replaced 1") })
-	if got := m.b.ed.Text().String(); got != "foo foo a b\nfoo\n" {
-		t.Errorf("with spaces %q", got)
+	// A file changed after the search is left alone; ctrl+a unchecks all,
+	// esc replaces nothing.
+	cmd("replace-all (foo|boo) X")
+	d.until("the picker again", func() bool { return m.picker != nil && m.pickerKind == "replace" && m.picker.Len() == 4 })
+	bb.ed.ApplyEdits([]text.Edit{{From: 0, To: 0, Text: "!"}})
+	d.press("enter")
+	if !m.isError || !strings.Contains(m.message, "replaced 3 match(es) in 1 file(s)") || !strings.Contains(m.message, "left alone: "+displayPath(b)) {
+		t.Errorf("stale message %q", m.message)
 	}
+	if got := bb.ed.Text().String(); got != "!x boo\n" {
+		t.Errorf("the changed file %q", got)
+	}
+	if got := txt(a); got != "X X bar\nX\n" {
+		t.Errorf("a.txt %q", got)
+	}
+	cmd("replace-all X Y")
+	d.until("the picker", func() bool { return m.picker != nil && m.pickerKind == "replace" })
+	d.press("ctrl+a")
+	if f := frame(m); !strings.Contains(f, "0 checked") {
+		t.Errorf("ctrl+a:\n%s", f)
+	}
+	d.press("ctrl+a esc")
+	if txt(a) != "X X bar\nX\n" {
+		t.Error("esc replaced")
+	}
+
+	cmd("replace-all Never x")
+	d.until("nothing", func() bool { return strings.HasPrefix(m.message, "no matches") })
 	cmd("replace-all (")
 	if !m.isError || !strings.Contains(m.message, "invalid regex") {
 		t.Errorf("bad regex: %q", m.message)
@@ -70,17 +112,53 @@ func TestReplaceAll(t *testing.T) {
 
 	// alt+r in the global search starts :replace-all with its pattern.
 	d.press("space /")
-	d.press(keysOfText("foo a"))
+	d.press(keysOfText("X bar"))
 	d.press("alt+r")
 	if m.picker != nil {
 		t.Fatal("the search is still open")
 	}
-	if label, input, open := m.b.ed.Prompt(); !open || label != ":" || input != `replace-all foo\x20a ` {
+	if label, input, open := m.b.ed.Prompt(); !open || label != ":" || input != `replace-all X\x20bar ` {
 		t.Errorf("prompt %q %q %v", label, input, open)
 	}
-	d.press(keysOfText("x") + " enter")
-	d.until("replaced from the search", func() bool { return strings.HasPrefix(m.message, "replaced 1") })
-	if got := m.b.ed.Text().String(); got != "foo x b\nfoo\n" {
+	d.press(keysOfText("a b") + " enter")
+	d.until("the picker from the search", func() bool { return m.picker != nil && m.pickerKind == "replace" })
+	d.press("enter")
+	if got := txt(a); got != "X a b\nX\n" {
 		t.Errorf("from the search %q", got)
+	}
+}
+
+func TestReplaceInBuffer(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one two one\n", "b.txt": "one\n"})
+	a, b := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
+	m, err := Open([]string{a, b}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 16)
+	m.show(m.bufferOf(a))
+	d.press(": " + keysOfText("replace one 1") + " enter")
+	if m.picker == nil || m.picker.Len() != 2 {
+		t.Fatalf("the buffer's two matches: %v", m.picker)
+	}
+	d.press("tab enter") // keep the first
+	if got := m.bufferOf(a).ed.Text().String(); got != "one two 1\n" {
+		t.Errorf("a.txt %q", got)
+	}
+	if got := m.bufferOf(b).ed.Text().String(); got != "one\n" {
+		t.Errorf("the other buffer changed: %q", got)
+	}
+
+	// A scratch buffer has no path, and works too.
+	sm := sized(New("", "aa\n", Options{}), 80, 12)
+	press(sm, ": "+keysOfText("replace a b")+" enter")
+	if sm.picker == nil || sm.picker.Len() != 2 {
+		t.Fatalf("scratch matches: %v", sm.picker)
+	}
+	press(sm, "enter")
+	if got := sm.b.ed.Text().String(); got != "bb\n" {
+		t.Errorf("scratch %q", got)
 	}
 }

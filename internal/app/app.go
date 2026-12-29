@@ -631,8 +631,8 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	}
 	name, args := fields[0], fields[1:]
 	switch name {
-	case "replace-all":
-		return m.replaceAllCommand(strings.TrimPrefix(strings.TrimLeft(line, " \t"), name))
+	case "replace", "replace-all":
+		return m.replaceCommand(name, strings.TrimPrefix(strings.TrimLeft(line, " \t"), name))
 	case "w", "write":
 		b := m.b
 		return m.willCreate(m.newFiles(b, args), func() tea.Cmd {
