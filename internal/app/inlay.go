@@ -5,6 +5,7 @@ import (
 	"sort"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/rivo/uniseg"
 	"typefox.dev/lsp"
 
 	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
@@ -64,6 +65,19 @@ func (h hints) in(from, to int) []hint {
 	return h.list[i:j]
 }
 
+// hintWidth is the width of the hints drawn on a line before pos, which
+// starts at from.
+func (m *Model) hintWidth(b *buffer, from, pos int) int {
+	if !m.inlayHints {
+		return 0
+	}
+	w := 0
+	for _, h := range b.hints.in(from, pos) {
+		w += uniseg.StringWidth(h.label)
+	}
+	return w
+}
+
 // syncHints asks the shown buffer's server for inlay hints after edits,
 // one request at a time.
 func (m *Model) syncHints() tea.Cmd {
@@ -119,4 +133,7 @@ func (m *Model) lspHints(msg lspHints) {
 	}
 	sort.SliceStable(list, func(i, j int) bool { return list[i].at < list[j].at })
 	b.hints = b.mapHints(hints{version: msg.version, list: list})
+	if m.win != nil && m.win.b == b {
+		m.scroll() // hints may push the cursor past the edge
+	}
 }

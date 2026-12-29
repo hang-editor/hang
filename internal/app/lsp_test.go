@@ -678,7 +678,9 @@ func TestInlayHints(t *testing.T) {
 	row := func(i int) string {
 		return strings.TrimRight(strings.Split(frame(m), "\n")[i], " ")
 	}
-	d.until("hints", func() bool { return strings.HasSuffix(row(0), "█: int := 1") && strings.HasSuffix(row(1), "call(n: y)") })
+	d.until("hints", func() bool {
+		return strings.HasSuffix(row(0), "█: int := 1") && strings.HasSuffix(row(1), "call(n: y)")
+	})
 
 	// Hints move with edits before new ones arrive, and the cursor stays on
 	// the text.
@@ -699,4 +701,23 @@ func TestInlayHints(t *testing.T) {
 	}
 	d.press(": i n l a y - h i n t s enter")
 	d.until("hints on again", func() bool { return strings.Contains(row(0), "zz█: num := 1") })
+}
+
+func TestHintsScroll(t *testing.T) {
+	// Each "call(" gets a three column hint "n: ", so the end of the line
+	// is 15 columns further right than its text.
+	line := strings.Repeat("call(", 5) + "end"
+	dir := writeFiles(t, map[string]string{"a.fake": line + "\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 30, 5) // 25 columns of text after the gutter
+	d.until("hints", func() bool { return len(m.b.hints.list) == 5 })
+	d.press("g l") // the last character, "d", at text column 27, drawn at 42
+	if !strings.Contains(frame(m), "█") {
+		t.Errorf("the cursor is off screen, left %d:\n%s", m.win.left, frame(m))
+	}
 }

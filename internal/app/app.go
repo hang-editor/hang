@@ -716,7 +716,7 @@ func (m *Model) scroll() {
 	}
 	w.top = max(0, min(w.top, t.LenLines()-1))
 
-	col := editor.VisualColumn(t, pos)
+	col := editor.VisualColumn(t, pos) + m.hintWidth(w.b, t.LineStart(line), pos)
 	tw := max(w.w-gutterWidth(w.b), 1)
 	if col < w.left {
 		w.left = col
