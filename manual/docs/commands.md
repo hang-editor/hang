@@ -77,6 +77,7 @@ set: see [Keys](/keys).
 | `:encoding` |  | Show the buffer's encoding (always utf-8). |
 | `:reset-diff-change` | `:diffget` `:diffg` | Undo the changes since the last commit in the selections' hunks. |
 | `:stage-hunk` |  | Stage the changes in the selections' hunks, as the buffer has them, with git add. |
+| `:commit [message]` |  | Commit what is staged: with the message, or in a buffer that commits when written. |
 | `:unstage-hunk` |  | Unstage the staged changes in the selections' hunks, keeping them in the file. |
 | `:character-info` | `:char` | Show the code points under the cursor. |
 

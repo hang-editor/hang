@@ -96,6 +96,8 @@ type Model struct {
 	mouseOn bool
 	// inlineBlame draws who last changed the cursor line after it.
 	inlineBlame bool
+	// commitPending is a commit message buffer just written.
+	commitPending *buffer
 	// tree is the file tree beside the windows, nil when hidden.
 	tree *fileTree
 	drag *drag
@@ -149,6 +151,8 @@ type Model struct {
 
 // buffer is one open file, with what the view remembers of it.
 type buffer struct {
+	// commitIn is the repository a commit message buffer commits in.
+	commitIn string
 	ed   *editor.Editor
 	path string
 	// blame is git blame for blameVersion, by line; blaming while git
@@ -417,6 +421,7 @@ func (m *Model) Init() tea.Cmd {
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	cmd = tea.Batch(cmd, m.commitWritten())
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
@@ -493,6 +498,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
+	case committed:
+		m.committedResult(msg)
+		return nil
 	case staged:
 		m.stagedResult(msg)
 		return nil
@@ -853,6 +861,9 @@ func (m *Model) write(args []string) bool {
 	m.dropRecovery(m.b)
 	m.didSave(m.b)
 	m.b.baseState = baseUnknown
+	if m.b.commitIn != "" {
+		m.commitPending = m.b
+	}
 	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
 	if m.saveNote != "" { // what went wrong on the way, which the write would hide
 		m.fail(m.message + "; " + m.saveNote)

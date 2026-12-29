@@ -92,6 +92,9 @@ its changes are staged.
   unstaged. Select the whole file with `%` to stage all of it.
 - `:unstage-hunk` takes the staged changes under the selections back
   out of the index; the file keeps them.
+- `:commit` opens the commit message in a buffer, with what is staged
+  listed below it as comments. Write the message and `:w` to commit;
+  `:buffer-close!` cancels. `:commit <message>` commits at once.
 - The `inline-blame` option shows who last changed the cursor line,
   when and why (`:toggle inline-blame`).
 

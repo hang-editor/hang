@@ -55,7 +55,10 @@ golden frames and generated pages fail elsewhere.
   - `Options.Servers` lists language servers explicitly; tests use the fake
     (`lsptest.Config(".fake", "ENV=val")`), never real servers;
   - `Options.DiskPoll` zero disables polling for changed files;
-  - git tests create their own repository in `t.TempDir()`.
+  - git tests create their own repository in `t.TempDir()`; tests that
+    let hang commit also set `GIT_CONFIG_GLOBAL` to `os.DevNull` and an
+    identity (`commitRepo`), so the machine's git config (signing, hooks)
+    stays out.
 - Golden frames (`internal/app/testdata`): update with
   `go test ./internal/app -run TestFrames/<name> -update` and look at the
   diff.
