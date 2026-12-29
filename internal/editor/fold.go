@@ -248,6 +248,30 @@ var (
 	OpenAllFolds = &Action{Name: "open_all_folds", Help: "Unfold every fold", Run: func(e *Editor, c Ctx) {
 		e.folds = nil
 	}}
+	CloseAllFolds = &Action{Name: "close_all_folds", Help: "Fold every outermost block", Run: func(e *Editor, c Ctx) {
+		e.folds = nil
+		for _, b := range e.outerBlocks() {
+			e.FoldLines(b[0]+1, b[1])
+		}
+		if len(e.folds) == 0 {
+			e.Message = "Nothing to fold."
+			return
+		}
+		// The cursors go to the headers of the folds they were in.
+		t := e.text
+		ranges := make([]text.Range, len(e.sel.Ranges))
+		for i, r := range e.sel.Ranges {
+			l := t.ByteToLine(r.Cursor(t))
+			for e.Hidden(l) {
+				l--
+			}
+			if l != t.ByteToLine(r.Cursor(t)) {
+				r = text.Point(t.LineStart(l) + max(e.lineIndent(l), 0))
+			}
+			ranges[i] = r
+		}
+		e.SetSelection(text.Selection{Ranges: ranges, Primary: e.sel.Primary}.Normalize())
+	}}
 )
 
 // verticalMove moves a range up or down as m does, stepping over closed
@@ -291,4 +315,39 @@ func abs(n int) int {
 		return -n
 	}
 	return n
+}
+
+// outerBlocks are the blocks that are inside no other, by header and
+// last line: the server's ranges when it named any, else the indented
+// blocks.
+func (e *Editor) outerBlocks() [][2]int {
+	var blocks [][2]int
+	if len(e.foldRanges) > 0 {
+		for _, r := range e.foldRanges {
+			blocks = append(blocks, [2]int{e.text.ByteToLine(r.header), e.text.ByteToLine(r.last)})
+		}
+	} else {
+		for l := 0; l < e.text.LenLines(); l++ {
+			if header, _, last, ok := e.indentFold(l); ok && header == l {
+				blocks = append(blocks, [2]int{header, last})
+			}
+		}
+	}
+	sort.Slice(blocks, func(i, j int) bool {
+		if blocks[i][0] != blocks[j][0] {
+			return blocks[i][0] < blocks[j][0]
+		}
+		return blocks[i][1] > blocks[j][1] // the larger of two at one line
+	})
+	var out [][2]int
+	for _, b := range blocks {
+		if b[1] <= b[0] {
+			continue
+		}
+		if len(out) > 0 && b[0] <= out[len(out)-1][1] {
+			continue // inside the last outer block
+		}
+		out = append(out, b)
+	}
+	return out
 }

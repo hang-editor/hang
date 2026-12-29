@@ -98,3 +98,24 @@ func TestFoldServerRanges(t *testing.T) {
 		t.Errorf("no indentation fallback")
 	}
 }
+
+func TestCloseAllFolds(t *testing.T) {
+	e := New("a\n\tb\n\t\tc\n\td\ne\nf\n\tg\n", HelixModes(), "normal")
+	e.HandleKeys("2 g g z M") // the cursor is on b, inside the first block
+	if l, ok := e.FoldAfter(0); !ok || l != 3 {
+		t.Errorf("first block: %d %v", l, ok)
+	}
+	if l, ok := e.FoldAfter(5); !ok || l != 6 {
+		t.Errorf("second block: %d %v", l, ok)
+	}
+	if len(e.Folds()) != 2 || cursorLine(e) != 0 {
+		t.Errorf("folds %v, cursor on %d", e.Folds(), cursorLine(e))
+	}
+	// With server ranges, only theirs.
+	e = New("x {\ny\n}\nz {\nw\n}\n", HelixModes(), "normal")
+	e.SetFoldRanges([][2]int{{0, 1}, {3, 4}})
+	e.HandleKeys("z M")
+	if len(e.Folds()) != 2 || !e.Hidden(1) || !e.Hidden(4) || e.Hidden(2) {
+		t.Errorf("server folds %v", e.Folds())
+	}
+}

@@ -64,7 +64,8 @@ The status line shows the mode (`NOR`, `INS`, `SEL`).
 `z a` folds the block at the cursor: the language server's block when it
 names one there, else the lines indented deeper than its first line.
 They hide behind that first line, which shows how many there are (`⋯ 12
-lines`). On a folded line `z a` unfolds it again, and `z R` unfolds
+lines`). On a folded line `z a` unfolds it again. `z M` folds every
+outermost block, for an overview of the file, and `z R` unfolds
 everything. `j` and `k` step over a fold as over one line; anything else
 that moves the cursor into one, such as a search or `g g` with a count,
 opens it.

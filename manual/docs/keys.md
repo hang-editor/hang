@@ -245,6 +245,7 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `z c` | `align_view_center` | Align view center |
 | `z a` | `toggle_fold` | Fold or unfold the block at the cursor |
 | `z R` | `open_all_folds` | Unfold every fold |
+| `z M` | `close_all_folds` | Fold every outermost block |
 | `z t` | `align_view_top` | Align view top |
 | `z b` | `align_view_bottom` | Align view bottom |
 | `z m` | `align_view_middle` | Align view middle |
@@ -275,6 +276,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `Z c` | `align_view_center` | Align view center |
 | `Z a` | `toggle_fold` | Fold or unfold the block at the cursor |
 | `Z R` | `open_all_folds` | Unfold every fold |
+| `Z M` | `close_all_folds` | Fold every outermost block |
 | `Z t` | `align_view_top` | Align view top |
 | `Z b` | `align_view_bottom` | Align view bottom |
 | `Z m` | `align_view_middle` | Align view middle |
