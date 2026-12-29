@@ -83,6 +83,8 @@ type Model struct {
 	inlayHints bool
 	// softWrap wraps long lines at the window's width (soft-wrap.enable).
 	softWrap bool
+	// cursorBlink lets the terminal blink the cursor (cursor-blink).
+	cursorBlink bool
 	// scrolloff and textWidth are the options of those names.
 	scrolloff, textWidth int
 	// farDiags are diagnostics for files no buffer shows, by URI.

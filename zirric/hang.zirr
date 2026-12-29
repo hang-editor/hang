@@ -122,8 +122,8 @@ data Config {
 	servers: [LanguageServer]
 	theme: Theme
 	// Settings by their :set names, such as ["soft-wrap.enable": true,
-	// "scrolloff": 5]: soft-wrap.enable, lsp.display-inlay-hints,
-	// scrolloff, text-width and indent-style.
+	// "scrolloff": 5]: soft-wrap.enable, cursor-blink,
+	// lsp.display-inlay-hints, scrolloff, text-width and indent-style.
 	options: Dict
 }
 

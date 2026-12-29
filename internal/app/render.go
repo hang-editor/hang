@@ -165,6 +165,9 @@ func (m *Model) View() tea.View {
 			v.Cursor.Shape = tea.CursorUnderline
 		}
 	}
+	if v.Cursor != nil {
+		v.Cursor.Blink = m.cursorBlink // steady unless the cursor-blink option says so
+	}
 	return v
 }
 

@@ -50,6 +50,7 @@ func intOption(p func(*Model) *int, lo, hi int) option {
 // options are the settings hang has.
 var options = map[string]option{
 	"soft-wrap.enable": boolOption(func(m *Model) *bool { return &m.softWrap }, nil),
+	"cursor-blink":     boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
 	"lsp.display-inlay-hints": boolOption(func(m *Model) *bool { return &m.inlayHints }, func(m *Model) {
 		for _, b := range m.bufs {
 			b.hintsAsked = -1
