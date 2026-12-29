@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -33,8 +32,7 @@ func (m *Model) gotoFiles(targets []editor.FileTarget) tea.Cmd {
 	}
 	d := m.serverFor(hlsp.DocumentLink)
 	if d == nil {
-		m.openTargets(b, plain)
-		return nil
+		return m.openTargets(b, plain)
 	}
 	c, uri, t := d.srv.client, d.uri, b.ed.Text()
 	return func() tea.Msg {
@@ -58,34 +56,44 @@ func (m *Model) gotoFiles(targets []editor.FileTarget) tea.Cmd {
 }
 
 // openTargets opens each target; the last one is shown.
-func (m *Model) openTargets(from *buffer, targets []string) {
+func (m *Model) openTargets(from *buffer, targets []string) tea.Cmd {
+	var dir string
 	for _, s := range targets {
-		if err := m.openTarget(from, s); err != nil {
+		d, err := m.openTarget(from, s)
+		if err != nil {
 			m.fail(err.Error())
-			return
+			return nil
+		}
+		if dir == "" {
+			dir = d
 		}
 	}
 	m.scroll()
+	if dir != "" { // the first directory opens the file picker on it
+		return m.filePicker(dir)
+	}
+	return nil
 }
 
 var lineSuffix = regexp.MustCompile(`^(.*?):(\d+)(?::(\d+))?:?$`)
 
 // openTarget opens a URL or a path, which may end in :line or :line:col
 // (as compilers print them) or, as a file URI, in #L<line> or #<line>,<col>.
-func (m *Model) openTarget(from *buffer, s string) error {
+// A directory is not opened but returned, for the file picker.
+func (m *Model) openTarget(from *buffer, s string) (dir string, err error) {
 	if strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
 		open := m.opts.OpenExternal
 		if open == nil {
 			open = openExternal
 		}
-		return open(s)
+		return "", open(s)
 	}
 	line, col := 0, 0
 	var path string
 	if strings.HasPrefix(s, "file://") {
 		u, err := url.Parse(s)
 		if err != nil {
-			return err
+			return "", err
 		}
 		frag := strings.TrimPrefix(u.Fragment, "L")
 		if l, c, ok := strings.Cut(frag, ","); ok {
@@ -109,11 +117,11 @@ func (m *Model) openTarget(from *buffer, s string) error {
 		}
 	}
 	if info, err := os.Stat(path); err == nil && info.IsDir() {
-		return fmt.Errorf("%s is a directory", displayPath(path))
+		return path, nil
 	}
 	b, err := m.openFile(path)
 	if err != nil {
-		return err
+		return "", err
 	}
 	m.show(b)
 	if line > 0 {
@@ -123,7 +131,7 @@ func (m *Model) openTarget(from *buffer, s string) error {
 		b.ed.PushJump()
 		b.ed.SetSelection(text.Single(pos, pos).EnsureInvariants(t))
 	}
-	return nil
+	return "", nil
 }
 
 // resolvePath reads a path relative to the file of from, as Helix does,

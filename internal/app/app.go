@@ -67,6 +67,9 @@ type Model struct {
 	// startPicker opens the file picker at start, for a directory given
 	// to Open.
 	startPicker bool
+	// filesRoot, when set, is the folder the next file picker lists;
+	// pickedRoot is the one the open file picker lists.
+	filesRoot, pickedRoot string
 	// compCmd is work a completion menu key started, such as resolving
 	// the item it inserted.
 	compCmd tea.Cmd
@@ -374,7 +377,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case lspLenses:
 		m.lspLenses(msg)
 	case lspFileTargets:
-		m.openTargets(msg.b, msg.targets)
+		return m.openTargets(msg.b, msg.targets)
 	case lspWillFiles:
 		return m.lspWillFiles(msg)
 	case lspWorkspaceDiags:

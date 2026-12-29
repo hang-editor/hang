@@ -28,6 +28,10 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 		m.picker, m.pickerKind = picker.New("Files"), kind
 		m.picker.Loading = true
 		root := m.opts.Root
+		if m.filesRoot != "" {
+			root = m.filesRoot
+		}
+		m.pickedRoot = root
 		return func() tea.Msg {
 			files, err := listFiles(root)
 			return filesListed{files, err}
@@ -85,8 +89,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.executeLens(v.l)
 		case string:
 			path := v
-			if m.opts.Root != "" {
-				path = filepath.Join(m.opts.Root, v)
+			if m.pickedRoot != "" {
+				path = filepath.Join(m.pickedRoot, v)
 			}
 			b, err := m.openFile(path)
 			if err != nil {
@@ -149,4 +153,11 @@ func listFiles(root string) ([]string, error) {
 		err = nil
 	}
 	return files, err
+}
+
+// filePicker opens the file picker on dir instead of the root, once.
+func (m *Model) filePicker(dir string) tea.Cmd {
+	m.filesRoot = dir
+	defer func() { m.filesRoot = "" }()
+	return m.openPicker("files")
 }
