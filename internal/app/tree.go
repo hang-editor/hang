@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -25,6 +26,8 @@ type fileTree struct {
 	focused, space bool
 	// revealed is the file the tree last showed as the buffer's.
 	revealed string
+	// showIgnored lists what git ignores too (I).
+	showIgnored bool
 }
 
 type treeRow struct {
@@ -90,6 +93,10 @@ func (m *Model) toggleTree() {
 // them, without .git.
 func (t *fileTree) build() {
 	t.rows = t.rows[:0]
+	var ignored map[string]bool
+	if !t.showIgnored {
+		ignored = gitIgnored(t.root)
+	}
 	var walk func(dir string, depth int)
 	walk = func(dir string, depth int) {
 		entries, err := readDir(dir)
@@ -97,7 +104,7 @@ func (t *fileTree) build() {
 			return
 		}
 		for _, e := range entries {
-			if e.name == ".git" {
+			if e.name == ".git" || ignored[e.path] {
 				continue
 			}
 			t.rows = append(t.rows, treeRow{e.path, e.name, depth, e.dir})
@@ -197,6 +204,14 @@ func (m *Model) treeKey(k string) tea.Cmd {
 				}
 			}
 		}
+	case "I":
+		t.showIgnored = !t.showIgnored
+		t.build()
+		if t.showIgnored {
+			m.message = "The tree shows the files git ignores"
+		} else {
+			m.message = "The tree hides the files git ignores"
+		}
 	case "space":
 		t.space = true
 	case "esc":
@@ -257,4 +272,62 @@ func cut(s string, width int) string {
 		r = r[:len(r)-1]
 	}
 	return string(r) + "…"
+}
+
+// treeShown reports whether the tree is drawn, which needs room beside
+// the windows.
+func (m *Model) treeShown() bool { return m.tree != nil && m.width > 2*treeWidth }
+
+// treeMouse handles the mouse over the tree: a click selects a row and
+// focuses the tree, opening a folder or closing it, and opening a file
+// (which then has the focus); the wheel moves the selection. False
+// leaves the event to the windows.
+func (m *Model) treeMouse(msg tea.MouseMsg) bool {
+	ev := msg.Mouse()
+	if !m.treeShown() {
+		return false
+	}
+	if ev.X >= treeWidth || ev.Y >= m.height-1 {
+		if _, click := msg.(tea.MouseClickMsg); click {
+			m.tree.focused = false // a click in a window focuses it
+		}
+		return false
+	}
+	t := m.tree
+	switch msg.(type) {
+	case tea.MouseClickMsg:
+		if ev.Button != tea.MouseLeft || ev.Y == 0 { // the title
+			return true
+		}
+		i := t.top + ev.Y - 1
+		if i >= len(t.rows) {
+			return true
+		}
+		t.cursor, t.focused = i, true
+		m.treeKey("enter")
+	case tea.MouseWheelMsg:
+		switch ev.Button {
+		case tea.MouseWheelUp:
+			t.cursor = max(t.cursor-wheelLines, 0)
+		case tea.MouseWheelDown:
+			t.cursor = min(t.cursor+wheelLines, max(len(t.rows)-1, 0))
+		}
+	}
+	return true
+}
+
+// gitIgnored returns the files and folders git ignores below root, by
+// absolute path (a folder ignored as a whole once); nil outside git.
+func gitIgnored(root string) map[string]bool {
+	out, err := exec.Command("git", "-C", root, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z").Output()
+	if err != nil {
+		return nil
+	}
+	ignored := map[string]bool{}
+	for _, rel := range strings.Split(string(out), "\x00") {
+		if rel = strings.TrimSuffix(rel, "/"); rel != "" {
+			ignored[filepath.Join(root, filepath.FromSlash(rel))] = true
+		}
+	}
+	return ignored
 }

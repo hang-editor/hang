@@ -43,6 +43,10 @@ returns to it. `esc` goes back to the windows and keeps the tree; there,
 `space t` focuses the tree again, and in the tree `space t` (or `q`)
 hides it. The tree marks the file shown and opens the folders above it.
 
+With the mouse, a click on a folder opens or closes it, a click on a
+file opens it, and the wheel moves through the tree. The tree leaves out
+what git ignores; `I` in the tree shows it too, or hides it again.
+
 ## Previews
 
 When the terminal is at least 72 columns wide, the selected item is
