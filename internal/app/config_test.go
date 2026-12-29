@@ -47,7 +47,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			for true { const busy = 1 }
 			return []
 		}),
-	], config.servers)
+	], config.servers, config.theme)
 }
 `
 
@@ -137,5 +137,32 @@ func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
 	press(m, ": c o n f i g - r e l o a d enter")
 	if !m.isError || !strings.Contains(m.message, `no mode "nope"`) {
 		t.Errorf("message %q", m.message)
+	}
+}
+
+func TestConfigTheme(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.color(hang.theme(config, "ansi"), "blue", "#123456")
+}
+`), "x")
+	if m.isError {
+		t.Fatalf("config failed: %s", m.message)
+	}
+	if m.theme != "config" || themes["config"].Blue != "#123456" || themes["config"].Red != themes["ansi"].Red {
+		t.Errorf("theme %q: %+v", m.theme, themes["config"])
+	}
+	m = withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.color(config, "nonsense", "1")
+}
+`), "x")
+	if !m.isError || !strings.Contains(m.message, "nonsense") {
+		t.Errorf("unknown role: %q", m.message)
+	}
+	// A config without colors keeps the default.
+	m = withPlugins(t, configDir(t, plugins), "x")
+	if m.theme != DefaultTheme {
+		t.Errorf("theme without colors: %q", m.theme)
 	}
 }

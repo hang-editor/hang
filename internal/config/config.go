@@ -69,6 +69,15 @@ type Config struct {
 	// Servers are the language servers to use, the defaults as changed by
 	// configure.
 	Servers []lsp.ServerConfig
+	// Theme is the built-in theme to start from ("" for the default) and
+	// the colors of its roles to change.
+	Theme Theme
+}
+
+// Theme is a config's hang.Theme.
+type Theme struct {
+	Name   string
+	Colors map[string]string
 }
 
 // Options adjust Load, for tests.
@@ -142,7 +151,11 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers})
+	theme, err := rt.MakeDataValueNamed(m, "hang", "Theme", map[string]rt.RuntimeValue{"name": rt.String(""), "colors": rt.Dict{}})
+	if err != nil {
+		return nil, nil, err
+	}
+	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers, "theme": theme})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -242,6 +255,26 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 		return nil, err
 	}
 	cfg.Servers = servers
+	theme := v.Lookup("theme")
+	if rt.TypeName(theme) != "Theme" {
+		return nil, fmt.Errorf("theme is a %s, not a hang.Theme", rt.TypeName(theme))
+	}
+	cfg.Theme.Name = str(theme.Lookup("name"))
+	colors, ok := theme.Lookup("colors").(rt.Dict)
+	if !ok {
+		return nil, fmt.Errorf("theme colors must be a dict")
+	}
+	for k, c := range colors {
+		ks, ok1 := k.(rt.String)
+		cs, ok2 := c.(rt.String)
+		if !ok1 || !ok2 {
+			return nil, fmt.Errorf("theme colors must map strings to strings")
+		}
+		if cfg.Theme.Colors == nil {
+			cfg.Theme.Colors = map[string]string{}
+		}
+		cfg.Theme.Colors[string(ks)] = string(cs)
+	}
 	return cfg, nil
 }
 

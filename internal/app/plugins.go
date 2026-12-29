@@ -44,6 +44,9 @@ func (m *Model) loadConfig() {
 	m.host = host
 	m.serverConfigs = cfg.Servers
 	var errs []string
+	if err := m.configTheme(cfg.Theme); err != nil {
+		errs = append(errs, err.Error())
+	}
 	for _, b := range cfg.Bindings {
 		if err := bind(modes, b); err != nil {
 			errs = append(errs, err.Error())

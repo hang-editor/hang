@@ -1,11 +1,14 @@
 package app
 
 import (
+	"fmt"
 	"image/color"
 	"sort"
+	"strings"
 
 	"charm.land/lipgloss/v2"
 
+	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
@@ -133,6 +136,55 @@ func applyTheme(t Theme) {
 	}
 	cellStyles = makeCellStyles()
 	picker.SetColors(col(t.Muted), col(t.Selection), col(t.Orange))
+}
+
+// roles maps the role names configs use to a theme's colors.
+func (t *Theme) roles() map[string]*string {
+	return map[string]*string{
+		"fg": &t.Fg, "fgDim": &t.FgDim, "muted": &t.Muted, "subtle": &t.Subtle,
+		"surface": &t.Surface, "statusBg": &t.StatusBg, "selection": &t.Selection, "menuSelected": &t.MenuSelected,
+		"cursor": &t.Cursor, "secondary": &t.Secondary, "onAccent": &t.OnAccent,
+		"blue": &t.Blue, "cyan": &t.Cyan, "teal": &t.Teal, "sky": &t.Sky,
+		"green": &t.Green, "orange": &t.Orange, "yellow": &t.Yellow, "red": &t.Red,
+		"magenta": &t.Magenta, "pink": &t.Pink, "info": &t.Info, "hint": &t.HintColor,
+	}
+}
+
+// configTheme applies a config's theme: a built-in one, changed by its
+// colors. Changed colors make a theme named "config", which :theme can
+// return to.
+func (m *Model) configTheme(ct config.Theme) error {
+	name := ct.Name
+	if name == "" && len(ct.Colors) == 0 {
+		return nil // the config says nothing about colors
+	}
+	if name == "" {
+		name = DefaultTheme
+	}
+	t, ok := themes[name]
+	if !ok {
+		return fmt.Errorf("unknown theme %q (%s)", name, strings.Join(ThemeNames(), ", "))
+	}
+	if len(ct.Colors) > 0 {
+		roles := t.roles()
+		var bad []string
+		for role, c := range ct.Colors {
+			p, ok := roles[role]
+			if !ok {
+				bad = append(bad, role)
+				continue
+			}
+			*p = c
+		}
+		if len(bad) > 0 {
+			sort.Strings(bad)
+			return fmt.Errorf("theme: unknown color roles %s", strings.Join(bad, ", "))
+		}
+		name = "config"
+		themes[name] = t
+	}
+	m.setTheme(name)
+	return nil
 }
 
 // setTheme switches to a built-in theme by name.

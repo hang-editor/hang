@@ -61,7 +61,11 @@ fn configure(config: hang.Config) -> hang.Config {
 			server.settings["staticcheck"] = true
 		}
 	}
-	const withWords = hang.bind(config, hang.Command("normal", "space w", "move_next_word_start"))
+	// Colors: a built-in theme ("tokyonight", "tokyonight-day", "ansi"),
+	// changed role by role with hang.color, as in
+	// hang.color(themed, "blue", "#7aa2f7").
+	const themed = hang.theme(config, "tokyonight")
+	const withWords = hang.bind(themed, hang.Command("normal", "space w", "move_next_word_start"))
 	return hang.bind(withWords, hang.Binding("normal", "space u", "Uppercase selections", upper))
 }
 

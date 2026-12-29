@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.2.0"
+const version = "0.3.0"
 
 // A selection as byte offsets into the document. The anchor stays where the
 // selection started; the head moves with the cursor.
@@ -103,17 +103,41 @@ data LanguageServer {
 	settings: Dict
 }
 
+// The colors: a built-in theme ("tokyonight", "tokyonight-day" or
+// "ansi"; "" for the default) and colors of its roles to change, such as
+// ["blue": "#0000ff", "comment": "8"], as hex colors or ANSI numbers. The
+// roles are fg, fgDim, muted, subtle, surface, statusBg, selection,
+// menuSelected, cursor, secondary, onAccent, blue, cyan, teal, sky,
+// green, orange, yellow, red, magenta, pink, info and hint.
+data Theme {
+	name: String
+	colors: Dict
+}
+
 // The whole configuration. hang passes the defaults to `configure` and uses
 // what it returns: the built-in bindings are not listed, the built-in
 // language servers are, and can be changed in place.
 data Config {
 	bindings: [Bind]
 	servers: [LanguageServer]
+	theme: Theme
 }
 
 // Adds a binding to a config.
 fn bind(config: Config, binding: Bind) -> Config {
-	return Config(append(config.bindings, binding), config.servers)
+	return Config(append(config.bindings, binding), config.servers, config.theme)
+}
+
+// Starts from a built-in theme, keeping the colors changed so far.
+fn theme(config: Config, name: String) -> Config {
+	return Config(config.bindings, config.servers, Theme(name, config.theme.colors))
+}
+
+// Changes the color of one role of the theme.
+fn color(config: Config, role: String, value: String) -> Config {
+	const colors = config.theme.colors
+	colors[role] = value
+	return Config(config.bindings, config.servers, Theme(config.theme.name, colors))
 }
 
 // Adds a language server, replacing one of the same name.
@@ -121,7 +145,7 @@ fn serve(config: Config, server: LanguageServer) -> Config {
 	const others = for s <- config.servers {
 		if s.name == server.name { continue } else { s }
 	}
-	return Config(config.bindings, append(others, server))
+	return Config(config.bindings, append(others, server), config.theme)
 }
 
 // Removes the language server of a name.
@@ -129,7 +153,7 @@ fn unserve(config: Config, name: String) -> Config {
 	const others = for s <- config.servers {
 		if s.name == name { continue } else { s }
 	}
-	return Config(config.bindings, others)
+	return Config(config.bindings, others, config.theme)
 }
 
 // Replaces the text of every selection with what transform makes of it.

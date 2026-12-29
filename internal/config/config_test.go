@@ -108,7 +108,7 @@ func TestNoConfig(t *testing.T) {
 func TestEffects(t *testing.T) {
 	h, cfg, err := load(t, write(t, withConfig(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.Config([hang.Binding("normal", "Z", "", effects), hang.Unbind("insert", "esc")], config.servers)
+	return hang.Config([hang.Binding("normal", "Z", "", effects), hang.Unbind("insert", "esc")], config.servers, config.theme)
 }
 
 fn effects(ctx: hang.Context) -> [hang.Effect] {
@@ -151,7 +151,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			for true { const busy = 1 }
 			return []
 		}),
-	], config.servers)
+	], config.servers, config.theme)
 }
 `)))
 	if err != nil {

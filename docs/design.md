@@ -237,10 +237,11 @@ data LanguageServer {
 	settings: Dict      // initialization options and workspace/configuration
 }
 
-data Config { bindings: [Bind], servers: [LanguageServer] }
+data Theme { name: String, colors: Dict }
+data Config { bindings: [Bind], servers: [LanguageServer], theme: Theme }
 ```
 
-`configure` gets the built-in servers in `config.servers` and may change them in place (`server.settings["staticcheck"] = true`), add or replace one by name with `hang.serve`, or drop one with `hang.unserve`. Settings take strings, numbers, booleans, lists and string-keyed dicts. `:config-reload` applies to servers started afterwards; `:lsp-restart` restarts the shown buffer's.
+`configure` gets the built-in servers in `config.servers` and may change them in place (`server.settings["staticcheck"] = true`), add or replace one by name with `hang.serve`, or drop one with `hang.unserve`. Settings take strings, numbers, booleans, lists and string-keyed dicts. `:config-reload` applies to servers started afterwards; `:lsp-restart` restarts the shown buffer's. `hang.theme(config, "ansi")` starts from a built-in theme and `hang.color(config, "blue", "#7aa2f7")` changes one of its roles (fg, fgDim, muted, subtle, surface, statusBg, selection, menuSelected, cursor, secondary, onAccent, blue, cyan, teal, sky, green, orange, yellow, red, magenta, pink, info, hint); a theme with changed colors is called `config` for `:theme`. The config's theme wins over `HANG_THEME`. Adding `theme` to Config made the API 0.3.0.
 
 `Command` binds keys to a built-in command by name, so pressing them never calls into Zirric. Helpers such as `hang.bind` and `hang.replaceEach` are plain Zirric in the same module.
 
