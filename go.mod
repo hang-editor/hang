@@ -4,8 +4,10 @@ go 1.26.0
 
 require (
 	charm.land/bubbletea/v2 v2.4.2
+	charm.land/cvt v1.1.0
 	charm.land/lipgloss/v2 v2.1.2
 	github.com/alecthomas/chroma/v2 v2.27.0
+	github.com/creack/pty v1.1.24
 	github.com/go-git/go-billy/v5 v5.9.1
 	github.com/junegunn/fzf v0.77.0
 	github.com/rivo/uniseg v0.4.7
@@ -17,6 +19,7 @@ require (
 	dario.cat/mergo v1.0.2 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/ProtonMail/go-crypto v1.3.0 // indirect
+	github.com/charmbracelet/x/exp/ordered v0.1.0 // indirect
 	github.com/cloudflare/circl v1.6.3 // indirect
 	github.com/cyphar/filepath-securejoin v0.6.1 // indirect
 	github.com/dlclark/regexp2/v2 v2.2.1 // indirect
@@ -47,8 +50,8 @@ require (
 	code.knabel.dev/zirric-lang/zirric v0.1.0
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
-	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f // indirect
-	github.com/charmbracelet/x/ansi v0.12.0
+	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f
+	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/charmbracelet/x/term v0.2.2 // indirect
 	github.com/charmbracelet/x/termios v0.1.1 // indirect
 	github.com/charmbracelet/x/windows v0.2.2 // indirect

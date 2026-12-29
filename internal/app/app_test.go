@@ -54,22 +54,36 @@ func keyMsg(k string) tea.KeyPressMsg {
 		"tab": tea.KeyTab, "space": tea.KeySpace, "left": tea.KeyLeft, "right": tea.KeyRight,
 		"up": tea.KeyUp, "down": tea.KeyDown}
 	var key tea.Key
-	if strings.HasPrefix(k, "alt+") {
-		key.Mod = tea.ModAlt
-		k = k[4:]
+	rest := k
+	for {
+		switch {
+		case strings.HasPrefix(rest, "ctrl+") && len(rest) > 5:
+			key.Mod |= tea.ModCtrl
+			rest = rest[5:]
+			continue
+		case strings.HasPrefix(rest, "alt+") && len(rest) > 4:
+			key.Mod |= tea.ModAlt
+			rest = rest[4:]
+			continue
+		}
+		break
 	}
-	if c, ok := named[k]; ok {
+	if c, ok := named[rest]; ok {
 		key.Code = c
-		if k == "space" {
+		if rest == "space" && key.Mod == 0 {
 			key.Text = " "
 		}
-	} else {
-		key.Code = []rune(k)[0]
-		if key.Mod == 0 {
-			key.Text = k
-		}
+		return tea.KeyPressMsg(key)
 	}
-	return tea.KeyPressMsg(key)
+	if r := []rune(rest); len(r) == 1 {
+		key.Code = r[0]
+		if key.Mod == 0 {
+			key.Text = rest
+		}
+		return tea.KeyPressMsg(key)
+	}
+	// Other named keys (pgup, home, f1, ...) are sent as their names.
+	return tea.KeyPressMsg(tea.Key{Code: []rune(k)[0], Text: k})
 }
 
 // frame renders the model as plain text, with the cursor marked by "█".

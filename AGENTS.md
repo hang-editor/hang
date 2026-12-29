@@ -59,6 +59,10 @@ golden frames and generated pages fail elsewhere.
     let hang commit also set `GIT_CONFIG_GLOBAL` to `os.DevNull` and an
     identity (`commitRepo`), so the machine's git config (signing, hooks)
     stays out.
+- `:terminal` tests run short real programs (`cat`, `sleep`) on a
+  pseudo-terminal; they `defer m.Close()` or close the buffer so nothing
+  outlives the test. The test key helper (`keyMsg`) sends `ctrl+`/`alt+`
+  keys as a terminal does, as modifiers with a code.
 - Golden frames (`internal/app/testdata`): update with
   `go test ./internal/app -run TestFrames/<name> -update` and look at the
   diff.

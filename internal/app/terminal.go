@@ -1,0 +1,159 @@
+package app
+
+import (
+	"fmt"
+	"os"
+	"strings"
+	"sync"
+
+	"charm.land/cvt"
+	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+)
+
+// terminal is a program running in a pseudo-terminal, shown in a window
+// (:terminal). cvt emulates the terminal; the process side is per
+// platform (startTerminal).
+type terminal struct {
+	emu     *cvt.SafeEmulator
+	command string
+	// typing sends keys to the program; ctrl+\ gives them back to hang.
+	typing bool
+	// w and h are the emulator's size, following its window.
+	w, h int
+
+	proc     terminalProcess
+	changed  chan struct{}
+	exited   chan error
+	done     bool
+	err      error
+	stopOnce sync.Once
+}
+
+// terminalProcess is the platform's side of a terminal.
+type terminalProcess interface {
+	resize(w, h int)
+	stop()
+}
+
+// terminalOutput says the screen changed or the program ended.
+type terminalOutput struct {
+	t    *terminal
+	done bool
+	err  error
+}
+
+// openTerminal is :terminal [command]: a split below runs the command (or
+// the user's shell) in a terminal and takes the keys.
+func (m *Model) openTerminal(args []string) tea.Cmd {
+	command := strings.Join(args, " ")
+	argv := []string{"sh", "-c", command}
+	if command == "" {
+		shell := os.Getenv("SHELL")
+		if shell == "" {
+			shell = "/bin/sh"
+		}
+		argv, command = []string{shell}, shell
+	}
+	w, h := max(m.win.w, 20), max(m.textHeight()/2, 5)
+	t := &terminal{emu: cvt.NewSafeEmulator(w, h), command: command, typing: true, w: w, h: h,
+		changed: make(chan struct{}, 1), exited: make(chan error, 1)}
+	proc, err := startTerminal(t, argv, m.opts.Root)
+	if err != nil {
+		m.fail("terminal: " + err.Error())
+		return nil
+	}
+	t.proc = proc
+	b := m.addBuffer("", "")
+	b.ed.ReadOnly = true
+	b.term = t
+	m.split(false)
+	m.showOnly(b)
+	return t.next()
+}
+
+// next waits until the screen changes or the program ends.
+func (t *terminal) next() tea.Cmd {
+	return func() tea.Msg {
+		select {
+		case <-t.changed:
+			return terminalOutput{t: t}
+		case err := <-t.exited:
+			return terminalOutput{t: t, done: true, err: err}
+		}
+	}
+}
+
+// screenChanged is called by the reader after each write to the emulator.
+func (t *terminal) screenChanged() {
+	select {
+	case t.changed <- struct{}{}:
+	default:
+	}
+}
+
+func (m *Model) terminalOutput(msg terminalOutput) tea.Cmd {
+	t := msg.t
+	if !msg.done {
+		return t.next()
+	}
+	t.done, t.typing, t.err = true, false, msg.err
+	status := "exited"
+	if msg.err != nil {
+		status = msg.err.Error()
+	}
+	m.message = fmt.Sprintf("[terminal] %s: %s", t.command, status)
+	return nil
+}
+
+// stop ends the program and the emulator.
+func (t *terminal) stop() {
+	t.stopOnce.Do(func() {
+		if t.proc != nil {
+			t.proc.stop()
+		}
+		_ = t.emu.Close()
+	})
+}
+
+// terminalKey sends a key to the program, unless it is ctrl+\, which gives
+// the keys back to hang.
+func (m *Model) terminalKey(msg tea.KeyPressMsg) tea.Cmd {
+	t := m.b.term
+	if msg.String() == `ctrl+\` {
+		t.typing = false
+		m.message = "Keys go to hang; i, a or enter type into the terminal again"
+		return nil
+	}
+	t.emu.SendKey(uv.KeyPressEvent{Code: msg.Code, Text: msg.Text, Mod: msg.Mod, ShiftedCode: msg.ShiftedCode, BaseCode: msg.BaseCode})
+	return nil
+}
+
+// renderTerminal draws a terminal's screen into its window, following the
+// window's size.
+func (m *Model) renderTerminal(win *window) ([]string, *tea.Cursor) {
+	t := win.b.term
+	height := max(win.h-1, 1)
+	if win.w != t.w || height != t.h {
+		t.w, t.h = win.w, height
+		t.emu.Resize(t.w, t.h)
+		if t.proc != nil {
+			t.proc.resize(t.w, t.h)
+		}
+	}
+	rows := strings.Split(t.emu.Render(), "\n")
+	lines := make([]string, height)
+	for i := range lines {
+		if i < len(rows) {
+			lines[i] = pad(rows[i], win.w)
+		} else {
+			lines[i] = strings.Repeat(" ", win.w)
+		}
+	}
+	if !t.typing || t.emu.CursorHidden() {
+		return lines, nil
+	}
+	pos := t.emu.CursorPosition()
+	cur := tea.NewCursor(pos.X, pos.Y)
+	return lines, cur
+}

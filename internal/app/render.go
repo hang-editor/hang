@@ -336,6 +336,9 @@ func (r *row) String() string { r.flush(); return r.b.String() }
 // renderText draws the visible lines: gutter, text, selections and cursors.
 // It returns the screen position of the primary cursor, if visible.
 func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
+	if win.b.term != nil {
+		return m.renderTerminal(win)
+	}
 	t := win.b.ed.Text()
 	sel := win.b.ed.ViewSelection(win.id)
 	primary := sel.PrimaryRange().Cursor(t)

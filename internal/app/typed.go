@@ -30,7 +30,7 @@ var commandAliases = map[string]string{
 	"wqa!": "write-quit-all!", "xa!": "write-quit-all!", "cq": "cquit", "cq!": "cquit!",
 	"cd": "change-current-directory", "pwd": "show-directory",
 	"|": "pipe", "sh": "run-shell-command", "!": "run-shell-command", "r": "read",
-	"lang": "set-language", "diffget": "reset-diff-change", "diffg": "reset-diff-change",
+	"term": "terminal", "lang": "set-language", "diffget": "reset-diff-change", "diffg": "reset-diff-change",
 	"set": "set-option", "get": "get-option", "toggle": "toggle-option",
 }
 
@@ -145,6 +145,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			width = n
 		}
 		m.b.ed.ReflowSelections(width)
+	case "terminal":
+		return m.openTerminal(args), true
 	case "commit":
 		return m.commit(args), true
 	case "stage-hunk", "unstage-hunk":

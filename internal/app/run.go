@@ -296,7 +296,14 @@ func (m *Model) stopJob(report bool) {
 
 // Close stops what the model started that would outlive it: the command
 // :run is running.
-func (m *Model) Close() { m.stopJob(false) }
+func (m *Model) Close() {
+	m.stopJob(false)
+	for _, b := range m.bufs {
+		if b.term != nil {
+			b.term.stop()
+		}
+	}
+}
 
 // runInput is :run-input: it sends text and a line break to the running
 // command, or without text the selections, each ending with a line break.

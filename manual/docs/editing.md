@@ -125,3 +125,20 @@ input, such as `cat` or `sort`, keeps waiting for more. The output is a normal
 buffer: search it, copy from it, or `:w` it to a file. For a command
 whose output should replace or go next to the selections, see `:pipe`
 and `:insert-output` in [Commands](/commands).
+
+## Terminals
+
+For programs that need a real terminal, such as a shell, `top`, `git add
+-p` or another editor, `:terminal` (or `:term`) opens one in a window
+below and runs your shell in it; `:terminal htop` runs a command
+instead. Colors, the cursor and full-screen programs work, and the
+terminal follows its window's size.
+
+While a terminal has the keys, every key goes to the program, `ctrl+w`
+and `esc` too. `ctrl+\` gives the keys back to hang: `ctrl+w` moves to
+another window, and `i`, `a` or `enter` type into the terminal again.
+When the program ends, the status line says how, and the screen stays
+until you close the buffer (`:buffer-close`), which also ends a program
+still running.
+
+Terminals need macOS, Linux or another Unix for now.

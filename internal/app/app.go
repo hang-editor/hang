@@ -151,6 +151,8 @@ type Model struct {
 
 // buffer is one open file, with what the view remembers of it.
 type buffer struct {
+	// term is the terminal a :terminal buffer shows.
+	term *terminal
 	// commitIn is the repository a commit message buffer commits in.
 	commitIn string
 	ed   *editor.Editor
@@ -433,6 +435,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
+		if t := m.b.term; t != nil && t.typing && m.picker == nil {
+			return m.terminalKey(msg)
+		}
 		return m.key(msg.String())
 	case tea.MouseMsg:
 		return m.mouse(msg)
@@ -498,6 +503,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
+	case terminalOutput:
+		return m.terminalOutput(msg)
 	case committed:
 		m.committedResult(msg)
 		return nil
@@ -555,6 +562,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 			m.picker.SetQuery(m.picker.Query() + strings.ReplaceAll(msg.Content, "\n", " "))
 		} else if _, _, open := m.b.ed.Prompt(); open {
 			m.b.ed.PromptInsert(msg.Content)
+		} else if m.b.term != nil && m.b.term.typing {
+			m.b.term.emu.Paste(msg.Content)
 		} else if m.b == m.output && m.b.ed.Mode().Insert {
 			m.typeInput(msg.Content)
 		} else if m.b.ed.Mode().Insert {
@@ -577,6 +586,12 @@ func (m *Model) key(k string) tea.Cmd {
 	}
 	if m.tree != nil && m.tree.focused {
 		return m.treeKey(k)
+	}
+	if t := m.b.term; t != nil && !t.done && (k == "i" || k == "a" || k == "enter") {
+		if _, _, open := m.b.ed.Prompt(); !open {
+			t.typing = true
+			return nil
+		}
 	}
 	if m.comp != nil && m.comp.b == m.b && m.b.ed.Mode().Insert && m.completionKey(k) {
 		m.mirror()
@@ -939,6 +954,9 @@ func (m *Model) checkUnsaved() bool {
 }
 
 func (b *buffer) name() string {
+	if b.term != nil {
+		return "[terminal] " + b.term.command
+	}
 	if b.run != "" {
 		return "[run] " + b.run
 	}
@@ -978,6 +996,9 @@ func (m *Model) closeBuffer(force bool) {
 		}
 		m.dropRecovery(b)
 		m.detach(b)
+		if b.term != nil {
+			b.term.stop()
+		}
 		m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
 		var next *buffer
 		if len(m.bufs) == 0 {

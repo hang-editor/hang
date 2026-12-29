@@ -76,6 +76,7 @@ var commandDocs = []commandGroup{
 		{[]string{"encoding"}, "", "Show the buffer's encoding (always utf-8)."},
 		{[]string{"reset-diff-change", "diffget", "diffg"}, "", "Undo the changes since the last commit in the selections' hunks."},
 		{[]string{"stage-hunk"}, "", "Stage the changes in the selections' hunks, as the buffer has them, with git add."},
+		{[]string{"terminal", "term"}, "[command]", "Run the command, or your shell, in a terminal split below; ctrl+\\ gives the keys back to hang, i types again."},
 		{[]string{"commit"}, "[message]", "Commit what is staged: with the message, or in a buffer that commits when written."},
 		{[]string{"unstage-hunk"}, "", "Unstage the staged changes in the selections' hunks, keeping them in the file."},
 		{[]string{"character-info", "char"}, "", "Show the code points under the cursor."},
