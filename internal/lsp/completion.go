@@ -31,6 +31,9 @@ type CompletionItem struct {
 	Deprecated bool
 	// Doc is the documentation, markdown or plain text.
 	Doc string
+	// Commit are the characters that accept the item when typed while it
+	// is selected, and are then typed after it.
+	Commit []string
 	// raw is the item as the server sent it, for completionItem/resolve.
 	raw json.RawMessage
 }
@@ -66,7 +69,16 @@ func (c *Client) Complete(ctx context.Context, uri string, pos lsp.Position, tri
 	if err := c.Call(ctx, Completion, params, &raw); err != nil {
 		return Completions{}, err
 	}
-	return parseCompletions(raw)
+	res, err := parseCompletions(raw)
+	// Without their own, items take the server's commit characters.
+	if all := c.Caps.CompletionProvider.AllCommitCharacters; len(all) > 0 {
+		for i := range res.Items {
+			if res.Items[i].Commit == nil {
+				res.Items[i].Commit = all
+			}
+		}
+	}
+	return res, err
 }
 
 // parseCompletions reads CompletionItem[] | CompletionList | null.
@@ -96,6 +108,7 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 		Tags             []int                  `json:"tags"`
 		Documentation    json.RawMessage        `json:"documentation"`
 		Data             json.RawMessage        `json:"data"`
+		CommitCharacters *[]string              `json:"commitCharacters"`
 	}
 	var list struct {
 		Incomplete bool              `json:"isIncomplete"`
@@ -104,6 +117,7 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 			EditRange        json.RawMessage      `json:"editRange"`
 			InsertTextFormat lsp.InsertTextFormat `json:"insertTextFormat"`
 			Data             json.RawMessage      `json:"data"`
+			CommitCharacters []string             `json:"commitCharacters"`
 		} `json:"itemDefaults"`
 		Items []item
 	}
@@ -171,6 +185,12 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 		}
 		if ci.SortText == "" {
 			ci.SortText = ci.Label
+		}
+		// An item's own commit characters replace the list's.
+		if it.CommitCharacters != nil {
+			ci.Commit = *it.CommitCharacters
+		} else {
+			ci.Commit = list.Defaults.CommitCharacters
 		}
 		out.Items = append(out.Items, ci)
 	}

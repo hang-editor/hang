@@ -1400,3 +1400,51 @@ func TestColorSwatches(t *testing.T) {
 		t.Error("hexColor")
 	}
 }
+
+func TestCommitCharacters(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "alpha alpine\n\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 16)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	line := func() string { return strings.Split(m.b.ed.Text().String(), "\n")[1] }
+	menu := func(keys string) {
+		t.Helper()
+		d.press(keys)
+		d.until("the menu", func() bool { return m.comp != nil && len(m.comp.shown) > 0 })
+	}
+
+	// Without a picked item, a commit character is only typed.
+	menu("j i a l")
+	d.press(".")
+	if line() != "al." {
+		t.Errorf("unpicked: %q", line())
+	}
+	d.press("esc esc")
+
+	// A picked item is accepted by the list's commit characters.
+	menu("o a l p")
+	d.press("tab .")
+	if got := strings.Split(m.b.ed.Text().String(), "\n")[2]; got != "alpha." || m.comp != nil {
+		t.Errorf("committed with .: %q", got)
+	}
+	d.press("esc esc")
+
+	// An item's own characters replace the list's: invoke takes "(" and
+	// not ";".
+	menu("o i n v")
+	d.press("tab ;")
+	if got := strings.Split(m.b.ed.Text().String(), "\n")[3]; got != "inv;" {
+		t.Errorf("; is not invoke's: %q", got)
+	}
+	d.press("esc esc")
+	menu("o i n v")
+	d.press("tab (")
+	if got := strings.Split(m.b.ed.Text().String(), "\n")[4]; got != "invoke(" {
+		t.Errorf("committed with (: %q", got)
+	}
+}

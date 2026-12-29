@@ -1,8 +1,10 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -191,18 +193,31 @@ func (m *Model) completionKey(k string) bool {
 			m.comp = nil
 			return false
 		}
-		i := c.shown[c.selected]
-		m.accept(c.items[i])
-		m.comp = nil
-		if !c.resolved[i] && len(c.items[i].Additional) == 0 && c.client.CanResolve(c.items[i]) {
-			m.compCmd = m.resolveItem(c, i, true)
-		}
+		m.acceptSelected()
 	case "esc", "ctrl+c":
 		m.comp = nil
 	default:
+		// A commit character of the picked item accepts it, and is then
+		// typed as usual.
+		if ch := keys.KeyText(k); ch != "" && c.selected >= 0 && slices.Contains(c.items[c.shown[c.selected]].Commit, ch) {
+			m.acceptSelected()
+		}
 		return false
 	}
 	return true
+}
+
+// acceptSelected inserts the selected item and closes the menu, resolving
+// the item's additional edits afterwards when the server sends them
+// lazily.
+func (m *Model) acceptSelected() {
+	c := m.comp
+	i := c.shown[c.selected]
+	m.accept(c.items[i])
+	m.comp = nil
+	if !c.resolved[i] && len(c.items[i].Additional) == 0 && c.client.CanResolve(c.items[i]) {
+		m.compCmd = m.resolveItem(c, i, true)
+	}
 }
 
 // afterInsertKey keeps the menu in step with typing, and opens it on a

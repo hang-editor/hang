@@ -459,7 +459,8 @@ func (m *Model) key(k string) tea.Cmd {
 	before, wasInsert := m.b.ed.Version(), m.b.ed.Mode().Insert
 	m.b.ed.HandleKey(k)
 	m.editorMessage()
-	cmd := m.effects()
+	cmd := tea.Batch(m.effects(), m.compCmd) // compCmd: a commit character accepted an item
+	m.compCmd = nil
 	typed := k
 	if k == "space" {
 		typed = " "
