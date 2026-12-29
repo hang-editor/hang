@@ -60,6 +60,12 @@ type frame struct {
 
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
+	// Jumps is the jump list in use: the editor's own, or the one of the
+	// window showing it. Doc names this editor's document in jumps; the
+	// editor itself when nil.
+	Jumps *JumpList
+	Doc   any
+
 	text    text.Rope
 	sel     text.Selection
 	history *text.History
@@ -127,6 +133,7 @@ func NewShared(s string, modes []*Mode, initial string, shared *Shared) *Editor 
 		history: text.NewHistory(),
 		shared:  shared,
 		modes:   map[string]*Mode{},
+		Jumps:   &JumpList{},
 	}
 	for _, m := range modes {
 		e.modes[m.Name] = m
@@ -322,6 +329,9 @@ func (e *Editor) afterCommand() {
 func (e *Editor) run(cmd keys.Command, c Ctx) {
 	switch cmd := cmd.(type) {
 	case *Motion:
+		if cmd.Jump && !(cmd == GotoLine && !c.HasCount) {
+			e.PushJump()
+		}
 		if cmd.Arg {
 			e.Await(func(arg string) { c.Arg = arg; e.applyMotion(cmd, c) })
 			return
@@ -337,6 +347,9 @@ func (e *Editor) run(cmd keys.Command, c Ctx) {
 		if cmd.Arg {
 			e.Await(func(arg string) { c.Arg = arg; e.runAction(cmd, c) })
 			return
+		}
+		if cmd.Jump {
+			e.PushJump()
 		}
 		e.runAction(cmd, c)
 	default:

@@ -223,10 +223,16 @@ func TestLanguageServerRequests(t *testing.T) {
 	}
 
 	// Definition: one location, in the current document first.
-	d.press("g p g g w g d")
-	d.until("the jump", func() bool { return m.b.ed.Selection().PrimaryRange().Head == 4 })
+	d.press("g p g g w")
+	beforeDef := m.b.ed.Selection().PrimaryRange()
+	d.press("g d")
+	d.until("the jump to use", func() bool { r := m.b.ed.Selection().PrimaryRange(); return r.Anchor == 3 && r.Head == 0 })
 	if m.b.path != a {
 		t.Errorf("definition in %s", m.b.path)
+	}
+	d.press("ctrl+o")
+	if r := m.b.ed.Selection().PrimaryRange(); r != beforeDef {
+		t.Errorf("ctrl+o goes back to where g d was pressed: %+v, was %+v", r, beforeDef)
 	}
 	d.press("g D")
 	d.until("no declaration", func() bool { return strings.Contains(m.message, "No declaration found.") })

@@ -225,6 +225,14 @@ func (m *Model) setWindow(b *buffer) {
 // show makes b the buffer of the focused window.
 func (m *Model) show(b *buffer) {
 	if b != m.win.b {
+		m.win.b.ed.PushJump() // switching buffers is a jump, as in Helix
+	}
+	m.showOnly(b)
+}
+
+// showOnly shows b in the focused window without recording a jump.
+func (m *Model) showOnly(b *buffer) {
+	if b != m.win.b {
 		m.win.top, m.win.left = 0, 0
 	}
 	m.win.b = b
@@ -364,6 +372,14 @@ func (m *Model) effects() tea.Cmd {
 			default:
 				cmds = append(cmds, m.lspRequest(eff.Name))
 			}
+		case editor.GotoJump:
+			b, _ := eff.Jump.Doc.(*buffer)
+			if b == nil || m.bufferIndex(b) < 0 {
+				m.fail("that buffer is closed")
+				continue
+			}
+			m.showOnly(b)
+			b.ed.RestoreJump(eff.Jump)
 		case renameTo:
 			cmds = append(cmds, m.rename(eff))
 		case editor.OpenPicker:

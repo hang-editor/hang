@@ -162,6 +162,9 @@ func (m *Model) jumpTo(l hlsp.Location, enc lsp.PositionEncodingKind) {
 			return
 		}
 	}
+	if b == m.b {
+		m.b.ed.PushJump()
+	}
 	m.show(b)
 	t := b.ed.Text()
 	from, to := hlsp.Offset(t, l.Range.Start, enc), hlsp.Offset(t, l.Range.End, enc)

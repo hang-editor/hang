@@ -2414,5 +2414,229 @@
   "keys": "j x y P >",
   "extents": "a\n  |  b\n|  b\n\tc\n   d\n",
   "cursors": "a\n    b^\n  b\n\tc\n   d\n"
+ },
+ {
+  "name": "jump ge back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e ctrl+o",
+  "extents": "|o|ne two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "^one two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump gg back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j j g g ctrl+o",
+  "extents": "one two\nthree four\n|f|ive six\nseven two\neight\n",
+  "cursors": "one two\nthree four\n^five six\nseven two\neight\n"
+ },
+ {
+  "name": "jump G back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j 4 G ctrl+o",
+  "extents": "one two\n|t|hree four\nfive six\nseven two\neight\n",
+  "cursors": "one two\n^three four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump search back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "/ f i v e enter ctrl+o",
+  "extents": "|o|ne two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "^one two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump n back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w * n ctrl+o",
+  "extents": "|one |two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "one^ two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump n twice back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w * n n ctrl+o",
+  "extents": "|one |two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "one^ two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump save then move back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w ctrl+s j j ctrl+o",
+  "extents": "|one |two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "one^ two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump back forward tab",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e ctrl+o tab",
+  "extents": "one two\nthree four\nfive six\nseven two\n|e|ight\n",
+  "cursors": "one two\nthree four\nfive six\nseven two\n^eight\n"
+ },
+ {
+  "name": "jump back twice",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j g e g g ctrl+o ctrl+o",
+  "extents": "one two\n|t|hree four\nfive six\nseven two\neight\n",
+  "cursors": "one two\n^three four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump back twice forward",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j g e g g ctrl+o ctrl+o tab",
+  "extents": "one two\nthree four\nfive six\nseven two\n|e|ight\n",
+  "cursors": "one two\nthree four\nfive six\nseven two\n^eight\n"
+ },
+ {
+  "name": "jump nothing",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w w ctrl+o",
+  "extents": "one |two|\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "one tw^o\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump back after edit",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w g e i x x esc ctrl+o",
+  "extents": "|one |two\nthree four\nfive six\nseven two\nxxeight\n",
+  "cursors": "one^ two\nthree four\nfive six\nseven two\nxxeight\n"
+ },
+ {
+  "name": "jump back edit before",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w w g e g g i y y y esc g e ctrl+o ctrl+o",
+  "extents": "yyyone two\nthree four\nfive six\nseven two\n|e|ight\n",
+  "cursors": "yyyone two\nthree four\nfive six\nseven two\n^eight\n"
+ },
+ {
+  "name": "jump forward at end",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e tab",
+  "extents": "one two\nthree four\nfive six\nseven two\n|e|ight\n",
+  "cursors": "one two\nthree four\nfive six\nseven two\n^eight\n"
+ },
+ {
+  "name": "jump gg same place",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g g ctrl+o",
+  "extents": "|o|ne two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "^one two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump back keeps selection",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w e ctrl+s g e ctrl+o",
+  "extents": "one| two|\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "one tw^o\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump back multi",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "x C ctrl+s g e ctrl+o",
+  "extents": "|one two\n||three fo|ur\nfive six\nseven two\neight\n",
+  "cursors": "one two^\nthree f^our\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump new jump drops forward",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e ctrl+o j g g ctrl+o tab",
+  "extents": "|o|ne two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "^one two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump mm",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w m m ctrl+o",
+  "extents": "|one |two\nthree four\nfive six\nseven two\neight\n",
+  "cursors": "one^ two\nthree four\nfive six\nseven two\neight\n"
+ },
+ {
+  "name": "jump 2 ctrl+o",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j ctrl+s j ctrl+s j ctrl+s 2 ctrl+o",
+  "extents": "one two\nthree four\n|f|ive six\nseven two\neight\n",
+  "cursors": "one two\nthree four\n^five six\nseven two\neight\n"
+ },
+ {
+  "name": "copy line C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w C",
+  "extents": "|alpha |beta\nab\n|\tga|mma delta\nepsilon zeta eta\n\nlast line here\n",
+  "cursors": "alpha^ beta\nab\n\tg^amma delta\nepsilon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line C short skipped",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w w C",
+  "extents": "alpha |beta|\nab\n\tga|mma |delta\nepsilon zeta eta\n\nlast line here\n",
+  "cursors": "alpha bet^a\nab\n\tgamma^ delta\nepsilon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line 2 C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w 2 C",
+  "extents": "|alpha |beta\nab\n|\tga|mma delta\n|epsilo|n zeta eta\n\nlast line here\n",
+  "cursors": "alpha^ beta\nab\n\tg^amma delta\nepsil^on zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line C twice",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w C C",
+  "extents": "|alpha |beta\nab\n|\tga|mma delta\n|epsilo|n zeta eta\n\nlast line here\n",
+  "cursors": "alpha^ beta\nab\n\tg^amma delta\nepsil^on zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line alt+C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "j j j w alt+C",
+  "extents": "alpha beta\nab\n|\tgamm|a delta\n|epsilon |zeta eta\n\nlast line here\n",
+  "cursors": "alpha beta\nab\n\tgam^ma delta\nepsilon^ zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line alt+C over tab",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "j j j l l l alt+C",
+  "extents": "alp|h|a beta\nab\n\tgamma delta\neps|i|lon zeta eta\n\nlast line here\n",
+  "cursors": "alp^ha beta\nab\n\tgamma delta\neps^ilon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line C backward range",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w alt+; C",
+  "extents": "|alpha |beta\nab\n|\tga|mma delta\nepsilon zeta eta\n\nlast line here\n",
+  "cursors": "^alpha beta\nab\n^\tgamma delta\nepsilon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line C two lines",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "x x C",
+  "extents": "|alpha beta\nab\n||\tgamma delta\neps|ilon zeta eta\n\nlast line here\n",
+  "cursors": "alpha beta\nab^\n\tgamma delta\nep^silon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line C at end",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "g e C",
+  "extents": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\n|l|ast line here\n||",
+  "cursors": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\n^last line here\n^"
+ },
+ {
+  "name": "copy line C point",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "l C",
+  "extents": "a|l|pha beta\na|b|\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "cursors": "a^lpha beta\na^b\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line C x",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "x C",
+  "extents": "|alpha beta\n|ab\n|\tgamma d|elta\nepsilon zeta eta\n\nlast line here\n",
+  "cursors": "alpha beta^\nab\n\tgamma ^delta\nepsilon zeta eta\n\nlast line here\n"
+ },
+ {
+  "name": "copy line 3 C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "e 3 C",
+  "extents": "|alpha| beta\nab\n|\tg|amma delta\n|epsil|on zeta eta\n\n|last |line here\n",
+  "cursors": "alph^a beta\nab\n\t^gamma delta\nepsi^lon zeta eta\n\nlast^ line here\n"
  }
 ]

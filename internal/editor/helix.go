@@ -50,14 +50,14 @@ var (
 		pos, ok := FirstNonWhitespace(in.Text, in.Range.CursorLine(in.Text))
 		return text.Point(pos), ok
 	}}
-	GotoFileStart = &Motion{Name: "goto_file_start", Help: "Goto line number <n> else file start", Linewise: true, Move: func(in MotionInput) (text.Range, bool) {
+	GotoFileStart = &Motion{Name: "goto_file_start", Help: "Goto line number <n> else file start", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
 		if in.Ctx.HasCount {
 			line := min(in.Ctx.Count-1, in.Text.LenLines()-1)
 			return text.Point(in.Text.LineStart(line)), true
 		}
 		return text.Point(0), true
 	}}
-	GotoLastLine = &Motion{Name: "goto_last_line", Help: "Goto last line", Linewise: true, Move: func(in MotionInput) (text.Range, bool) {
+	GotoLastLine = &Motion{Name: "goto_last_line", Help: "Goto last line", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
 		line := in.Text.LenLines() - 1
 		if in.Text.LineStart(line) == in.Text.Len() && line > 0 {
 			line-- // a trailing empty line is not a line to go to
@@ -65,6 +65,15 @@ var (
 		return text.Point(in.Text.LineStart(line)), true
 	}}
 )
+
+// GotoLine goes to line <n>; without a count it does nothing, as in Helix.
+var GotoLine = &Motion{Name: "goto_line", Help: "Goto line", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
+	if !in.Ctx.HasCount {
+		return in.Range, false
+	}
+	line := min(in.Ctx.Count-1, in.Text.LenLines()-1)
+	return text.Point(in.Text.LineStart(line)), true
+}}
 
 func wordMotion(name, help string, target WordTarget, inclusive bool) *Motion {
 	return &Motion{Name: name, Help: help, Inclusive: inclusive, Move: func(in MotionInput) (text.Range, bool) {
@@ -524,6 +533,13 @@ func HelixModes() []*Mode {
 	normal.MustBind("/", Search)
 	normal.MustBind("?", RSearch)
 	normal.MustBind("n", SearchNext)
+	normal.MustBind("G", GotoLine)
+	normal.MustBind("C", CopySelectionOnNextLine)
+	normal.MustBind("alt+C", CopySelectionOnPrevLine)
+	normal.MustBind("ctrl+o", JumpBackward)
+	normal.MustBind("ctrl+i", JumpForward)
+	normal.MustBind("tab", JumpForward)
+	normal.MustBind("ctrl+s", SaveSelection)
 	normal.MustBind("N", SearchPrev)
 	normal.MustBind("*", SearchSelectionWordBounds)
 	normal.MustBind("alt+*", SearchSelection)

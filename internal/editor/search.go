@@ -77,6 +77,7 @@ func (e *Editor) search(re *regexp.Regexp, forward, extend bool) {
 	if found[1] == 0 {
 		return // an empty match at the very start makes no sense
 	}
+	e.PushJump()
 	r := text.Range{Anchor: found[0], Head: found[1]}.WithDirection(primary.Forward())
 	sel := text.Selection{Ranges: append([]text.Range(nil), e.sel.Ranges...), Primary: e.sel.Primary}
 	if extend {

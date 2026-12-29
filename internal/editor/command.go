@@ -31,6 +31,8 @@ type MotionInput struct {
 type Motion struct {
 	Name string
 	Help string
+	// Jump records the place before the motion in the jump list.
+	Jump bool
 	// Arg makes the motion wait for one more key, as f and t do.
 	Arg bool
 	// Inclusive motions end on their target grapheme rather than before it,
@@ -52,6 +54,8 @@ type Motion struct {
 type Action struct {
 	Name string
 	Help string
+	// Jump records the place before the action in the jump list.
+	Jump bool
 	// Arg makes the action wait for one more key, as r does.
 	Arg bool
 	Run func(e *Editor, c Ctx)

@@ -1,11 +1,15 @@
 package app
 
+import "code.knabel.dev/zirric-lang/hang/internal/editor"
+
 // window shows a buffer. Its id names its view in the buffer's editor, so
 // each window keeps its own selection.
 type window struct {
 	id        int
 	b         *buffer
 	top, left int // first visible line and column
+	// jumps is the window's jump list, across the buffers it shows.
+	jumps *editor.JumpList
 
 	// The screen area, status line included, set by layout.
 	x, y, w, h int
@@ -22,7 +26,7 @@ type node struct {
 
 // newWindow returns a window on b with a fresh id.
 func (m *Model) newWindow(b *buffer) *window {
-	w := &window{id: m.nextWin, b: b}
+	w := &window{id: m.nextWin, b: b, jumps: &editor.JumpList{}}
 	m.nextWin++
 	return w
 }
@@ -96,6 +100,7 @@ func (m *Model) layout() {
 func (m *Model) focus(w *window) {
 	m.win, m.b = w, w.b
 	w.b.ed.SwitchView(w.id)
+	w.b.ed.Jumps, w.b.ed.Doc = w.jumps, w.b
 	m.scroll()
 }
 

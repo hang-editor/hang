@@ -1732,5 +1732,165 @@
   "name": "indent mixed j x y P >",
   "text": "a\n  b\n\tc\n   d\n",
   "keys": "j x y P >"
+ },
+ {
+  "name": "jump ge back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e ctrl+o"
+ },
+ {
+  "name": "jump gg back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j j g g ctrl+o"
+ },
+ {
+  "name": "jump G back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j 4 G ctrl+o"
+ },
+ {
+  "name": "jump search back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "/ f i v e enter ctrl+o"
+ },
+ {
+  "name": "jump n back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w * n ctrl+o"
+ },
+ {
+  "name": "jump n twice back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w * n n ctrl+o"
+ },
+ {
+  "name": "jump save then move back",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w ctrl+s j j ctrl+o"
+ },
+ {
+  "name": "jump back forward tab",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e ctrl+o tab"
+ },
+ {
+  "name": "jump back twice",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j g e g g ctrl+o ctrl+o"
+ },
+ {
+  "name": "jump back twice forward",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j g e g g ctrl+o ctrl+o tab"
+ },
+ {
+  "name": "jump nothing",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w w ctrl+o"
+ },
+ {
+  "name": "jump back after edit",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w g e i x x esc ctrl+o"
+ },
+ {
+  "name": "jump back edit before",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w w g e g g i y y y esc g e ctrl+o ctrl+o"
+ },
+ {
+  "name": "jump forward at end",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e tab"
+ },
+ {
+  "name": "jump gg same place",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g g ctrl+o"
+ },
+ {
+  "name": "jump back keeps selection",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w e ctrl+s g e ctrl+o"
+ },
+ {
+  "name": "jump back multi",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "x C ctrl+s g e ctrl+o"
+ },
+ {
+  "name": "jump new jump drops forward",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "g e ctrl+o j g g ctrl+o tab"
+ },
+ {
+  "name": "jump mm",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "w m m ctrl+o"
+ },
+ {
+  "name": "jump 2 ctrl+o",
+  "text": "one two\nthree four\nfive six\nseven two\neight\n",
+  "keys": "j ctrl+s j ctrl+s j ctrl+s 2 ctrl+o"
+ },
+ {
+  "name": "copy line C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w C"
+ },
+ {
+  "name": "copy line C short skipped",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w w C"
+ },
+ {
+  "name": "copy line 2 C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w 2 C"
+ },
+ {
+  "name": "copy line C twice",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w C C"
+ },
+ {
+  "name": "copy line alt+C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "j j j w alt+C"
+ },
+ {
+  "name": "copy line alt+C over tab",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "j j j l l l alt+C"
+ },
+ {
+  "name": "copy line C backward range",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "w alt+; C"
+ },
+ {
+  "name": "copy line C two lines",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "x x C"
+ },
+ {
+  "name": "copy line C at end",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "g e C"
+ },
+ {
+  "name": "copy line C point",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "l C"
+ },
+ {
+  "name": "copy line C x",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "x C"
+ },
+ {
+  "name": "copy line 3 C",
+  "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
+  "keys": "e 3 C"
  }
 ]
