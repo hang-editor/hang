@@ -15,6 +15,16 @@ const WrapIndicator = "↪ "
 type Glyph struct {
 	Pos, Len, Row, Col, Width int
 	Text                      string // tabs and line breaks as spaces
+	// Virtual is 1 + the index of the virtual text the glyph belongs to,
+	// 0 for the document's text.
+	Virtual int
+}
+
+// Virtual is text shown in a line that is not part of it, such as an
+// inlay hint: before the grapheme at At, or after the line's end.
+type Virtual struct {
+	At   int
+	Text string
 }
 
 // Layout is a line as soft wrap shows it: its glyphs in order, and for
@@ -43,6 +53,12 @@ func (l Layout) RowStart(row int) int {
 // WrapIndicator. The line break, and the end of the text on the last
 // line, take a column, so the cursor always has a place.
 func LayoutLine(t text.Rope, line, width, tab int) Layout {
+	return LayoutLineWith(t, line, width, tab, nil)
+}
+
+// LayoutLineWith lays out a line with virtual text (sorted by At), which
+// wraps like the line's own text, as Helix's inlay hints do.
+func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 	start, end := t.LineStart(line), t.Len()
 	if line < t.LenLines()-1 {
 		end = t.LineStart(line + 1)
@@ -51,26 +67,42 @@ func LayoutLine(t text.Rope, line, width, tab int) Layout {
 		pos, n, w int
 		s         string
 		space, nl bool
+		virt      int
 	}
 	var gs []gr
+	vi := 0
+	addVirtual := func(before int) {
+		for ; vi < len(virt) && virt[vi].At <= before; vi++ {
+			st := -1
+			for vs := virt[vi].Text; len(vs) > 0; {
+				var g string
+				var w int
+				g, vs, w, st = uniseg.FirstGraphemeClusterInString(vs, st)
+				gs = append(gs, gr{virt[vi].At, 0, max(w, 1), g, g == " ", false, vi + 1})
+			}
+		}
+	}
 	s, pos, state := t.Slice(start, end), start, -1
 	for len(s) > 0 {
 		var g string
 		var w int
 		g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
 		nl := g == "\n" || g == "\r\n"
-		gs = append(gs, gr{pos, len(g), max(w, 1), g, nl || g == " " || g == "\t", nl})
+		addVirtual(pos)
+		gs = append(gs, gr{pos, len(g), max(w, 1), g, nl || g == " " || g == "\t", nl, 0})
 		pos += len(g)
 	}
 	if end == t.Len() && (len(gs) == 0 || !gs[len(gs)-1].nl) {
-		gs = append(gs, gr{t.Len(), 0, 1, " ", true, true}) // the end of the text
+		addVirtual(t.Len())
+		gs = append(gs, gr{t.Len(), 0, 1, " ", true, true, 0}) // the end of the text
 	}
+	addVirtual(int(^uint(0) >> 1)) // after the line's end
 	widthOf := func(g gr, col int) (int, string) {
 		switch {
 		case g.s == "\t":
 			w := TabStop(col, tab)
 			return w, spaces(w)
-		case g.nl:
+		case g.nl && g.virt == 0:
 			return 1, " "
 		}
 		return g.w, g.s
@@ -81,7 +113,7 @@ func LayoutLine(t text.Rope, line, width, tab int) Layout {
 		col := 0
 		for _, g := range gs {
 			w, txt := widthOf(g, col)
-			out.Glyphs = append(out.Glyphs, Glyph{g.pos, g.n, 0, col, w, txt})
+			out.Glyphs = append(out.Glyphs, Glyph{g.pos, g.n, 0, col, w, txt, g.virt})
 			col += w
 		}
 		return out
@@ -131,7 +163,7 @@ func LayoutLine(t text.Rope, line, width, tab int) Layout {
 				indent = vcol
 			}
 			w, txt := widthOf(g, c)
-			word = append(word, Glyph{g.pos, g.n, row, c, w, txt})
+			word = append(word, Glyph{g.pos, g.n, row, c, w, txt, g.virt})
 			ww += w
 			if g.space {
 				break
@@ -154,7 +186,7 @@ func spaces(n int) string {
 // visualRowCol finds pos in a layout: its row and column.
 func (l Layout) visualRowCol(pos int) (int, int) {
 	for _, g := range l.Glyphs {
-		if pos < g.Pos+max(g.Len, 1) {
+		if g.Virtual == 0 && pos < g.Pos+max(g.Len, 1) {
 			return g.Row, g.Col
 		}
 	}
@@ -171,6 +203,9 @@ func (l Layout) visualRowCol(pos int) (int, int) {
 func (l Layout) posAt(row, col int) int {
 	last := -1
 	for _, g := range l.Glyphs {
+		if g.Virtual > 0 {
+			continue
+		}
 		if g.Row != row {
 			if g.Row > row {
 				break

@@ -430,7 +430,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	if line < t.LenLines()-1 {
 		to = end - 1
 	}
-	// Soft-wrapped rows have no room planned for inlay hints and lenses.
+	// A soft-wrapped line's hints and lenses are in its layout.
 	var lineHints []hint
 	if c.wrap == 0 {
 		lineHints = m.lineHints(win.b, start, to)
@@ -492,7 +492,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		return draw(g, st, w)
 	}
 
-	layout := editor.LayoutLine(t, line, c.wrap, win.b.ed.TabWidth())
+	layout, virtStyles := m.lineLayoutStyled(win, line, c.wrap)
 	lastLine := line == t.LenLines()-1
 	rowNo := 0
 	for _, g := range layout.Glyphs {
@@ -505,6 +505,10 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			ind := layout.Indicators[rowNo-1]
 			put(strings.Repeat(" ", ind), &stylePlain)
 			put(editor.WrapIndicator, &styleGutter)
+		}
+		if g.Virtual > 0 {
+			put(g.Text, virtStyles[g.Virtual-1])
+			continue
 		}
 		if g.Len == 0 { // the end of the text
 			if lastLine && c.cursors[t.Len()] {

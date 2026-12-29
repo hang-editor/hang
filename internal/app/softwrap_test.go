@@ -95,3 +95,20 @@ func TestSoftWrapScrollCommands(t *testing.T) {
 		t.Errorf("g t: cursor at %+v, top %+v", m.vposOf(m.win, pos), m.win.topV())
 	}
 }
+
+func TestSoftWrapShowsInlayHints(t *testing.T) {
+	long := "let value = " + strings.TrimSpace(strings.Repeat("call(arg) ", 8)) + "\n"
+	m := sized(New("a.txt", long, Options{}), 30, 10)
+	m.b.hints = hints{version: m.b.ed.Version(), list: []hint{{at: 9, label: ": SomeType"}}}
+	cmdline(m, "set soft-wrap.enable true")
+	got := frame(m)
+	for _, l := range strings.Split(got, "\n") {
+		if w := len([]rune(l)); w > 30 {
+			t.Errorf("row of %d columns: %q", w, l)
+		}
+	}
+	// Every character of the text is still drawn, the hint only moves it.
+	if n := strings.Count(got, "call(arg)"); n != 8 || !strings.Contains(got, "value: SomeType =") {
+		t.Errorf("text lost around the hint (%d calls):\n%s", n, got)
+	}
+}

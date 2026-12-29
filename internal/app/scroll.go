@@ -1,6 +1,8 @@
 package app
 
 import (
+	"charm.land/lipgloss/v2"
+
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
@@ -70,7 +72,7 @@ func (m *Model) rows(w *window, line int) int {
 	if wrap == 0 {
 		return 1
 	}
-	return editor.LayoutLine(w.b.ed.Text(), line, wrap, w.b.ed.TabWidth()).Rows()
+	return m.lineLayout(w, line, wrap).Rows()
 }
 
 // step moves v n rows down (up for n < 0), stopping at the text's first
@@ -109,7 +111,7 @@ func (m *Model) rowStart(w *window, v vpos) int {
 	if wrap == 0 || v.row == 0 {
 		return t.LineStart(v.line)
 	}
-	for _, g := range editor.LayoutLine(t, v.line, wrap, w.b.ed.TabWidth()).Glyphs {
+	for _, g := range m.lineLayout(w, v.line, wrap).Glyphs {
 		if g.Row == v.row {
 			return g.Pos
 		}
@@ -125,7 +127,7 @@ func (m *Model) vposOf(w *window, pos int) vpos {
 	if wrap == 0 {
 		return vpos{line, 0}
 	}
-	return vpos{line, editor.LayoutLine(t, line, wrap, w.b.ed.TabWidth()).RowOf(pos)}
+	return vpos{line, m.lineLayout(w, line, wrap).RowOf(pos)}
 }
 
 func (w *window) topV() vpos { return vpos{w.top, w.topRow} }
@@ -228,11 +230,9 @@ func (m *Model) wrapWidth(w *window) int {
 // scrollWrapped keeps the cursor's row on screen with the scroll margin,
 // counting the rows of soft-wrapped lines.
 func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
-	t := w.b.ed.Text()
-	tab := w.b.ed.TabWidth()
 	w.left = 0
-	rows := func(l int) int { return editor.LayoutLine(t, l, wrap, tab).Rows() }
-	curRow := editor.LayoutLine(t, line, wrap, tab).RowOf(pos)
+	rows := func(l int) int { return m.lineLayout(w, l, wrap).Rows() }
+	curRow := m.lineLayout(w, line, wrap).RowOf(pos)
 	// above counts the rows from the window's top to the cursor's row.
 	above := func() int {
 		if line < w.top || (line == w.top && curRow < w.topRow) {
@@ -264,4 +264,35 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 			w.top, w.topRow = w.top+1, 0
 		}
 	}
+}
+
+// lineLayout lays out a line of w at wrap columns (0: not wrapped). The
+// inlay hints, swatches and code lenses of a wrapped line are part of it,
+// so they wrap with the text; virtualStyles gives their styles.
+func (m *Model) lineLayout(w *window, line, wrap int) editor.Layout {
+	l, _ := m.lineLayoutStyled(w, line, wrap)
+	return l
+}
+
+func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*lipgloss.Style) {
+	t := w.b.ed.Text()
+	if wrap == 0 {
+		return editor.LayoutLine(t, line, 0, w.b.ed.TabWidth()), nil
+	}
+	start, end := t.LineStart(line), t.LineStart(line+1)
+	to := end // the last line has no line break to draw hints before
+	if line < t.LenLines()-1 {
+		to = end - 1
+	}
+	var virt []editor.Virtual
+	var styles []*lipgloss.Style
+	for _, h := range m.lineHints(w.b, start, to) {
+		virt = append(virt, editor.Virtual{At: h.at, Text: h.label})
+		styles = append(styles, hintStyle(h))
+	}
+	if ls := w.b.lenses.on(start, max(end, start+1)); len(ls) > 0 && w.b.lenses.version == w.b.ed.Version() {
+		virt = append(virt, editor.Virtual{At: int(^uint(0) >> 1), Text: lensLabel(ls)})
+		styles = append(styles, &styleHint)
+	}
+	return editor.LayoutLineWith(t, line, wrap, w.b.ed.TabWidth(), virt), styles
 }
