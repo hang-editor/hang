@@ -149,6 +149,8 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 | Registers, macros | `"`, `Q`, `q` | text |
 | View and space modes | `z`, `Z`, `space` submaps | text, pickers, LSP |
 
+**Built:** `m m` (plain text bracket matching), and `m i` / `m a` with `w`, `W`, `p` and any pair character, following Helix's plain text algorithms, checked with the oracle (including Helix's paragraph quirk on blank lines). Still to do: `m s`, `m r`, `m d`, and `m i m` (closest pair).
+
 **Missing until tree-sitter exists:** `alt+n` and `alt+p` (next and previous sibling node), `m i a` / `m a a` (argument), `m i c` / `m a c` (comment) and `m i T` / `m a T` (test). They are listed in `:keys` as unavailable rather than silently doing nothing.
 
 - **Keys** are written with Bubble Tea's key names, separated by spaces: `"space g s"`, `"ctrl+w v"`.

@@ -1892,5 +1892,1020 @@
   "name": "copy line 3 C",
   "text": "alpha beta\nab\n\tgamma delta\nepsilon zeta eta\n\nlast line here\n",
   "keys": "e 3 C"
+ },
+ {
+  "name": "textobj m i w start",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "m i w"
+ },
+ {
+  "name": "textobj m a w start",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "m a w"
+ },
+ {
+  "name": "textobj m i W start",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "m i W"
+ },
+ {
+  "name": "textobj m a W start",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "m a W"
+ },
+ {
+  "name": "textobj m i w inside",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "l m i w"
+ },
+ {
+  "name": "textobj m a w inside",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "l m a w"
+ },
+ {
+  "name": "textobj m i W inside",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "l m i W"
+ },
+ {
+  "name": "textobj m a W inside",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "l m a W"
+ },
+ {
+  "name": "textobj m i w end",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "e m i w"
+ },
+ {
+  "name": "textobj m a w end",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "e m a w"
+ },
+ {
+  "name": "textobj m i W end",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "e m i W"
+ },
+ {
+  "name": "textobj m a W end",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "e m a W"
+ },
+ {
+  "name": "textobj m i w space-before",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w m i w"
+ },
+ {
+  "name": "textobj m a w space-before",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w m a w"
+ },
+ {
+  "name": "textobj m i W space-before",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w m i W"
+ },
+ {
+  "name": "textobj m a W space-before",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w m a W"
+ },
+ {
+  "name": "textobj m i w punct",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w w m i w"
+ },
+ {
+  "name": "textobj m a w punct",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w w m a w"
+ },
+ {
+  "name": "textobj m i W punct",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w w m i W"
+ },
+ {
+  "name": "textobj m a W punct",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "w w m a W"
+ },
+ {
+  "name": "textobj m i w line-indent",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j m i w"
+ },
+ {
+  "name": "textobj m a w line-indent",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j m a w"
+ },
+ {
+  "name": "textobj m i W line-indent",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j m i W"
+ },
+ {
+  "name": "textobj m a W line-indent",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j m a W"
+ },
+ {
+  "name": "textobj m i w paren-word",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j w m i w"
+ },
+ {
+  "name": "textobj m a w paren-word",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j w m a w"
+ },
+ {
+  "name": "textobj m i W paren-word",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j w m i W"
+ },
+ {
+  "name": "textobj m a W paren-word",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "j w m a W"
+ },
+ {
+  "name": "textobj m i w last",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "g e m i w"
+ },
+ {
+  "name": "textobj m a w last",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "g e m a w"
+ },
+ {
+  "name": "textobj m i W last",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "g e m i W"
+ },
+ {
+  "name": "textobj m a W last",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "g e m a W"
+ },
+ {
+  "name": "textobj m a w count",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "2 m a w"
+ },
+ {
+  "name": "textobj m i w multi",
+  "text": "one two_three  four.five\n  six(seven)   eight\n\nnine\n",
+  "keys": "C m i w"
+ },
+ {
+  "name": "textobj m i ( inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i ("
+ },
+ {
+  "name": "textobj m a ( inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a ("
+ },
+ {
+  "name": "textobj m i [ inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i ["
+ },
+ {
+  "name": "textobj m a [ inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a ["
+ },
+ {
+  "name": "textobj m i { inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i {"
+ },
+ {
+  "name": "textobj m a { inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a {"
+ },
+ {
+  "name": "textobj m i \" inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i \""
+ },
+ {
+  "name": "textobj m a \" inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a \""
+ },
+ {
+  "name": "textobj m i ' inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i '"
+ },
+ {
+  "name": "textobj m a ' inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a '"
+ },
+ {
+  "name": "textobj m i < inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i <"
+ },
+ {
+  "name": "textobj m a < inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a <"
+ },
+ {
+  "name": "textobj m i ) inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m i )"
+ },
+ {
+  "name": "textobj m a ) inner-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b m a )"
+ },
+ {
+  "name": "textobj m i ( outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i ("
+ },
+ {
+  "name": "textobj m a ( outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a ("
+ },
+ {
+  "name": "textobj m i [ outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i ["
+ },
+ {
+  "name": "textobj m a [ outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a ["
+ },
+ {
+  "name": "textobj m i { outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i {"
+ },
+ {
+  "name": "textobj m a { outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a {"
+ },
+ {
+  "name": "textobj m i \" outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i \""
+ },
+ {
+  "name": "textobj m a \" outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a \""
+ },
+ {
+  "name": "textobj m i ' outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i '"
+ },
+ {
+  "name": "textobj m a ' outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a '"
+ },
+ {
+  "name": "textobj m i < outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i <"
+ },
+ {
+  "name": "textobj m a < outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a <"
+ },
+ {
+  "name": "textobj m i ) outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m i )"
+ },
+ {
+  "name": "textobj m a ) outer-paren",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m a )"
+ },
+ {
+  "name": "textobj m i ( bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i ("
+ },
+ {
+  "name": "textobj m a ( bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a ("
+ },
+ {
+  "name": "textobj m i [ bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i ["
+ },
+ {
+  "name": "textobj m a [ bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a ["
+ },
+ {
+  "name": "textobj m i { bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i {"
+ },
+ {
+  "name": "textobj m a { bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a {"
+ },
+ {
+  "name": "textobj m i \" bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i \""
+ },
+ {
+  "name": "textobj m a \" bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a \""
+ },
+ {
+  "name": "textobj m i ' bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i '"
+ },
+ {
+  "name": "textobj m a ' bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a '"
+ },
+ {
+  "name": "textobj m i < bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i <"
+ },
+ {
+  "name": "textobj m a < bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a <"
+ },
+ {
+  "name": "textobj m i ) bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m i )"
+ },
+ {
+  "name": "textobj m a ) bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f d m a )"
+ },
+ {
+  "name": "textobj m i ( quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i ("
+ },
+ {
+  "name": "textobj m a ( quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a ("
+ },
+ {
+  "name": "textobj m i [ quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i ["
+ },
+ {
+  "name": "textobj m a [ quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a ["
+ },
+ {
+  "name": "textobj m i { quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i {"
+ },
+ {
+  "name": "textobj m a { quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a {"
+ },
+ {
+  "name": "textobj m i \" quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i \""
+ },
+ {
+  "name": "textobj m a \" quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a \""
+ },
+ {
+  "name": "textobj m i ' quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i '"
+ },
+ {
+  "name": "textobj m a ' quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a '"
+ },
+ {
+  "name": "textobj m i < quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i <"
+ },
+ {
+  "name": "textobj m a < quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a <"
+ },
+ {
+  "name": "textobj m i ) quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m i )"
+ },
+ {
+  "name": "textobj m a ) quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f q m a )"
+ },
+ {
+  "name": "textobj m i ( single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i ("
+ },
+ {
+  "name": "textobj m a ( single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a ("
+ },
+ {
+  "name": "textobj m i [ single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i ["
+ },
+ {
+  "name": "textobj m a [ single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a ["
+ },
+ {
+  "name": "textobj m i { single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i {"
+ },
+ {
+  "name": "textobj m a { single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a {"
+ },
+ {
+  "name": "textobj m i \" single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i \""
+ },
+ {
+  "name": "textobj m a \" single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a \""
+ },
+ {
+  "name": "textobj m i ' single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i '"
+ },
+ {
+  "name": "textobj m a ' single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a '"
+ },
+ {
+  "name": "textobj m i < single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i <"
+ },
+ {
+  "name": "textobj m a < single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a <"
+ },
+ {
+  "name": "textobj m i ) single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m i )"
+ },
+ {
+  "name": "textobj m a ) single-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f x m a )"
+ },
+ {
+  "name": "textobj m i ( on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i ("
+ },
+ {
+  "name": "textobj m a ( on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a ("
+ },
+ {
+  "name": "textobj m i [ on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i ["
+ },
+ {
+  "name": "textobj m a [ on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a ["
+ },
+ {
+  "name": "textobj m i { on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i {"
+ },
+ {
+  "name": "textobj m a { on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a {"
+ },
+ {
+  "name": "textobj m i \" on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i \""
+ },
+ {
+  "name": "textobj m a \" on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a \""
+ },
+ {
+  "name": "textobj m i ' on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i '"
+ },
+ {
+  "name": "textobj m a ' on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a '"
+ },
+ {
+  "name": "textobj m i < on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i <"
+ },
+ {
+  "name": "textobj m a < on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a <"
+ },
+ {
+  "name": "textobj m i ) on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m i )"
+ },
+ {
+  "name": "textobj m a ) on-open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m a )"
+ },
+ {
+  "name": "textobj m i ( on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i ("
+ },
+ {
+  "name": "textobj m a ( on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a ("
+ },
+ {
+  "name": "textobj m i [ on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i ["
+ },
+ {
+  "name": "textobj m a [ on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a ["
+ },
+ {
+  "name": "textobj m i { on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i {"
+ },
+ {
+  "name": "textobj m a { on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a {"
+ },
+ {
+  "name": "textobj m i \" on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i \""
+ },
+ {
+  "name": "textobj m a \" on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a \""
+ },
+ {
+  "name": "textobj m i ' on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i '"
+ },
+ {
+  "name": "textobj m a ' on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a '"
+ },
+ {
+  "name": "textobj m i < on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i <"
+ },
+ {
+  "name": "textobj m a < on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a <"
+ },
+ {
+  "name": "textobj m i ) on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m i )"
+ },
+ {
+  "name": "textobj m a ) on-close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m a )"
+ },
+ {
+  "name": "textobj m i ( on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i ("
+ },
+ {
+  "name": "textobj m a ( on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a ("
+ },
+ {
+  "name": "textobj m i [ on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i ["
+ },
+ {
+  "name": "textobj m a [ on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a ["
+ },
+ {
+  "name": "textobj m i { on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i {"
+ },
+ {
+  "name": "textobj m a { on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a {"
+ },
+ {
+  "name": "textobj m i \" on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i \""
+ },
+ {
+  "name": "textobj m a \" on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a \""
+ },
+ {
+  "name": "textobj m i ' on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i '"
+ },
+ {
+  "name": "textobj m a ' on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a '"
+ },
+ {
+  "name": "textobj m i < on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i <"
+ },
+ {
+  "name": "textobj m a < on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a <"
+ },
+ {
+  "name": "textobj m i ) on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m i )"
+ },
+ {
+  "name": "textobj m a ) on-brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m a )"
+ },
+ {
+  "name": "textobj m i ( angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i ("
+ },
+ {
+  "name": "textobj m a ( angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a ("
+ },
+ {
+  "name": "textobj m i [ angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i ["
+ },
+ {
+  "name": "textobj m a [ angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a ["
+ },
+ {
+  "name": "textobj m i { angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i {"
+ },
+ {
+  "name": "textobj m a { angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a {"
+ },
+ {
+  "name": "textobj m i \" angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i \""
+ },
+ {
+  "name": "textobj m a \" angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a \""
+ },
+ {
+  "name": "textobj m i ' angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i '"
+ },
+ {
+  "name": "textobj m a ' angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a '"
+ },
+ {
+  "name": "textobj m i < angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i <"
+ },
+ {
+  "name": "textobj m a < angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a <"
+ },
+ {
+  "name": "textobj m i ) angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m i )"
+ },
+ {
+  "name": "textobj m a ) angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f t m a )"
+ },
+ {
+  "name": "textobj m i ( on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i ("
+ },
+ {
+  "name": "textobj m a ( on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a ("
+ },
+ {
+  "name": "textobj m i [ on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i ["
+ },
+ {
+  "name": "textobj m a [ on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a ["
+ },
+ {
+  "name": "textobj m i { on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i {"
+ },
+ {
+  "name": "textobj m a { on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a {"
+ },
+ {
+  "name": "textobj m i \" on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i \""
+ },
+ {
+  "name": "textobj m a \" on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a \""
+ },
+ {
+  "name": "textobj m i ' on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i '"
+ },
+ {
+  "name": "textobj m a ' on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a '"
+ },
+ {
+  "name": "textobj m i < on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i <"
+ },
+ {
+  "name": "textobj m a < on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a <"
+ },
+ {
+  "name": "textobj m i ) on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m i )"
+ },
+ {
+  "name": "textobj m a ) on-quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m a )"
+ },
+ {
+  "name": "textobj m a ( count 2",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f b 2 m a ("
+ },
+ {
+  "name": "textobj m i ( multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "j f s m i ("
+ },
+ {
+  "name": "textobj m i ( spans lines",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "j w w m i ("
+ },
+ {
+  "name": "textobj m i | any char",
+  "text": "a/b/c\n",
+  "keys": "l l m i /"
+ },
+ {
+  "name": "match m m open",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( m m"
+ },
+ {
+  "name": "match m m close",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ) m m"
+ },
+ {
+  "name": "match m m bracket",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f [ m m"
+ },
+ {
+  "name": "match m m brace",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f { m m"
+ },
+ {
+  "name": "match m m quote",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f \" m m"
+ },
+ {
+  "name": "match m m none",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f a m m"
+ },
+ {
+  "name": "match m m angle",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f < m m"
+ },
+ {
+  "name": "match m m multiline",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "j f ( m m"
+ },
+ {
+  "name": "match m m select mode",
+  "text": "call(a, (b c), [d e]) { \"q s\" 'x y' } <t>\nnext (line\nspans) here\n",
+  "keys": "f ( v m m"
+ },
+ {
+  "name": "textobj m i p first",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "m i p"
+ },
+ {
+  "name": "textobj m a p first",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "m a p"
+ },
+ {
+  "name": "textobj m i p second-line",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j m i p"
+ },
+ {
+  "name": "textobj m a p second-line",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j m a p"
+ },
+ {
+  "name": "textobj m i p blank",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j j m i p"
+ },
+ {
+  "name": "textobj m a p blank",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j j m a p"
+ },
+ {
+  "name": "textobj m i p blank2",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j j j m i p"
+ },
+ {
+  "name": "textobj m a p blank2",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j j j m a p"
+ },
+ {
+  "name": "textobj m i p third",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "4 j m i p"
+ },
+ {
+  "name": "textobj m a p third",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "4 j m a p"
+ },
+ {
+  "name": "textobj m i p last",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "g e m i p"
+ },
+ {
+  "name": "textobj m a p last",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "g e m a p"
+ },
+ {
+  "name": "textobj m i p end-of-line",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j g l m i p"
+ },
+ {
+  "name": "textobj m a p end-of-line",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "j g l m a p"
+ },
+ {
+  "name": "textobj m a p count 2",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "2 m a p"
+ },
+ {
+  "name": "textobj m i p count 2",
+  "text": "first line\nsecond line\n\n\nthird para\nmore\n\nlast\n",
+  "keys": "2 m i p"
  }
 ]

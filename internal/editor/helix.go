@@ -467,6 +467,13 @@ func HelixModes() []*Mode {
 	if err := normal.BindSubmap("g", g); err != nil {
 		panic(err)
 	}
+	match := keys.New("Match")
+	match.MustBind("m", MatchBrackets)
+	match.MustBind("i", SelectTextobjectInner)
+	match.MustBind("a", SelectTextobjectAround)
+	if err := normal.BindSubmap("m", match); err != nil {
+		panic(err)
+	}
 	next, prev := keys.New("Right bracket"), keys.New("Left bracket")
 	next.MustBind("g", GotoNextChange)
 	next.MustBind("G", GotoLastChange)
