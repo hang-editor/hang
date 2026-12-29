@@ -37,6 +37,9 @@ type Picker struct {
 	// Ordered keeps the items' order among equal matches, instead of
 	// preferring shorter labels.
 	Ordered bool
+	// Unfiltered shows every item in order, whatever the query: the query
+	// is the program's to answer, as a global search's pattern.
+	Unfiltered bool
 
 	items   []Item
 	chars   []util.Chars
@@ -94,6 +97,12 @@ func (p *Picker) Matches() []string {
 func (p *Picker) filter() {
 	p.cursor = 0
 	p.matches = p.matches[:0]
+	if p.Unfiltered {
+		for i := range p.items {
+			p.matches = append(p.matches, match{item: i})
+		}
+		return
+	}
 	pattern := strings.Fields(string(p.query))
 	for i := range p.items {
 		m, ok := p.matchItem(i, pattern)

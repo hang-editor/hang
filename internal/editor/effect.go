@@ -66,6 +66,8 @@ var (
 	JumplistPicker               = pickerAction("jumplist_picker", "jumps", "Open jumplist picker")
 	LastPicker                   = pickerAction("last_picker", "last", "Open last picker")
 	CommandPalette               = pickerAction("command_palette", "commands", "Open command palette")
+	GlobalSearch                 = pickerAction("global_search", "global_search", "Global search in workspace folder")
+	ChangedFilePicker            = pickerAction("changed_file_picker", "changed_files", "Open changed file picker")
 )
 
 // WindowCommand asks the program to split, close or move between windows.

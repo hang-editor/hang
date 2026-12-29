@@ -95,6 +95,10 @@ type Model struct {
 	pickerKind string
 	// lastPicker is the picker closed last, which space ' reopens.
 	lastPicker lastPicker
+	// searchQuery and searchSeq are the global search's last pattern and
+	// request; older answers are dropped.
+	searchQuery string
+	searchSeq   int
 
 	width, height int
 
@@ -395,6 +399,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHierarchy(msg)
 	case lspLenses:
 		m.lspLenses(msg)
+	case searchResults:
+		m.searchResults(msg)
+	case changedList:
+		m.changedList(msg)
 	case lspFileTargets:
 		return m.openTargets(msg.b, msg.targets, msg.split)
 	case lspWillFiles:

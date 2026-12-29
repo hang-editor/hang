@@ -700,6 +700,8 @@ func HelixModes() []*Mode {
 	space.MustBind("j", JumplistPicker)
 	space.MustBind("'", LastPicker)
 	space.MustBind("?", CommandPalette)
+	space.MustBind("/", GlobalSearch)
+	space.MustBind("g", ChangedFilePicker)
 	if err := space.BindSubmap("w", win); err != nil {
 		panic(err)
 	}

@@ -58,6 +58,15 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 		return m.filePicker(dir)
 	case "jumps":
 		m.jumplistPicker()
+	case "global_search":
+		m.picker, m.pickerKind = picker.New("Global search"), kind
+		m.picker.Unfiltered = true
+		m.searchQuery = ""
+	case "changed_files":
+		m.picker, m.pickerKind = picker.New("Changed files"), kind
+		m.picker.Loading = true
+		root := m.opts.Root
+		return func() tea.Msg { return changedFiles(root) }
 	case "commands":
 		m.commandPalette()
 	case "last":
@@ -155,7 +164,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 	defer m.showAsk()
 	switch m.picker.Key(k) {
 	case picker.Stay:
-		return m.workspaceSymbolQuery()
+		return tea.Batch(m.workspaceSymbolQuery(), m.globalSearchQuery())
 	case picker.Close:
 		if m.pickerKind == "ask" {
 			m.answer(-1)
@@ -165,6 +174,23 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		item, _ := m.picker.Selected()
 		m.closePicker()
 		switch v := item.Value.(type) {
+		case grepItem:
+			_, err := m.openTarget(nil, fmt.Sprintf("%s:%d:%d", v.path, v.line, v.col), "")
+			if err != nil {
+				m.fail(err.Error())
+			}
+			m.scroll()
+		case changedItem:
+			if v.deleted {
+				m.fail(v.path + " was deleted")
+				return nil
+			}
+			b, err := m.openFile(v.path)
+			if err != nil {
+				m.fail(err.Error())
+				return nil
+			}
+			m.show(b)
 		case jumpItem:
 			b, _ := v.j.Doc.(*buffer)
 			if b == nil || m.bufferIndex(b) < 0 {
