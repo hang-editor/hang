@@ -9,9 +9,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/alecthomas/chroma/v2"
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 )
 
 // Model is the whole program state. Only Update changes it.
@@ -38,6 +40,13 @@ type Model struct {
 	// configErr is the full error of the last config load, for
 	// :config-error.
 	configErr error
+
+	// Highlighting: hl moves with every edit; lexed is the version last
+	// lexed, and lexing is true while a lexer runs.
+	lexer  chroma.Lexer
+	hl     syntax.Highlights
+	lexed  int
+	lexing bool
 }
 
 // Options configure the program.
@@ -75,7 +84,8 @@ func New(path, contents string, opts Options) *Model {
 		opts.PluginWait = 50 * time.Millisecond
 	}
 	ed := editor.NewHelix(contents)
-	m := &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24, opts: opts}
+	m := &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24, opts: opts,
+		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
 	m.loadConfig()
 	return m
 }
@@ -83,16 +93,23 @@ func New(path, contents string, opts Options) *Model {
 // Editor returns the editor, for tests.
 func (m *Model) Editor() *editor.Editor { return m.ed }
 
-func (m *Model) Init() tea.Cmd { return nil }
+func (m *Model) Init() tea.Cmd { return m.syncHighlights() }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	cmd := m.update(msg)
+	return m, tea.Batch(cmd, m.syncHighlights())
+}
+
+func (m *Model) update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
-		return m, m.key(msg.String())
+		return m.key(msg.String())
 	case pluginDone:
-		return m, m.pluginDone(msg)
+		return m.pluginDone(msg)
+	case lexed:
+		m.lexedResult(msg)
 	case tea.PasteMsg:
 		if m.prompt != nil {
 			m.prompt.text += strings.ReplaceAll(msg.Content, "\n", " ")
@@ -101,7 +118,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	m.scroll()
-	return m, nil
+	return nil
 }
 
 // key handles one key press, written as hang writes keys.

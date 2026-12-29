@@ -1,0 +1,172 @@
+// Package syntax colors text. Its spans are byte ranges with a Class that
+// themes map to styles, whichever provider found them: Chroma now, LSP
+// semantic tokens later.
+package syntax
+
+import (
+	"embed"
+	"path/filepath"
+	"sort"
+
+	"github.com/alecthomas/chroma/v2"
+	"github.com/alecthomas/chroma/v2/lexers"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// Class is what a span of text is, as far as colors go.
+type Class uint8
+
+const (
+	None Class = iota
+	Keyword
+	Type
+	Function
+	Variable
+	Constant
+	String
+	Escape
+	Number
+	Comment
+	Operator
+	Punctuation
+	Attribute
+	Namespace
+	Tag
+	Invalid
+	// NumClasses counts the classes, for tables indexed by Class.
+	NumClasses
+)
+
+var classNames = [...]string{"none", "keyword", "type", "function", "variable", "constant", "string",
+	"escape", "number", "comment", "operator", "punctuation", "attribute", "namespace", "tag", "invalid"}
+
+func (c Class) String() string { return classNames[c] }
+
+// Span colors the bytes From up to To.
+type Span struct {
+	From, To int
+	Class    Class
+}
+
+// Highlights are the spans for one version of a document: sorted, not
+// overlapping, without None spans.
+type Highlights struct {
+	Version int
+	Spans   []Span
+}
+
+// In returns the spans that overlap [from, to).
+func (h Highlights) In(from, to int) []Span {
+	i := sort.Search(len(h.Spans), func(i int) bool { return h.Spans[i].To > from })
+	j := i
+	for j < len(h.Spans) && h.Spans[j].From < to {
+		j++
+	}
+	return h.Spans[i:j]
+}
+
+// Map moves the spans through changes made since they were computed, for
+// the frames until a new result arrives. Text inserted inside a span takes
+// its class; a span that was deleted disappears.
+func (h Highlights) Map(c text.ChangeSet, version int) Highlights {
+	out := make([]Span, 0, len(h.Spans))
+	for _, s := range h.Spans {
+		from := c.MapPos(s.From, text.After)
+		to := c.MapPos(s.To, text.Before)
+		if from < to {
+			out = append(out, Span{from, to, s.Class})
+		}
+	}
+	return Highlights{Version: version, Spans: out}
+}
+
+//go:embed lexers/*.xml
+var lexerFiles embed.FS
+
+func init() {
+	entries, err := lexerFiles.ReadDir("lexers")
+	if err != nil {
+		panic(err)
+	}
+	for _, e := range entries {
+		lexers.Register(chroma.MustNewXMLLexer(lexerFiles, "lexers/"+e.Name()))
+	}
+}
+
+// Lexer chooses a Chroma lexer by file name, then by content. It returns
+// nil for plain text.
+func Lexer(path, contents string) chroma.Lexer {
+	var l chroma.Lexer
+	if path != "" {
+		l = lexers.Match(filepath.Base(path))
+	}
+	if l == nil && contents != "" {
+		l = lexers.Analyse(contents)
+	}
+	if l == nil || l == lexers.Fallback || l.Config().Name == "plaintext" {
+		return nil // nothing to color
+	}
+	return chroma.Coalesce(l)
+}
+
+// Lex colors src with a Chroma lexer.
+func Lex(l chroma.Lexer, src string, version int) (Highlights, error) {
+	h := Highlights{Version: version}
+	it, err := l.Tokenise(nil, src)
+	if err != nil {
+		return h, err
+	}
+	pos := 0
+	for tok := it(); tok != chroma.EOF; tok = it() {
+		end := min(pos+len(tok.Value), len(src))
+		if c := classOf(tok.Type); c != None && pos < end {
+			if n := len(h.Spans); n > 0 && h.Spans[n-1].To == pos && h.Spans[n-1].Class == c {
+				h.Spans[n-1].To = end
+			} else {
+				h.Spans = append(h.Spans, Span{pos, end, c})
+			}
+		}
+		pos = end
+	}
+	return h, nil
+}
+
+// classOf maps Chroma's token types to classes, most specific first.
+func classOf(t chroma.TokenType) Class {
+	switch {
+	case t == chroma.KeywordConstant || t == chroma.NameConstant || t == chroma.NameBuiltinPseudo:
+		return Constant
+	case t == chroma.KeywordType || t == chroma.NameClass:
+		return Type
+	case t == chroma.KeywordNamespace:
+		return Keyword
+	case t.InCategory(chroma.Keyword):
+		return Keyword
+	case t == chroma.NameFunction || t == chroma.NameFunctionMagic || t == chroma.NameBuiltin:
+		return Function
+	case t == chroma.NameDecorator || t == chroma.NameAttribute:
+		return Attribute
+	case t == chroma.NameNamespace:
+		return Namespace
+	case t == chroma.NameTag:
+		return Tag
+	case t == chroma.NameVariable || t == chroma.NameVariableInstance || t == chroma.NameVariableGlobal:
+		return Variable
+	case t == chroma.LiteralStringEscape || t == chroma.LiteralStringInterpol:
+		return Escape
+	case t.InSubCategory(chroma.LiteralString):
+		return String
+	case t.InSubCategory(chroma.LiteralNumber):
+		return Number
+	case t.InCategory(chroma.Comment):
+		return Comment
+	case t.InCategory(chroma.Operator):
+		return Operator
+	case t == chroma.Punctuation:
+		return Punctuation
+	case t == chroma.Error:
+		return Invalid
+	}
+	return None
+}

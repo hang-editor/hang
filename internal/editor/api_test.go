@@ -66,3 +66,26 @@ func TestSetModesKeepsTheActiveMode(t *testing.T) {
 		t.Errorf("effects %+v", effs)
 	}
 }
+
+func TestChangesSince(t *testing.T) {
+	e := NewHelix("one two")
+	before := e.Text()
+	v := e.Version()
+	e.HandleKeys("w d i x y esc u U")
+	cs, ok := e.ChangesSince(v)
+	if !ok {
+		t.Fatal("no changes")
+	}
+	if got := cs.Apply(before).String(); got != e.Text().String() {
+		t.Errorf("composed changes give %q, text is %q", got, e.Text().String())
+	}
+	if _, ok := e.ChangesSince(v - 1); ok {
+		t.Error("a version before the editor existed")
+	}
+	for i := 0; i < maxLog+1; i++ {
+		e.InsertText("z")
+	}
+	if _, ok := e.ChangesSince(v); ok {
+		t.Error("a version older than the log")
+	}
+}

@@ -332,7 +332,7 @@ Highlighting comes from providers behind one Go interface, `syntax.Provider`. Ea
 | 2 | LSP semantic tokens | Once a server that supports them answers |
 | later | tree-sitter | Only in builds with the `treesitter` build tag |
 
-- **Chroma** lexes on a goroutine. It keeps the lexer state at the start of every 100th line, so an edit only re-lexes from the last saved state before it. Until the result arrives, old colors move with the edit.
+- **Chroma** lexes on a goroutine, one run at a time. Until the result arrives, old colors move with the edit; a result for an older version is moved through the changes since. **Built:** each run lexes the whole text, about 70 ms for a 4,000-line Go file and 150 ms for 8,000 lines. Resuming from a saved state every 100th line, as first planned, needs Chroma's lexer state stack, which its API does not expose (only a named start state); it waits until large files make it necessary.
 - **Semantic tokens** are requested for the visible lines first, then for the whole file, then updated with deltas. Most servers need a while after starting before they send any, so Chroma colors are what you see first.
 - **Themes** map both Chroma's token classes and LSP token types to the same named styles, so the colors do not jump when semantic tokens arrive.
 - **Zirric itself:** Chroma has no Zirric lexer, and `zirric lsp` has no semantic tokens yet. hang therefore ships a Chroma lexer for Zirric, written as one XML file.

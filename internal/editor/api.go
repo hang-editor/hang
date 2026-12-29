@@ -12,6 +12,35 @@ import (
 // computed for one version is stale once it differs.
 func (e *Editor) Version() int { return e.version }
 
+// maxLog is how many changes ChangesSince can look back.
+const maxLog = 256
+
+func (e *Editor) changed(c text.ChangeSet) {
+	e.version++
+	if len(e.log) == maxLog {
+		e.log = append(e.log[:0:0], e.log[1:]...)
+	}
+	e.log = append(e.log, c)
+}
+
+// ChangesSince returns the changes from version to the current one,
+// composed, or false if that version is too old to tell.
+func (e *Editor) ChangesSince(version int) (text.ChangeSet, bool) {
+	n := e.version - version
+	if n < 0 || n > len(e.log) {
+		return text.ChangeSet{}, false
+	}
+	cs := text.Identity(e.text.Len())
+	if n == 0 {
+		return cs, true
+	}
+	cs = e.log[len(e.log)-n]
+	for _, c := range e.log[len(e.log)-n+1:] {
+		cs = cs.Compose(c)
+	}
+	return cs, true
+}
+
 // Modes returns the modes by name.
 func (e *Editor) Modes() map[string]*Mode { return e.modes }
 

@@ -83,8 +83,11 @@ type Editor struct {
 	pendingText   text.Rope
 
 	effects []Effect
-	// version counts changes to the text, including undo and redo.
+	// version counts changes to the text, including undo and redo; log
+	// keeps the latest changes, so results computed for an older version
+	// can be moved through them.
 	version int
+	log     []text.ChangeSet
 
 	// Message is the last status message, for the UI.
 	Message string
@@ -176,7 +179,7 @@ func (e *Editor) Apply(c text.ChangeSet, sel *text.Selection) {
 	composed := e.pending.Compose(c)
 	e.pending = &composed
 	e.text = c.Apply(e.text)
-	e.version++
+	e.changed(c)
 	if sel != nil {
 		e.SetSelection(*sel)
 	} else {
@@ -216,7 +219,7 @@ func (e *Editor) Undo(count int) {
 			return
 		}
 		e.text = c.Apply(e.text)
-		e.version++
+		e.changed(c)
 		e.SetSelection(sel)
 	}
 }
@@ -231,7 +234,7 @@ func (e *Editor) Redo(count int) {
 			return
 		}
 		e.text = c.Apply(e.text)
-		e.version++
+		e.changed(c)
 		e.SetSelection(sel)
 	}
 }

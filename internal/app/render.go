@@ -12,6 +12,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
+	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
@@ -34,7 +35,44 @@ var (
 		"select": lipgloss.NewStyle().Background(lipgloss.Color("#ff9e64")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
 	}
 	modeLabels = map[string]string{"normal": "NOR", "insert": "INS", "select": "SEL"}
+
+	// syntaxColors are the foregrounds of the syntax classes.
+	syntaxColors = map[syntax.Class]string{
+		syntax.Keyword: "#bb9af7", syntax.Type: "#2ac3de", syntax.Function: "#7aa2f7",
+		syntax.Variable: "#c0caf5", syntax.Constant: "#ff9e64", syntax.String: "#9ece6a",
+		syntax.Escape: "#89ddff", syntax.Number: "#ff9e64", syntax.Comment: "#565f89",
+		syntax.Operator: "#89ddff", syntax.Punctuation: "#a9b1d6", syntax.Attribute: "#e0af68",
+		syntax.Namespace: "#7dcfff", syntax.Tag: "#f7768e", syntax.Invalid: "#f7768e",
+	}
 )
+
+// Cell layers: what a cell is besides its syntax class.
+const (
+	layerPlain = iota
+	layerSelection
+	layerCursor
+	layerSecondary
+	numLayers
+)
+
+// cellStyles combine each layer with each syntax class. Cursors keep their
+// own colors so they stay visible on any text.
+var cellStyles = func() (t [numLayers][syntax.NumClasses]lipgloss.Style) {
+	for c := syntax.Class(0); c < syntax.NumClasses; c++ {
+		plain := stylePlain
+		if col, ok := syntaxColors[c]; ok {
+			plain = plain.Foreground(lipgloss.Color(col))
+		}
+		if c == syntax.Comment {
+			plain = plain.Italic(true)
+		}
+		t[layerPlain][c] = plain
+		t[layerSelection][c] = plain.Background(styleSelection.GetBackground())
+		t[layerCursor][c] = styleCursor
+		t[layerSecondary][c] = styleSecondary
+	}
+	return t
+}()
 
 func (m *Model) View() tea.View {
 	if m.quitting {
@@ -139,19 +177,30 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 
 		start, end := t.LineStart(line), t.LineStart(line+1)
 		ranges := rangesIn(sel, start, max(end, start+1))
+		spans := m.hl.In(start, end)
+		classAt := func(p int) syntax.Class {
+			for len(spans) > 0 && spans[0].To <= p {
+				spans = spans[1:]
+			}
+			if len(spans) > 0 && spans[0].From <= p {
+				return spans[0].Class
+			}
+			return syntax.None
+		}
 		s := t.Slice(start, end)
 		pos, col := start, 0
 		state := -1
 		cell := func(p int, g string, w int) bool {
-			st := &stylePlain
+			layer := layerPlain
 			switch {
 			case p == primary:
-				st = &styleCursor
+				layer = layerCursor
 			case cursors[p]:
-				st = &styleSecondary
+				layer = layerSecondary
 			case inRanges(ranges, p):
-				st = &styleSelection
+				layer = layerSelection
 			}
+			st := &cellStyles[layer][classAt(p)]
 			if p == primary {
 				cur = tea.NewCursor(gw+col-m.left, y)
 			}
