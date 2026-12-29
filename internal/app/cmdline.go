@@ -19,6 +19,9 @@ const (
 	argOption
 	argTheme
 	argLanguage
+	// argWorkspaceCommand is the name of a command the buffer's servers
+	// offer, then its arguments.
+	argWorkspaceCommand
 )
 
 // typableCommands are the commands runCommand and typedCommand know, by
@@ -53,7 +56,7 @@ var typableCommands = map[string]argKind{
 	"lsp-stop": argNone, "color-presentation": argNone, "replace-all": argNone, "replace": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
 	"insert-output": argNone, "append-output": argNone, "run-shell-command": argNone,
 	"run": argNone, "run-stop": argNone, "run-input": argNone, "run-eof": argNone, "runnables": argNone,
-	"lsp-workspace-command": argNone, "lsp-log": argNone,
+	"lsp-workspace-command": argWorkspaceCommand, "lsp-log": argNone,
 	"copilot-sign-in": argNone, "copilot-sign-out": argNone,
 	"clear-register": argNone, "yank-join": argNone,
 	"clipboard-yank": argNone, "primary-clipboard-yank": argNone,
@@ -117,6 +120,10 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 		return start, matching(names, arg)
 	case argLanguage:
 		return start, matching(append([]string{"text"}, syntax.LanguageNames()...), arg)
+	case argWorkspaceCommand:
+		if nth == 0 {
+			return start, matching(m.workspaceCommandNames(), arg)
+		}
 	}
 	return start, nil
 }

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -311,4 +312,22 @@ func commandArgs(s, uri string) ([]json.RawMessage, error) {
 		v, _ := json.Marshal(word)
 		args, s = append(args, v), rest
 	}
+}
+
+// workspaceCommandNames are the commands the shown buffer's servers offer,
+// sorted, for completing :lsp-workspace-command.
+func (m *Model) workspaceCommandNames() []string {
+	var names []string
+	for _, d := range m.b.docs {
+		if !d.open || d.srv.client == nil {
+			continue
+		}
+		for _, cmd := range d.srv.client.Commands() {
+			if !slices.Contains(names, cmd) {
+				names = append(names, cmd)
+			}
+		}
+	}
+	slices.Sort(names)
+	return names
 }

@@ -252,6 +252,16 @@ func TestWorkspaceCommands(t *testing.T) {
 		c.Call(context.Background(), "fake/fileOps", nil, &ops)
 		return strings.Count(strings.Join(ops, " "), "hello")
 	}
+	// The : prompt completes the names; arguments are left alone.
+	if start, got := m.completeCommandLine(":", "lsp-workspace-command fake.h"); start != 22 || strings.Join(got, " ") != "fake.hello" {
+		t.Errorf("completed %d %q", start, got)
+	}
+	if _, got := m.completeCommandLine(":", "lsp-workspace-command "); strings.Join(got, " ") != "fake.hello fake.makeFile fake.run fake.withArgs" {
+		t.Errorf("all names %q", got)
+	}
+	if _, got := m.completeCommandLine(":", "lsp-workspace-command fake.withArgs fa"); got != nil {
+		t.Errorf("arguments completed: %q", got)
+	}
 	d.press(": " + keysOfText("lsp-workspace-command") + " enter")
 	if m.picker == nil || m.pickerKind != "workspace_commands" {
 		t.Fatalf("no picker: %q", m.message)

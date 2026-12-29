@@ -67,7 +67,7 @@ it again to bring it up to date.
 `:lsp-workspace-command` lists the commands the buffer's servers offer
 for the whole workspace, such as organizing imports or reloading the
 project, and runs the one you pick; `:lsp-workspace-command <name>` runs
-one directly. The status line says when it finished, with what the
+one directly, and `tab` completes the names. The status line says when it finished, with what the
 server answered (the whole answer in a popup when it is long).
 
 Some commands take arguments, such as gopls's `gopls.run_tests`. Give
