@@ -143,6 +143,7 @@ type commandItem struct{ cmd keys.Command }
 // command_palette; choosing one runs it.
 func (m *Model) commandPalette() {
 	m.picker, m.pickerKind = picker.New("Commands"), "commands"
+	bound := keysOf(m.b.ed.Mode().Keys)
 	var items []picker.Item
 	for _, name := range editor.CommandNames() {
 		c, _ := editor.CommandByName(name)
@@ -153,7 +154,11 @@ func (m *Model) commandPalette() {
 		case *editor.Action:
 			help = c.Help
 		}
-		items = append(items, picker.Item{Label: name + "  " + help, Value: commandItem{c}})
+		label := name + "  " + help
+		if ks := bound[c]; len(ks) > 0 {
+			label += "  (" + strings.Join(ks, ", ") + ")"
+		}
+		items = append(items, picker.Item{Label: label, Value: commandItem{c}})
 	}
 	m.picker.SetItems(items)
 }
@@ -357,4 +362,37 @@ func (m *Model) fileExplorer(dir string) tea.Cmd {
 	m.picker.Ordered = true
 	m.picker.SetItems(items)
 	return nil
+}
+
+// keysOf lists the key sequences bound to each command in k (and the
+// keymaps it inherits), shortest first, as the command palette shows them.
+func keysOf(k *keys.Keymap) map[keys.Command][]string {
+	out := map[keys.Command][]string{}
+	seen := map[string]bool{}
+	var walk func(prefix string, k *keys.Keymap, inherit bool)
+	walk = func(prefix string, k *keys.Keymap, inherit bool) {
+		for m := k; m != nil; m = m.Parent {
+			for _, e := range m.Entries() {
+				seq := prefix + e.Key
+				if seen[seq] {
+					continue // overridden by a nearer keymap
+				}
+				seen[seq] = true
+				if e.Binding.Submap != nil {
+					walk(seq+" ", e.Binding.Submap, false)
+				} else if e.Binding.Command != nil {
+					out[e.Binding.Command] = append(out[e.Binding.Command], seq)
+				}
+			}
+			if !inherit {
+				break
+			}
+		}
+	}
+	walk("", k, true)
+	for c, ks := range out {
+		sort.SliceStable(ks, func(i, j int) bool { return len(ks[i]) < len(ks[j]) })
+		out[c] = ks
+	}
+	return out
 }

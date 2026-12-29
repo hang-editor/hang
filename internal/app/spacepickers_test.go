@@ -31,7 +31,7 @@ func TestLastPickerAndPalette(t *testing.T) {
 		t.Fatal("no command palette")
 	}
 	press(m, "g o t o _ l a s t _ l i n e")
-	if got := m.picker.Matches(); len(got) == 0 || !strings.HasPrefix(got[0], "goto_last_line") {
+	if got := m.picker.Matches(); len(got) == 0 || !strings.HasPrefix(got[0], "goto_last_line") || !strings.HasSuffix(got[0], "(g e)") {
 		t.Fatalf("matches %q", got)
 	}
 	press(m, "esc")
