@@ -15,6 +15,7 @@ buffer's servers and starts any that were installed since.
 |---|---|---|
 | `gopls` | `.go`, `go.mod`, `go.work` | `go.work`, `go.mod`, `.git` |
 | `zirric lsp` | `.zirr` | `Cavefile`, `.git` |
+| `lithia lsp stdio` | `.lithia` | `Potfile`, `.git` |
 | `rust-analyzer` | `.rs` | `Cargo.toml`, `.git` |
 | `typescript-language-server --stdio` | `.ts` `.tsx` `.js` `.jsx` `.mjs` `.cjs` | `package.json`, `tsconfig.json`, `.git` |
 | `pyright-langserver --stdio` | `.py` | `pyproject.toml`, `setup.py`, `.git` |

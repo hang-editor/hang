@@ -192,6 +192,8 @@ func Defaults() []ServerConfig {
 				"functionTypeParameters": true, "parameterNames": true, "rangeVariableTypes": true}}},
 		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric"},
 			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true},
+		{Name: "lithia", Command: []string{"lithia", "lsp", "stdio"}, Files: map[string]string{".lithia": "lithia"},
+			RootMarkers: []string{"Potfile", ".git"}},
 		{Name: "rust-analyzer", Command: []string{"rust-analyzer"}, Files: map[string]string{".rs": "rust"},
 			RootMarkers: []string{"Cargo.toml", ".git"}, AutoFormat: true},
 		{Name: "typescript-language-server", Command: []string{"typescript-language-server", "--stdio"},

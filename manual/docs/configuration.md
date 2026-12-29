@@ -146,8 +146,8 @@ signs out.
 
 Naming a server that does not exist in `hang.settings` or
 `hang.autoFormat` is a config error. The built-in servers are `gopls`,
-`zirric`, `rust-analyzer`, `typescript-language-server`, `pyright`,
-`clangd` and `copilot`.
+`zirric`, `lithia`, `rust-analyzer`, `typescript-language-server`,
+`pyright`, `clangd` and `copilot`.
 
 `settings` are sent when the server starts and whenever it asks for
 them. On `:config-reload`, running servers whose settings changed get
