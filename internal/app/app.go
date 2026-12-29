@@ -137,6 +137,9 @@ type Options struct {
 	Clipboard editor.Clipboard
 	// Servers are the language servers to start for matching files.
 	Servers []hlsp.ServerConfig
+	// OpenExternal opens a web page a language server asks to show; nil
+	// uses the system's opener.
+	OpenExternal func(uri string) error
 	// RecoveryDir is where copies of unsaved buffers go; "" keeps none.
 	RecoveryDir string
 	// Root is the folder the file picker lists; "" is the working

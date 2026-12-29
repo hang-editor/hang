@@ -36,6 +36,22 @@ type (
 		Text   string
 		Log    bool
 	}
+	// Progress reports work the server does: Kind is "begin" (with a
+	// Title), "report" or "end". Token tells works apart.
+	Progress struct {
+		Client                      *Client
+		Token, Kind, Title, Message string
+		Percentage                  *uint32
+	}
+	// ShowDocument asks to show a file, or an external URI; the program
+	// answers on Reply whether it did.
+	ShowDocument struct {
+		Client              *Client
+		URI                 string
+		External, TakeFocus bool
+		Selection           *lsp.Range
+		Reply               chan<- bool
+	}
 	// Refresh asks for the semantic tokens of the server's documents
 	// again.
 	Refresh struct{ Client *Client }
@@ -191,6 +207,8 @@ func capabilities() lsp.ClientCapabilities {
 				CompletionList: &lsp.CompletionListCapabilities{ItemDefaults: []string{"editRange", "insertTextFormat"}},
 			},
 		},
+		Window: lsp.WindowClientCapabilities{WorkDoneProgress: true,
+			ShowDocument: &lsp.ShowDocumentClientCapabilities{Support: true}},
 		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true, ApplyEdit: true,
 			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,
 				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},

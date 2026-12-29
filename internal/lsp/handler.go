@@ -3,6 +3,7 @@ package lsp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 
 	"typefox.dev/lsp"
@@ -72,12 +73,19 @@ func (h *handler) ApplyEdit(ctx context.Context, p *lsp.ApplyWorkspaceEditParams
 	}
 }
 
-func (h *handler) ShowDocument(context.Context, *lsp.ShowDocumentParams) (*lsp.ShowDocumentResult, error) {
-	return &lsp.ShowDocumentResult{Success: false}, nil
+// ShowDocument hands the request to the program and waits for its answer.
+func (h *handler) ShowDocument(ctx context.Context, p *lsp.ShowDocumentParams) (*lsp.ShowDocumentResult, error) {
+	reply := make(chan bool, 1)
+	h.c.send(ShowDocument{Client: h.c, URI: string(p.URI), External: p.External, TakeFocus: p.TakeFocus, Selection: p.Selection, Reply: reply})
+	select {
+	case ok := <-reply:
+		return &lsp.ShowDocumentResult{Success: ok}, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (h *handler) LogTrace(context.Context, *lsp.LogTraceParams) error                   { return nil }
-func (h *handler) Progress(context.Context, *lsp.ProgressParams) error                   { return nil }
 func (h *handler) RegisterCapability(context.Context, *lsp.RegistrationParams) error     { return nil }
 func (h *handler) UnregisterCapability(context.Context, *lsp.UnregistrationParams) error { return nil }
 func (h *handler) Event(context.Context, *any) error                                     { return nil }
@@ -96,5 +104,25 @@ func (h *handler) SemanticTokensRefresh(context.Context) error {
 	return nil
 }
 func (h *handler) TextDocumentContentRefresh(context.Context, *lsp.TextDocumentContentRefreshParams) error {
+	return nil
+}
+
+// Progress passes work done progress on; other progress (partial results)
+// is not asked for.
+func (h *handler) Progress(_ context.Context, p *lsp.ProgressParams) error {
+	raw, err := json.Marshal(p.Value)
+	if err != nil {
+		return nil
+	}
+	var v struct {
+		Kind       string  `json:"kind"`
+		Title      string  `json:"title"`
+		Message    string  `json:"message"`
+		Percentage *uint32 `json:"percentage"`
+	}
+	if json.Unmarshal(raw, &v) != nil || v.Kind == "" {
+		return nil
+	}
+	h.c.send(Progress{Client: h.c, Token: fmt.Sprint(p.Token), Kind: v.Kind, Title: v.Title, Message: v.Message, Percentage: v.Percentage})
 	return nil
 }

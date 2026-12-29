@@ -184,6 +184,25 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		json.Unmarshal(req.Params, &p)
 		f.tokenRequests++
 		return map[string]any{"data": f.tokens(string(p.TextDocument.URI))}, nil
+	case "fake/progress": // starts work and reports half of it done
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "window/workDoneProgress/create", map[string]any{"token": "w1"}).Await(ctx, nil)
+		f.mu.Lock()
+		if err != nil {
+			return nil, err
+		}
+		f.conn.Notify(ctx, "$/progress", map[string]any{"token": "w1", "value": map[string]any{"kind": "begin", "title": "Indexing"}})
+		f.conn.Notify(ctx, "$/progress", map[string]any{"token": "w1", "value": map[string]any{"kind": "report", "message": "a.fake", "percentage": 50}})
+		return nil, nil
+	case "fake/progressEnd":
+		f.conn.Notify(ctx, "$/progress", map[string]any{"token": "w1", "value": map[string]any{"kind": "end"}})
+		return nil, nil
+	case "fake/showDocument": // asks the client to show what the params say
+		f.mu.Unlock()
+		var res lsp.ShowDocumentResult
+		err := f.conn.Call(ctx, "window/showDocument", req.Params).Await(ctx, &res)
+		f.mu.Lock()
+		return res.Success, err
 	case "fake/tokenRequests":
 		return f.tokenRequests, nil
 	case "fake/refresh": // asks the client for tokens again

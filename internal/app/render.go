@@ -562,7 +562,13 @@ func (m *Model) renderBottom() string {
 	case m.isError:
 		return styleError.Render(m.message)
 	case m.message == "":
-		return m.diagnosticAtCursor()
+		if d := m.diagnosticAtCursor(); d != "" {
+			return d
+		}
+		if p := m.progressLine(); p != "" {
+			return styleStatusInactive.Render(p)
+		}
+		return ""
 	default:
 		return m.message
 	}

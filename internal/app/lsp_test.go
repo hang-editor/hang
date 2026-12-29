@@ -610,3 +610,58 @@ fn configure(config: hang.Config) -> hang.Config {
 	sized(m, 40, 6)
 	d.until("the server for .other", func() bool { return len(m.b.ed.Diagnostics()) == 1 })
 }
+
+func TestProgressAndShowDocument(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one\n", "b.fake": "uno\ndos\n"})
+	var opened []string
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")},
+		OpenExternal: func(uri string) error { opened = append(opened, uri); return nil }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 50, 8)
+	d.until("the document open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	c := m.b.docs[0].srv.client
+	bottom := func() string {
+		rows := strings.Split(strings.TrimSuffix(frame(m), "\n"), "\n")
+		return rows[len(rows)-1]
+	}
+
+	go c.Call(context.Background(), "fake/progress", nil, nil)
+	d.until("progress", func() bool { return strings.Contains(bottom(), "fake: Indexing a.fake 50%") })
+	go c.Call(context.Background(), "fake/progressEnd", nil, nil)
+	d.until("progress ended", func() bool { return !strings.Contains(bottom(), "Indexing") })
+
+	// A file to show, with a selection.
+	b := filepath.Join(dir, "b.fake")
+	shown := make(chan bool, 1)
+	go func() {
+		var ok bool
+		c.Call(context.Background(), "fake/showDocument", map[string]any{"uri": hlsp.URI(b), "takeFocus": true,
+			"selection": map[string]any{"start": map[string]any{"line": 1, "character": 0}, "end": map[string]any{"line": 1, "character": 3}}}, &ok)
+		shown <- ok
+	}()
+	d.until("b shown", func() bool { return m.b.path == b })
+	if r := m.b.ed.Selection().PrimaryRange(); r.From() != 4 || r.To() != 7 {
+		t.Errorf("selection %+v", r)
+	}
+	if !<-shown {
+		t.Error("the server is told it was shown")
+	}
+
+	// Web pages go to the opener; other external URIs are refused.
+	go c.Call(context.Background(), "fake/showDocument", map[string]any{"uri": "https://example.com/doc", "external": true}, nil)
+	d.until("opened", func() bool { return len(opened) == 1 })
+	refused := make(chan bool, 1)
+	go func() {
+		var ok bool
+		c.Call(context.Background(), "fake/showDocument", map[string]any{"uri": "file:///bin/sh", "external": true}, &ok)
+		refused <- ok
+	}()
+	d.until("the answer", func() bool { return len(refused) == 1 })
+	if <-refused || len(opened) != 1 {
+		t.Errorf("a file is not opened externally: %v", opened)
+	}
+}

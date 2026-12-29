@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"fmt"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -26,6 +28,14 @@ type server struct {
 	restarts int
 	docs     []*document
 	log      []string
+	// progress is the work the server reports, by token, oldest first.
+	progress []*progress
+}
+
+// progress is one piece of work a server reports.
+type progress struct {
+	token, title, message string
+	percentage            *uint32
 }
 
 // document is a buffer as one server knows it.
@@ -221,6 +231,12 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 				m.message = name + ": " + oneLine(ev.Text)
 			}
 		}
+	case hlsp.Progress:
+		if srv := m.serverOf(ev.Client); srv != nil {
+			srv.updateProgress(ev)
+		}
+	case hlsp.ShowDocument:
+		ev.Reply <- m.showDocument(ev)
 	case hlsp.Refresh:
 		for _, b := range m.bufs {
 			for _, d := range b.docs {
@@ -409,4 +425,101 @@ func (m *Model) stopServers() {
 	for i := 0; i < n; i++ {
 		<-done
 	}
+}
+
+func (srv *server) updateProgress(ev hlsp.Progress) {
+	i := 0
+	for i < len(srv.progress) && srv.progress[i].token != ev.Token {
+		i++
+	}
+	switch ev.Kind {
+	case "begin":
+		p := &progress{token: ev.Token, title: ev.Title, message: ev.Message, percentage: ev.Percentage}
+		if i < len(srv.progress) {
+			srv.progress[i] = p
+		} else {
+			srv.progress = append(srv.progress, p)
+		}
+	case "report":
+		if i < len(srv.progress) {
+			if ev.Message != "" {
+				srv.progress[i].message = ev.Message
+			}
+			if ev.Percentage != nil {
+				srv.progress[i].percentage = ev.Percentage
+			}
+		}
+	case "end":
+		if i < len(srv.progress) {
+			srv.progress = append(srv.progress[:i], srv.progress[i+1:]...)
+		}
+	}
+}
+
+// progressLine describes the newest work of the shown buffer's servers, as
+// "gopls: Loading packages a.go 50%", or "".
+func (m *Model) progressLine() string {
+	for _, d := range m.b.docs {
+		if n := len(d.srv.progress); n > 0 {
+			p := d.srv.progress[n-1]
+			line := d.srv.cfg.Name + ": " + p.title
+			if p.message != "" {
+				line += " " + p.message
+			}
+			if p.percentage != nil {
+				line += fmt.Sprintf(" %d%%", *p.percentage)
+			}
+			return oneLine(line)
+		}
+	}
+	return ""
+}
+
+// showDocument shows a file a server asks for, selecting the range it
+// names, or opens an external URI with the system's opener.
+func (m *Model) showDocument(ev hlsp.ShowDocument) bool {
+	if ev.External {
+		if !strings.HasPrefix(ev.URI, "http://") && !strings.HasPrefix(ev.URI, "https://") {
+			return false // only web pages: a server must not run files
+		}
+		open := m.opts.OpenExternal
+		if open == nil {
+			open = openExternal
+		}
+		if err := open(ev.URI); err != nil {
+			m.fail("cannot open " + ev.URI + ": " + err.Error())
+			return false
+		}
+		return true
+	}
+	path := hlsp.Path(ev.URI)
+	if path == "" {
+		return false
+	}
+	b := m.bufferOf(path)
+	if b == nil {
+		var err error
+		if b, err = m.openFile(path); err != nil {
+			m.fail(err.Error())
+			return false
+		}
+	}
+	m.show(b)
+	if ev.Selection != nil {
+		t := b.ed.Text()
+		from := hlsp.Offset(t, ev.Selection.Start, ev.Client.Encoding)
+		to := hlsp.Offset(t, ev.Selection.End, ev.Client.Encoding)
+		b.ed.SetSelection(text.Single(from, max(from, to)).EnsureInvariants(t))
+	}
+	m.scroll()
+	return true
+}
+
+// openExternal opens a web page with the system's opener.
+func openExternal(uri string) error {
+	name := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		name = "open"
+	}
+	return exec.Command(name, uri).Start()
 }
