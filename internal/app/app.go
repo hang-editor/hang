@@ -318,10 +318,17 @@ func (m *Model) dropScratch(b *buffer) {
 	}
 }
 
-// showOnly shows b in the focused window without recording a jump.
+// showOnly shows b in the focused window without recording a jump. The
+// window keeps where each buffer it showed was scrolled to, as Helix
+// keeps a view's offset per document.
 func (m *Model) showOnly(b *buffer) {
-	if b != m.win.b {
-		m.win.top, m.win.left = 0, 0
+	if w := m.win; b != w.b {
+		if w.scrolls == nil {
+			w.scrolls = map[*buffer][2]int{}
+		}
+		w.scrolls[w.b] = [2]int{w.top, w.left}
+		s := w.scrolls[b]
+		w.top, w.left = min(s[0], max(b.ed.Text().LenLines()-1, 0)), s[1]
 	}
 	m.win.b = b
 	m.focus(m.win)
@@ -832,8 +839,12 @@ func (m *Model) closeBuffer(force bool) {
 		}
 		// Every window that showed it shows the next buffer instead.
 		for _, w := range m.windows() {
+			delete(w.scrolls, b)
 			if w.b == b {
 				w.b, w.top, w.left = next, 0, 0
+				if s, ok := w.scrolls[next]; ok {
+					w.top, w.left = min(s[0], max(next.ed.Text().LenLines()-1, 0)), s[1]
+				}
 			}
 		}
 		m.focus(m.win)

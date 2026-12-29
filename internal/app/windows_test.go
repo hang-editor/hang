@@ -184,3 +184,34 @@ func TestSwapAndTranspose(t *testing.T) {
 		t.Errorf("new hsplit: %d windows at %d", len(ws), m.win.y)
 	}
 }
+
+func TestScrollPerBuffer(t *testing.T) {
+	long := strings.Repeat("line\n", 100)
+	dir := writeFiles(t, map[string]string{"a.txt": long, "b.txt": long})
+	m, err := Open([]string{filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 40, 12)
+	// Scroll a.txt down, then switch away and back: its view returns.
+	// The cursor moves up within the view, which stays: scrolling to the
+	// cursor from the start would end elsewhere.
+	press(m, "5 0 g g k k k")
+	top := m.win.top
+	if top == 0 {
+		t.Fatal("did not scroll")
+	}
+	press(m, "g n")
+	if m.b.path != filepath.Join(dir, "b.txt") || m.win.top != 0 {
+		t.Fatalf("b.txt at %d, cursor %d, path %s", m.win.top, m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()), m.b.path)
+	}
+	press(m, "g p")
+	if m.win.top != top {
+		t.Errorf("a.txt back at %d, was %d", m.win.top, top)
+	}
+	// Another window keeps its own.
+	press(m, "ctrl+w v g n g p")
+	if m.win.top != top {
+		t.Errorf("the new window shows a.txt at %d", m.win.top)
+	}
+}

@@ -8,6 +8,8 @@ type window struct {
 	id        int
 	b         *buffer
 	top, left int // first visible line and column
+	// scrolls are top and left of the other buffers the window showed.
+	scrolls map[*buffer][2]int
 	// jumps is the window's jump list, across the buffers it shows.
 	jumps *editor.JumpList
 
