@@ -81,3 +81,38 @@ Error: module demo of this package does not compile: demo/demo.zirr:6:9: unexpec
 
 **Actual:** the error points into `reflect/packages`, so nothing leads to
 the line at fault. It took bisecting the module to find it.
+
+## `zirric lsp` crashes on a file that is not on disk yet
+
+**Found:** 2026-12-29, while listing what `zirric lsp` offers for
+ZIRRIC_FEATURES.md.
+
+In a package (here hang's `zirric/`, whose Cavefile says `mod hang`),
+open a document that does not exist on disk, as an editor does for a new
+file before its first save:
+
+```json
+{"method": "textDocument/didOpen", "params": {"textDocument": {
+  "uri": "file:///…/zirric/broken.zirr", "languageId": "zirric", "version": 1,
+  "text": "mod hang\n\nfn x() -> Int {\n\treturn undefinedName\n}\n"}}}
+```
+
+**Expected:** the diagnostic an existing file gets for the same code:
+
+```json
+{"severity": 1, "source": "zirric-analyzer",
+ "message": "undefined: undefinedName is not declared anywhere in scope"}
+```
+
+**Actual:** one diagnostic at line 1, column 1, whatever the text, also
+for valid code or a syntax error:
+
+```json
+{"severity": 1, "source": "zirric-parser",
+ "message": "internal parser error: runtime error: invalid memory address or nil pointer dereference"}
+```
+
+The same text opened under the URI of an existing file (`hang.zirr`) gets
+correct diagnostics at the right places, for unknown names and syntax
+errors alike. So a new Zirric file shows only this error until it is
+written.
