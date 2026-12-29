@@ -605,6 +605,31 @@ func HelixModes() []*Mode {
 	normal.MustBind(",", KeepPrimarySelection)
 	normal.MustBind("%", SelectAll)
 	normal.MustBind("~", SwitchCase)
+	for _, b := range []struct {
+		key string
+		a   *Action
+	}{
+		{"J", JoinSelections},
+		{"alt+J", JoinSelectionsSpace},
+		{"alt+,", RemovePrimarySelection},
+		{"&", AlignSelections},
+		{"_", TrimSelections},
+		{"(", RotateSelectionsBackward},
+		{")", RotateSelectionsForward},
+		{"alt+(", RotateSelectionContentsBackward},
+		{"alt+)", RotateSelectionContentsForward},
+		{"alt+:", EnsureSelectionsForward},
+		{"alt+-", MergeSelections},
+		{"alt+_", MergeConsecutiveSelections},
+		{"X", ExtendToLineBounds},
+		{"alt+x", ShrinkToLineBounds},
+		{"`", SwitchToLowercase},
+		{"alt+`", SwitchToUppercase},
+		{"alt+d", DeleteSelectionNoYank},
+		{"alt+c", ChangeSelectionNoYank},
+	} {
+		normal.MustBind(b.key, b.a)
+	}
 	normal.MustBind("r", Replace)
 	normal.MustBind("esc", NormalMode)
 	normal.MustBind(":", CommandMode)

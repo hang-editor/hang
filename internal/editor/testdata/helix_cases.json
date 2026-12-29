@@ -3447,5 +3447,195 @@
   "name": "closest m i m none",
   "text": "f(a, [b, {c}], d)\nx (y) z\n",
   "keys": "j m i m"
+ },
+ {
+  "name": "join J",
+  "text": "one\n  two\nthree\n",
+  "keys": "J"
+ },
+ {
+  "name": "join J count lines",
+  "text": "one\n  two\n\t three\nfour\n",
+  "keys": "x x x J"
+ },
+ {
+  "name": "join J blank line",
+  "text": "one\n   \nthree\n",
+  "keys": "J"
+ },
+ {
+  "name": "join J multi cursor",
+  "text": "a\nb\nc\nd\n",
+  "keys": "C J"
+ },
+ {
+  "name": "join alt+J",
+  "text": "one\n  two\nthree\n",
+  "keys": "x x alt+J"
+ },
+ {
+  "name": "join alt+J blank",
+  "text": "one\n\nthree\n",
+  "keys": "alt+J"
+ },
+ {
+  "name": "join J last line",
+  "text": "one\ntwo",
+  "keys": "j J"
+ },
+ {
+  "name": "remove primary",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter alt+,"
+ },
+ {
+  "name": "remove primary first",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter ( ( ( alt+,"
+ },
+ {
+  "name": "remove primary last one",
+  "text": "a b\n",
+  "keys": "alt+,"
+ },
+ {
+  "name": "align",
+  "text": "a = 1\nbbb = 2\ncc = 3\n",
+  "keys": "% s = enter &"
+ },
+ {
+  "name": "align two columns",
+  "text": "a,b,c\nlong,x,y\nm,nn,o\n",
+  "keys": "% s , enter &"
+ },
+ {
+  "name": "align multiline error",
+  "text": "a\nb\n",
+  "keys": "x &"
+ },
+ {
+  "name": "trim",
+  "text": "  one two  \n",
+  "keys": "x _"
+ },
+ {
+  "name": "trim backward",
+  "text": "  one two  \nx\n",
+  "keys": "x alt+; _"
+ },
+ {
+  "name": "trim all space",
+  "text": "a    b\n",
+  "keys": "l v l l _"
+ },
+ {
+  "name": "trim multi",
+  "text": " a  b \n",
+  "keys": "% s \\ s ? \\ w \\ s ? enter _"
+ },
+ {
+  "name": "rotate forward",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter ) ) i X esc"
+ },
+ {
+  "name": "rotate backward count",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter 2 ( i X esc"
+ },
+ {
+  "name": "rotate contents forward",
+  "text": "a bb ccc\n",
+  "keys": "% s \\ w + enter alt+)"
+ },
+ {
+  "name": "rotate contents backward",
+  "text": "a bb ccc\n",
+  "keys": "% s \\ w + enter alt+("
+ },
+ {
+  "name": "rotate contents groups",
+  "text": "a b c d e\n",
+  "keys": "% s \\ w enter 2 alt+)"
+ },
+ {
+  "name": "ensure forward",
+  "text": "one two three\n",
+  "keys": "% s \\ w + enter alt+; alt+: i X esc"
+ },
+ {
+  "name": "merge",
+  "text": "one two three\n",
+  "keys": "% s \\ w + enter alt+-"
+ },
+ {
+  "name": "merge backward",
+  "text": "one two three\n",
+  "keys": "% s \\ w + enter alt+; alt+-"
+ },
+ {
+  "name": "merge consecutive",
+  "text": "aaabbb ccc\n",
+  "keys": "% s a | b enter alt+_"
+ },
+ {
+  "name": "merge consecutive primary",
+  "text": "ab cd\n",
+  "keys": "% s \\ w enter ) ) alt+_ i X esc"
+ },
+ {
+  "name": "extend to line bounds",
+  "text": "one two\nthree four\nfive\n",
+  "keys": "w v j X"
+ },
+ {
+  "name": "extend to line bounds backward",
+  "text": "one two\nthree four\nfive\n",
+  "keys": "j w v k X"
+ },
+ {
+  "name": "shrink to line bounds",
+  "text": "one two\nthree four\nfive six\nseven\n",
+  "keys": "w v j j alt+x"
+ },
+ {
+  "name": "shrink to line bounds one line",
+  "text": "one two\n",
+  "keys": "w alt+x"
+ },
+ {
+  "name": "shrink full lines",
+  "text": "a\nb\nc\n",
+  "keys": "x x alt+x"
+ },
+ {
+  "name": "lowercase",
+  "text": "HeLLo World\n",
+  "keys": "x `"
+ },
+ {
+  "name": "uppercase",
+  "text": "HeLLo World\n",
+  "keys": "x alt+`"
+ },
+ {
+  "name": "lowercase select mode",
+  "text": "ABC DEF\n",
+  "keys": "v e `"
+ },
+ {
+  "name": "delete noyank",
+  "text": "one two\n",
+  "keys": "w y b alt+d p"
+ },
+ {
+  "name": "change noyank",
+  "text": "one two\n",
+  "keys": "w y b alt+c X esc p"
+ },
+ {
+  "name": "change noyank linewise",
+  "text": "one\ntwo\n",
+  "keys": "x alt+c Z esc"
  }
 ]

@@ -4815,5 +4815,271 @@
   "keys": "j m i m",
   "extents": "f(a, [b, {c}], d)\n|x| (y) z\n",
   "cursors": "f(a, [b, {c}], d)\n^x (y) z\n"
+ },
+ {
+  "name": "join J",
+  "text": "one\n  two\nthree\n",
+  "keys": "J",
+  "extents": "|o|ne two\nthree\n",
+  "cursors": "^one two\nthree\n"
+ },
+ {
+  "name": "join J count lines",
+  "text": "one\n  two\n\t three\nfour\n",
+  "keys": "x x x J",
+  "extents": "|one two three\n|four\n",
+  "cursors": "one two three^\nfour\n"
+ },
+ {
+  "name": "join J blank line",
+  "text": "one\n   \nthree\n",
+  "keys": "J",
+  "extents": "|o|ne\nthree\n",
+  "cursors": "^one\nthree\n"
+ },
+ {
+  "name": "join J multi cursor",
+  "text": "a\nb\nc\nd\n",
+  "keys": "C J",
+  "extents": "|a| |b| c\nd\n",
+  "cursors": "^a ^b c\nd\n"
+ },
+ {
+  "name": "join alt+J",
+  "text": "one\n  two\nthree\n",
+  "keys": "x x alt+J",
+  "extents": "one| |two\nthree\n",
+  "cursors": "one^ two\nthree\n"
+ },
+ {
+  "name": "join alt+J blank",
+  "text": "one\n\nthree\n",
+  "keys": "alt+J",
+  "extents": "|o|ne\nthree\n",
+  "cursors": "^one\nthree\n"
+ },
+ {
+  "name": "join J last line",
+  "text": "one\ntwo",
+  "keys": "j J",
+  "extents": "one\n|t|wo",
+  "cursors": "one\n^two"
+ },
+ {
+  "name": "remove primary",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter alt+,",
+  "extents": "a |b| |c| |d|\n",
+  "cursors": "a ^b ^c ^d\n"
+ },
+ {
+  "name": "remove primary first",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter ( ( ( alt+,",
+  "extents": "|a| b |c| |d|\n",
+  "cursors": "^a b ^c ^d\n"
+ },
+ {
+  "name": "remove primary last one",
+  "text": "a b\n",
+  "keys": "alt+,",
+  "extents": "|a| b\n",
+  "cursors": "^a b\n"
+ },
+ {
+  "name": "align",
+  "text": "a = 1\nbbb = 2\ncc = 3\n",
+  "keys": "% s = enter &",
+  "extents": "a   |=| 1\nbbb |=| 2\ncc  |=| 3\n",
+  "cursors": "a   ^= 1\nbbb ^= 2\ncc  ^= 3\n"
+ },
+ {
+  "name": "align two columns",
+  "text": "a,b,c\nlong,x,y\nm,nn,o\n",
+  "keys": "% s , enter &",
+  "extents": "a   |,|b |,|c\nlong|,|x |,|y\nm   |,|nn|,|o\n",
+  "cursors": "a   ^,b ^,c\nlong^,x ^,y\nm   ^,nn^,o\n"
+ },
+ {
+  "name": "align multiline error",
+  "text": "a\nb\n",
+  "keys": "x &",
+  "extents": "|a\n|b\n",
+  "cursors": "a^\nb\n"
+ },
+ {
+  "name": "trim",
+  "text": "  one two  \n",
+  "keys": "x _",
+  "extents": "  |one two|  \n",
+  "cursors": "  one tw^o  \n"
+ },
+ {
+  "name": "trim backward",
+  "text": "  one two  \nx\n",
+  "keys": "x alt+; _",
+  "extents": "  |one two|  \nx\n",
+  "cursors": "  ^one two  \nx\n"
+ },
+ {
+  "name": "trim all space",
+  "text": "a    b\n",
+  "keys": "l v l l _",
+  "extents": "a  | | b\n",
+  "cursors": "a  ^  b\n"
+ },
+ {
+  "name": "trim multi",
+  "text": " a  b \n",
+  "keys": "% s \\ s ? \\ w \\ s ? enter _",
+  "extents": " |a|  |b| \n",
+  "cursors": " ^a  ^b \n"
+ },
+ {
+  "name": "rotate forward",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter ) ) i X esc",
+  "extents": "X|a| X|b| X|c| X|d|\n",
+  "cursors": "X^a X^b X^c X^d\n"
+ },
+ {
+  "name": "rotate backward count",
+  "text": "a b c d\n",
+  "keys": "% s \\ w enter 2 ( i X esc",
+  "extents": "X|a| X|b| X|c| X|d|\n",
+  "cursors": "X^a X^b X^c X^d\n"
+ },
+ {
+  "name": "rotate contents forward",
+  "text": "a bb ccc\n",
+  "keys": "% s \\ w + enter alt+)",
+  "extents": "|ccc| |a| |bb|\n",
+  "cursors": "cc^c ^a b^b\n"
+ },
+ {
+  "name": "rotate contents backward",
+  "text": "a bb ccc\n",
+  "keys": "% s \\ w + enter alt+(",
+  "extents": "|bb| |ccc| |a|\n",
+  "cursors": "b^b cc^c ^a\n"
+ },
+ {
+  "name": "rotate contents groups",
+  "text": "a b c d e\n",
+  "keys": "% s \\ w enter 2 alt+)",
+  "extents": "|b| |a| |d| |c| |e|\n",
+  "cursors": "^b ^a ^d ^c ^e\n"
+ },
+ {
+  "name": "ensure forward",
+  "text": "one two three\n",
+  "keys": "% s \\ w + enter alt+; alt+: i X esc",
+  "extents": "X|one| X|two| X|three|\n",
+  "cursors": "X^one X^two X^three\n"
+ },
+ {
+  "name": "merge",
+  "text": "one two three\n",
+  "keys": "% s \\ w + enter alt+-",
+  "extents": "|one two three|\n",
+  "cursors": "one two thre^e\n"
+ },
+ {
+  "name": "merge backward",
+  "text": "one two three\n",
+  "keys": "% s \\ w + enter alt+; alt+-",
+  "extents": "|one two three|\n",
+  "cursors": "^one two three\n"
+ },
+ {
+  "name": "merge consecutive",
+  "text": "aaabbb ccc\n",
+  "keys": "% s a | b enter alt+_",
+  "extents": "|aaabbb| ccc\n",
+  "cursors": "aaabb^b ccc\n"
+ },
+ {
+  "name": "merge consecutive primary",
+  "text": "ab cd\n",
+  "keys": "% s \\ w enter ) ) alt+_ i X esc",
+  "extents": "X|ab| X|cd|\n",
+  "cursors": "X^ab X^cd\n"
+ },
+ {
+  "name": "extend to line bounds",
+  "text": "one two\nthree four\nfive\n",
+  "keys": "w v j X",
+  "extents": "|one two\nthree four\n|five\n",
+  "cursors": "one two\nthree four^\nfive\n"
+ },
+ {
+  "name": "extend to line bounds backward",
+  "text": "one two\nthree four\nfive\n",
+  "keys": "j w v k X",
+  "extents": "|one two\nthree four\n|five\n",
+  "cursors": "^one two\nthree four\nfive\n"
+ },
+ {
+  "name": "shrink to line bounds",
+  "text": "one two\nthree four\nfive six\nseven\n",
+  "keys": "w v j j alt+x",
+  "extents": "|one two\nthree four\n|five six\nseven\n",
+  "cursors": "one two\nthree four^\nfive six\nseven\n"
+ },
+ {
+  "name": "shrink to line bounds one line",
+  "text": "one two\n",
+  "keys": "w alt+x",
+  "extents": "|one |two\n",
+  "cursors": "one^ two\n"
+ },
+ {
+  "name": "shrink full lines",
+  "text": "a\nb\nc\n",
+  "keys": "x x alt+x",
+  "extents": "|a\nb\n|c\n",
+  "cursors": "a\nb^\nc\n"
+ },
+ {
+  "name": "lowercase",
+  "text": "HeLLo World\n",
+  "keys": "x `",
+  "extents": "|hello world\n|",
+  "cursors": "hello world^\n"
+ },
+ {
+  "name": "uppercase",
+  "text": "HeLLo World\n",
+  "keys": "x alt+`",
+  "extents": "|HELLO WORLD\n|",
+  "cursors": "HELLO WORLD^\n"
+ },
+ {
+  "name": "lowercase select mode",
+  "text": "ABC DEF\n",
+  "keys": "v e `",
+  "extents": "|abc| DEF\n",
+  "cursors": "ab^c DEF\n"
+ },
+ {
+  "name": "delete noyank",
+  "text": "one two\n",
+  "keys": "w y b alt+d p",
+  "extents": "t|one |wo\n",
+  "cursors": "tone^ wo\n"
+ },
+ {
+  "name": "change noyank",
+  "text": "one two\n",
+  "keys": "w y b alt+c X esc p",
+  "extents": "Xt|one |wo\n",
+  "cursors": "Xtone^ wo\n"
+ },
+ {
+  "name": "change noyank linewise",
+  "text": "one\ntwo\n",
+  "keys": "x alt+c Z esc",
+  "extents": "Z|\n|two\n",
+  "cursors": "Z^\ntwo\n"
  }
 ]
