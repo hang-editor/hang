@@ -53,6 +53,10 @@ Agent support (section 10), DAP debugging (shares most of the LSP machinery), se
 
 TODO:
 
+- Optional inline blame: the cursor line's author, date and summary as dimmed virtual text (`git blame --porcelain`), off by default, an option to toggle.
+- A toggleable file tree sidebar: a narrow window on the left, the explorer's listing as a tree, the shown file marked.
+- More git: stage and reset the hunk under the cursor, a status picker that stages and unstages, a commit message buffer.
+- A better integrated terminal: a real terminal pane with emulation (pure Go, no cgo), so interactive programs work.
 - rust-analyzer's `debugSingle` and `debugRunnable` lenses, once hang can drive a debugger (DAP).
 
 ### Not planned
