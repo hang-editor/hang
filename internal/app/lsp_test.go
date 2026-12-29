@@ -1562,3 +1562,55 @@ func TestCreateAndDeleteFiles(t *testing.T) {
 		t.Errorf("ops %q", ops())
 	}
 }
+
+func TestServerQuestions(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	c := m.b.docs[0].srv.client
+	answers := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/answers", nil, &out)
+		return strings.Join(out, " | ")
+	}
+
+	// A question shows its actions in a picker; choosing one answers.
+	go c.Call(context.Background(), "fake/ask", "Reload?", nil)
+	d.until("the question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	if got := m.picker.Matches(); strings.Join(got, ",") != "Yes,No" || !strings.Contains(frame(m), "Reload?") {
+		t.Errorf("actions %v\n%s", got, frame(m))
+	}
+	d.press("down enter")
+	d.until("answered", func() bool { return answers() == "Reload?: No" })
+
+	// A question waits for an open picker to close; esc answers with
+	// none.
+	d.press("space b")
+	go c.Call(context.Background(), "fake/ask", "First?", nil)
+	d.until("queued", func() bool { return len(m.asks) == 1 })
+	if m.pickerKind != "buffers" {
+		t.Errorf("the question replaced the %s picker", m.pickerKind)
+	}
+	d.press("esc")
+	if m.picker == nil || m.pickerKind != "ask" || !strings.Contains(m.message, "First?") {
+		t.Fatalf("the question after the picker: %q", m.message)
+	}
+	d.press("esc")
+	d.until("answered with none", func() bool { return strings.Count(answers(), "|") == 1 })
+	go c.Call(context.Background(), "fake/ask", "Second?", nil)
+	d.until("the second", func() bool { return m.picker != nil && strings.Contains(m.message, "Second?") })
+	d.press("enter")
+	d.until("both answered", func() bool { return strings.Count(answers(), "|") == 2 })
+	if got := answers(); got != "Reload?: No | First?: none | Second?: Yes" {
+		t.Errorf("answers %q", got)
+	}
+	if m.picker != nil {
+		t.Error("the picker stays open")
+	}
+}

@@ -70,6 +70,9 @@ type Model struct {
 	// filesRoot, when set, is the folder the next file picker lists;
 	// pickedRoot is the one the open file picker lists.
 	filesRoot, pickedRoot string
+	// asks are the servers' questions waiting for an answer, the shown one
+	// first.
+	asks []hlsp.Ask
 	// compCmd is work a completion menu key started, such as resolving
 	// the item it inserted.
 	compCmd tea.Cmd

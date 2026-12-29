@@ -82,6 +82,7 @@ type fake struct {
 	// pulls counts diagnostic requests; diagSuffix ends their messages.
 	pulls      int
 	wsPulls    int
+	answers    []string
 	diagSuffix string
 	// fileOps records file operation messages.
 	fileOps []string
@@ -631,6 +632,25 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		return map[string]any{"edits": edits, "resultId": f.remember(uri, now)}, nil
 	case "fake/deltaRequests":
 		return f.deltaRequests, nil
+	case "fake/ask": // asks the user, and keeps the answer for fake/answers
+		var text string
+		json.Unmarshal(req.Params, &text)
+		f.mu.Unlock()
+		var answer *lsp.MessageActionItem
+		err := f.conn.Call(ctx, "window/showMessageRequest", map[string]any{"type": 3, "message": text,
+			"actions": []map[string]any{{"title": "Yes"}, {"title": "No"}}}).Await(ctx, &answer)
+		f.mu.Lock()
+		if err != nil {
+			return nil, err
+		}
+		if answer == nil {
+			f.answers = append(f.answers, text+": none")
+		} else {
+			f.answers = append(f.answers, text+": "+answer.Title)
+		}
+		return true, nil
+	case "fake/answers":
+		return f.answers, nil
 	case "fake/progress": // starts work and reports half of it done
 		f.mu.Unlock()
 		err := f.conn.Call(ctx, "window/workDoneProgress/create", map[string]any{"token": "w1"}).Await(ctx, nil)

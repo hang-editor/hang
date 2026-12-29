@@ -36,6 +36,16 @@ type (
 		Text   string
 		Log    bool
 	}
+	// Ask is a message with actions to choose from
+	// (window/showMessageRequest); the program answers on Reply with the
+	// chosen action's index, or -1 for none.
+	Ask struct {
+		Client  *Client
+		Type    lsp.MessageType
+		Text    string
+		Actions []string
+		Reply   chan<- int
+	}
 	// Progress reports work the server does: Kind is "begin" (with a
 	// Title), "report" or "end". Token tells works apart.
 	Progress struct {
@@ -229,6 +239,7 @@ func capabilities() lsp.ClientCapabilities {
 			},
 		},
 		Window: lsp.WindowClientCapabilities{WorkDoneProgress: true,
+			ShowMessage:  &lsp.ShowMessageRequestClientCapabilities{MessageActionItem: &lsp.ClientShowMessageActionItemOptions{}},
 			ShowDocument: &lsp.ShowDocumentClientCapabilities{Support: true}},
 		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true, ApplyEdit: true,
 			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,

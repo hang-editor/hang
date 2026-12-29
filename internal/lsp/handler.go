@@ -30,9 +30,28 @@ func (h *handler) ShowMessage(_ context.Context, p *lsp.ShowMessageParams) error
 	return nil
 }
 
-func (h *handler) ShowMessageRequest(_ context.Context, p *lsp.ShowMessageRequestParams) (*lsp.MessageActionItem, error) {
-	h.c.send(Message{Client: h.c, Type: p.Type, Text: p.Message})
-	return nil, nil // no action chosen, until hang can ask
+// ShowMessageRequest shows the message, and waits for the program to
+// choose one of its actions, if it has any.
+func (h *handler) ShowMessageRequest(ctx context.Context, p *lsp.ShowMessageRequestParams) (*lsp.MessageActionItem, error) {
+	if len(p.Actions) == 0 {
+		h.c.send(Message{Client: h.c, Type: p.Type, Text: p.Message})
+		return nil, nil
+	}
+	actions := make([]string, len(p.Actions))
+	for i, a := range p.Actions {
+		actions[i] = a.Title
+	}
+	reply := make(chan int, 1)
+	h.c.send(Ask{Client: h.c, Type: p.Type, Text: p.Message, Actions: actions, Reply: reply})
+	select {
+	case i := <-reply:
+		if i < 0 || i >= len(p.Actions) {
+			return nil, nil
+		}
+		return &p.Actions[i], nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (h *handler) WorkspaceFolders(context.Context) ([]lsp.WorkspaceFolder, error) {

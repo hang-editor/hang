@@ -70,10 +70,15 @@ func (m *Model) filesListed(msg filesListed) {
 }
 
 func (m *Model) pickerKey(k string) tea.Cmd {
+	// A question of a server waits for the picker to close.
+	defer m.showAsk()
 	switch m.picker.Key(k) {
 	case picker.Stay:
 		return m.workspaceSymbolQuery()
 	case picker.Close:
+		if m.pickerKind == "ask" {
+			m.answer(-1)
+		}
 		m.picker = nil
 	case picker.Choose:
 		item, _ := m.picker.Selected()
@@ -87,6 +92,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runAction(v)
 		case lensItem:
 			return m.executeLens(v.l)
+		case askChoice:
+			m.answer(int(v))
 		case string:
 			path := v
 			if m.pickedRoot != "" {

@@ -241,6 +241,8 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		if srv := m.serverOf(ev.Client); srv != nil {
 			srv.updateProgress(ev)
 		}
+	case hlsp.Ask:
+		m.ask(ev)
 	case hlsp.ShowDocument:
 		ev.Reply <- m.showDocument(ev)
 	case hlsp.Refresh:
@@ -259,6 +261,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		}
 		ev.Reply <- err
 	case hlsp.Exited:
+		m.dropAsks(ev.Client)
 		if cmd := m.serverExited(ev); cmd != nil {
 			return tea.Batch(cmd, m.listen())
 		}
