@@ -1,0 +1,98 @@
+# Working on hang
+
+Guidance for coding agents (and people) changing this repository. Keep it
+current: when a rule, command or layout below changes, update this file in
+the same commit.
+
+hang is a modal terminal editor in Go. It moves and selects as Helix does,
+speaks the Language Server Protocol, and is configured with a Zirric
+project. `docs/design.md` explains the design and records every decision
+and deliberate difference from Helix; read the parts you touch.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `cmd/hang` | The program: flags, `hang config edit`, starting the app. |
+| `internal/editor` | The pure editor: text, selections, modes, keymaps, Helix's commands (`helix.go`). No I/O; effects are emitted and the app carries them out. |
+| `internal/app` | The Bubble Tea model: windows, rendering, pickers, language servers, git, `:` commands. |
+| `internal/lsp` | The language server client; `lsptest` is a fake server for tests. |
+| `internal/config` | Loading the Zirric config project, and the starter config. |
+| `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
+| `zirric/` | The `hang` Zirric API package (`hang.zirr`, its version in `const version`). |
+| `manual/` | The user manual, a docmd site (`manual/docs/*.md`). |
+| `tools/docgen` | Writes the manual's keys and commands pages. |
+| `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
+| `docs/demo.tape` | The VHS recording of the manual's and README's GIF. |
+| `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; language server features `zirric lsp` lacks. |
+
+## Build and check
+
+hang builds against the Zirric sources next to it (`replace ../zirric` in
+`go.mod`).
+
+```bash
+go build ./...
+go vet ./...
+go test -race -timeout 400s ./...          # the whole suite, before every commit
+go run ./tools/docgen                      # after changing keys or commands
+(cd zirric && zirric test)                 # after changing hang.zirr
+(cd manual && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the manual
+```
+
+Run the whole suite before committing, not just the package you changed:
+golden frames and generated pages fail elsewhere.
+
+## Tests
+
+- Drive the app as a user would: `m, _ := Open(files, Options{...})`,
+  `sized(m, w, h)`, `d := drive(t, m)`, `d.press("space f")`,
+  `keysOfText("text")` for typing, `d.until("what", cond)` for anything
+  asynchronous, `frame(m)` for the screen.
+- Tests must not touch the machine they run on:
+  - the clipboard is replaced in `TestMain` (`memClipboard`);
+  - `Options.RecoveryDir` empty disables recovery files;
+  - `Options.Servers` lists language servers explicitly; tests use the fake
+    (`lsptest.Config(".fake", "ENV=val")`), never real servers;
+  - `Options.DiskPoll` zero disables polling for changed files;
+  - git tests create their own repository in `t.TempDir()`.
+- Golden frames (`internal/app/testdata`): update with
+  `go test ./internal/app -run TestFrames/<name> -update` and look at the
+  diff.
+- The Helix oracle test (`internal/editor/helix_test.go`) compares with
+  `testdata/helix_expected.json`, recorded from real Helix by
+  `tools/helix-oracle/oracle.py`. Where hang deliberately binds a key
+  differently, the test binds Helix's command back; don't change the
+  expectations to match hang.
+
+## Docs that must stay in step
+
+- A new key or typable command: its help in `internal/editor` or
+  `internal/app/commanddoc.go`, then `go run ./tools/docgen`. Tests fail
+  when `manual/docs/keys.md` or `commands.md` is stale or a command is
+  undocumented.
+- A new `:` command also needs its argument kind in `typableCommands`
+  (`internal/app/cmdline.go`).
+- User-visible behaviour: the manual page it belongs to.
+- Design decisions, and every difference from Helix: `docs/design.md`.
+  Finished TODO entries leave its TODO list.
+- Zirric configs in the manual are loaded by a test, so they must work.
+
+## Conventions
+
+- Helix's behaviour is the starting point, not a constraint: deliberate
+  differences are fine; note each in `docs/design.md`.
+- Pure Go, no cgo.
+- The Zirric API (`zirric/hang.zirr`): additions bump the minor version;
+  ask before a breaking change.
+- Comments and messages in plain English; messages say what happened and
+  what to do next.
+- A bug found in Zirric goes into `ZIRRIC_BUGS.md` with a minimal
+  reproduction, expected and actual; a language server feature hang could
+  use for Zirric files into `ZIRRIC_FEATURES.md`.
+
+## Commits
+
+- Work on a branch (`implementation`), never directly on `main`.
+- One feature or fix per commit, with its tests and docs, and a message
+  that says what changed for the user.
