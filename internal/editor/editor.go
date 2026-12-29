@@ -77,6 +77,8 @@ type Editor struct {
 
 	// indent is the indent unit, such as "\t" or four spaces.
 	indent string
+	// comments are the language's comment tokens.
+	comments CommentTokens
 
 	// diags are the language servers' diagnostics.
 	diags []Diagnostic

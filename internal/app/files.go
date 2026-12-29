@@ -7,7 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/editorconfig"
+	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
@@ -79,6 +81,12 @@ func configure(b *buffer) {
 	n, _ := b.config.Int("tab_width")
 	b.ed.SetTabWidth(n)
 	b.ed.SetLineEnding(lineEnding(b.config))
+	c := syntax.CommentsFor(b.lexer)
+	tokens := editor.CommentTokens{Line: c.Line}
+	for _, p := range c.Block {
+		tokens.Block = append(tokens.Block, editor.BlockComment{Start: p[0], End: p[1]})
+	}
+	b.ed.SetCommentTokens(tokens)
 }
 
 // lineEnding is the line break end_of_line asks for, or "" (detect it).

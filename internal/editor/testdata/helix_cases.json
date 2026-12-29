@@ -4067,5 +4067,140 @@
   "name": "earlier insert",
   "text": "abc\n",
   "keys": "i x y esc a z esc alt+u"
+ },
+ {
+  "name": "comment line",
+  "text": "foo\nbar\n",
+  "keys": "ctrl+c"
+ },
+ {
+  "name": "comment line twice",
+  "text": "foo\nbar\n",
+  "keys": "ctrl+c ctrl+c"
+ },
+ {
+  "name": "comment lines",
+  "text": "foo\nbar\nbaz\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "comment indented",
+  "text": "  foo\n    bar\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "uncomment indented",
+  "text": "  # foo\n  # bar\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "uncomment no margin",
+  "text": "#foo\n#bar\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "uncomment mixed margin",
+  "text": "# foo\n#bar\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "comment partly commented",
+  "text": "# foo\nbar\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "comment skips blank",
+  "text": "foo\n\nbar\n",
+  "keys": "% ctrl+c"
+ },
+ {
+  "name": "comment multi cursor",
+  "text": "a\nb\nc\nd\n",
+  "keys": "C C ctrl+c"
+ },
+ {
+  "name": "comment cursor mid",
+  "text": "hello world\n",
+  "keys": "w ctrl+c"
+ },
+ {
+  "name": "comment select mode",
+  "text": "foo\nbar\n",
+  "keys": "v j ctrl+c"
+ },
+ {
+  "name": "uncomment block line",
+  "text": "/* foo */\n",
+  "keys": "ctrl+c"
+ },
+ {
+  "name": "uncomment block lines",
+  "text": "/* foo */\n/* bar */\n",
+  "keys": "x x ctrl+c"
+ },
+ {
+  "name": "uncomment block selection",
+  "text": "/* foo\nbar */\n",
+  "keys": "% ctrl+c"
+ },
+ {
+  "name": "uncomment block no margin",
+  "text": "/*foo*/\n",
+  "keys": "ctrl+c"
+ },
+ {
+  "name": "line comment space alt+c",
+  "text": "foo\n",
+  "keys": "space alt+c"
+ },
+ {
+  "name": "line comment ignores block",
+  "text": "/* foo */\n",
+  "keys": "space alt+c"
+ },
+ {
+  "name": "block comment word",
+  "text": "foo bar\n",
+  "keys": "e space C"
+ },
+ {
+  "name": "block comment toggle back",
+  "text": "foo bar\n",
+  "keys": "e space C space C"
+ },
+ {
+  "name": "block comment line",
+  "text": "  foo bar  \n",
+  "keys": "x space C"
+ },
+ {
+  "name": "block comment multi",
+  "text": "foo bar\n",
+  "keys": "% s \\ w + enter space C"
+ },
+ {
+  "name": "block comment backward",
+  "text": "foo bar\n",
+  "keys": "e alt+; space C"
+ },
+ {
+  "name": "block comment whitespace",
+  "text": "a   b\n",
+  "keys": "l l space C"
+ },
+ {
+  "name": "block uncomment margins",
+  "text": "/* foo */ x\n",
+  "keys": "t space space C"
+ },
+ {
+  "name": "block uncomment mixed",
+  "text": "/* a */ b\n",
+  "keys": "x space C"
+ },
+ {
+  "name": "comment empty file line",
+  "text": "\n",
+  "keys": "ctrl+c"
  }
 ]
