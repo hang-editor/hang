@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"typefox.dev/lsp"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -1364,5 +1365,34 @@ func TestFormatOnType(t *testing.T) {
 	d.press("u")
 	if got := text(); got != "x\n" {
 		t.Errorf("after undo %q", got)
+	}
+}
+
+func TestColorSwatches(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "fg: #ff8000;\nbg: #nothex\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("swatches", func() bool { return len(m.b.swatches.list) == 1 })
+	if s := m.b.swatches.list[0]; s.at != 4 || s.color != "#ff8000" {
+		t.Errorf("swatch %+v", s)
+	}
+	if f := frame(m); !strings.Contains(f, "g: ■ #ff8000;") {
+		t.Errorf("frame:\n%s", f)
+	}
+	// Swatches follow edits and count for the cursor's column on screen.
+	d.press("g g i x x esc")
+	if s := m.b.swatches.list[0]; s.at != 6 {
+		t.Errorf("moved swatch at %d", s.at)
+	}
+	if w := m.hintWidth(m.b, 0, 10); w != 2 {
+		t.Errorf("width before the color %d", w)
+	}
+	if hexColor(lsp.Color{Red: 1, Green: 0.5, Blue: 2}) != "#ff80ff" {
+		t.Error("hexColor")
 	}
 }

@@ -17,6 +17,7 @@ import (
 type hint struct {
 	at    int
 	label string
+	color string // a swatch's color, as #rrggbb; "" for an inlay hint
 }
 
 // hints are a buffer's inlay hints for one version of its text.
@@ -49,7 +50,8 @@ func (b *buffer) mapHints(h hints) hints {
 	for _, x := range h.list {
 		before, after := cs.MapPos(x.at, text.Before), cs.MapPos(x.at, text.After)
 		if before == after {
-			out = append(out, hint{before, x.label})
+			x.at = before
+			out = append(out, x)
 		}
 	}
 	return hints{version: v, list: out}
@@ -68,11 +70,8 @@ func (h hints) in(from, to int) []hint {
 // hintWidth is the width of the hints drawn on a line before pos, which
 // starts at from.
 func (m *Model) hintWidth(b *buffer, from, pos int) int {
-	if !m.inlayHints {
-		return 0
-	}
 	w := 0
-	for _, h := range b.hints.in(from, pos) {
+	for _, h := range m.lineHints(b, from, pos) {
 		w += uniseg.StringWidth(h.label)
 	}
 	return w
@@ -128,7 +127,7 @@ func (m *Model) lspHints(msg lspHints) {
 			label += " "
 		}
 		if label != "" {
-			list = append(list, hint{hlsp.Offset(msg.base, h.Position, msg.enc), label})
+			list = append(list, hint{at: hlsp.Offset(msg.base, h.Position, msg.enc), label: label})
 		}
 	}
 	sort.SliceStable(list, func(i, j int) bool { return list[i].at < list[j].at })
@@ -136,4 +135,27 @@ func (m *Model) lspHints(msg lspHints) {
 	if m.win != nil && m.win.b == b {
 		m.scroll() // hints may push the cursor past the edge
 	}
+}
+
+// lineHints are the inlay hints (when shown) and color swatches from
+// from up to and including to, by offset; at one offset swatches come
+// first.
+func (m *Model) lineHints(b *buffer, from, to int) []hint {
+	var hs []hint
+	if m.inlayHints {
+		hs = b.hints.in(from, to)
+	}
+	sw := b.swatches.in(from, to)
+	if len(sw) == 0 {
+		return hs
+	}
+	out := make([]hint, 0, len(hs)+len(sw))
+	for len(hs) > 0 || len(sw) > 0 {
+		if len(hs) == 0 || len(sw) > 0 && sw[0].at <= hs[0].at {
+			out, sw = append(out, sw[0]), sw[1:]
+		} else {
+			out, hs = append(out, hs[0]), hs[1:]
+		}
+	}
+	return out
 }

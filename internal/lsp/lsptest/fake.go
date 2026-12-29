@@ -130,6 +130,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"codeLensProvider":                 map[string]any{"resolveProvider": true},
 			"callHierarchyProvider":            true,
 			"linkedEditingRangeProvider":       true,
+			"colorProvider":                    true,
 			"documentOnTypeFormattingProvider": map[string]any{"firstTriggerCharacter": ";", "moreTriggerCharacter": []string{"\n"}},
 			"typeHierarchyProvider":            map[string]any{},
 			"codeActionProvider":               map[string]any{"resolveProvider": true},
@@ -376,6 +377,25 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 					out = append(out, f.defined("type ", sub))
 				}
 			}
+		}
+		return out, nil
+	case "textDocument/documentColor": // #rrggbb
+		var p lsp.DocumentColorParams
+		json.Unmarshal(req.Params, &p)
+		s := f.docs[string(p.TextDocument.URI)]
+		out := []lsp.ColorInformation{}
+		for i := 0; ; {
+			j := strings.IndexByte(s[i:], '#')
+			if j < 0 || i+j+7 > len(s) {
+				break
+			}
+			from := i + j
+			var r, g, b int
+			if n, _ := fmt.Sscanf(s[from+1:from+7], "%02x%02x%02x", &r, &g, &b); n == 3 {
+				out = append(out, lsp.ColorInformation{Range: lsp.Range{Start: f.position(s, from), End: f.position(s, from+7)},
+					Color: lsp.Color{Red: float64(r) / 255, Green: float64(g) / 255, Blue: float64(b) / 255, Alpha: 1}})
+			}
+			i = from + 1
 		}
 		return out, nil
 	case "textDocument/onTypeFormatting": // ";" trims the spaces before it; a new line gets the indent of "{" lines plus a tab

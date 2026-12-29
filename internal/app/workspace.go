@@ -149,8 +149,12 @@ func (m *Model) deleteFile(path string, ch hlsp.DocumentChange) error {
 
 // serverFor returns the first open document of the shown buffer whose
 // server offers method.
-func (m *Model) serverFor(method string) *document {
-	for _, d := range m.b.docs {
+func (m *Model) serverFor(method string) *document { return m.serverOfBuffer(m.b, method) }
+
+// serverOfBuffer returns the first open document of b whose server offers
+// method.
+func (m *Model) serverOfBuffer(b *buffer, method string) *document {
+	for _, d := range b.docs {
 		if d.open && d.srv.client != nil && d.srv.client.Supports(method) {
 			return d
 		}

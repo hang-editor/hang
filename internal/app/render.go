@@ -380,14 +380,11 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		s := t.Slice(start, end)
 		pos, col := start, 0
 		state := -1
-		var lineHints []hint
-		if m.inlayHints {
-			to := end // the last line has no line break to draw hints before
-			if line < t.LenLines()-1 {
-				to = end - 1
-			}
-			lineHints = win.b.hints.in(start, to)
+		to := end // the last line has no line break to draw hints before
+		if line < t.LenLines()-1 {
+			to = end - 1
 		}
+		lineHints := m.lineHints(win.b, start, to)
 		// draw puts a grapheme of width w at col, clipped to the window.
 		draw := func(g string, st *lipgloss.Style, w int) bool {
 			switch {
@@ -431,7 +428,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 				st = &u
 			}
 			for len(lineHints) > 0 && lineHints[0].at <= p {
-				if !put(lineHints[0].label, &styleHint) {
+				if !put(lineHints[0].label, hintStyle(lineHints[0])) {
 					return false
 				}
 				lineHints = lineHints[1:]
@@ -461,7 +458,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			}
 		}
 		for _, h := range lineHints { // at the end of the text
-			if !put(h.label, &styleHint) {
+			if !put(h.label, hintStyle(h)) {
 				break
 			}
 		}
@@ -697,4 +694,13 @@ func tail(s string, width int) string {
 		i--
 	}
 	return strings.Join(parts[i:], "")
+}
+
+// hintStyle draws a swatch in its color and an inlay hint dimmed.
+func hintStyle(h hint) *lipgloss.Style {
+	if h.color == "" {
+		return &styleHint
+	}
+	st := lipgloss.NewStyle().Foreground(lipgloss.Color(h.color))
+	return &st
 }

@@ -52,6 +52,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.CallHierarchyProvider != nil
 	case PrepareTypeHierarchy:
 		return caps.TypeHierarchyProvider != nil
+	case DocumentColor:
+		return caps.ColorProvider != nil
 	case LinkedEditingRange:
 		return caps.LinkedEditingRangeProvider != nil
 	case CodeLens:
@@ -453,4 +455,17 @@ func (c *Client) LinkedRanges(ctx context.Context, uri string, pos lsp.Position)
 		return nil, "", err
 	}
 	return res.Ranges, res.WordPattern, nil
+}
+
+// DocumentColor asks for the colors written in a document.
+const DocumentColor = "textDocument/documentColor"
+
+// Colors asks for a document's color literals.
+func (c *Client) Colors(ctx context.Context, uri string) ([]lsp.ColorInformation, error) {
+	if !c.Supports(DocumentColor) {
+		return nil, ErrUnsupported
+	}
+	var out []lsp.ColorInformation
+	err := c.Call(ctx, DocumentColor, &lsp.DocumentColorParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}}, &out)
+	return out, err
 }
