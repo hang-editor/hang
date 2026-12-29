@@ -1,0 +1,65 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	hangapi "code.knabel.dev/zirric-lang/hang/zirric"
+)
+
+// Init creates a config in dir: a Cavefile that lists the hang API, and a
+// config that changes nothing yet. It refuses to overwrite an existing one.
+func Init(dir string) error {
+	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); err == nil {
+		return fmt.Errorf("%s already has a Cavefile", dir)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	files := map[string]string{
+		"Cavefile":    fmt.Sprintf(cavefileTemplate, hangapi.Version),
+		"config.zirr": configTemplate,
+	}
+	for name, contents := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const cavefileTemplate = `// The hang config. hang compiles it with its own copy of the hang API;
+// the dependency below is for zirric test, zirric fmt and the language server.
+mod user.config
+
+import cave
+
+@cave.Package()
+data Config {
+	@cave.Git("https://code.knabel.dev/zirric-lang/hang-api")
+	@cave.Version("v%s")
+	hang
+}
+`
+
+const configTemplate = `mod user.config
+
+import hang
+import strings
+
+// hang calls configure at startup and on :config-reload. It gets the
+// defaults and returns the config to use.
+fn configure(config: hang.Config) -> hang.Config {
+	const withWords = hang.bind(config, hang.Command("normal", "space w", "move_next_word_start"))
+	return hang.bind(withWords, hang.Binding("normal", "space u", "Uppercase selections", upper))
+}
+
+// Turns every selection to upper case.
+fn upper(ctx: hang.Context) -> [hang.Effect] {
+	return hang.replaceEach(ctx, strings.toUpper)
+}
+`

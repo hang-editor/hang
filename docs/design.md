@@ -190,28 +190,43 @@ The `hang` module is plain Zirric with no `extern` declarations. Go supplies wha
 ```zirric
 mod hang
 
+const version = "0.1.0"
+
+// A selection as byte offsets. (`Range` is taken by the prelude.)
+data Span { anchor: Int, head: Int }
+
 // What a command may read. hang fills in the functions; a test passes its own.
 data Context {
-	selections: fn() -> [Range]
-	text: fn(Range) -> String
-	language: fn() -> String
+	selections: fn() -> [Span]
+	text: fn(Span) -> String
+	mode: String
 	count: Int
 	register: String
+	path: String
 }
 
 // What a command may ask for.
 union Effect {
-	data Edit { changes: [Replace] }
-	data Select { ranges: [Range] }
-	data Run { command: String, args: [Any] }
+	data Edit { changes: [Change] }
+	data Select { spans: [Span] }
 	data Notify { message: String }
-	data Pick { title: String, items: [String], chosen: fn(String) -> [Effect] }
-	data Request { server: String, method: String, params: Any, answered: fn(Any) -> [Effect] }
-	// …
+	data Run { command: String }
+	// later: Pick, Request, Spawn, panels
 }
 
-data Binding { mode: String, keys: String, help: String, run: fn(Context) -> [Effect] }
+// What keys do.
+union Bind {
+	data Binding { mode: String, keys: String, help: String, run: fn(Context) -> [Effect] }
+	data Command { mode: String, keys: String, command: String }
+	data Unbind { mode: String, keys: String }
+}
+
+data Config { bindings: [Bind] }
 ```
+
+`Command` binds keys to a built-in command by name, so pressing them never calls into Zirric. Helpers such as `hang.bind` and `hang.replaceEach` are plain Zirric in the same module.
+
+**Built (M3):** the module lives in hang's `zirric/` folder and is embedded into the binary. hang compiles every config against its embedded copy with a read-only resolver, so loading never touches the network; the `hang` dependency in the config's `Cavefile` serves `zirric test`, `zirric fmt` and the language server, and its major version is checked at load. Publishing the folder as the `hang-api` repository is still to do.
 
 **Checked** with a Go host against an unmodified Zirric:
 

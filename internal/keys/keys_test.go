@@ -94,3 +94,19 @@ func TestParentFallback(t *testing.T) {
 		t.Errorf("select's own binding should win: %+v", r)
 	}
 }
+
+func TestUnbind(t *testing.T) {
+	root := New("normal")
+	root.MustBind("g e", "file end")
+	root.MustBind("g g", "file start")
+	if err := root.Unbind("g e"); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Unbind("x y"); err != nil {
+		t.Errorf("unbinding an unbound key: %v", err)
+	}
+	g, _ := root.Lookup("g")
+	if _, ok := g.Submap.Lookup("e"); ok || len(g.Submap.Entries()) != 1 {
+		t.Errorf("g e should be gone: %+v", g.Submap.Entries())
+	}
+}

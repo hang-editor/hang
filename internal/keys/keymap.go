@@ -136,3 +136,32 @@ func (k *Keymap) bind(seq string, b Binding, replace bool) error {
 	}
 	return nil
 }
+
+// Unbind removes what a key sequence is bound to in this keymap. Removing a
+// key that is not bound is not an error.
+func (k *Keymap) Unbind(seq string) error {
+	path := Sequence(seq)
+	if len(path) == 0 {
+		return fmt.Errorf("empty key sequence")
+	}
+	m := k
+	for _, key := range path[:len(path)-1] {
+		b, ok := m.bindings[key]
+		if !ok || b.Submap == nil {
+			return nil
+		}
+		m = b.Submap
+	}
+	last := path[len(path)-1]
+	if _, ok := m.bindings[last]; !ok {
+		return nil
+	}
+	delete(m.bindings, last)
+	for i, key := range m.order {
+		if key == last {
+			m.order = append(m.order[:i:i], m.order[i+1:]...)
+			break
+		}
+	}
+	return nil
+}

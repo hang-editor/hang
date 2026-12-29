@@ -1,0 +1,38 @@
+mod hang._t
+
+import hang
+import tests
+import tests.assert
+
+fn fakeContext(texts: [String]) -> hang.Context {
+	return hang.Context(
+		fn() { [hang.Span(0, 3), hang.Span(9, 5)] },
+		fn(span) { if span.anchor == 0 { texts[0] } else { texts[1] } },
+		"normal",
+		1,
+		"",
+		"",
+	)
+}
+
+@tests.Test()
+fn testSpanStart() -> Result {
+	return assert.equal(5, hang.start(hang.Span(9, 5)))
+}
+
+@tests.Test()
+fn testSpanEnd() -> Result {
+	return assert.equal(9, hang.end(hang.Span(9, 5)))
+}
+
+@tests.Test()
+fn testReplaceEach() -> Result {
+	const effects = hang.replaceEach(fakeContext(["one", "four"]), fn(s) { "(" + s + ")" })
+	return assert.equal([hang.Edit([hang.Change(0, 3, "(one)"), hang.Change(5, 9, "(four)")])], effects)
+}
+
+@tests.Test()
+fn testBind() -> Result {
+	const config = hang.bind(hang.Config([]), hang.Command("normal", "space w", "move_next_word_start"))
+	return assert.equal(1, len(config.bindings))
+}

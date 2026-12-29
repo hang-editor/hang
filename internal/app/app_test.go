@@ -100,7 +100,7 @@ func TestFrames(t *testing.T) {
 		{"select_all", "%"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			m := sized(New("main.go", sample), 40, 10)
+			m := sized(New("main.go", sample, Options{}), 40, 10)
 			press(m, c.keys)
 			golden(t, c.name, frame(m))
 		})
@@ -112,7 +112,7 @@ func TestScrolling(t *testing.T) {
 	for i := 0; i < 100; i++ {
 		b.WriteString(strings.Repeat("x", i%7) + "line\n")
 	}
-	m := sized(New("long.txt", b.String()), 30, 8)
+	m := sized(New("long.txt", b.String(), Options{}), 30, 8)
 	press(m, "5 0 j")
 	golden(t, "scrolled", frame(m))
 	press(m, "g e")
@@ -124,7 +124,7 @@ func TestScrolling(t *testing.T) {
 }
 
 func TestHorizontalScrolling(t *testing.T) {
-	m := sized(New("wide.txt", strings.Repeat("abcdefghij", 10)+"\n"), 30, 5)
+	m := sized(New("wide.txt", strings.Repeat("abcdefghij", 10)+"\n", Options{}), 30, 5)
 	press(m, "g l")
 	if m.left == 0 {
 		t.Fatal("the view should scroll right to the line end")
@@ -135,7 +135,7 @@ func TestHorizontalScrolling(t *testing.T) {
 func TestSaveAndQuit(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "new.txt")
-	m, err := Open(path)
+	m, err := Open(path, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestSaveKeepsPermissions(t *testing.T) {
 	if err := os.WriteFile(path, []byte("echo\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	m, err := Open(path)
+	m, err := Open(path, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestSaveKeepsPermissions(t *testing.T) {
 }
 
 func TestUnknownCommand(t *testing.T) {
-	m := sized(New("", "x"), 40, 5)
+	m := sized(New("", "x", Options{}), 40, 5)
 	press(m, ": n o p e enter")
 	if !m.isError || !strings.Contains(m.message, "nope") {
 		t.Errorf("message %q", m.message)

@@ -1,0 +1,9 @@
+// Cavefile for hang, the API configs and plugins of the hang editor import.
+mod hang
+
+import cave
+
+@cave.Package()
+@cave.Git("https://code.knabel.dev/zirric-lang/hang-api")
+@cave.Description("The configuration and plugin API of the hang editor.")
+data Hang {}

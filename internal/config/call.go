@@ -1,0 +1,193 @@
+package config
+
+import (
+	"fmt"
+	"sort"
+
+	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// Snapshot is the editor state a plugin call reads. It is a copy: the
+// editor goes on while a slow plugin runs.
+type Snapshot struct {
+	Text      text.Rope
+	Selection text.Selection
+	Mode      string
+	Count     int
+	Register  string
+	Path      string
+}
+
+// Effect is something a plugin asked for, converted to Go.
+type Effect any
+
+// Edit replaces parts of the document; the edits are sorted and do not
+// overlap.
+type Edit struct{ Edits []text.Edit }
+
+// Select replaces the selection.
+type Select struct{ Ranges []text.Range }
+
+// Notify shows a message.
+type Notify struct{ Message string }
+
+// Run runs a built-in command by name.
+type Run struct{ Command string }
+
+// Result is what a plugin call answered.
+type Result struct {
+	Effects []Effect
+	Err     error
+}
+
+// Call runs a plugin on the host's goroutine. The answer arrives on the
+// returned channel. Call does not wait for the plugin; it waits only if the
+// previous call is still queued, so callers make one call at a time.
+func (h *Host) Call(p *Plugin, s Snapshot) <-chan Result {
+	ch := make(chan Result, 1)
+	h.calls <- func() {
+		effects, err := h.call(p, s)
+		if err != nil {
+			err = fmt.Errorf("%s: %w", p.Name, err)
+		}
+		ch <- Result{Effects: effects, Err: err}
+	}
+	return ch
+}
+
+func (h *Host) call(p *Plugin, s Snapshot) ([]Effect, error) {
+	ctx, err := h.context(s)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := callSafely(h.m, p.fn, ctx)
+	if err != nil {
+		return nil, err
+	}
+	return convertEffects(answer)
+}
+
+func (h *Host) context(s Snapshot) (rt.RuntimeValue, error) {
+	span := func(r text.Range) (rt.RuntimeValue, error) {
+		return rt.MakeDataValueNamed(h.m, "hang", "Span", map[string]rt.RuntimeValue{
+			"anchor": rt.Int(r.Anchor), "head": rt.Int(r.Head),
+		})
+	}
+	selections := rt.MakeNativeFunc("selections", 0, func(_ rt.VMCaller, _ []rt.RuntimeValue) (rt.RuntimeValue, error) {
+		out := make(rt.Array, 0, len(s.Selection.Ranges))
+		for _, r := range s.Selection.Ranges {
+			v, err := span(r)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, v)
+		}
+		return out, nil
+	})
+	textOf := rt.MakeNativeFunc("text", 1, func(_ rt.VMCaller, args []rt.RuntimeValue) (rt.RuntimeValue, error) {
+		r, err := toRange(args[0], s.Text.Len())
+		if err != nil {
+			return nil, err
+		}
+		return rt.String(s.Text.Slice(r.From(), r.To())), nil
+	})
+	return rt.MakeDataValueNamed(h.m, "hang", "Context", map[string]rt.RuntimeValue{
+		"selections": selections,
+		"text":       textOf,
+		"mode":       rt.String(s.Mode),
+		"count":      rt.Int(s.Count),
+		"register":   rt.String(s.Register),
+		"path":       rt.String(s.Path),
+	})
+}
+
+func toInt(v rt.RuntimeValue, what string) (int, error) {
+	n, ok := v.(rt.Int)
+	if !ok {
+		return 0, fmt.Errorf("%s is a %s, not an Int", what, rt.TypeName(v))
+	}
+	return int(n), nil
+}
+
+func toRange(v rt.RuntimeValue, docLen int) (text.Range, error) {
+	if rt.TypeName(v) != "Span" {
+		return text.Range{}, fmt.Errorf("expected a hang.Span, got %s", rt.TypeName(v))
+	}
+	a, err := toInt(v.Lookup("anchor"), "anchor")
+	if err != nil {
+		return text.Range{}, err
+	}
+	h, err := toInt(v.Lookup("head"), "head")
+	if err != nil {
+		return text.Range{}, err
+	}
+	// docLen < 0 leaves the check to whoever applies the span later.
+	if a < 0 || h < 0 || (docLen >= 0 && (a > docLen || h > docLen)) {
+		return text.Range{}, fmt.Errorf("span %d..%d is outside the document (0..%d)", a, h, docLen)
+	}
+	return text.Range{Anchor: a, Head: h}, nil
+}
+
+// convertEffects checks the shape of effects. Positions are checked when
+// they are applied, since an earlier Edit can change the document length.
+func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
+	list, ok := v.(rt.Array)
+	if !ok {
+		return nil, fmt.Errorf("answered %s, not a list of hang.Effect", rt.TypeName(v))
+	}
+	var out []Effect
+	for i, e := range list {
+		switch rt.TypeName(e) {
+		case "Edit":
+			changes, ok := e.Lookup("changes").(rt.Array)
+			if !ok {
+				return nil, fmt.Errorf("effect %d: changes is not a list", i)
+			}
+			edits := make([]text.Edit, 0, len(changes))
+			for _, c := range changes {
+				from, err := toInt(c.Lookup("from"), "from")
+				if err != nil {
+					return nil, err
+				}
+				to, err := toInt(c.Lookup("to"), "to")
+				if err != nil {
+					return nil, err
+				}
+				if from < 0 || from > to {
+					return nil, fmt.Errorf("effect %d: change %d..%d runs backwards", i, from, to)
+				}
+				edits = append(edits, text.Edit{From: from, To: to, Text: str(c.Lookup("text"))})
+			}
+			sort.SliceStable(edits, func(a, b int) bool { return edits[a].From < edits[b].From })
+			for j := 1; j < len(edits); j++ {
+				if edits[j].From < edits[j-1].To {
+					return nil, fmt.Errorf("effect %d: changes overlap at %d", i, edits[j].From)
+				}
+			}
+			out = append(out, Edit{Edits: edits})
+		case "Select":
+			spans, ok := e.Lookup("spans").(rt.Array)
+			if !ok || len(spans) == 0 {
+				return nil, fmt.Errorf("effect %d: Select needs at least one span", i)
+			}
+			var ranges []text.Range
+			for _, sp := range spans {
+				r, err := toRange(sp, -1)
+				if err != nil {
+					return nil, fmt.Errorf("effect %d: %w", i, err)
+				}
+				ranges = append(ranges, r)
+			}
+			out = append(out, Select{Ranges: ranges})
+		case "Notify":
+			out = append(out, Notify{Message: str(e.Lookup("message"))})
+		case "Run":
+			out = append(out, Run{Command: str(e.Lookup("command"))})
+		default:
+			return nil, fmt.Errorf("effect %d is a %s, not a hang.Effect", i, rt.TypeName(e))
+		}
+	}
+	return out, nil
+}

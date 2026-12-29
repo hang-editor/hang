@@ -6,9 +6,11 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
+	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 )
 
@@ -28,6 +30,25 @@ type Model struct {
 	isError bool
 
 	quitting bool
+
+	opts Options
+	host *config.Host
+	// busy names the plugin whose answer is still awaited, or "".
+	busy string
+	// configErr is the full error of the last config load, for
+	// :config-error.
+	configErr error
+}
+
+// Options configure the program.
+type Options struct {
+	// ConfigDir is the Zirric config folder, or "" to run without a config.
+	ConfigDir string
+	// Config passes options to the config loader, for tests.
+	Config config.Options
+	// PluginWait is how long a key press waits for a plugin before going on
+	// without it; the default is 50 ms.
+	PluginWait time.Duration
 }
 
 type prompt struct {
@@ -36,22 +57,27 @@ type prompt struct {
 
 // Open loads path into a new model. A missing file opens empty and is
 // created on the first save.
-func Open(path string) (*Model, error) {
+func Open(path string, opts Options) (*Model, error) {
 	contents, exists, err := readFile(path)
 	if err != nil {
 		return nil, err
 	}
-	m := New(path, contents)
-	if !exists {
+	m := New(path, contents, opts)
+	if !exists && m.message == "" {
 		m.message = "[new file]"
 	}
 	return m, nil
 }
 
 // New returns a model editing contents, to be saved to path.
-func New(path, contents string) *Model {
+func New(path, contents string, opts Options) *Model {
+	if opts.PluginWait == 0 {
+		opts.PluginWait = 50 * time.Millisecond
+	}
 	ed := editor.NewHelix(contents)
-	return &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24}
+	m := &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24, opts: opts}
+	m.loadConfig()
+	return m
 }
 
 // Editor returns the editor, for tests.
@@ -65,6 +91,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width, m.height = msg.Width, msg.Height
 	case tea.KeyPressMsg:
 		return m, m.key(msg.String())
+	case pluginDone:
+		return m, m.pluginDone(msg)
 	case tea.PasteMsg:
 		if m.prompt != nil {
 			m.prompt.text += strings.ReplaceAll(msg.Content, "\n", " ")
@@ -86,14 +114,23 @@ func (m *Model) key(k string) tea.Cmd {
 	if m.ed.Message != "" {
 		m.message = m.ed.Message
 	}
+	cmd := m.effects()
+	m.scroll()
+	return cmd
+}
+
+// effects performs what the editor asked for.
+func (m *Model) effects() tea.Cmd {
+	var cmds []tea.Cmd
 	for _, eff := range m.ed.TakeEffects() {
-		switch eff.(type) {
+		switch eff := eff.(type) {
 		case editor.OpenCommandLine:
 			m.prompt = &prompt{}
+		case editor.CallPlugin:
+			cmds = append(cmds, m.callPlugin(eff))
 		}
 	}
-	m.scroll()
-	return nil
+	return tea.Batch(cmds...)
 }
 
 func (m *Model) promptKey(k string) tea.Cmd {
@@ -139,6 +176,17 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		return m.quit()
 	case "q!", "quit!":
 		return m.quit()
+	case "config-reload":
+		m.loadConfig()
+		if !m.isError {
+			m.message = "config reloaded"
+		}
+	case "config-error":
+		if m.configErr == nil {
+			m.message = "the config loaded without errors"
+		} else {
+			m.fail(oneLine(m.configErr.Error()))
+		}
 	case "wq", "x", "write-quit":
 		if m.write(args) {
 			return m.quit()

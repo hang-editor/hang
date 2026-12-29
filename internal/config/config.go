@@ -1,0 +1,238 @@
+// Package config loads the user's Zirric config and runs its plugins.
+//
+// The config is one Zirric package in Dir, with a Cavefile and a root module
+// declaring `fn configure(config: hang.Config) -> hang.Config`. It is
+// compiled against the `hang` API hang embeds (see the zirric folder), so
+// loading never needs the network.
+//
+// The Zirric VM is not safe for concurrent use. After Load, only the Host's
+// own goroutine touches it; Call queues work there.
+package config
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"github.com/go-git/go-billy/v5"
+	"github.com/go-git/go-billy/v5/osfs"
+
+	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
+	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
+	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
+	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+
+	hangapi "code.knabel.dev/zirric-lang/hang/zirric"
+)
+
+// ErrNoConfig means the config folder has no Cavefile: hang runs with its
+// defaults.
+var ErrNoConfig = errors.New("no config")
+
+// Dir returns the config folder: $XDG_CONFIG_HOME/hang, or ~/.config/hang.
+func Dir() string {
+	if d := os.Getenv("XDG_CONFIG_HOME"); d != "" {
+		return filepath.Join(d, "hang")
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return filepath.Join(".config", "hang")
+	}
+	return filepath.Join(home, ".config", "hang")
+}
+
+// Bind is one entry of the config's bindings, converted to Go.
+type Bind struct {
+	Mode, Keys, Help string
+	// Command names a built-in command; Plugin is a Zirric function. Exactly
+	// one is set, unless Unbind removes the keys.
+	Command string
+	Plugin  *Plugin
+	Unbind  bool
+}
+
+// Plugin is a Zirric function bound to keys.
+type Plugin struct {
+	fn   rt.RuntimeValue
+	Name string
+}
+
+// Config is what `configure` returned.
+type Config struct {
+	Bindings []Bind
+}
+
+// Options adjust Load, for tests.
+type Options struct {
+	// RegistryFS holds installed Zirric packages; the default is the shared
+	// registry `zirric cave install` writes to.
+	RegistryFS billy.Filesystem
+}
+
+// Host runs a loaded config's plugins on a goroutine of its own.
+type Host struct {
+	m     *vm.VM
+	calls chan func()
+	done  chan struct{}
+}
+
+// Load compiles the config in dir, runs `configure` and starts the host.
+func Load(dir string, opts Options) (*Host, *Config, error) {
+	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); errors.Is(err, os.ErrNotExist) {
+		return nil, nil, ErrNoConfig
+	}
+	reg := opts.RegistryFS
+	if reg == nil {
+		var err error
+		if reg, err = orchestra.DefaultRegistryFS(); err != nil {
+			return nil, nil, err
+		}
+	}
+	o, err := orchestra.New(orchestra.Config{ProjectFS: osfs.New(dir), RegistryFS: reg, PackageName: "user.config"})
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading %s: %w", filepath.Join(dir, "Cavefile"), err)
+	}
+	if err := checkVersion(o); err != nil {
+		return nil, nil, err
+	}
+	modName := o.Cavefile().ModulePath
+	if modName == "" {
+		modName = "user.config"
+	}
+
+	ctx := context.Background()
+	// Read-only: dependencies come from the registry as installed; hang
+	// never installs or fetches at startup.
+	res, err := o.NewResolver(orchestra.ReadOnly())
+	if err != nil {
+		return nil, nil, err
+	}
+	api := registry.LogicalURI("hang")
+	if _, err := o.ParseModule(ctx, staticmodule.NewModule(api, []registry.Source{staticmodule.NewSource(api.Join("hang.zirr"), hangapi.Source)}), res); err != nil {
+		return nil, nil, fmt.Errorf("the built-in hang API does not parse: %w", err)
+	}
+	mod, err := o.ParseModulePath(ctx, ".", res)
+	if err != nil {
+		return nil, nil, err
+	}
+	bytecode, err := o.Compile(mod, res)
+	if err != nil {
+		return nil, nil, err
+	}
+	m := vm.New(bytecode)
+	if err := m.Run(); err != nil {
+		return nil, nil, err
+	}
+	configure, err := m.ResolveModuleMember(modName, "configure")
+	if err != nil || configure == nil {
+		return nil, nil, fmt.Errorf("%s declares no fn configure(config: hang.Config) -> hang.Config", modName)
+	}
+	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}})
+	if err != nil {
+		return nil, nil, err
+	}
+	result, err := callSafely(m, configure, defaults)
+	if err != nil {
+		return nil, nil, fmt.Errorf("configure: %w", err)
+	}
+	cfg, err := convertConfig(result)
+	if err != nil {
+		return nil, nil, fmt.Errorf("configure: %w", err)
+	}
+
+	h := &Host{m: m, calls: make(chan func(), 1), done: make(chan struct{})}
+	go h.loop()
+	return h, cfg, nil
+}
+
+// checkVersion refuses a config whose Cavefile asks for another major
+// version of the hang API than this hang implements.
+func checkVersion(o *orchestra.Orchestra) error {
+	for _, dep := range o.Cavefile().Dependencies {
+		if dep.Name != "hang" {
+			continue
+		}
+		for _, p := range dep.Predicates {
+			want, ok := major(p.Version.String())
+			have, _ := major(hangapi.Version)
+			if ok && want != have {
+				return fmt.Errorf("the Cavefile asks for hang API %s, but this hang implements v%s: use @cave.Version(\"v%s\")",
+					p.Version, hangapi.Version, hangapi.Version)
+			}
+		}
+	}
+	return nil
+}
+
+func major(v string) (int, bool) {
+	v = strings.TrimPrefix(v, "v")
+	n, err := strconv.Atoi(strings.SplitN(v, ".", 2)[0])
+	return n, err == nil
+}
+
+func (h *Host) loop() {
+	for {
+		select {
+		case f := <-h.calls:
+			f()
+		case <-h.done:
+			return
+		}
+	}
+}
+
+// Close stops the host once its current call returns. A call stuck in an
+// endless loop keeps its goroutine: Zirric cannot cancel a call yet.
+func (h *Host) Close() {
+	if h != nil {
+		close(h.done)
+	}
+}
+
+func callSafely(m rt.VMCaller, fn rt.RuntimeValue, args ...rt.RuntimeValue) (result rt.RuntimeValue, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("plugin crashed: %v", r)
+		}
+	}()
+	return m.CallFunction(fn, args...)
+}
+
+func convertConfig(v rt.RuntimeValue) (*Config, error) {
+	if rt.TypeName(v) != "Config" {
+		return nil, fmt.Errorf("returned %s, not a hang.Config", rt.TypeName(v))
+	}
+	list, ok := v.Lookup("bindings").(rt.Array)
+	if !ok {
+		return nil, fmt.Errorf("bindings is not a list")
+	}
+	cfg := &Config{}
+	for i, b := range list {
+		bind := Bind{Mode: str(b.Lookup("mode")), Keys: str(b.Lookup("keys"))}
+		switch rt.TypeName(b) {
+		case "Binding":
+			bind.Help = str(b.Lookup("help"))
+			bind.Plugin = &Plugin{fn: b.Lookup("run"), Name: bind.Keys}
+		case "Command":
+			bind.Command = str(b.Lookup("command"))
+		case "Unbind":
+			bind.Unbind = true
+		default:
+			return nil, fmt.Errorf("bindings[%d] is a %s, not a hang.Bind", i, rt.TypeName(b))
+		}
+		cfg.Bindings = append(cfg.Bindings, bind)
+	}
+	return cfg, nil
+}
+
+func str(v rt.RuntimeValue) string {
+	if s, ok := v.(rt.String); ok {
+		return string(s)
+	}
+	return ""
+}

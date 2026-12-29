@@ -1,0 +1,139 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-git/go-billy/v5/memfs"
+
+	"code.knabel.dev/zirric-lang/hang/internal/config"
+)
+
+const testCavefile = "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n"
+
+func configDir(t *testing.T, body string) string {
+	t.Helper()
+	dir := t.TempDir()
+	files := map[string]string{
+		"Cavefile":    testCavefile,
+		"config.zirr": "mod user.config\n\nimport hang\nimport strings\n\n" + body,
+	}
+	for name, contents := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func withPlugins(t *testing.T, dir, contents string) *Model {
+	t.Helper()
+	m := New("test.txt", contents, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	t.Cleanup(func() { m.host.Close() })
+	return sized(m, 40, 6)
+}
+
+const plugins = `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.Config([
+		hang.Binding("normal", "space u", "Uppercase", fn(ctx) { hang.replaceEach(ctx, strings.toUpper) }),
+		hang.Command("normal", "Z", "move_next_word_start"),
+		hang.Unbind("normal", "w"),
+		hang.Binding("normal", "space n", "Notify", fn(ctx) { [hang.Notify("hello"), hang.Run("select_all")] }),
+		hang.Binding("normal", "space l", "Hangs", fn(ctx) {
+			for true { const busy = 1 }
+			return []
+		}),
+	])
+}
+`
+
+func TestPluginBindings(t *testing.T) {
+	m := withPlugins(t, configDir(t, plugins), "one two")
+	if m.isError {
+		t.Fatalf("config failed: %s", m.message)
+	}
+	press(m, "Z space u") // Z selects "one "
+	if got := m.ed.Text().String(); got != "ONE two" {
+		t.Fatalf("text %q", got)
+	}
+	press(m, "u")
+	if got := m.ed.Text().String(); got != "one two" {
+		t.Errorf("a plugin's edit is one undo step, got %q", got)
+	}
+	press(m, "g h w")
+	if r := m.ed.Selection().PrimaryRange(); r.Head != 1 {
+		t.Errorf("w should be unbound, selection %+v", r)
+	}
+	press(m, "space n")
+	if m.message != "hello" || m.ed.Selection().PrimaryRange().To() != 7 {
+		t.Errorf("message %q selection %+v", m.message, m.ed.Selection())
+	}
+	press(m, "space")
+	if !strings.Contains(frame(m), "Uppercase") {
+		t.Errorf("the space popup should list the plugin's help:\n%s", frame(m))
+	}
+}
+
+func TestStuckPluginKeepsTheEditorResponsive(t *testing.T) {
+	m := withPlugins(t, configDir(t, plugins), "abc")
+	m.opts.PluginWait = 20 * time.Millisecond
+	start := time.Now()
+	press(m, "space l")
+	if waited := time.Since(start); waited > 500*time.Millisecond {
+		t.Fatalf("a stuck plugin held the key press for %v", waited)
+	}
+	if m.busy == "" || !strings.Contains(frame(m), "[plugin running]") {
+		t.Error("a slow plugin should be shown as running")
+	}
+	press(m, "i x esc")
+	if got := m.ed.Text().String(); got != "xabc" {
+		t.Errorf("typing goes on, got %q", got)
+	}
+	press(m, "space u")
+	if !m.isError || !strings.Contains(m.message, "still running") {
+		t.Errorf("message %q", m.message)
+	}
+	press(m, ": c o n f i g - r e l o a d enter")
+	if m.busy != "" || m.isError {
+		t.Errorf("reloading frees the plugins: busy %q message %q", m.busy, m.message)
+	}
+	press(m, "space u")
+	if got := m.ed.Text().String(); got != "xAbc" { // the selection is on "a"
+		t.Errorf("text %q", got)
+	}
+}
+
+func TestSlowAnswerIsDroppedAfterAnEdit(t *testing.T) {
+	m := withPlugins(t, configDir(t, plugins), "abc")
+	d := pluginDone{result: config.Result{Effects: []config.Effect{config.Notify{Message: "late"}}}, version: m.ed.Version(), host: m.host}
+	m.busy = "x"
+	press(m, "i y esc")
+	m.Update(d)
+	if !m.isError || !strings.Contains(m.message, "dropped") || m.busy != "" {
+		t.Errorf("message %q busy %q", m.message, m.busy)
+	}
+}
+
+func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
+	dir := configDir(t, "fn configure(config: hang.Config) -> hang.Config {\n\treturn config +\n}\n")
+	m := withPlugins(t, dir, "one two")
+	if !m.isError || !strings.Contains(m.message, "config.zirr:") {
+		t.Fatalf("message %q", m.message)
+	}
+	press(m, "w")
+	if r := m.ed.Selection().PrimaryRange(); r.Head != 4 {
+		t.Errorf("the default keys still work, selection %+v", r)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.zirr"), []byte("mod user.config\n\nimport hang\n\n"+
+		"fn configure(config: hang.Config) -> hang.Config {\n\treturn hang.bind(config, hang.Command(\"nope\", \"x\", \"what\"))\n}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	press(m, ": c o n f i g - r e l o a d enter")
+	if !m.isError || !strings.Contains(m.message, `no mode "nope"`) {
+		t.Errorf("message %q", m.message)
+	}
+}

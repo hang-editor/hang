@@ -1,0 +1,165 @@
+package app
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"code.knabel.dev/zirric-lang/hang/internal/config"
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+)
+
+// loadConfig (re)loads the Zirric config and rebuilds the keymaps from the
+// defaults and its bindings. A broken config leaves the defaults in place
+// and says why.
+func (m *Model) loadConfig() {
+	modes := editor.HelixModes()
+	defer func() { m.ed.SetModes(modes, "normal") }()
+
+	m.host.Close()
+	m.host, m.busy, m.configErr = nil, "", nil
+	if m.opts.ConfigDir == "" {
+		return
+	}
+	host, cfg, err := config.Load(m.opts.ConfigDir, m.opts.Config)
+	if errors.Is(err, config.ErrNoConfig) {
+		return
+	}
+	if err != nil {
+		m.configErr = err
+		m.fail("config: " + oneLine(err.Error()))
+		return
+	}
+	m.host = host
+	var errs []string
+	for _, b := range cfg.Bindings {
+		if err := bind(modes, b); err != nil {
+			errs = append(errs, err.Error())
+		}
+	}
+	if len(errs) > 0 {
+		m.configErr = errors.New(strings.Join(errs, "\n"))
+		msg := "config: " + errs[0]
+		if len(errs) > 1 {
+			msg += fmt.Sprintf(" (and %d more, see :config-error)", len(errs)-1)
+		}
+		m.fail(msg)
+	}
+}
+
+func bind(modes []*editor.Mode, b config.Bind) error {
+	var mode *editor.Mode
+	for _, md := range modes {
+		if md.Name == b.Mode {
+			mode = md
+		}
+	}
+	if mode == nil {
+		return fmt.Errorf("%q: there is no mode %q", b.Keys, b.Mode)
+	}
+	switch {
+	case b.Unbind:
+		return mode.Keys.Unbind(b.Keys)
+	case b.Plugin != nil:
+		return mode.Keys.Rebind(b.Keys, editor.PluginAction("plugin "+b.Keys, b.Help, b.Plugin))
+	default:
+		cmd, ok := editor.CommandByName(b.Command)
+		if !ok {
+			return fmt.Errorf("%q: there is no command %q", b.Keys, b.Command)
+		}
+		return mode.Keys.Rebind(b.Keys, cmd)
+	}
+}
+
+// pluginDone delivers the answer of a plugin that took longer than the
+// key press waited.
+type pluginDone struct {
+	result  config.Result
+	version int
+	host    *config.Host
+}
+
+func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd {
+	p, ok := c.Plugin.(*config.Plugin)
+	if !ok || m.host == nil {
+		return nil
+	}
+	if m.busy != "" {
+		m.fail(fmt.Sprintf("the plugin on %q is still running", m.busy))
+		return nil
+	}
+	snap := config.Snapshot{
+		Text: m.ed.Text(), Selection: m.ed.Selection(), Mode: m.ed.Mode().Name,
+		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.path,
+	}
+	version, host := m.ed.Version(), m.host
+	ch := host.Call(p, snap)
+	select {
+	case r := <-ch:
+		m.applyPlugin(r)
+		return nil
+	case <-time.After(m.opts.PluginWait):
+		m.busy = p.Name
+		return func() tea.Msg { return pluginDone{result: <-ch, version: version, host: host} }
+	}
+}
+
+func (m *Model) pluginDone(d pluginDone) tea.Cmd {
+	if d.host != m.host {
+		return nil // the config was reloaded since
+	}
+	m.busy = ""
+	if d.version != m.ed.Version() {
+		m.fail("a slow plugin's answer was dropped: the text changed while it ran")
+		return nil
+	}
+	m.applyPlugin(d.result)
+	m.scroll()
+	return nil
+}
+
+// applyPlugin performs a plugin's effects in order, stopping at the first
+// that fails. Its edits become one undo step.
+func (m *Model) applyPlugin(r config.Result) {
+	if r.Err != nil {
+		m.fail("plugin " + oneLine(r.Err.Error()))
+		return
+	}
+	for _, eff := range r.Effects {
+		var err error
+		switch eff := eff.(type) {
+		case config.Edit:
+			err = m.ed.ApplyEdits(eff.Edits)
+		case config.Select:
+			err = m.ed.SelectRanges(eff.Ranges)
+		case config.Notify:
+			m.message, m.isError = eff.Message, false
+		case config.Run:
+			cmd, ok := editor.CommandByName(eff.Command)
+			if !ok {
+				err = fmt.Errorf("there is no command %q", eff.Command)
+				break
+			}
+			m.ed.Execute(cmd, editor.Ctx{Count: 1})
+		}
+		if err != nil {
+			m.fail("plugin: " + err.Error())
+			break
+		}
+	}
+	if !m.ed.Mode().Insert {
+		m.ed.Commit()
+	}
+}
+
+// oneLine shortens a message to its first line, for the status line.
+func oneLine(s string) string {
+	first, rest, found := strings.Cut(s, "\n")
+	if found && strings.TrimSpace(rest) != "" {
+		return first + " …"
+	}
+	return first
+}

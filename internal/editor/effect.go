@@ -30,3 +30,17 @@ func (e *Editor) Modified(saved int) bool { return e.pending != nil || e.Revisio
 var CommandMode = &Action{Name: "command_mode", Help: "Enter command mode", Run: func(e *Editor, c Ctx) {
 	e.Emit(OpenCommandLine{})
 }}
+
+// CallPlugin asks the program to run a plugin command. Plugin is whatever
+// the program bound; the editor does not look inside.
+type CallPlugin struct {
+	Plugin any
+	Ctx    Ctx
+}
+
+// PluginAction returns an action that asks the program to run plugin.
+func PluginAction(name, help string, plugin any) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {
+		e.Emit(CallPlugin{Plugin: plugin, Ctx: c})
+	}}
+}

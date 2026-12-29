@@ -238,6 +238,9 @@ func (m *Model) renderStatus() string {
 	pos := sel.PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
 	right := strings.Join(m.ed.PendingKeys(), " ")
+	if m.busy != "" {
+		right += "  [plugin running]"
+	}
 	if sel.Len() > 1 {
 		right += fmt.Sprintf("  %d/%d sels", sel.Primary+1, sel.Len())
 	}
