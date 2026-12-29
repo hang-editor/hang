@@ -77,6 +77,16 @@ func (p *Picker) SetItems(items []Item) {
 	p.filter()
 }
 
+// Reselect selects the first shown item it says yes to, if any.
+func (p *Picker) Reselect(is func(Item) bool) {
+	for i, m := range p.matches {
+		if is(p.items[m.item]) {
+			p.cursor = i
+			return
+		}
+	}
+}
+
 // Query returns what was typed.
 func (p *Picker) Query() string { return string(p.query) }
 

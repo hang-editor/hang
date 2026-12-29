@@ -67,11 +67,32 @@ func TestChangedFilePicker(t *testing.T) {
 	d.press("space g")
 	d.until("listed", func() bool { return m.picker != nil && !m.picker.Loading })
 	got := strings.Join(m.picker.Matches(), "|")
-	for _, want := range []string{"modified  edit.txt", "added     new.txt", "deleted   gone.txt"} {
+	for _, want := range []string{"modified          edit.txt", "added             new.txt", "deleted   staged  gone.txt"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in %q", want, got)
 		}
 	}
+	// alt+s stages the selected file and keeps it selected; again unstages.
+	staged := func() string {
+		out, _ := exec.Command("git", "-C", dir, "diff", "--cached", "--name-only").Output()
+		return strings.Join(strings.Fields(string(out)), " ")
+	}
+	selected := func() changedItem { it, _ := m.picker.Selected(); return it.Value.(changedItem) }
+	d.press("n e w")
+	d.press("alt+s")
+	d.until("staged", func() bool { return m.message == "Staged new.txt" })
+	if got := staged(); got != "gone.txt new.txt" {
+		t.Errorf("staged %q", got)
+	}
+	if v := selected(); filepath.Base(v.path) != "new.txt" || !v.staged {
+		t.Errorf("selected %+v", v)
+	}
+	d.press("alt+s")
+	d.until("unstaged", func() bool { return m.message == "Unstaged new.txt" })
+	if got := staged(); got != "gone.txt" {
+		t.Errorf("staged %q", got)
+	}
+	d.press("backspace backspace backspace")
 	if strings.Contains(got, "kept") {
 		t.Errorf("lists an unchanged file: %q", got)
 	}

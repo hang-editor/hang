@@ -81,7 +81,9 @@ it.
 
 In a git repository the gutter marks the lines changed since the last
 commit. `] g` and `[ g` jump to the next and previous change, and
-`space g` lists the changed files.
+`space g` lists the changed files, with whether their changes are
+staged. There `alt+s` stages the selected file, or unstages it when all
+its changes are staged.
 
 - `:reset-diff-change` (or `:diffget`) undoes the changes under the
   selections.

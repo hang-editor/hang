@@ -81,7 +81,7 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 		m.picker.Unfiltered = true
 		m.searchQuery = ""
 	case "changed_files":
-		m.picker, m.pickerKind = picker.New("Changed files"), kind
+		m.picker, m.pickerKind = picker.New("Changed files (alt+s stages or unstages)"), kind
 		m.picker.Loading = true
 		root := m.opts.Root
 		return func() tea.Msg { return changedFiles(root) }
@@ -208,6 +208,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.fileExplorer(it)
 		}
 		return nil
+	}
+	if k == "alt+s" && m.pickerKind == "changed_files" {
+		return m.toggleStaged()
 	}
 	if k == "alt+r" && m.pickerKind == "global_search" {
 		m.replaceFromSearch()

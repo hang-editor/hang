@@ -66,6 +66,36 @@ func (m *Model) searchResults(msg searchResults) {
 	m.picker.SetItems(msg.items)
 }
 
+// toggleStaged is alt+s in the changed files picker: it stages the
+// selected file's changes, or unstages them when all are staged, and lists
+// the files again.
+func (m *Model) toggleStaged() tea.Cmd {
+	it, ok := m.picker.Selected()
+	v, isChanged := it.Value.(changedItem)
+	if !ok || !isChanged {
+		return nil
+	}
+	root := m.opts.Root
+	return func() tea.Msg {
+		dir, name := filepath.Dir(v.path), filepath.Base(v.path)
+		args, verb := []string{"add", "-A", "--", name}, "Staged "
+		if v.staged && !v.unstaged {
+			args, verb = []string{"restore", "--staged", "--", name}, "Unstaged "
+		}
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			msg := strings.TrimSpace(string(out))
+			if msg == "" {
+				msg = err.Error()
+			}
+			return changedList{err: fmt.Errorf("git %s: %s", args[0], msg), keep: v.path}
+		}
+		list := changedFiles(root).(changedList)
+		list.keep, list.message = v.path, verb+name
+		return list
+	}
+}
+
 func globalSearch(root, query string) ([]picker.Item, error) {
 	re, err := searchRegexp(query)
 	if err != nil {
@@ -109,11 +139,18 @@ func globalSearch(root, query string) ([]picker.Item, error) {
 type changedItem struct {
 	path    string
 	deleted bool
+	// staged and unstaged say where the file's changes are: in the index,
+	// in the work tree, or both.
+	staged, unstaged bool
 }
 
 type changedList struct {
 	items []picker.Item
 	err   error
+	// keep is the file to select again, after alt+s.
+	keep string
+	// message reports what alt+s did.
+	message string
 }
 
 // changedFiles lists what git status reports, as Helix's
@@ -134,6 +171,8 @@ func changedFiles(root string) tea.Msg {
 		return changedList{err: err}
 	}
 	var items []picker.Item
+	var rows [][]string
+	var values []changedItem
 	fields := strings.Split(string(out), "\x00")
 	for i := 0; i < len(fields); i++ {
 		e := fields[i]
@@ -154,7 +193,20 @@ func changedFiles(root string) tea.Msg {
 			kind = "deleted"
 		}
 		abs := filepath.Join(repo, filepath.FromSlash(path))
-		items = append(items, picker.Item{Label: fmt.Sprintf("%-8s  %s", kind, path), Value: changedItem{abs, kind == "deleted"}})
+		staged, unstaged := x != ' ' && x != '?', y != ' '
+		state := ""
+		switch {
+		case kind == "conflict":
+		case staged && unstaged:
+			state = "partly staged"
+		case staged:
+			state = "staged"
+		}
+		rows = append(rows, []string{kind, state, path})
+		values = append(values, changedItem{abs, kind == "deleted", staged, unstaged})
+	}
+	for i, label := range picker.Columns(rows) {
+		items = append(items, picker.Item{Label: label, Value: values[i]})
 	}
 	return changedList{items: items}
 }
@@ -163,10 +215,20 @@ func (m *Model) changedList(msg changedList) {
 	if m.picker == nil || m.pickerKind != "changed_files" {
 		return
 	}
+	if msg.err != nil && msg.keep != "" { // alt+s failed: keep the list
+		m.fail(msg.err.Error())
+		return
+	}
 	if msg.err != nil {
 		m.picker = nil
 		m.fail(msg.err.Error())
 		return
 	}
 	m.picker.SetItems(msg.items)
+	if msg.keep != "" {
+		m.picker.Reselect(func(it picker.Item) bool { v, _ := it.Value.(changedItem); return v.path == msg.keep })
+	}
+	if msg.message != "" {
+		m.message = msg.message
+	}
 }
