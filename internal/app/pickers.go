@@ -182,6 +182,10 @@ func (m *Model) filesListed(msg filesListed) {
 func (m *Model) pickerKey(k string) tea.Cmd {
 	// A question of a server waits for the picker to close.
 	defer m.showAsk()
+	if k == "alt+r" && m.pickerKind == "global_search" {
+		m.replaceFromSearch()
+		return nil
+	}
 	switch m.picker.Key(k) {
 	case picker.Stay:
 		return tea.Batch(m.workspaceSymbolQuery(), m.globalSearchQuery())

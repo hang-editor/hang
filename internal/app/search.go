@@ -6,9 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
-	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -69,12 +67,9 @@ func (m *Model) searchResults(msg searchResults) {
 }
 
 func globalSearch(root, query string) ([]picker.Item, error) {
-	if !strings.ContainsFunc(query, unicode.IsUpper) {
-		query = "(?i)" + query
-	}
-	re, err := regexp.Compile(query)
+	re, err := searchRegexp(query)
 	if err != nil {
-		return nil, fmt.Errorf("invalid regex: %v", err)
+		return nil, err
 	}
 	files, err := listFiles(root)
 	if err != nil {

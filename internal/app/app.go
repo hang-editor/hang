@@ -471,6 +471,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspPresentations(msg)
 	case lspResolvedSymbol:
 		return m.lspResolvedSymbol(msg)
+	case replaceFound:
+		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
 	case lspSymbols:
@@ -629,6 +631,8 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	}
 	name, args := fields[0], fields[1:]
 	switch name {
+	case "replace-all":
+		return m.replaceAllCommand(strings.TrimPrefix(strings.TrimLeft(line, " \t"), name))
 	case "w", "write":
 		b := m.b
 		return m.willCreate(m.newFiles(b, args), func() tea.Cmd {
