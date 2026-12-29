@@ -493,6 +493,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
+	case staged:
+		m.stagedResult(msg)
+		return nil
 	case blamed:
 		m.blamedResult(msg)
 	case copilotSignIn:

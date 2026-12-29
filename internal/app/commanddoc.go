@@ -75,6 +75,7 @@ var commandDocs = []commandGroup{
 		{[]string{"indent-style"}, "[tabs or 1-8]", "Show or change the buffer's indentation."},
 		{[]string{"encoding"}, "", "Show the buffer's encoding (always utf-8)."},
 		{[]string{"reset-diff-change", "diffget", "diffg"}, "", "Undo the changes since the last commit in the selections' hunks."},
+		{[]string{"stage-hunk"}, "", "Stage the changes in the selections' hunks, as the buffer has them, with git add."},
 		{[]string{"character-info", "char"}, "", "Show the code points under the cursor."},
 	}},
 	{"Shell", []commandDoc{

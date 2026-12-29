@@ -145,6 +145,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			width = n
 		}
 		m.b.ed.ReflowSelections(width)
+	case "stage-hunk":
+		return m.stageHunk(), true
 	case "reset-diff-change":
 		m.resetDiffChange()
 	case "lsp-stop":

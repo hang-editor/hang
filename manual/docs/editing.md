@@ -77,6 +77,20 @@ between windows, `q` closes one, `o` keeps only the current one.
 `:bn` and `:bp` switch buffers, `space b` picks one, and `:bc` closes
 it.
 
+## Git
+
+In a git repository the gutter marks the lines changed since the last
+commit. `] g` and `[ g` jump to the next and previous change, and
+`space g` lists the changed files.
+
+- `:reset-diff-change` (or `:diffget`) undoes the changes under the
+  selections.
+- `:stage-hunk` stages the changes under the selections, as the buffer
+  has them (unsaved edits too), and leaves the rest of the file
+  unstaged. Select the whole file with `%` to stage all of it.
+- The `inline-blame` option shows who last changed the cursor line,
+  when and why (`:toggle inline-blame`).
+
 ## Running programs
 
 `:run go test ./...` runs a shell command in the background, in the

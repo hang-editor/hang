@@ -76,6 +76,7 @@ set: see [Keys](/keys).
 | `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
 | `:encoding` |  | Show the buffer's encoding (always utf-8). |
 | `:reset-diff-change` | `:diffget` `:diffg` | Undo the changes since the last commit in the selections' hunks. |
+| `:stage-hunk` |  | Stage the changes in the selections' hunks, as the buffer has them, with git add. |
 | `:character-info` | `:char` | Show the code points under the cursor. |
 
 ## Shell
