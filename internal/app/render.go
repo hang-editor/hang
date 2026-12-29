@@ -100,8 +100,8 @@ func (m *Model) View() tea.View {
 	v.AltScreen = true
 	v.WindowTitle = "hang " + filepath.Base(m.path)
 	switch {
-	case m.prompt != nil:
-		v.Cursor = tea.NewCursor(uniseg.StringWidth(m.prompt.label+m.prompt.text), m.height-1)
+	case m.promptLine() != "":
+		v.Cursor = tea.NewCursor(uniseg.StringWidth(m.promptLine()), m.height-1)
 		v.Cursor.Shape = tea.CursorBar
 	case cur != nil:
 		v.Cursor = cur
@@ -305,8 +305,8 @@ func (m *Model) renderStatus() string {
 
 func (m *Model) renderBottom() string {
 	switch {
-	case m.prompt != nil:
-		return m.prompt.label + m.prompt.text
+	case m.promptLine() != "":
+		return m.promptLine()
 	case m.isError:
 		return styleError.Render(m.message)
 	default:
@@ -343,4 +343,16 @@ func helpOf(b keys.Binding) string {
 		return "+" + b.Submap.Name
 	}
 	return ""
+}
+
+// promptLine is the open prompt as shown, or "".
+func (m *Model) promptLine() string {
+	label, input, open := m.ed.Prompt()
+	if !open {
+		return ""
+	}
+	if label != ":" {
+		label += " "
+	}
+	return label + input
 }

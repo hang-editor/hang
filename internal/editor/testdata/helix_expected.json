@@ -1188,5 +1188,159 @@
   "keys": "/ e enter n n",
   "extents": "héllo wörld 🙂 |e|nd\nsecond\n",
   "cursors": "héllo wörld 🙂 ^end\nsecond\n"
+ },
+ {
+  "name": "registers Q w d Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q w d Q q",
+  "extents": "|t|hree\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q w d Q 2 q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q w d Q 2 q",
+  "extents": "|\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q x d Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q x d Q q",
+  "extents": "|\t|seven(eight, nine);\n",
+  "cursors": "^\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers \" a Q e Q \" a q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "\" a Q e Q \" a q",
+  "extents": "one| two| three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one tw^o three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q / f i v enter Q g g q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q / f i v enter Q g g q",
+  "extents": "one two three\nfour  |fiv|e_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  fi^ve_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q i X esc Q j q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q i X esc Q j q",
+  "extents": "Xone two three\nfX|o|ur  five_six\n\tseven(eight, nine);\n",
+  "cursors": "Xone two three\nfX^our  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q f e Q q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q f e Q q q",
+  "extents": "one two thr|ee|\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two thre^e\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q Q q",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "q",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q I # space esc j Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q I # space esc j Q q",
+  "extents": "# one two three\n# four  five_six\n|\t|seven(eight, nine);\n",
+  "cursors": "# one two three\n# four  five_six\n^\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w y w w R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y w w R",
+  "extents": "one two |one |\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two one^ \nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers x y j R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y j R",
+  "extents": "one two three\nfour  five_si|one two three\n|\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_sione two three^\n\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w y w v w R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y w v w R",
+  "extents": "one |one |\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one one^ \nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w \" a y w w \" a R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w \" a y w w \" a R",
+  "extents": "one two |one |\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two one^ \nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w y 2 R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y 2 R",
+  "extents": "|one one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers % s e enter \" # P",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "% s e enter \" # P",
+  "extents": "on|1|e two thr|2|e|3|e\nfour  fiv|4|e_six\n\ts|5|ev|6|en(|7|eight, nin|8|e);\n",
+  "cursors": "on^1e two thr^2e^3e\nfour  fiv^4e_six\n\ts^5ev^6en(^7eight, nin^8e);\n"
+ },
+ {
+  "name": "registers % s o enter \" # p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "% s o enter \" # p",
+  "extents": "o|1|ne two|2| three\nfo|3|ur  five_six\n\tseven(eight, nine);\n",
+  "cursors": "o^1ne two^2 three\nfo^3ur  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w \" . p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w \" . p",
+  "extents": "one |one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w y i ctrl+r \" esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y i ctrl+r \" esc",
+  "extents": "one |one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one ^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers x y A ctrl+r \" esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y A ctrl+r \" esc",
+  "extents": "one two threeone two three\n|\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two threeone two three\n^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers w y i ctrl+r _ esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y i ctrl+r _ esc",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "registers Q w Q \" _ q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q w Q \" _ q",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
  }
 ]

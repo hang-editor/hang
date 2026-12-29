@@ -8,9 +8,6 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
-// DefaultRegister is where yanks and deletions go without a register prefix.
-const DefaultRegister = `"`
-
 // Motions shared by every preset. They follow Helix: each returns the range
 // Helix's normal mode selects.
 var (
@@ -165,8 +162,8 @@ var (
 		e.SetRegister(register(c), e.sel.Fragments(e.text))
 		e.exitSelectMode()
 	}}
-	PasteAfter  = &Action{Name: "paste_after", Help: "Paste after selection", Run: func(e *Editor, c Ctx) { e.paste(c, true) }}
-	PasteBefore = &Action{Name: "paste_before", Help: "Paste before selection", Run: func(e *Editor, c Ctx) { e.paste(c, false) }}
+	PasteAfter  = &Action{Name: "paste_after", Help: "Paste after selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteAfter, c.Count) }}
+	PasteBefore = &Action{Name: "paste_before", Help: "Paste before selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteBefore, c.Count) }}
 	UndoAction  = &Action{Name: "undo", Help: "Undo change", Run: func(e *Editor, c Ctx) { e.Undo(c.Count) }}
 	RedoAction  = &Action{Name: "redo", Help: "Redo change", Run: func(e *Editor, c Ctx) { e.Redo(c.Count) }}
 
@@ -333,9 +330,17 @@ func (e *Editor) open(c Ctx, below bool) {
 	e.Apply(text.NewChangeSet(t.Len(), mergeEdits(edits)), &sel)
 }
 
-// paste inserts the register's values after or before every range.
-func (e *Editor) paste(c Ctx, after bool) {
-	values := e.Register(register(c))
+type pasteWhere int
+
+const (
+	pasteAfter pasteWhere = iota
+	pasteBefore
+	pasteCursor
+)
+
+// pasteFrom inserts a register's values after, before or at every range.
+func (e *Editor) pasteFrom(reg string, where pasteWhere, count int) {
+	values := e.Register(reg)
 	if len(values) == 0 {
 		return
 	}
@@ -351,15 +356,17 @@ func (e *Editor) paste(c Ctx, after bool) {
 	offset := 0
 	for i, r := range e.sel.Ranges {
 		v := values[min(i, len(values)-1)]
-		v = strings.Repeat(v, c.Count)
+		v = strings.Repeat(v, count)
 		var pos int
 		switch {
-		case linewise && after:
+		case where == pasteCursor:
+			pos = r.Cursor(t)
+		case linewise && where == pasteAfter:
 			_, last := r.LineRange(t)
 			pos = t.LineStart(min(last+1, t.LenLines()))
 		case linewise:
 			pos = t.LineStart(t.ByteToLine(r.From()))
-		case after:
+		case where == pasteAfter:
 			pos = r.To()
 		default:
 			pos = r.From()
@@ -486,6 +493,18 @@ func HelixModes() []*Mode {
 	normal.MustBind("s", SelectRegex)
 	normal.MustBind("S", SplitSelection)
 	normal.MustBind("alt+s", SplitSelectionOnNewline)
+	normal.MustBind("Q", RecordMacro)
+	normal.MustBind("q", ReplayMacro)
+	normal.MustBind("R", ReplaceWithYanked)
+	space := keys.New("Space")
+	space.MustBind("y", YankToClipboard)
+	space.MustBind("Y", YankMainSelectionToClipboard)
+	space.MustBind("p", PasteClipboardAfter)
+	space.MustBind("P", PasteClipboardBefore)
+	space.MustBind("R", ReplaceSelectionsWithClipboard)
+	if err := normal.BindSubmap("space", space); err != nil {
+		panic(err)
+	}
 
 	sel := keys.New("select")
 	sel.Parent = normal
@@ -499,6 +518,7 @@ func HelixModes() []*Mode {
 	insert.MustBind("backspace", DeleteCharBackward)
 	insert.MustBind("enter", InsertNewline)
 	insert.MustBind("tab", InsertTab)
+	insert.MustBind("ctrl+r", InsertRegister)
 
 	return []*Mode{
 		{Name: "normal", Keys: normal, Motion: Select, Counts: true, RegisterKey: `"`},

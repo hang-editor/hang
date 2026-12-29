@@ -5,9 +5,6 @@ package editor
 // quitting. The program takes effects after every key with TakeEffects.
 type Effect any
 
-// OpenCommandLine asks for the ":" prompt.
-type OpenCommandLine struct{}
-
 // Emit queues an effect for the program.
 func (e *Editor) Emit(eff Effect) { e.effects = append(e.effects, eff) }
 
@@ -26,9 +23,9 @@ func (e *Editor) Revision() int { return e.history.Current() }
 // revision, counting changes not yet committed.
 func (e *Editor) Modified(saved int) bool { return e.pending != nil || e.Revision() != saved }
 
-// CommandMode opens the command line.
+// CommandMode opens the ":" prompt; the program runs what is typed.
 var CommandMode = &Action{Name: "command_mode", Help: "Enter command mode", Run: func(e *Editor, c Ctx) {
-	e.Emit(OpenCommandLine{})
+	e.OpenPrompt(":", func(e *Editor, line string) { e.Emit(CommandLine{Line: line}) })
 }}
 
 // CallPlugin asks the program to run a plugin command. Plugin is whatever

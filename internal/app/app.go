@@ -25,8 +25,6 @@ type Model struct {
 	width, height int
 	top, left     int // first visible line and column
 
-	// prompt is the command line while it is open.
-	prompt *prompt
 	// message is shown in the bottom row until the next key.
 	message string
 	isError bool
@@ -55,15 +53,11 @@ type Options struct {
 	ConfigDir string
 	// Config passes options to the config loader, for tests.
 	Config config.Options
+	// Clipboard is the system clipboard; the default finds one.
+	Clipboard editor.Clipboard
 	// PluginWait is how long a key press waits for a plugin before going on
 	// without it; the default is 50 ms.
 	PluginWait time.Duration
-}
-
-type prompt struct {
-	label  string
-	text   string
-	submit func(input string) tea.Cmd
 }
 
 // Open loads path into a new model. A missing file opens empty and is
@@ -86,6 +80,11 @@ func New(path, contents string, opts Options) *Model {
 		opts.PluginWait = 50 * time.Millisecond
 	}
 	ed := editor.NewHelix(contents)
+	ed.Path = path
+	ed.Clipboard = opts.Clipboard
+	if ed.Clipboard == nil {
+		ed.Clipboard = systemClipboard()
+	}
 	m := &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24, opts: opts,
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
 	m.loadConfig()
@@ -113,8 +112,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case lexed:
 		m.lexedResult(msg)
 	case tea.PasteMsg:
-		if m.prompt != nil {
-			m.prompt.text += strings.ReplaceAll(msg.Content, "\n", " ")
+		if _, _, open := m.ed.Prompt(); open {
+			m.ed.PromptInsert(msg.Content)
 		} else if m.ed.Mode().Insert {
 			m.ed.InsertText(msg.Content)
 		}
@@ -126,9 +125,6 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 // key handles one key press, written as hang writes keys.
 func (m *Model) key(k string) tea.Cmd {
 	m.message, m.isError = "", false
-	if m.prompt != nil {
-		return m.promptKey(k)
-	}
 	m.ed.HandleKey(k)
 	m.editorMessage()
 	cmd := m.effects()
@@ -141,49 +137,13 @@ func (m *Model) effects() tea.Cmd {
 	var cmds []tea.Cmd
 	for _, eff := range m.ed.TakeEffects() {
 		switch eff := eff.(type) {
-		case editor.OpenCommandLine:
-			m.prompt = &prompt{label: ":", submit: m.runCommand}
-		case editor.OpenPrompt:
-			m.prompt = &prompt{label: eff.Label + " ", submit: func(input string) tea.Cmd {
-				eff.Submit(m.ed, input)
-				if !m.ed.Mode().Insert {
-					m.ed.Commit()
-				}
-				m.editorMessage()
-				return m.effects()
-			}}
+		case editor.CommandLine:
+			cmds = append(cmds, m.runCommand(eff.Line))
 		case editor.CallPlugin:
 			cmds = append(cmds, m.callPlugin(eff))
 		}
 	}
 	return tea.Batch(cmds...)
-}
-
-func (m *Model) promptKey(k string) tea.Cmd {
-	switch k {
-	case "esc", "ctrl+c":
-		m.prompt = nil
-	case "enter":
-		p := m.prompt
-		m.prompt = nil
-		cmd := p.submit(p.text)
-		m.scroll()
-		return cmd
-	case "backspace":
-		if m.prompt.text == "" {
-			m.prompt = nil
-		} else {
-			r := []rune(m.prompt.text)
-			m.prompt.text = string(r[:len(r)-1])
-		}
-	case "space":
-		m.prompt.text += " "
-	default:
-		if len([]rune(k)) == 1 {
-			m.prompt.text += k
-		}
-	}
-	return nil
 }
 
 // editorMessage shows the editor's latest message, if it has one.
@@ -235,6 +195,7 @@ func (m *Model) runCommand(line string) tea.Cmd {
 func (m *Model) write(args []string) bool {
 	if len(args) > 0 {
 		m.path = args[0]
+		m.ed.Path = m.path
 	}
 	if m.path == "" {
 		m.fail("no file name, use :w <path>")

@@ -110,3 +110,22 @@ func TestUnbind(t *testing.T) {
 		t.Errorf("g e should be gone: %+v", g.Submap.Entries())
 	}
 }
+
+func TestMacroNotation(t *testing.T) {
+	keys := []string{"w", "d", "esc", "alt+s", "<", "space", "é"}
+	s := FormatMacro(keys)
+	if s != "wd<esc><alt+s><<><space>é" {
+		t.Errorf("format %q", s)
+	}
+	back, err := ParseMacro(s)
+	if err != nil || strings.Join(back, " ") != strings.Join(keys, " ") {
+		t.Errorf("parse %q: %v %v", s, back, err)
+	}
+	helix, err := ParseMacro("x<C-w><A-s><ret><lt>")
+	if err != nil || strings.Join(helix, " ") != "x ctrl+w alt+s enter <" {
+		t.Errorf("helix notation: %v %v", helix, err)
+	}
+	if _, err := ParseMacro("a<esc"); err == nil {
+		t.Error("an unclosed < is an error")
+	}
+}

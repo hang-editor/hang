@@ -1,0 +1,173 @@
+package editor
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"code.knabel.dev/zirric-lang/hang/internal/keys"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// Special registers, as in Helix.
+const (
+	DefaultRegister   = `"`
+	MacroRegister     = "@"
+	BlackHoleRegister = "_"
+	ClipboardRegister = "+"
+	PrimaryRegister   = "*" // the primary selection on X11 and Wayland
+	IndexRegister     = "#" // the selections' numbers, from 1
+	SelectionRegister = "." // the selected text
+	PathRegister      = "%" // the file's path
+)
+
+// Clipboard is the system clipboard, which the program provides. primary
+// chooses the primary selection instead, where there is one.
+type Clipboard interface {
+	Read(primary bool) (string, error)
+	Write(primary bool, s string) error
+}
+
+// Register returns the values a register holds.
+func (e *Editor) Register(name string) []string {
+	switch name {
+	case BlackHoleRegister:
+		return nil
+	case IndexRegister:
+		out := make([]string, e.sel.Len())
+		for i := range out {
+			out[i] = strconv.Itoa(i + 1)
+		}
+		return out
+	case SelectionRegister:
+		return e.sel.Fragments(e.text)
+	case PathRegister:
+		if e.Path == "" {
+			return nil
+		}
+		return []string{e.Path}
+	case ClipboardRegister, PrimaryRegister:
+		if e.Clipboard != nil {
+			s, err := e.Clipboard.Read(name == PrimaryRegister)
+			if err != nil {
+				e.Fail("clipboard: " + err.Error())
+				return nil
+			}
+			// Yanking several selections puts them on the clipboard joined
+			// by line breaks; reading back what was written gives them back
+			// as several values.
+			if last := e.registers[name]; strings.Join(last, "\n") == s {
+				return last
+			}
+			return []string{s}
+		}
+	}
+	return e.registers[name]
+}
+
+// SetRegister stores values in a register. The black hole and the
+// read-only registers (#, ., %) ignore them.
+func (e *Editor) SetRegister(name string, values []string) {
+	switch name {
+	case BlackHoleRegister, IndexRegister, SelectionRegister, PathRegister:
+		return
+	case ClipboardRegister, PrimaryRegister:
+		if e.Clipboard != nil {
+			if err := e.Clipboard.Write(name == PrimaryRegister, strings.Join(values, "\n")); err != nil {
+				e.Fail("clipboard: " + err.Error())
+			}
+		}
+	}
+	e.registers[name] = values
+}
+
+func registerOr(c Ctx, def string) string {
+	if c.Register == "" {
+		return def
+	}
+	return c.Register
+}
+
+// macro is a recording in progress.
+type macro struct {
+	register string
+	keys     []string
+}
+
+var (
+	RecordMacro = &Action{Name: "record_macro", Help: "Record macro", Run: func(e *Editor, c Ctx) {
+		if m := e.recording; m != nil {
+			e.recording = nil
+			k := m.keys[:max(len(m.keys)-1, 0)] // drop the key that stopped the recording
+			e.SetRegister(m.register, []string{keys.FormatMacro(k)})
+			e.Message = fmt.Sprintf("Recorded to register [%s]", m.register)
+			return
+		}
+		reg := registerOr(c, MacroRegister)
+		e.recording = &macro{register: reg}
+		e.Message = fmt.Sprintf("Recording to register [%s]", reg)
+	}}
+	ReplayMacro = &Action{Name: "replay_macro", Help: "Replay macro", Run: func(e *Editor, c Ctx) {
+		reg := registerOr(c, MacroRegister)
+		if e.replaying[reg] {
+			e.Fail(fmt.Sprintf("Cannot replay from register [%s] because already replaying from same register", reg))
+			return
+		}
+		values := e.Register(reg)
+		if len(values) != 1 {
+			e.Fail(fmt.Sprintf("Register [%s] empty", reg))
+			return
+		}
+		ks, err := keys.ParseMacro(values[0])
+		if err != nil {
+			e.Fail("Invalid macro: " + err.Error())
+			return
+		}
+		e.replaying[reg] = true
+		defer delete(e.replaying, reg)
+		for i := 0; i < c.Count; i++ {
+			for _, k := range ks {
+				e.HandleKey(k)
+			}
+		}
+	}}
+
+	ReplaceWithYanked = &Action{Name: "replace_with_yanked", Help: "Replace with yanked text", Run: func(e *Editor, c Ctx) {
+		e.replaceWith(registerOr(c, DefaultRegister), c.Count)
+		e.exitSelectMode()
+	}}
+	ReplaceSelectionsWithClipboard = &Action{Name: "replace_selections_with_clipboard", Help: "Replace selections by clipboard content", Run: func(e *Editor, c Ctx) {
+		e.replaceWith(ClipboardRegister, c.Count)
+		e.exitSelectMode()
+	}}
+	YankToClipboard = &Action{Name: "yank_to_clipboard", Help: "Yank selections to clipboard", Run: func(e *Editor, c Ctx) {
+		e.SetRegister(ClipboardRegister, e.sel.Fragments(e.text))
+		e.exitSelectMode()
+	}}
+	YankMainSelectionToClipboard = &Action{Name: "yank_main_selection_to_clipboard", Help: "Yank main selection to clipboard", Run: func(e *Editor, c Ctx) {
+		e.SetRegister(ClipboardRegister, []string{e.sel.PrimaryRange().Fragment(e.text)})
+		e.exitSelectMode()
+	}}
+	PasteClipboardAfter  = &Action{Name: "paste_clipboard_after", Help: "Paste clipboard after selections", Run: func(e *Editor, c Ctx) { e.pasteFrom(ClipboardRegister, pasteAfter, c.Count) }}
+	PasteClipboardBefore = &Action{Name: "paste_clipboard_before", Help: "Paste clipboard before selections", Run: func(e *Editor, c Ctx) { e.pasteFrom(ClipboardRegister, pasteBefore, c.Count) }}
+	InsertRegister       = &Action{Name: "insert_register", Help: "Insert register", Arg: true, Run: func(e *Editor, c Ctx) {
+		e.pasteFrom(c.Arg, pasteCursor, c.Count)
+	}}
+)
+
+// replaceWith replaces every selection with a register's values.
+func (e *Editor) replaceWith(reg string, count int) {
+	values := e.Register(reg)
+	if len(values) == 0 {
+		return
+	}
+	edits := make([]text.Edit, 0, e.sel.Len())
+	for i, r := range e.sel.Ranges {
+		if r.IsEmpty() {
+			continue
+		}
+		v := strings.Repeat(values[min(i, len(values)-1)], count)
+		edits = append(edits, text.Edit{From: r.From(), To: r.To(), Text: v})
+	}
+	e.Apply(text.NewChangeSet(e.text.Len(), edits), nil)
+}

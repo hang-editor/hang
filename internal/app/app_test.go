@@ -10,10 +10,35 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")
+
+// memClipboard stands in for the system clipboard in tests.
+type memClipboard struct{ text, primary string }
+
+func (c *memClipboard) Read(primary bool) (string, error) {
+	if primary {
+		return c.primary, nil
+	}
+	return c.text, nil
+}
+
+func (c *memClipboard) Write(primary bool, s string) error {
+	if primary {
+		c.primary = s
+	} else {
+		c.text = s
+	}
+	return nil
+}
+
+func TestMain(m *testing.M) {
+	systemClipboard = func() editor.Clipboard { return &memClipboard{} }
+	os.Exit(m.Run())
+}
 
 // press sends keys as the terminal would, written as hang writes keys.
 func press(m *Model, seq string) {
@@ -230,7 +255,28 @@ func TestSearchPrompt(t *testing.T) {
 		t.Errorf("s should select both matches: %+v", m.ed.Selection())
 	}
 	press(m, "/ x esc")
-	if m.prompt != nil || m.ed.Selection().Len() != 2 {
+	if m.promptLine() != "" || m.ed.Selection().Len() != 2 {
 		t.Error("esc cancels the prompt and keeps the selection")
+	}
+}
+
+func TestClipboardAndMacros(t *testing.T) {
+	m := sized(New("t.txt", "one two\n", Options{}), 40, 6)
+	clip := m.ed.Clipboard.(*memClipboard)
+	press(m, "w space y")
+	if clip.text != "one " { // w selects "one "
+		t.Errorf("clipboard %q", clip.text)
+	}
+	clip.text = "XY"
+	press(m, "g h space p")
+	if got := m.ed.Text().String(); got != "oXYne two\n" {
+		t.Errorf("text %q", got)
+	}
+	press(m, "Q / t w o enter d Q u")
+	if !strings.Contains(m.message, "Recorded to register [@]") && m.ed.Register("@")[0] != "/two<enter>d" {
+		t.Errorf("macro %q", m.ed.Register("@"))
+	}
+	if got := m.ed.Register("@"); len(got) != 1 || got[0] != "/two<enter>d" {
+		t.Errorf("macro register %q", got)
 	}
 }

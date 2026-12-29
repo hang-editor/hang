@@ -83,6 +83,17 @@ type Editor struct {
 	pendingText   text.Rope
 
 	effects []Effect
+	prompt  *prompt
+
+	// recording is the macro being recorded; replaying guards against a
+	// macro replaying itself.
+	recording *macro
+	replaying map[string]bool
+
+	// Path is the file's path, for the % register. Clipboard is the system
+	// clipboard; without one, + and * are ordinary registers.
+	Path      string
+	Clipboard Clipboard
 	// version counts changes to the text, including undo and redo; log
 	// keeps the latest changes, so results computed for an older version
 	// can be moved through them.
@@ -101,6 +112,7 @@ func New(s string, modes []*Mode, initial string) *Editor {
 		text:      text.NewRope(s),
 		history:   text.NewHistory(),
 		registers: map[string][]string{},
+		replaying: map[string]bool{},
 		modes:     map[string]*Mode{},
 	}
 	for _, m := range modes {
@@ -133,17 +145,6 @@ func (e *Editor) PendingKeys() []string { return e.machine.Keys() }
 
 // PendingSubmap returns the submap waiting for its next key, or nil.
 func (e *Editor) PendingSubmap() *keys.Keymap { return e.machine.Pending() }
-
-// Register returns the values stored in a register.
-func (e *Editor) Register(name string) []string { return e.registers[name] }
-
-// SetRegister stores values in a register.
-func (e *Editor) SetRegister(name string, values []string) {
-	if name == "_" {
-		return
-	}
-	e.registers[name] = values
-}
 
 // SetSelection replaces the selection, keeping it on grapheme boundaries
 // and at least one grapheme wide.
@@ -247,6 +248,14 @@ func (e *Editor) Await(f func(arg string)) { e.awaiting = f }
 // HandleKey processes one key press.
 func (e *Editor) HandleKey(key string) {
 	e.Message, e.IsError = "", false
+	if e.recording != nil && len(e.replaying) == 0 {
+		e.recording.keys = append(e.recording.keys, key)
+	}
+	if e.prompt != nil {
+		e.promptKey(key)
+		e.afterCommand()
+		return
+	}
 	if f := e.awaiting; f != nil {
 		e.awaiting = nil
 		if arg := keys.KeyText(key); arg != "" {

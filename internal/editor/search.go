@@ -12,13 +12,6 @@ import (
 // SearchRegister holds the last search pattern.
 const SearchRegister = "/"
 
-// OpenPrompt asks the program for a line of input. Submit runs with what
-// was typed when it is confirmed; nothing runs if it is cancelled.
-type OpenPrompt struct {
-	Label  string
-	Submit func(e *Editor, input string)
-}
-
 // Fail shows an error message.
 func (e *Editor) Fail(msg string) { e.Message, e.IsError = msg, true }
 
@@ -118,7 +111,7 @@ func (e *Editor) searchFromRegister(c Ctx, forward, extend bool) {
 func searchPrompt(label string, forward bool) func(e *Editor, c Ctx) {
 	return func(e *Editor, c Ctx) {
 		extend := e.Mode().Name == "select"
-		e.Emit(OpenPrompt{Label: label, Submit: func(e *Editor, input string) {
+		e.OpenPrompt(label, func(e *Editor, input string) {
 			if input == "" {
 				return
 			}
@@ -133,14 +126,14 @@ func searchPrompt(label string, forward bool) func(e *Editor, c Ctx) {
 			}
 			e.SetRegister(reg, []string{input})
 			e.search(re, forward, extend)
-		}})
+		})
 	}
 }
 
 // regexPrompt asks for a regex and runs f with it.
 func regexPrompt(label string, f func(e *Editor, re *regexp.Regexp)) func(e *Editor, c Ctx) {
 	return func(e *Editor, c Ctx) {
-		e.Emit(OpenPrompt{Label: label, Submit: func(e *Editor, input string) {
+		e.OpenPrompt(label, func(e *Editor, input string) {
 			if input == "" {
 				return
 			}
@@ -157,7 +150,7 @@ func regexPrompt(label string, f func(e *Editor, re *regexp.Regexp)) func(e *Edi
 			}
 			e.SetRegister(reg, []string{input})
 			f(e, re)
-		}})
+		})
 	}
 }
 

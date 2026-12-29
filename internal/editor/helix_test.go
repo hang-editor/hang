@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
@@ -70,7 +69,7 @@ func TestMatchesHelix(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
 			e := NewHelix(c.Text)
-			feedWithPrompts(e, c.Keys+" esc")
+			e.HandleKeys(c.Keys + " esc")
 			if got := markExtents(e.Text(), e.Selection()); got != c.Extents {
 				t.Errorf("keys %q on %q\nextents got  %q\n        want %q", c.Keys, c.Text, got, c.Extents)
 			}
@@ -78,38 +77,5 @@ func TestMatchesHelix(t *testing.T) {
 				t.Errorf("keys %q on %q\ncursors got  %q\n        want %q", c.Keys, c.Text, got, c.Cursors)
 			}
 		})
-	}
-}
-
-// feedWithPrompts types keys, answering the prompts commands open the way
-// the program's prompt line does.
-func feedWithPrompts(e *Editor, seq string) {
-	var prompt *OpenPrompt
-	var input []rune
-	for _, k := range keys.Sequence(seq) {
-		if prompt != nil {
-			switch k {
-			case "enter":
-				p := prompt
-				prompt = nil
-				p.Submit(e, string(input))
-				e.Commit()
-			case "esc":
-				prompt = nil
-			case "backspace":
-				if len(input) > 0 {
-					input = input[:len(input)-1]
-				}
-			default:
-				input = append(input, []rune(keys.KeyText(k))...)
-			}
-			continue
-		}
-		e.HandleKey(k)
-		for _, eff := range e.TakeEffects() {
-			if p, ok := eff.(OpenPrompt); ok {
-				prompt, input = &p, nil
-			}
-		}
 	}
 }

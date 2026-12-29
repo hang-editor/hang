@@ -848,5 +848,115 @@
   "name": "search unicode / e enter n n",
   "text": "héllo wörld 🙂 end\nsecond\n",
   "keys": "/ e enter n n"
+ },
+ {
+  "name": "registers Q w d Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q w d Q q"
+ },
+ {
+  "name": "registers Q w d Q 2 q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q w d Q 2 q"
+ },
+ {
+  "name": "registers Q x d Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q x d Q q"
+ },
+ {
+  "name": "registers \" a Q e Q \" a q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "\" a Q e Q \" a q"
+ },
+ {
+  "name": "registers Q / f i v enter Q g g q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q / f i v enter Q g g q"
+ },
+ {
+  "name": "registers Q i X esc Q j q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q i X esc Q j q"
+ },
+ {
+  "name": "registers Q f e Q q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q f e Q q q"
+ },
+ {
+  "name": "registers Q Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q Q q"
+ },
+ {
+  "name": "registers q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "q"
+ },
+ {
+  "name": "registers Q I # space esc j Q q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q I # space esc j Q q"
+ },
+ {
+  "name": "registers w y w w R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y w w R"
+ },
+ {
+  "name": "registers x y j R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y j R"
+ },
+ {
+  "name": "registers w y w v w R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y w v w R"
+ },
+ {
+  "name": "registers w \" a y w w \" a R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w \" a y w w \" a R"
+ },
+ {
+  "name": "registers w y 2 R",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y 2 R"
+ },
+ {
+  "name": "registers % s e enter \" # P",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "% s e enter \" # P"
+ },
+ {
+  "name": "registers % s o enter \" # p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "% s o enter \" # p"
+ },
+ {
+  "name": "registers w \" . p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w \" . p"
+ },
+ {
+  "name": "registers w y i ctrl+r \" esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y i ctrl+r \" esc"
+ },
+ {
+  "name": "registers x y A ctrl+r \" esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y A ctrl+r \" esc"
+ },
+ {
+  "name": "registers w y i ctrl+r _ esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y i ctrl+r _ esc"
+ },
+ {
+  "name": "registers Q w Q \" _ q",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "Q w Q \" _ q"
  }
 ]
