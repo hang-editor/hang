@@ -99,6 +99,8 @@ type Model struct {
 	// configErr is the full error of the last config load, for
 	// :config-error.
 	configErr error
+	// linked are the ranges typed into together, during insert mode.
+	linked *linked
 }
 
 // buffer is one open file, with what the view remembers of it.
@@ -329,6 +331,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspCompleted(msg)
 	case lspWillMove:
 		m.lspWillMove(msg)
+	case lspLinked:
+		m.lspLinked(msg)
 	case lspHierarchy:
 		m.lspHierarchy(msg)
 	case lspLenses:
@@ -409,6 +413,7 @@ func (m *Model) key(k string) tea.Cmd {
 		return m.pickerKey(k)
 	}
 	if m.comp != nil && m.comp.b == m.b && m.b.ed.Mode().Insert && m.completionKey(k) {
+		m.mirror()
 		m.scroll()
 		cmd := m.compCmd
 		m.compCmd = nil
@@ -418,7 +423,7 @@ func (m *Model) key(k string) tea.Cmd {
 		m.scroll()
 		return nil
 	}
-	before := m.b.ed.Version()
+	before, wasInsert := m.b.ed.Version(), m.b.ed.Mode().Insert
 	m.b.ed.HandleKey(k)
 	m.editorMessage()
 	cmd := m.effects()
@@ -426,7 +431,7 @@ func (m *Model) key(k string) tea.Cmd {
 	if k == "space" {
 		typed = " "
 	}
-	cmd = tea.Batch(cmd, m.afterInsertKey(k, before), m.signatureAfterKey(typed, m.b.ed.Version() != before))
+	cmd = tea.Batch(cmd, m.linkedAfterKey(wasInsert, before), m.afterInsertKey(k, before), m.signatureAfterKey(typed, m.b.ed.Version() != before))
 	m.scroll()
 	return cmd
 }

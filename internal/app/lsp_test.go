@@ -1284,3 +1284,51 @@ func TestHierarchy(t *testing.T) {
 		t.Errorf("subtypes %s", got)
 	}
 }
+
+func TestLinkedEditing(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "<div>text</div>\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	text := func() string { return m.b.ed.Text().String() }
+
+	// Typing into the opening name renames the closing one.
+	d.press("g g l l l a")
+	d.until("linked ranges", func() bool { return m.linked != nil })
+	d.press("x")
+	if got := text(); got != "<divx>text</divx>\n" {
+		t.Errorf("after typing %q", got)
+	}
+	d.press("backspace backspace")
+	if got := text(); got != "<di>text</di>\n" {
+		t.Errorf("after deleting %q", got)
+	}
+	// One undo step takes all of it back.
+	d.press("esc u")
+	if got := text(); got != "<div>text</div>\n" {
+		t.Errorf("after undo %q", got)
+	}
+	if m.linked != nil {
+		t.Error("normal mode ends linked editing")
+	}
+
+	// Text that breaks the pattern ends it.
+	d.press("g g l l l a")
+	d.until("linked ranges", func() bool { return m.linked != nil })
+	d.press("space y")
+	if got := text(); got != "<div y>text</div>\n" || m.linked != nil {
+		t.Errorf("after a space %q, linked %v", got, m.linked != nil)
+	}
+	d.press("esc")
+
+	// Outside a tag nothing is linked.
+	d.press("g g 7 l i z")
+	if got := text(); got != "<div y>ztext</div>\n" {
+		t.Errorf("plain typing %q", got)
+	}
+}

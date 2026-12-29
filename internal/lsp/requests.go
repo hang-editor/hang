@@ -52,6 +52,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.CallHierarchyProvider != nil
 	case PrepareTypeHierarchy:
 		return caps.TypeHierarchyProvider != nil
+	case LinkedEditingRange:
+		return caps.LinkedEditingRangeProvider != nil
 	case CodeLens:
 		return caps.CodeLensProvider != nil
 	case DocumentLink:
@@ -432,4 +434,23 @@ func parseLens(raw json.RawMessage) (Lens, error) {
 		return Lens{}, err
 	}
 	return Lens{Range: l.Range, Command: l.Command, raw: raw}, nil
+}
+
+// LinkedEditingRange asks for the ranges that change together with the
+// one at a position, such as a tag's closing name.
+const LinkedEditingRange = "textDocument/linkedEditingRange"
+
+// LinkedRanges asks for the linked ranges at pos and the pattern their
+// text must match ("" for any).
+func (c *Client) LinkedRanges(ctx context.Context, uri string, pos lsp.Position) ([]lsp.Range, string, error) {
+	if !c.Supports(LinkedEditingRange) {
+		return nil, "", ErrUnsupported
+	}
+	var res *lsp.LinkedEditingRanges
+	err := c.Call(ctx, LinkedEditingRange, &lsp.LinkedEditingRangeParams{TextDocumentPositionParams: lsp.TextDocumentPositionParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Position: pos}}, &res)
+	if err != nil || res == nil {
+		return nil, "", err
+	}
+	return res.Ranges, res.WordPattern, nil
 }

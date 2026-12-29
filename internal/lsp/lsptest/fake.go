@@ -120,18 +120,19 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentSymbolProvider":          true,
 			"semanticTokensProvider": map[string]any{"full": true,
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
-			"workspaceSymbolProvider":   true,
-			"workspace":                 map[string]any{"fileOperations": fileOps()},
-			"inlayHintProvider":         true,
-			"documentHighlightProvider": true,
-			"selectionRangeProvider":    true,
-			"diagnosticProvider":        diagProvider(),
-			"documentLinkProvider":      map[string]any{"resolveProvider": true},
-			"codeLensProvider":          map[string]any{"resolveProvider": true},
-			"callHierarchyProvider":     true,
-			"typeHierarchyProvider":     map[string]any{},
-			"codeActionProvider":        map[string]any{"resolveProvider": true},
-			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
+			"workspaceSymbolProvider":    true,
+			"workspace":                  map[string]any{"fileOperations": fileOps()},
+			"inlayHintProvider":          true,
+			"documentHighlightProvider":  true,
+			"selectionRangeProvider":     true,
+			"diagnosticProvider":         diagProvider(),
+			"documentLinkProvider":       map[string]any{"resolveProvider": true},
+			"codeLensProvider":           map[string]any{"resolveProvider": true},
+			"callHierarchyProvider":      true,
+			"linkedEditingRangeProvider": true,
+			"typeHierarchyProvider":      map[string]any{},
+			"codeActionProvider":         map[string]any{"resolveProvider": true},
+			"executeCommandProvider":     map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -376,6 +377,24 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			}
 		}
 		return out, nil
+	case "textDocument/linkedEditingRange": // the names of <x> and </x>; names are letters
+		var p lsp.TextDocumentPositionParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		s := f.docs[uri]
+		word, from, _ := f.wordAt(uri, p.Position)
+		if word == "" || from == 0 || s[from-1] != '<' && !strings.HasSuffix(s[:from], "</") {
+			return nil, nil
+		}
+		open := strings.Index(s, "<"+word+">")
+		closing := strings.Index(s, "</"+word+">")
+		if open < 0 || closing < 0 {
+			return nil, nil
+		}
+		return map[string]any{"ranges": []lsp.Range{
+			{Start: f.position(s, open+1), End: f.position(s, open+1+len(word))},
+			{Start: f.position(s, closing+2), End: f.position(s, closing+2+len(word))},
+		}, "wordPattern": "[a-z]+"}, nil
 	case "codeLens/resolve":
 		var l map[string]any
 		json.Unmarshal(req.Params, &l)
