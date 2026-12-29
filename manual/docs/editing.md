@@ -25,7 +25,8 @@ The status line shows the mode (`NOR`, `INS`, `SEL`).
   and `k` move by screen rows.
 - `w` `b` `e` select words; `W` `B` `E` words separated by spaces only.
 - `f` `t` `F` `T` and a character select up to it.
-- `x` selects the line, again to add the next. `%` selects everything.
+- `x` selects the line, again to add the next; `X` does the same
+  upwards. `%` selects everything.
 - `gg`, `ge` go to the first and the last line; `5gg` to line 5.
 - `mi(` and `ma(` select inside or around brackets, quotes and other
   pairs; `miw` and `mip` a word and a paragraph, `mif` and `mit` a

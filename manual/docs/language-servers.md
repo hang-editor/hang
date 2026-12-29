@@ -42,8 +42,9 @@ written. To add, change or remove servers, see
 | `=` | format the selections |
 | `alt+o`, `alt+i` | expand, shrink the selection by syntax |
 
-While you type, completion opens by itself; `tab` and `shift+tab` move
-in it, `enter` accepts. Signature help appears inside a call's
+While you type, completion opens by itself; `ctrl+space` (or `ctrl+x`
+in insert mode) opens it by hand, and in normal mode starts inserting
+first. `tab` and `shift+tab` move in it, `enter` accepts. Signature help appears inside a call's
 parentheses.
 
 Also shown without asking: diagnostics, inlay hints (`:inlay-hints` or

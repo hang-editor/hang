@@ -190,6 +190,27 @@ var (
 			return text.Range{Anchor: start, Head: t.LineStart(min(last+c.Count, t.LenLines()))}
 		}))
 	}}
+	// ExtendLineAbove is x upwards, as Helix's (unbound there): it selects
+	// the line, or extends whole selected lines by the line above, with
+	// the cursor on top.
+	ExtendLineAbove = &Action{Name: "extend_line_above", Help: "Select current line, if already selected, extend to previous line", Run: func(e *Editor, c Ctx) {
+		t := e.text
+		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
+			first, last := r.LineRange(t)
+			start := t.LineStart(first)
+			end := t.LineStart(min(last+1, t.LenLines()))
+			if r.From() == start && r.To() == end {
+				return text.Range{Anchor: end, Head: t.LineStart(max(first-c.Count, 0))}
+			}
+			return text.Range{Anchor: end, Head: t.LineStart(max(first-c.Count+1, 0))}
+		}))
+	}}
+	// InsertCompletion enters insert mode before the selections and asks
+	// for completions, for ctrl+space in normal mode (hang's own).
+	InsertCompletion = &Action{Name: "insert_completion", Help: "Insert before selection and invoke completion popup", Run: func(e *Editor, c Ctx) {
+		InsertMode.Run(e, c)
+		e.Emit(LSPRequest{"completion"})
+	}}
 	CollapseSelection = &Action{Name: "collapse_selection", Help: "Collapse selection into single cursor", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(e.sel.Cursors(e.text))
 	}}
@@ -657,7 +678,9 @@ func HelixModes() []*Mode {
 		{"alt+:", EnsureSelectionsForward},
 		{"alt+-", MergeSelections},
 		{"alt+_", MergeConsecutiveSelections},
-		{"X", ExtendToLineBounds},
+		// Not Helix's: X is x upwards, as hang's user asked; Helix's X,
+		// extend_to_line_bounds, stays a command without a key.
+		{"X", ExtendLineAbove},
 		{"alt+x", ShrinkToLineBounds},
 		{"`", SwitchToLowercase},
 		{"alt+`", SwitchToUppercase},
@@ -737,6 +760,10 @@ func HelixModes() []*Mode {
 	insert.MustBind("tab", InsertTab)
 	insert.MustBind("ctrl+r", InsertRegister)
 	insert.MustBind("ctrl+x", Completion)
+	// Not Helix's: ctrl+space completes too, as hang's user asked; in
+	// normal mode it enters insert mode first.
+	insert.MustBind("ctrl+space", Completion)
+	normal.MustBind("ctrl+space", InsertCompletion)
 	for _, b := range []struct {
 		key string
 		c   keys.Command

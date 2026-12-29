@@ -75,6 +75,8 @@ func TestMatchesHelix(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) {
 			e := NewHelix(c.Text)
 			e.Shared().Shell = shell.Runner(shell.Default)
+			// Helix's keys where hang's differ.
+			_ = e.Modes()["normal"].Keys.Rebind("X", ExtendToLineBounds)
 			if c.Base != nil {
 				e.SetDiff(diff.Compare(*c.Base, c.Text))
 			}
@@ -115,6 +117,29 @@ func runCommandLines(e *Editor) {
 				w, _ = strconv.Atoi(f[1])
 			}
 			e.ReflowSelections(w)
+		}
+	}
+}
+
+// X is x upwards (hang's own): it selects the line, then grows by the
+// lines above, the cursor on top; a count grows by more.
+func TestExtendLineAbove(t *testing.T) {
+	for _, c := range []struct{ keys, extents, cursors string }{
+		{"j j X", "one\ntwo\n|three\n|four\n", "one\ntwo\n^three\nfour\n"},
+		{"j j X X", "one\n|two\nthree\n|four\n", "one\n^two\nthree\nfour\n"},
+		{"j j X 2 X", "|one\ntwo\nthree\n|four\n", "^one\ntwo\nthree\nfour\n"},
+		{"j j X X X X", "|one\ntwo\nthree\n|four\n", "^one\ntwo\nthree\nfour\n"},
+		{"j j x X", "one\n|two\nthree\n|four\n", "one\n^two\nthree\nfour\n"},
+	} {
+		e := NewHelix("one\ntwo\nthree\nfour\n")
+		for _, k := range strings.Fields(c.keys) {
+			e.HandleKey(k)
+		}
+		if got := markExtents(e.Text(), e.Selection()); got != c.extents {
+			t.Errorf("%q: extents %q, want %q", c.keys, got, c.extents)
+		}
+		if got := markCursors(e.Text(), e.Selection()); got != c.cursors {
+			t.Errorf("%q: cursors %q, want %q", c.keys, got, c.cursors)
 		}
 	}
 }

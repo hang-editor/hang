@@ -1853,3 +1853,38 @@ func TestSemanticTokensRange(t *testing.T) {
 		}
 	})
 }
+
+// ctrl+space asks for completions in insert mode, and in normal mode
+// enters insert mode first (hang's own keys).
+func TestCtrlSpaceCompletes(t *testing.T) {
+	// As the terminal reports it.
+	if s := (tea.KeyPressMsg{Code: tea.KeySpace, Mod: tea.ModCtrl}).String(); s != "ctrl+space" {
+		t.Fatalf("ctrl+space arrives as %q", s)
+	}
+	dir := writeFiles(t, map[string]string{"a.fake": "alpha alpine beta\n\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 16)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	d.press("j")
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Mod: tea.ModCtrl})
+	d.run(cmd)
+	if !m.b.ed.Mode().Insert {
+		t.Fatal("ctrl+space in normal mode should enter insert mode")
+	}
+	d.until("the menu from normal mode", func() bool { return m.comp != nil })
+	d.press("esc esc i")
+	if m.comp != nil {
+		t.Fatal("the menu should be closed")
+	}
+	_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Mod: tea.ModCtrl})
+	d.run(cmd)
+	d.until("the menu from insert mode", func() bool { return m.comp != nil })
+	if strings.Contains(m.b.ed.Text().String(), " \n") {
+		t.Errorf("ctrl+space typed a space: %q", m.b.ed.Text().String())
+	}
+}

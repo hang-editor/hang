@@ -103,7 +103,7 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `alt+:` | `ensure_selections_forward` | Ensure all selections face forward |
 | `alt+-` | `merge_selections` | Merge selections |
 | `alt+_` | `merge_consecutive_selections` | Merge consecutive selections |
-| `X` | `extend_to_line_bounds` | Extend selection to line bounds |
+| `X` | `extend_line_above` | Select current line, if already selected, extend to previous line |
 | `alt+x` | `shrink_to_line_bounds` | Shrink selection to line bounds |
 | `` ` `` | `switch_to_lowercase` | Switch to lowercase |
 | `` alt+` `` | `switch_to_uppercase` | Switch to uppercase |
@@ -132,6 +132,7 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `q` | `replay_macro` | Replay macro |
 | `R` | `replace_with_yanked` | Replace with yanked text |
 | `space` | menu | see `space` below |
+| `ctrl+space` | `insert_completion` | Insert before selection and invoke completion popup |
 
 ### Normal `g`
 
@@ -359,6 +360,7 @@ Keys that are not bound here type themselves.
 | `tab` | `smart_tab` | Insert tab if all cursors have all whitespace to their left |
 | `ctrl+r` | `insert_register` | Insert register |
 | `ctrl+x` | `completion` | Invoke completion popup |
+| `ctrl+space` | `completion` | Invoke completion popup |
 | `ctrl+s` | `commit_undo_checkpoint` | Commit changes to new checkpoint |
 | `ctrl+w` | `delete_word_backward` | Delete previous word |
 | `alt+backspace` | `delete_word_backward` | Delete previous word |
