@@ -73,6 +73,9 @@ type fake struct {
 	docs map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
+	// pulls counts diagnostic requests; diagSuffix ends their messages.
+	pulls      int
+	diagSuffix string
 	// saves records willSave, willSaveWaitUntil and didSave in order.
 	saves []string
 	// hintType is the type the hints of := show.
@@ -118,6 +121,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"inlayHintProvider":         true,
 			"documentHighlightProvider": true,
 			"selectionRangeProvider":    true,
+			"diagnosticProvider":        diagProvider(),
 			"codeActionProvider":        map[string]any{"resolveProvider": true},
 			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -167,6 +171,28 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			i += j + 4
 		}
 		return edits, nil
+	case "textDocument/diagnostic": // ids are the document versions
+		var p lsp.DocumentDiagnosticParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		f.pulls++
+		id := fmt.Sprintf("%d-%s", f.versions[uri], f.diagSuffix)
+		report := map[string]any{"kind": "full", "resultId": id, "items": f.diagnose(uri)}
+		if p.PreviousResultID == id {
+			report = map[string]any{"kind": "unchanged", "resultId": id}
+		}
+		if far, diags := f.far(uri); far != "" {
+			report["relatedDocuments"] = map[string]any{far: map[string]any{"kind": "full", "items": diags}}
+		}
+		return report, nil
+	case "fake/pulls":
+		return f.pulls, nil
+	case "fake/diagRefresh": // changes the messages and asks to pull again
+		f.diagSuffix = "again"
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "workspace/diagnostic/refresh", nil).Await(ctx, nil)
+		f.mu.Lock()
+		return nil, err
 	case "fake/saves":
 		return f.saves, nil
 	case "textDocument/didSave":
@@ -389,8 +415,14 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 }
 
 // publish reports "bad" as errors and "meh" as warnings.
-func (f *fake) publish(ctx context.Context, uri string, version int32) {
+// diagnose finds the problems in a document: "bad" is an error, "meh" a
+// warning (says the suffix, "word" or what fake/diagRefresh set).
+func (f *fake) diagnose(uri string) []lsp.Diagnostic {
 	s := f.docs[uri]
+	suffix := f.diagSuffix
+	if suffix == "" {
+		suffix = "word"
+	}
 	diags := []lsp.Diagnostic{}
 	for _, w := range []struct {
 		word string
@@ -403,16 +435,33 @@ func (f *fake) publish(ctx context.Context, uri string, version int32) {
 			}
 			from := i + j
 			diags = append(diags, lsp.Diagnostic{Range: lsp.Range{Start: f.position(s, from), End: f.position(s, from+len(w.word))},
-				Severity: w.sev, Source: "fake", Message: lsp.DiagnosticMessageFromString(w.word + " word")})
+				Severity: w.sev, Source: "fake", Message: lsp.DiagnosticMessageFromString(w.word + " " + suffix)})
 			i = from + len(w.word)
 		}
 	}
-	f.conn.Notify(ctx, "textDocument/publishDiagnostics", lsp.PublishDiagnosticsParams{URI: lsp.DocumentURI(uri), Version: version, Diagnostics: diags})
-	if strings.Contains(s, "elsewhere") { // a problem in a file that is not open
-		far := uri[:strings.LastIndex(uri, "/")+1] + "elsewhere.fake"
-		f.conn.Notify(ctx, "textDocument/publishDiagnostics", lsp.PublishDiagnosticsParams{URI: lsp.DocumentURI(far),
-			Diagnostics: []lsp.Diagnostic{{Range: lsp.Range{Start: lsp.Position{Line: 1, Character: 2}}, Severity: lsp.SeverityError,
-				Message: lsp.DiagnosticMessageFromString("far away")}}})
+	return diags
+}
+
+// far is the report for a file that is not open, when uri mentions it.
+func (f *fake) far(uri string) (string, []lsp.Diagnostic) {
+	if !strings.Contains(f.docs[uri], "elsewhere") {
+		return "", nil
+	}
+	return uri[:strings.LastIndex(uri, "/")+1] + "elsewhere.fake", []lsp.Diagnostic{{Range: lsp.Range{Start: lsp.Position{Line: 1, Character: 2}},
+		Severity: lsp.SeverityError, Message: lsp.DiagnosticMessageFromString("far away")}}
+}
+
+// pull is set when the server is asked for diagnostics instead of
+// publishing them (HANG_FAKE_LSP_PULL).
+var pull = os.Getenv("HANG_FAKE_LSP_PULL") != ""
+
+func (f *fake) publish(ctx context.Context, uri string, version int32) {
+	if pull {
+		return
+	}
+	f.conn.Notify(ctx, "textDocument/publishDiagnostics", lsp.PublishDiagnosticsParams{URI: lsp.DocumentURI(uri), Version: version, Diagnostics: f.diagnose(uri)})
+	if far, diags := f.far(uri); far != "" {
+		f.conn.Notify(ctx, "textDocument/publishDiagnostics", lsp.PublishDiagnosticsParams{URI: lsp.DocumentURI(far), Diagnostics: diags})
 	}
 }
 
@@ -765,4 +814,11 @@ func (f *fake) hints(uri string) []map[string]any {
 		}
 	}
 	return out
+}
+
+func diagProvider() any {
+	if !pull {
+		return nil
+	}
+	return map[string]any{"interFileDependencies": true, "workspaceDiagnostics": false}
 }

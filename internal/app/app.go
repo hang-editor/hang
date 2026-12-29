@@ -288,7 +288,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncDiff(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncPull(), m.syncDiff(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -313,6 +313,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspPulled:
+		m.lspPulled(msg)
 	case lspSaveEdits:
 		return m.lspSaveEdits(msg)
 	case lspOutline:

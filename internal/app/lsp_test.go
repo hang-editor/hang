@@ -970,3 +970,47 @@ func TestSaveNotifications(t *testing.T) {
 		t.Errorf("writing took %v", took)
 	}
 }
+
+func TestPullDiagnostics(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one bad\nelsewhere\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_PULL=1")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	message := func() string {
+		ds := m.b.ed.Diagnostics()
+		if len(ds) != 1 {
+			return fmt.Sprint(len(ds), " diagnostics")
+		}
+		return ds[0].Message
+	}
+	d.until("pulled diagnostics", func() bool { return message() == "bad word" })
+	// Related documents count as reports for files not open.
+	if far := m.farDiags; len(far) != 1 {
+		t.Errorf("far diagnostics %v", far)
+	}
+	c := m.b.docs[0].srv.client
+	pulls := func() int {
+		var n int
+		c.Call(context.Background(), "fake/pulls", nil, &n)
+		return n
+	}
+
+	// An edit pulls again, and the diagnostic follows.
+	d.press("g g i x esc")
+	d.until("the moved diagnostic", func() bool {
+		ds := m.b.ed.Diagnostics()
+		return len(ds) == 1 && ds[0].From == 5 && pulls() >= 2
+	})
+
+	// A refresh pulls again without an edit.
+	before := pulls()
+	go c.Call(context.Background(), "fake/diagRefresh", nil, nil)
+	d.until("refreshed", func() bool { return message() == "bad again" })
+	if pulls() != before+1 {
+		t.Errorf("pulls %d after %d", pulls(), before)
+	}
+}

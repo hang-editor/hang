@@ -54,6 +54,12 @@ type document struct {
 	// diags, which were placed in the text of editor version diagsAt.
 	raw     []lsp.Diagnostic
 	diagsAt int
+	// pulled is the version last asked for with pull diagnostics, -1 to
+	// ask again; pulling is set while a request runs; resultID is the
+	// server's id of the last report.
+	pulled   int32
+	pulling  bool
+	resultID string
 }
 
 type sentText struct {
@@ -242,6 +248,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 			for _, d := range b.docs {
 				if d.srv.client == ev.Client {
 					b.semAsked, b.hintsAsked = -1, -1
+					d.pulled = -1
 				}
 			}
 		}

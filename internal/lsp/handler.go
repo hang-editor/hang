@@ -92,8 +92,11 @@ func (h *handler) Event(context.Context, *any) error                            
 func (h *handler) WorkDoneProgressCreate(context.Context, *lsp.WorkDoneProgressCreateParams) error {
 	return nil
 }
-func (h *handler) CodeLensRefresh(context.Context) error     { return nil }
-func (h *handler) DiagnosticRefresh(context.Context) error   { return nil }
+func (h *handler) CodeLensRefresh(context.Context) error { return nil }
+func (h *handler) DiagnosticRefresh(context.Context) error {
+	h.c.send(Refresh{Client: h.c})
+	return nil
+}
 func (h *handler) FoldingRangeRefresh(context.Context) error { return nil }
 func (h *handler) InlayHintRefresh(context.Context) error {
 	h.c.send(Refresh{Client: h.c})

@@ -160,6 +160,9 @@ func TestRequests(t *testing.T) {
 	a, b := hlsp.URI(filepath.Join(dir, "a.txt")), hlsp.URI(filepath.Join(dir, "b.txt"))
 	c.DidOpen(a, "fake", 1, "use thing\n")
 	c.DidOpen(b, "fake", 1, "thing here\nthing again\n")
+	if c.Supports(hlsp.DocumentDiagnostic) {
+		t.Error("a server that publishes diagnostics is not pulled from")
+	}
 	if !c.Supports(hlsp.Hover) || c.Supports(hlsp.TypeDefinition) {
 		t.Fatal("hover is offered as true, type definition not at all")
 	}

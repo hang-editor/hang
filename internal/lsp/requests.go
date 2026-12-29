@@ -48,6 +48,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.DocumentHighlightProvider != nil
 	case WillSaveWaitUntil:
 		return caps.TextDocumentSync != nil && caps.TextDocumentSync.WillSaveWaitUntil
+	case DocumentDiagnostic:
+		return caps.DiagnosticProvider != nil
 	case SelectionRange:
 		return caps.SelectionRangeProvider != nil
 	case Completion:
@@ -251,6 +253,67 @@ func parseSelectionRanges(raw json.RawMessage) ([][]lsp.Range, error) {
 			out[i] = append(out[i], n.Range)
 			r = n.Parent
 		}
+	}
+	return out, nil
+}
+
+// DocumentDiagnostic asks for a document's diagnostics (pull diagnostics).
+const DocumentDiagnostic = "textDocument/diagnostic"
+
+// Report is a document's pulled diagnostics.
+type Report struct {
+	// ResultID is passed to the next request, so the server can answer
+	// that nothing changed.
+	ResultID string
+	// Unchanged means the last report still holds; Items is empty.
+	Unchanged bool
+	Items     []lsp.Diagnostic
+	// Related are reports for other documents, by URI; nil items mean
+	// unchanged.
+	Related map[string][]lsp.Diagnostic
+}
+
+// Diagnose asks the server for a document's diagnostics.
+func (c *Client) Diagnose(ctx context.Context, uri, previous string) (Report, error) {
+	if !c.Supports(DocumentDiagnostic) {
+		return Report{}, ErrUnsupported
+	}
+	p := &lsp.DocumentDiagnosticParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, PreviousResultID: previous}
+	if o := c.Caps.DiagnosticProvider; o != nil && o.DiagnosticOptions != nil {
+		p.Identifier = o.DiagnosticOptions.Identifier
+	} else if o != nil && o.DiagnosticRegistrationOptions != nil {
+		p.Identifier = o.DiagnosticRegistrationOptions.Identifier
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, DocumentDiagnostic, p, &raw); err != nil {
+		return Report{}, err
+	}
+	return parseReport(raw)
+}
+
+func parseReport(raw json.RawMessage) (Report, error) {
+	type report struct {
+		Kind     string           `json:"kind"`
+		ResultID string           `json:"resultId"`
+		Items    []lsp.Diagnostic `json:"items"`
+	}
+	var r struct {
+		report
+		Related map[string]report `json:"relatedDocuments"`
+	}
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return Report{}, err
+	}
+	out := Report{ResultID: r.ResultID, Unchanged: r.Kind == "unchanged", Items: r.Items}
+	for uri, rel := range r.Related {
+		if out.Related == nil {
+			out.Related = map[string][]lsp.Diagnostic{}
+		}
+		items := rel.Items
+		if rel.Kind != "unchanged" && items == nil {
+			items = []lsp.Diagnostic{}
+		}
+		out.Related[uri] = items
 	}
 	return out, nil
 }
