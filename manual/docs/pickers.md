@@ -25,6 +25,13 @@ In a picker, `up` and `down` (or `ctrl+p`, `ctrl+n`, `tab`) move, `enter`
 opens, `esc` closes and `ctrl+u` clears what you typed. The mouse wheel
 moves too.
 
+## Files and folders
+
+The file picker lists the workspace's folders after its files, with a
+`/` at the end: type `sub/` to find one. Its preview shows what it holds,
+and `enter` opens the file explorer there. In the explorer, `enter` on a
+folder goes into it and `backspace`, with nothing typed, goes up.
+
 ## Previews
 
 When the terminal is at least 72 columns wide, the selected item is

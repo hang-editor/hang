@@ -2,6 +2,7 @@ package app
 
 import (
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -89,4 +90,52 @@ func TestPickerPreview(t *testing.T) {
 	if f := frame(m); strings.Contains(f, "long.txt") && strings.Count(f, "╭") > 1 {
 		t.Errorf("a preview at 60 columns:\n%s", f)
 	}
+}
+
+func TestFilePickerFolders(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "alpha\n", "sub/b.txt": "beta\n", "sub/deep/c.txt": "gamma\n"})
+	m, err := Open([]string{dir}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 20)
+	d.until("the files", func() bool { return m.picker != nil && m.picker.Len() > 0 && !m.picker.Loading })
+	got := m.picker.Matches()
+	want := []string{"a.txt", "sub/b.txt", "sub/deep/c.txt", "sub/", "sub/deep/"}
+	if strings.Join(sortedCopy(got), ",") != strings.Join(sortedCopy(want), ",") {
+		t.Fatalf("items %v", got)
+	}
+	// A folder previews its entries and opens the explorer on it.
+	m.picker.SetQuery("sub/deep/")
+	if it, _ := m.picker.Selected(); it.Label != "sub/deep/" {
+		t.Fatalf("selected %q", it.Label)
+	}
+	if f := frame(m); !strings.Contains(f, "c.txt") {
+		t.Errorf("folder preview:\n%s", f)
+	}
+	d.press("enter")
+	if m.picker == nil || m.pickerKind != "explorer" || !strings.HasSuffix(m.picker.Title, "deep") {
+		t.Fatalf("not browsing sub/deep: %v", m.picker)
+	}
+	// backspace with nothing typed goes up a folder.
+	d.press("backspace")
+	if m.picker == nil || !strings.HasSuffix(m.picker.Title, "sub") {
+		t.Fatalf("not browsing sub: %v", m.picker.Title)
+	}
+	d.press("x backspace") // with a query, backspace edits it
+	if !strings.HasSuffix(m.picker.Title, "sub") || m.picker.Query() != "" {
+		t.Errorf("backspace on a query: %q %q", m.picker.Title, m.picker.Query())
+	}
+	d.press("b enter")
+	if !strings.HasSuffix(m.b.path, filepath.Join("sub", "b.txt")) {
+		t.Errorf("opened %q", m.b.path)
+	}
+}
+
+func sortedCopy(s []string) []string {
+	c := append([]string{}, s...)
+	sort.Strings(c)
+	return c
 }

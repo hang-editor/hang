@@ -95,6 +95,14 @@ func (p *Picker) Selected() (Item, bool) {
 	return p.items[p.matches[p.cursor].item], true
 }
 
+// ItemAt returns an item by the position it was set at.
+func (p *Picker) ItemAt(i int) (Item, bool) {
+	if i < 0 || i >= len(p.items) {
+		return Item{}, false
+	}
+	return p.items[i], true
+}
+
 // Checked returns the checked items, in the order they were set.
 func (p *Picker) Checked() []Item {
 	var out []Item

@@ -172,9 +172,21 @@ func (m *Model) filesListed(msg filesListed) {
 		m.fail("files: " + msg.err.Error())
 		return
 	}
-	items := make([]picker.Item, len(msg.files))
-	for i, f := range msg.files {
-		items[i] = picker.Item{Label: f, Value: f}
+	// The folders holding the files are items too, after them: their
+	// preview lists what they hold, and choosing one browses it.
+	items := make([]picker.Item, 0, len(msg.files)*5/4)
+	dirs := map[string]bool{}
+	var order []string
+	for _, f := range msg.files {
+		items = append(items, picker.Item{Label: f, Value: f})
+		for d := filepath.ToSlash(filepath.Dir(filepath.FromSlash(f))); d != "." && d != "/" && !dirs[d]; d = filepath.ToSlash(filepath.Dir(filepath.FromSlash(d))) {
+			dirs[d] = true
+			order = append(order, d)
+		}
+	}
+	sort.Strings(order)
+	for _, d := range order {
+		items = append(items, picker.Item{Label: d + "/", Value: d + "/"})
 	}
 	m.picker.SetItems(items)
 }
@@ -182,6 +194,13 @@ func (m *Model) filesListed(msg filesListed) {
 func (m *Model) pickerKey(k string) tea.Cmd {
 	// A question of a server waits for the picker to close.
 	defer m.showAsk()
+	if k == "backspace" && m.pickerKind == "explorer" && m.picker.Query() == "" {
+		if it, ok := m.explorerParent(); ok {
+			m.closePicker()
+			return m.fileExplorer(it)
+		}
+		return nil
+	}
 	if k == "alt+r" && m.pickerKind == "global_search" {
 		m.replaceFromSearch()
 		return nil
@@ -261,6 +280,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			path := v
 			if m.pickedRoot != "" {
 				path = filepath.Join(m.pickedRoot, v)
+			}
+			if strings.HasSuffix(v, "/") { // a folder: browse it
+				return m.fileExplorer(path)
 			}
 			b, err := m.openFile(path)
 			if err != nil {
@@ -409,4 +431,15 @@ func keysOf(k *keys.Keymap) map[keys.Command][]string {
 		out[c] = ks
 	}
 	return out
+}
+
+// explorerParent is the folder above the one the explorer shows, from
+// its "../" item.
+func (m *Model) explorerParent() (string, bool) {
+	if it, ok := m.picker.ItemAt(0); ok {
+		if e, ok := it.Value.(explorerItem); ok && it.Label == "../" {
+			return e.path, true
+		}
+	}
+	return "", false
 }

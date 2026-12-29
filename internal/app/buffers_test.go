@@ -95,7 +95,7 @@ func TestFilePicker(t *testing.T) {
 		t.Errorf("files: %s", got)
 	}
 	f := frame(m)
-	if !strings.Contains(f, "Files") || !strings.Contains(f, "2/2") {
+	if !strings.Contains(f, "Files") || !strings.Contains(f, "3/3") { // two files and the folder sub/
 		t.Errorf("picker frame:\n%s", f)
 	}
 	pressRun(m, "n o t enter")
