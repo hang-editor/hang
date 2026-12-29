@@ -46,6 +46,10 @@ func (c *Client) Supports(method string) bool {
 		return caps.HoverProvider != nil
 	case Completion:
 		return caps.CompletionProvider != nil
+	case Formatting:
+		return caps.DocumentFormattingProvider != nil
+	case RangeFormatting:
+		return caps.DocumentRangeFormattingProvider != nil
 	}
 	return false
 }

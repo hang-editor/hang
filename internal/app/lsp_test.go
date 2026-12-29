@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -329,5 +330,46 @@ func TestCompletion(t *testing.T) {
 	d.press("esc")
 	if m.b.ed.Mode().Insert {
 		t.Error("the second esc leaves insert mode")
+	}
+}
+
+func TestFormatting(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one   two\nthree\nfour  five\n"})
+	path := filepath.Join(dir, "a.fake")
+	cfg := lsptest.Config(".fake")
+	cfg.AutoFormat = true
+	m, err := Open([]string{path}, Options{Servers: []hlsp.ServerConfig{cfg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	txt := func() string { return m.b.ed.Text().String() }
+
+	d.press(": f o r m a t enter")
+	d.until("formatted", func() bool { return txt() == "one two\nthree\nfour five\n" })
+	d.press("u")
+	if txt() != "one   two\nthree\nfour  five\n" {
+		t.Errorf("formatting is one undo step: %q", txt())
+	}
+
+	// = formats the selected lines only.
+	d.press("x =")
+	d.until("the first line formatted", func() bool { return txt() == "one two\nthree\nfour  five\n" })
+
+	// :w formats first, then writes what was formatted.
+	d.press(": w enter")
+	d.until("written", func() bool { return !m.b.ed.Modified(m.b.saved) })
+	if data, _ := os.ReadFile(path); string(data) != "one two\nthree\nfour five\n" {
+		t.Errorf("on disk %q", data)
+	}
+
+	// Without a formatting server, :w writes at once.
+	m.b.docs = nil
+	d.press("g g i x esc : w enter")
+	if data, _ := os.ReadFile(path); string(data) != "xone two\nthree\nfour five\n" {
+		t.Errorf("written at once: %q", data)
 	}
 }

@@ -104,3 +104,7 @@ var (
 // Completion asks for the completion menu, as Helix's ctrl+x in insert
 // mode does.
 var Completion = lspAction("completion", "completion", "Invoke completion popup")
+
+// FormatSelections formats the selections with the language server, as
+// Helix's =.
+var FormatSelections = lspAction("format_selections", "format_selections", "Format selection")

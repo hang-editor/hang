@@ -23,6 +23,9 @@ type ServerConfig struct {
 	// RootMarkers are the files whose folder is the workspace root, found
 	// by walking up from the file.
 	RootMarkers []string
+	// AutoFormat formats documents with the server before they are
+	// written, as Helix's auto-format.
+	AutoFormat bool
 }
 
 // LanguageID returns the language id of path, if the server serves it.
@@ -98,11 +101,11 @@ func Path(uri string) string {
 func Defaults() []ServerConfig {
 	return []ServerConfig{
 		{Name: "gopls", Command: []string{"gopls"}, Files: map[string]string{".go": "go", "go.mod": "go.mod", "go.work": "go.work"},
-			RootMarkers: []string{"go.work", "go.mod", ".git"}},
+			RootMarkers: []string{"go.work", "go.mod", ".git"}, AutoFormat: true},
 		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric"},
-			RootMarkers: []string{"Cavefile", ".git"}},
+			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true},
 		{Name: "rust-analyzer", Command: []string{"rust-analyzer"}, Files: map[string]string{".rs": "rust"},
-			RootMarkers: []string{"Cargo.toml", ".git"}},
+			RootMarkers: []string{"Cargo.toml", ".git"}, AutoFormat: true},
 		{Name: "typescript-language-server", Command: []string{"typescript-language-server", "--stdio"},
 			Files: map[string]string{".ts": "typescript", ".tsx": "typescriptreact", ".js": "javascript", ".jsx": "javascriptreact",
 				".mjs": "javascript", ".cjs": "javascript"},

@@ -97,7 +97,9 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		}
 		return map[string]any{"capabilities": map[string]any{"positionEncoding": enc, "textDocumentSync": sync,
 			"hoverProvider": true, "definitionProvider": map[string]any{}, "referencesProvider": true, "declarationProvider": true,
-			"completionProvider": map[string]any{"triggerCharacters": []string{"."}}},
+			"completionProvider":              map[string]any{"triggerCharacters": []string{"."}},
+			"documentFormattingProvider":      true,
+			"documentRangeFormattingProvider": true},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -160,6 +162,14 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.CompletionParams
 		json.Unmarshal(req.Params, &p)
 		return f.complete(string(p.TextDocument.URI), p), nil
+	case "textDocument/formatting":
+		var p lsp.DocumentFormattingParams
+		json.Unmarshal(req.Params, &p)
+		return f.format(string(p.TextDocument.URI), nil, p.Options), nil
+	case "textDocument/rangeFormatting":
+		var p lsp.DocumentRangeFormattingParams
+		json.Unmarshal(req.Params, &p)
+		return f.format(string(p.TextDocument.URI), &p.Range, p.Options), nil
 	case "textDocument/declaration":
 		return json.RawMessage("null"), nil
 	case "fake/text": // the fake's copy of a document, to compare
@@ -329,4 +339,31 @@ func (f *fake) complete(uri string, p lsp.CompletionParams) any {
 		map[string]any{"label": "imp", "kind": 9, "additionalTextEdits": []map[string]any{{"range": lsp.Range{}, "newText": "import\n"}}},
 	)
 	return map[string]any{"isIncomplete": false, "items": items}
+}
+
+// format collapses runs of spaces inside lines and indents lines that
+// start with "  " by one unit, line by line, only in rng when given.
+func (f *fake) format(uri string, rng *lsp.Range, opts lsp.FormattingOptions) []lsp.TextEdit {
+	unit := "\t"
+	if opts.InsertSpaces {
+		unit = strings.Repeat(" ", int(opts.TabSize))
+	}
+	edits := []lsp.TextEdit{}
+	for i, line := range strings.Split(f.docs[uri], "\n") {
+		if rng != nil && (uint32(i) < rng.Start.Line || uint32(i) > rng.End.Line ||
+			uint32(i) == rng.End.Line && rng.End.Character == 0 && rng.End.Line > rng.Start.Line) {
+			continue
+		}
+		body := strings.TrimLeft(line, " \t")
+		indent := ""
+		if len(body) < len(line) {
+			indent = unit
+		}
+		want := indent + strings.Join(strings.Fields(body), " ")
+		if want != line {
+			edits = append(edits, lsp.TextEdit{Range: lsp.Range{Start: lsp.Position{Line: uint32(i)},
+				End: lsp.Position{Line: uint32(i), Character: uint32(len(line))}}, NewText: want})
+		}
+	}
+	return edits
 }

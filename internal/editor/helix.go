@@ -497,6 +497,7 @@ func HelixModes() []*Mode {
 	}
 	normal.MustBind(">", IndentLines)
 	normal.MustBind("<", UnindentLines)
+	normal.MustBind("=", FormatSelections)
 	normal.MustBind("i", InsertMode)
 	normal.MustBind("a", AppendMode)
 	normal.MustBind("I", InsertAtLineStart)

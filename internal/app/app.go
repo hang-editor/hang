@@ -248,6 +248,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspFormatted:
+		return m.lspFormatted(msg)
 	case lspRestart:
 		if msg.srv.client == nil && !m.quitting {
 			return m.startServer(msg.srv)
@@ -310,9 +312,12 @@ func (m *Model) effects() tea.Cmd {
 		case editor.WindowCommand:
 			m.windowCommand(eff.Name)
 		case editor.LSPRequest:
-			if eff.Name == "completion" {
+			switch eff.Name {
+			case "completion":
 				cmds = append(cmds, m.complete("", true))
-			} else {
+			case "format_selections":
+				cmds = append(cmds, m.formatCommand(true))
+			default:
 				cmds = append(cmds, m.lspRequest(eff.Name))
 			}
 		case editor.OpenPicker:
@@ -338,7 +343,10 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	name, args := fields[0], fields[1:]
 	switch name {
 	case "w", "write":
-		m.write(args)
+		b := m.b
+		return m.beforeWrite([]*buffer{b}, func() tea.Cmd { m.on(b, func() { m.write(args) }); return nil })
+	case "format", "fmt":
+		return m.formatCommand(false)
 	case "q", "quit", "q!", "quit!":
 		if m.closeWindow(m.win) {
 			return nil // other windows remain, as in Helix
@@ -401,11 +409,14 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	case "bc", "buffer-close", "bc!", "buffer-close!":
 		m.closeBuffer(strings.HasSuffix(name, "!"))
 	case "wa", "write-all":
-		m.writeAll()
+		return m.beforeWrite(m.modified(), func() tea.Cmd { m.writeAll(); return nil })
 	case "wqa", "xa", "write-quit-all":
-		if m.writeAll() {
-			return m.quit()
-		}
+		return m.beforeWrite(m.modified(), func() tea.Cmd {
+			if m.writeAll() {
+				return m.quit()
+			}
+			return nil
+		})
 	case "config-reload":
 		m.loadConfig()
 		if !m.isError {
@@ -418,12 +429,18 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.fail(oneLine(m.configErr.Error()))
 		}
 	case "wq", "x", "write-quit":
-		if !m.write(args) || m.closeWindow(m.win) {
+		b := m.b
+		return m.beforeWrite([]*buffer{b}, func() tea.Cmd {
+			ok := false
+			m.on(b, func() { ok = m.write(args) })
+			if !ok || m.closeWindow(m.win) {
+				return nil
+			}
+			if m.checkUnsaved() {
+				return m.quit()
+			}
 			return nil
-		}
-		if m.checkUnsaved() {
-			return m.quit()
-		}
+		})
 	default:
 		m.fail(fmt.Sprintf("no command %q", name))
 	}
@@ -455,6 +472,38 @@ func (m *Model) write(args []string) bool {
 	m.b.baseState = baseUnknown
 	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
 	return true
+}
+
+// on runs fn with b as the current buffer, for work that waited and may
+// find another buffer shown.
+func (m *Model) on(b *buffer, fn func()) {
+	current := m.b
+	m.b = b
+	fn()
+	if m.bufferIndex(current) >= 0 {
+		m.b = current
+	}
+}
+
+// bufferIndex returns where b is in the buffer list, or -1.
+func (m *Model) bufferIndex(b *buffer) int {
+	for i, o := range m.bufs {
+		if o == b {
+			return i
+		}
+	}
+	return -1
+}
+
+// modified returns the buffers that :wa writes.
+func (m *Model) modified() []*buffer {
+	var out []*buffer
+	for _, b := range m.bufs {
+		if b.path != "" && b.ed.Modified(b.saved) {
+			out = append(out, b)
+		}
+	}
+	return out
 }
 
 // writeAll saves every modified buffer that has a path.

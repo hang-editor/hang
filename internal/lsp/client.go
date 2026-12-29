@@ -162,6 +162,8 @@ func capabilities() lsp.ClientCapabilities {
 			TypeDefinition:     &lsp.TypeDefinitionClientCapabilities{LinkSupport: true},
 			Implementation:     &lsp.ImplementationClientCapabilities{LinkSupport: true},
 			References:         &lsp.ReferenceClientCapabilities{},
+			Formatting:         &lsp.DocumentFormattingClientCapabilities{},
+			RangeFormatting:    &lsp.DocumentRangeFormattingClientCapabilities{},
 			Completion: lsp.CompletionClientCapabilities{
 				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true, DeprecatedSupport: true,
 					InsertReplaceSupport: true, LabelDetailsSupport: false},
