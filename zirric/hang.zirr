@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.1.0"
+const version = "0.2.0"
 
 // A selection as byte offsets into the document. The anchor stays where the
 // selection started; the head moves with the cursor.
@@ -82,15 +82,54 @@ union Bind {
 	}
 }
 
+// A language server hang starts for the files it serves, once for each
+// workspace root.
+data LanguageServer {
+	// The name, shown by :lsp-info. Servers are replaced by name.
+	name: String
+	// The program and its arguments, such as ["gopls"].
+	command: [String]
+	// File extensions (".go") or file names ("go.mod"), each with the
+	// language id sent to the server: [".go": "go"].
+	files: Dict
+	// Files whose folder is the workspace root, nearest first, such as
+	// ["go.mod", ".git"].
+	rootMarkers: [String]
+	// Formats documents with the server before writing them.
+	autoFormat: Bool
+	// Settings sent when the server starts and whenever it asks for its
+	// configuration. Values are strings, numbers, booleans, lists and
+	// dicts with string keys.
+	settings: Dict
+}
+
 // The whole configuration. hang passes the defaults to `configure` and uses
-// what it returns.
+// what it returns: the built-in bindings are not listed, the built-in
+// language servers are, and can be changed in place.
 data Config {
 	bindings: [Bind]
+	servers: [LanguageServer]
 }
 
 // Adds a binding to a config.
 fn bind(config: Config, binding: Bind) -> Config {
-	return Config(append(config.bindings, binding))
+	return Config(append(config.bindings, binding), config.servers)
+}
+
+// Adds a language server, replacing one of the same name.
+fn serve(config: Config, server: LanguageServer) -> Config {
+	const others = for s <- config.servers {
+		if s.name == server.name { continue } else { s }
+	}
+	return Config(config.bindings, append(others, server))
+}
+
+// Removes the language server of a name.
+fn unserve(config: Config, name: String) -> Config {
+	const others = for s <- config.servers {
+		if s.name == name { continue } else { s }
+	}
+	return Config(config.bindings, others)
 }
 
 // Replaces the text of every selection with what transform makes of it.

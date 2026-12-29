@@ -190,7 +190,7 @@ The `hang` module is plain Zirric with no `extern` declarations. Go supplies wha
 ```zirric
 mod hang
 
-const version = "0.1.0"
+const version = "0.2.0"
 
 // A selection as byte offsets. (`Range` is taken by the prelude.)
 data Span { anchor: Int, head: Int }
@@ -221,8 +221,20 @@ union Bind {
 	data Unbind { mode: String, keys: String }
 }
 
-data Config { bindings: [Bind] }
+// A language server and the files it serves.
+data LanguageServer {
+	name: String
+	command: [String]
+	files: Dict         // [".go": "go"]: extension or file name to language id
+	rootMarkers: [String]
+	autoFormat: Bool
+	settings: Dict      // initialization options and workspace/configuration
+}
+
+data Config { bindings: [Bind], servers: [LanguageServer] }
 ```
+
+`configure` gets the built-in servers in `config.servers` and may change them in place (`server.settings["staticcheck"] = true`), add or replace one by name with `hang.serve`, or drop one with `hang.unserve`. Settings take strings, numbers, booleans, lists and string-keyed dicts. `:config-reload` applies to servers started afterwards; `:lsp-restart` restarts the shown buffer's.
 
 `Command` binds keys to a built-in command by name, so pressing them never calls into Zirric. Helpers such as `hang.bind` and `hang.replaceEach` are plain Zirric in the same module.
 

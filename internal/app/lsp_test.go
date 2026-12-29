@@ -1,8 +1,10 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"context"
+	"github.com/go-git/go-billy/v5/memfs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -585,4 +587,26 @@ func TestSemanticTokens(t *testing.T) {
 	before := count()
 	go m.b.docs[0].srv.client.Call(context.Background(), "fake/refresh", nil, nil)
 	d.until("asked again", func() bool { return count() > before })
+}
+
+func TestServersFromConfig(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"x.other": "bad\n"})
+	cfgDir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	for s <- config.servers {
+		s.files[".other"] = "fake"
+	}
+	return config
+}
+`)
+	m, err := Open([]string{filepath.Join(dir, "x.other")}, Options{ConfigDir: cfgDir, Config: config.Options{RegistryFS: memfs.New()},
+		Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.host.Close() })
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 40, 6)
+	d.until("the server for .other", func() bool { return len(m.b.ed.Diagnostics()) == 1 })
 }

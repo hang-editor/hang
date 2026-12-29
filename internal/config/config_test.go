@@ -1,6 +1,7 @@
 package config
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -69,11 +70,15 @@ func TestInitLoadsAndRuns(t *testing.T) {
 		t.Error("Init should not overwrite a config")
 	}
 	start := time.Now()
-	h, cfg, err := load(t, dir)
+	h, cfg, err := Load(dir, Options{RegistryFS: memfs.New(), Servers: lsp.Defaults()})
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(h.Close)
 	t.Logf("loaded in %v", time.Since(start))
+	if g := cfg.Servers[0]; g.Name != "gopls" || g.Settings["staticcheck"] != true || len(cfg.Servers) != len(lsp.Defaults()) {
+		t.Errorf("the template turns on staticcheck: %+v", cfg.Servers)
+	}
 	if len(cfg.Bindings) != 2 {
 		t.Fatalf("bindings: %+v", cfg.Bindings)
 	}
@@ -103,7 +108,7 @@ func TestNoConfig(t *testing.T) {
 func TestEffects(t *testing.T) {
 	h, cfg, err := load(t, write(t, withConfig(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.Config([hang.Binding("normal", "Z", "", effects), hang.Unbind("insert", "esc")])
+	return hang.Config([hang.Binding("normal", "Z", "", effects), hang.Unbind("insert", "esc")], config.servers)
 }
 
 fn effects(ctx: hang.Context) -> [hang.Effect] {
@@ -146,7 +151,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			for true { const busy = 1 }
 			return []
 		}),
-	])
+	], config.servers)
 }
 `)))
 	if err != nil {
@@ -221,5 +226,59 @@ fn parens(ctx: hang.Context) -> [hang.Effect] {
 	r := call(t, h, cfg.Bindings[0].Plugin, snapshot("#[ab|]#c"))
 	if want := []Effect{Edit{[]text.Edit{{From: 0, To: 2, Text: "(ab)"}}}}; r.Err != nil || !reflect.DeepEqual(r.Effects, want) {
 		t.Errorf("effects %+v, err %v", r.Effects, r.Err)
+	}
+}
+
+func TestServers(t *testing.T) {
+	defaults := []lsp.ServerConfig{
+		{Name: "gopls", Command: []string{"gopls"}, Files: map[string]string{".go": "go"}, RootMarkers: []string{"go.mod"},
+			AutoFormat: true, Settings: map[string]any{"semanticTokens": true}, Env: []string{"X=1"}},
+		{Name: "clangd", Command: []string{"clangd"}, Files: map[string]string{".c": "c"}},
+	}
+	dir := write(t, withConfig(`
+fn configure(config: hang.Config) -> hang.Config {
+	for s <- config.servers {
+		if s.name == "gopls" {
+			s.settings["staticcheck"] = true
+			s.settings["analyses"] = ["unusedparams": false]
+			s.files["go.mod"] = "go.mod"
+			s.autoFormat = false
+		}
+	}
+	const zls = hang.LanguageServer("zls", ["zls", "--stdio"], [".zig": "zig"], ["build.zig"], true, [:])
+	return hang.unserve(hang.serve(config, zls), "clangd")
+}
+`))
+	h, cfg, err := Load(dir, Options{RegistryFS: memfs.New(), Servers: defaults})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	if len(cfg.Servers) != 2 || cfg.Servers[0].Name != "gopls" || cfg.Servers[1].Name != "zls" {
+		t.Fatalf("servers %+v", cfg.Servers)
+	}
+	g, z := cfg.Servers[0], cfg.Servers[1]
+	if g.AutoFormat || g.Files["go.mod"] != "go.mod" || g.Settings["staticcheck"] != true || g.Settings["semanticTokens"] != true ||
+		g.Settings["analyses"].(map[string]any)["unusedparams"] != false || len(g.Env) != 1 {
+		t.Errorf("gopls changed in place: %+v", g)
+	}
+	if strings.Join(z.Command, " ") != "zls --stdio" || z.Files[".zig"] != "zig" || !z.AutoFormat || z.Settings != nil || z.RootMarkers[0] != "build.zig" {
+		t.Errorf("zls added: %+v", z)
+	}
+
+	// Without changes, the defaults come back as they were.
+	_, cfg, err = Load(write(t, withConfig("fn configure(config: hang.Config) -> hang.Config { return config }\n")), Options{RegistryFS: memfs.New(), Servers: defaults})
+	if err != nil || len(cfg.Servers) != 2 || cfg.Servers[0].Settings["semanticTokens"] != true || cfg.Servers[1].Settings != nil {
+		t.Errorf("unchanged: %+v %v", cfg, err)
+	}
+
+	// Mistakes name the server.
+	_, _, err = Load(write(t, withConfig(`
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.serve(config, hang.LanguageServer("bad", [], [:], [], false, [:]))
+}
+`)), Options{RegistryFS: memfs.New(), Servers: defaults})
+	if err == nil || !strings.Contains(err.Error(), "servers[2] (bad): command") {
+		t.Errorf("empty command: %v", err)
 	}
 }

@@ -33,6 +33,28 @@ fn testReplaceEach() -> Result {
 
 @tests.Test()
 fn testBind() -> Result {
-	const config = hang.bind(hang.Config([]), hang.Command("normal", "space w", "move_next_word_start"))
+	const config = hang.bind(hang.Config([], []), hang.Command("normal", "space w", "move_next_word_start"))
 	return assert.equal(1, len(config.bindings))
+}
+
+fn server(name: String, command: String) -> hang.LanguageServer {
+	return hang.LanguageServer(name, [command], [".x": "x"], [".git"], false, ["a": 1])
+}
+
+@tests.Test()
+fn testServeReplacesByName() -> Result {
+	const config = hang.serve(hang.serve(hang.Config([], [server("a", "one")]), server("b", "two")), server("a", "three"))
+	return assert.equal(["b", "a"], for s <- config.servers { s.name })
+}
+
+@tests.Test()
+fn testServeKeepsTheNewCommand() -> Result {
+	const config = hang.serve(hang.Config([], [server("a", "one")]), server("a", "three"))
+	return assert.equal(["three"], config.servers[0].command)
+}
+
+@tests.Test()
+fn testUnserve() -> Result {
+	const config = hang.unserve(hang.Config([], [server("a", "one"), server("b", "two")]), "a")
+	return assert.equal(["b"], for s <- config.servers { s.name })
 }

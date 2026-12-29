@@ -54,6 +54,13 @@ import strings
 // hang calls configure at startup and on :config-reload. It gets the
 // defaults and returns the config to use.
 fn configure(config: hang.Config) -> hang.Config {
+	// The built-in language servers can be changed in place, replaced with
+	// hang.serve or removed with hang.unserve.
+	for server <- config.servers {
+		if server.name == "gopls" {
+			server.settings["staticcheck"] = true
+		}
+	}
 	const withWords = hang.bind(config, hang.Command("normal", "space w", "move_next_word_start"))
 	return hang.bind(withWords, hang.Binding("normal", "space u", "Uppercase selections", upper))
 }

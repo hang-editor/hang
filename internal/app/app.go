@@ -56,6 +56,9 @@ type Model struct {
 	symbolSeq    int
 	symbolClient *hlsp.Client
 	symbolQuery  string
+	// serverConfigs are the language servers in use: the built-in ones as
+	// the config changed them.
+	serverConfigs []hlsp.ServerConfig
 	// farDiags are diagnostics for files no buffer shows, by URI.
 	farDiags map[string]farDiagnostics
 

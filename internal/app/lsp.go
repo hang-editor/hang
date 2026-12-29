@@ -78,7 +78,7 @@ func (m *Model) attachServers() tea.Cmd {
 			continue
 		}
 		b.lspChecked = true
-		for _, cfg := range m.opts.Servers {
+		for _, cfg := range m.serverConfigs {
 			lang, ok := cfg.LanguageID(b.path)
 			if !ok || !cfg.Installed() {
 				continue

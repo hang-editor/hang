@@ -21,6 +21,7 @@ import (
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 
+	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
@@ -65,6 +66,9 @@ type Plugin struct {
 // Config is what `configure` returned.
 type Config struct {
 	Bindings []Bind
+	// Servers are the language servers to use, the defaults as changed by
+	// configure.
+	Servers []lsp.ServerConfig
 }
 
 // Options adjust Load, for tests.
@@ -72,6 +76,8 @@ type Options struct {
 	// RegistryFS holds installed Zirric packages; the default is the shared
 	// registry `zirric cave install` writes to.
 	RegistryFS billy.Filesystem
+	// Servers are the built-in language servers, passed to configure.
+	Servers []lsp.ServerConfig
 }
 
 // Host runs a loaded config's plugins on a goroutine of its own.
@@ -132,7 +138,11 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if err != nil || configure == nil {
 		return nil, nil, fmt.Errorf("%s declares no fn configure(config: hang.Config) -> hang.Config", modName)
 	}
-	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}})
+	servers, err := serverValues(m, opts.Servers)
+	if err != nil {
+		return nil, nil, err
+	}
+	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -140,7 +150,7 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
-	cfg, err := convertConfig(result)
+	cfg, err := convertConfig(result, opts.Servers)
 	if err != nil {
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
@@ -203,7 +213,7 @@ func callSafely(m rt.VMCaller, fn rt.RuntimeValue, args ...rt.RuntimeValue) (res
 	return m.CallFunction(fn, args...)
 }
 
-func convertConfig(v rt.RuntimeValue) (*Config, error) {
+func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, error) {
 	if rt.TypeName(v) != "Config" {
 		return nil, fmt.Errorf("returned %s, not a hang.Config", rt.TypeName(v))
 	}
@@ -227,6 +237,11 @@ func convertConfig(v rt.RuntimeValue) (*Config, error) {
 		}
 		cfg.Bindings = append(cfg.Bindings, bind)
 	}
+	servers, err := convertServers(v.Lookup("servers"), defaults)
+	if err != nil {
+		return nil, err
+	}
+	cfg.Servers = servers
 	return cfg, nil
 }
 

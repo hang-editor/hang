@@ -26,10 +26,13 @@ func (m *Model) loadConfig() {
 
 	m.host.Close()
 	m.host, m.busy, m.configErr = nil, "", nil
+	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	if m.opts.ConfigDir == "" {
 		return
 	}
-	host, cfg, err := config.Load(m.opts.ConfigDir, m.opts.Config)
+	opts := m.opts.Config
+	opts.Servers = m.opts.Servers
+	host, cfg, err := config.Load(m.opts.ConfigDir, opts)
 	if errors.Is(err, config.ErrNoConfig) {
 		return
 	}
@@ -39,6 +42,7 @@ func (m *Model) loadConfig() {
 		return
 	}
 	m.host = host
+	m.serverConfigs = cfg.Servers
 	var errs []string
 	for _, b := range cfg.Bindings {
 		if err := bind(modes, b); err != nil {
