@@ -53,6 +53,7 @@ Agent support (section 10), DAP debugging (shares most of the LSP machinery), se
 
 TODO:
 
+- GitHub Copilot completions, as regular items of the completion menu (not ghost text): its language server (`copilot-language-server --stdio`) answers `textDocument/inlineCompletion`; hang asks it alongside the other servers and shows its suggestions with the others. Needs inlineCompletion support, Copilot's sign-in (a device code shown to the user) and its status notifications. Verify the protocol details before building.
 - More of rust-analyzer's client commands (`rust-analyzer.showReferences`, `debugSingle`).
 
 ### Not planned
