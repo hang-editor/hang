@@ -252,6 +252,18 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspPrepared:
+		m.lspPrepared(msg)
+	case lspEdited:
+		m.lspEdited(msg)
+	case lspActions:
+		m.lspActions(msg)
+	case lspResolved:
+		return m.lspResolved(msg)
+	case lspExecuted:
+		if msg.err != nil {
+			m.fail("command: " + oneLine(msg.err.Error()))
+		}
 	case lspSignature:
 		m.lspSignature(msg)
 	case lspFormatted:
@@ -327,9 +339,15 @@ func (m *Model) effects() tea.Cmd {
 				cmds = append(cmds, m.complete("", true))
 			case "format_selections":
 				cmds = append(cmds, m.formatCommand(true))
+			case "rename":
+				cmds = append(cmds, m.renameSymbol())
+			case "code_action":
+				cmds = append(cmds, m.codeActions())
 			default:
 				cmds = append(cmds, m.lspRequest(eff.Name))
 			}
+		case renameTo:
+			cmds = append(cmds, m.rename(eff))
 		case editor.OpenPicker:
 			cmds = append(cmds, m.openPicker(eff.Kind))
 		}

@@ -163,6 +163,12 @@ func capabilities() lsp.ClientCapabilities {
 			Implementation:     &lsp.ImplementationClientCapabilities{LinkSupport: true},
 			References:         &lsp.ReferenceClientCapabilities{},
 			Formatting:         &lsp.DocumentFormattingClientCapabilities{},
+			Rename:             &lsp.RenameClientCapabilities{PrepareSupport: true},
+			CodeAction: lsp.CodeActionClientCapabilities{IsPreferredSupport: true, DisabledSupport: true, DataSupport: true,
+				ResolveSupport: &lsp.ClientCodeActionResolveOptions{Properties: []string{"edit"}},
+				CodeActionLiteralSupport: lsp.ClientCodeActionLiteralOptions{CodeActionKind: lsp.ClientCodeActionKindOptions{
+					ValueSet: []lsp.CodeActionKind{lsp.Empty, lsp.QuickFix, lsp.Refactor, lsp.RefactorExtract, lsp.RefactorInline,
+						lsp.RefactorRewrite, lsp.Source, lsp.SourceOrganizeImports, lsp.SourceFixAll}}}},
 			SignatureHelp: &lsp.SignatureHelpClientCapabilities{SignatureInformation: &lsp.ClientSignatureInformationOptions{
 				DocumentationFormat:    []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},
 				ParameterInformation:   &lsp.ClientSignatureParameterInformationOptions{LabelOffsetSupport: true},
@@ -174,7 +180,10 @@ func capabilities() lsp.ClientCapabilities {
 				CompletionList: &lsp.CompletionListCapabilities{ItemDefaults: []string{"editRange", "insertTextFormat"}},
 			},
 		},
-		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true},
+		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true, ApplyEdit: true,
+			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,
+				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},
+			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{}},
 	}
 }
 

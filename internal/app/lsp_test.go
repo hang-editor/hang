@@ -407,3 +407,72 @@ func TestSignatureHelp(t *testing.T) {
 		t.Error("leaving insert mode closes the help")
 	}
 }
+
+func TestRenameAndCodeActions(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "thing bad\n", "b.fake": "use thing\n"})
+	a, b := filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.fake")
+	m, err := Open([]string{a, b}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 70, 14)
+	d.until("both open", func() bool {
+		return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	d.until("diagnostics", func() bool { return len(m.b.ed.Diagnostics()) == 1 })
+	txt := func(b *buffer) string { return b.ed.Text().String() }
+
+	// Rename in both files: the prompt starts with the current name.
+	d.press("space r")
+	d.until("the rename prompt", func() bool { _, _, open := m.b.ed.Prompt(); return open })
+	if _, input, _ := m.b.ed.Prompt(); input != "thing" {
+		t.Errorf("placeholder %q", input)
+	}
+	d.press("ctrl+u o b j e c t enter")
+	d.until("renamed", func() bool { return txt(m.bufs[1]) == "use object\n" })
+	if txt(m.bufs[0]) != "object bad\n" || m.b != m.bufs[0] {
+		t.Errorf("renamed in a: %q", txt(m.bufs[0]))
+	}
+
+	// Code actions on "bad": the quick fix for its diagnostic comes first.
+	d.press("w w space a")
+	d.until("the actions", func() bool { return m.picker != nil })
+	got := m.picker.Matches()
+	if len(got) != 5 || got[0] != "Replace bad with good" || got[4] != "Cannot do this (not today)" {
+		t.Fatalf("actions %v", got)
+	}
+	d.press("enter")
+	d.until("fixed", func() bool { return txt(m.b) == "object good\n" })
+
+	// A disabled action says why.
+	d.press("space a")
+	d.until("the actions again", func() bool { return m.picker != nil })
+	d.press("C a n n o t enter")
+	if !m.isError || !strings.Contains(m.message, "not today") {
+		t.Errorf("disabled: %q", m.message)
+	}
+
+	// An action resolved lazily.
+	d.press("space a")
+	d.until("the actions once more", func() bool { return m.picker != nil })
+	d.press("h e a d e r enter")
+	d.until("the header", func() bool { return strings.HasPrefix(txt(m.b), "// header\n") })
+
+	// A command whose edit the server sends back: a new file with text.
+	d.press("space a")
+	d.until("the actions a last time", func() bool { return m.picker != nil })
+	d.press("M a k e enter")
+	made := filepath.Join(dir, "a-made.fake")
+	d.until("the made file", func() bool { return m.bufferOf(made) != nil })
+	if _, err := os.Stat(made); err != nil {
+		t.Errorf("created on disk: %v", err)
+	}
+	if got := txt(m.bufferOf(made)); got != "made\n" {
+		t.Errorf("made %q", got)
+	}
+	if m.isError {
+		t.Errorf("message %q", m.message)
+	}
+}

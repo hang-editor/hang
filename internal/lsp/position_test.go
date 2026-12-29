@@ -206,3 +206,31 @@ func TestParseSignature(t *testing.T) {
 		t.Errorf("null: %+v %v", s, err)
 	}
 }
+
+func TestParseWorkspaceEdit(t *testing.T) {
+	r := `{"start":{"line":0,"character":0},"end":{"line":0,"character":1}}`
+	we, err := ParseWorkspaceEdit([]byte(`{"changes":{"file:///b":[{"range":` + r + `,"newText":"x"}],"file:///a":[]},
+		"documentChanges":[{"kind":"create","uri":"file:///n","options":{"overwrite":true}},
+		{"textDocument":{"uri":"file:///n","version":null},"edits":[{"range":` + r + `,"newText":"y","annotationId":"q"}]},
+		{"kind":"rename","oldUri":"file:///n","newUri":"file:///m"},{"kind":"delete","uri":"file:///m","options":{"recursive":true}}]}`))
+	if err != nil || len(we.Changes) != 4 {
+		t.Fatalf("document changes win: %+v %v", we, err)
+	}
+	c := we.Changes
+	if c[0].Kind != "create" || !c[0].Overwrite || c[1].URI != "file:///n" || c[1].Version != nil || c[1].Edits[0].NewText != "y" ||
+		c[2].URI != "file:///n" || c[2].NewURI != "file:///m" || c[3].Kind != "delete" || !c[3].Recursive {
+		t.Errorf("%+v", c)
+	}
+	we, _ = ParseWorkspaceEdit([]byte(`{"changes":{"file:///b":[{"range":` + r + `,"newText":"x"}],"file:///a":[]}}`))
+	if len(we.Changes) != 2 || we.Changes[0].URI != "file:///a" {
+		t.Errorf("changes in uri order: %+v", we)
+	}
+	a, err := parseAction([]byte(`{"title":"t","command":"do","arguments":[1]}`))
+	if err != nil || a.Command == nil || a.Command.Command != "do" || len(a.Command.Arguments) != 1 {
+		t.Errorf("bare command: %+v %v", a, err)
+	}
+	a, _ = parseAction([]byte(`{"title":"t","kind":"quickfix","disabled":{"reason":"no"},"command":{"title":"c","command":"x"},"edit":{"changes":{}}}`))
+	if a.Disabled != "no" || a.Command.Command != "x" || a.Edit == nil {
+		t.Errorf("code action: %+v", a)
+	}
+}

@@ -40,6 +40,10 @@ type document struct {
 	version int32
 	sent    []sentText
 	diags   []editor.Diagnostic
+	// raw are the diagnostics as the server sent them, one for each of
+	// diags, which were placed in the text of editor version diagsAt.
+	raw     []lsp.Diagnostic
+	diagsAt int
 }
 
 type sentText struct {
@@ -217,6 +221,12 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 				m.message = name + ": " + oneLine(ev.Text)
 			}
 		}
+	case hlsp.ApplyEdit:
+		err := m.applyWorkspaceEdit(ev.Client, ev.Edit)
+		if err != nil {
+			m.fail(ev.Client.Config.Name + ": " + err.Error())
+		}
+		ev.Reply <- err
 	case hlsp.Exited:
 		if cmd := m.serverExited(ev); cmd != nil {
 			return tea.Batch(cmd, m.listen())
@@ -284,7 +294,7 @@ func (m *Model) diagnostics(ev hlsp.Diagnostics) {
 				return
 			}
 			enc := ev.Client.Encoding
-			d.diags = d.diags[:0]
+			d.diags, d.raw, d.diagsAt = d.diags[:0], ev.Items, b.ed.Version()
 			for _, item := range ev.Items {
 				from := cs.MapPos(hlsp.Offset(base.text, item.Range.Start, enc), text.After)
 				to := cs.MapPos(hlsp.Offset(base.text, item.Range.End, enc), text.Before)

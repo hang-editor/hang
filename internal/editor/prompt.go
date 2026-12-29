@@ -19,6 +19,11 @@ func (e *Editor) OpenPrompt(label string, submit func(e *Editor, input string)) 
 	e.prompt = &prompt{label: label, submit: submit}
 }
 
+// OpenPromptWith asks for a line of input that starts as input.
+func (e *Editor) OpenPromptWith(label, input string, submit func(e *Editor, input string)) {
+	e.prompt = &prompt{label: label, input: []rune(input), submit: submit}
+}
+
 // Prompt returns the open prompt's label and input.
 func (e *Editor) Prompt() (label, input string, open bool) {
 	if e.prompt == nil {

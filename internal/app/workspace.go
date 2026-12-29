@@ -1,0 +1,378 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+
+	tea "charm.land/bubbletea/v2"
+	"typefox.dev/lsp"
+
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+)
+
+// applyWorkspaceEdit makes a server's changes: text edits go into buffers,
+// opening files that are not open yet (save them with :wa), and file
+// operations happen on disk. It stops at the first change that fails.
+func (m *Model) applyWorkspaceEdit(c *hlsp.Client, we hlsp.WorkspaceEdit) error {
+	files := map[*buffer]bool{}
+	for _, ch := range we.Changes {
+		path := hlsp.Path(ch.URI)
+		if path == "" {
+			return fmt.Errorf("cannot edit %s", ch.URI)
+		}
+		var err error
+		switch ch.Kind {
+		case "":
+			var b *buffer
+			if b, err = m.editDocument(c, path, ch); err == nil {
+				files[b] = true
+			}
+		case "create":
+			err = createFile(path, ch)
+		case "rename":
+			err = m.renameFile(path, hlsp.Path(ch.NewURI), ch)
+		case "delete":
+			err = m.deleteFile(path, ch)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	for b := range files {
+		b.ed.Commit()
+	}
+	if len(files) > 0 {
+		m.message = fmt.Sprintf("edited %d file(s)", len(files))
+	}
+	return nil
+}
+
+func (m *Model) editDocument(c *hlsp.Client, path string, ch hlsp.DocumentChange) (*buffer, error) {
+	b := m.bufferOf(path)
+	if b == nil {
+		var err error
+		if b, err = m.openFile(path); err != nil {
+			return nil, err
+		}
+	} else if ch.Version != nil {
+		for _, d := range b.docs {
+			if d.srv.client == c && d.open && d.version != *ch.Version {
+				return nil, fmt.Errorf("%s changed since the server computed the edit", filepath.Base(path))
+			}
+		}
+	}
+	if err := applyTextEdits(b.ed, ch.Edits, c.Encoding); err != nil {
+		return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return b, nil
+}
+
+func createFile(path string, ch hlsp.DocumentChange) error {
+	if _, err := os.Stat(path); err == nil {
+		if ch.IgnoreIfExists && !ch.Overwrite {
+			return nil
+		}
+		if !ch.Overwrite {
+			return fmt.Errorf("%s exists", path)
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(path, nil, 0o644)
+}
+
+func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
+	if _, err := os.Stat(to); err == nil {
+		if ch.IgnoreIfExists && !ch.Overwrite {
+			return nil
+		}
+		if !ch.Overwrite {
+			return fmt.Errorf("%s exists", to)
+		}
+	}
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+		return err
+	}
+	if err := os.Rename(from, to); err != nil {
+		return err
+	}
+	if b := m.bufferOf(from); b != nil {
+		m.dropRecovery(b)
+		m.detach(b)
+		b.path, b.ed.Path, b.lspChecked = to, to, false
+		b.config = m.editorConfig(to)
+	}
+	return nil
+}
+
+func (m *Model) deleteFile(path string, ch hlsp.DocumentChange) error {
+	var err error
+	if ch.Recursive {
+		err = os.RemoveAll(path)
+	} else {
+		err = os.Remove(path)
+	}
+	if err != nil && !(ch.IgnoreIfExists && errors.Is(err, os.ErrNotExist)) {
+		return err
+	}
+	if b := m.bufferOf(path); b != nil {
+		m.on(b, func() { m.closeBuffer(true) })
+	}
+	return nil
+}
+
+// serverFor returns the first open document of the shown buffer whose
+// server offers method.
+func (m *Model) serverFor(method string) *document {
+	for _, d := range m.b.docs {
+		if d.open && d.srv.client != nil && d.srv.client.Supports(method) {
+			return d
+		}
+	}
+	return nil
+}
+
+type (
+	lspPrepared struct {
+		d           *document
+		version     int
+		pos         lsp.Position
+		placeholder string
+		ok          bool
+		err         error
+	}
+	lspEdited struct {
+		what   string
+		client *hlsp.Client
+		edit   hlsp.WorkspaceEdit
+		err    error
+	}
+	lspActions struct {
+		client  *hlsp.Client
+		actions []hlsp.Action
+		err     error
+	}
+	lspResolved struct {
+		client *hlsp.Client
+		action hlsp.Action
+		err    error
+	}
+	lspExecuted struct{ err error }
+)
+
+// renameSymbol asks the server what is renamed, then for the new name.
+func (m *Model) renameSymbol() tea.Cmd {
+	d := m.serverFor(hlsp.Rename)
+	if d == nil {
+		m.fail("no language server offers rename for " + m.b.name())
+		return nil
+	}
+	m.syncDocuments()
+	c, uri, version := d.srv.client, d.uri, m.b.ed.Version()
+	t := m.b.ed.Text()
+	cur := m.b.ed.Selection().PrimaryRange().Cursor(t)
+	pos := hlsp.Position(t, cur, c.Encoding)
+	word := t.Slice(wordStart(t, cur), wordEnd(t, cur))
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		rng, ph, ok, err := c.PrepareRename(ctx, uri, pos)
+		if ok && ph == "" && rng != nil {
+			ph = t.Slice(hlsp.Offset(t, rng.Start, c.Encoding), hlsp.Offset(t, rng.End, c.Encoding))
+		}
+		if ph == "" {
+			ph = word
+		}
+		return lspPrepared{d, version, pos, ph, ok, err}
+	}
+}
+
+// wordEnd returns where the word that starts before pos ends.
+func wordEnd(t text.Rope, pos int) int {
+	line := t.ByteToLine(pos)
+	s := t.Slice(pos, t.LineEnd(line))
+	for i, r := range s {
+		if !isWordRune(r) {
+			return pos + i
+		}
+	}
+	return pos + len(s)
+}
+
+// renameTo is emitted by the rename prompt.
+type renameTo struct {
+	d       *document
+	version int
+	pos     lsp.Position
+	name    string
+}
+
+func (m *Model) lspPrepared(msg lspPrepared) {
+	switch {
+	case msg.err != nil:
+		m.fail("rename: " + oneLine(msg.err.Error()))
+	case !msg.ok:
+		m.fail("this cannot be renamed")
+	case msg.d.b != m.b || m.b.ed.Version() != msg.version:
+	default:
+		m.b.ed.OpenPromptWith("rename-to: ", msg.placeholder, func(e *editor.Editor, name string) {
+			e.Emit(renameTo{msg.d, msg.version, msg.pos, name})
+		})
+	}
+}
+
+func (m *Model) rename(r renameTo) tea.Cmd {
+	if r.d.b.ed.Version() != r.version {
+		m.fail("the text changed; rename again")
+		return nil
+	}
+	c, uri := r.d.srv.client, r.d.uri
+	if c == nil {
+		return nil
+	}
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		we, err := c.Rename(ctx, uri, r.pos, r.name)
+		return lspEdited{"rename", c, we, err}
+	}
+}
+
+func (m *Model) lspEdited(msg lspEdited) {
+	if msg.err != nil {
+		m.fail(msg.what + ": " + oneLine(msg.err.Error()))
+		return
+	}
+	if len(msg.edit.Changes) == 0 {
+		m.message = msg.what + ": nothing to change"
+		return
+	}
+	if err := m.applyWorkspaceEdit(msg.client, msg.edit); err != nil {
+		m.fail(msg.what + ": " + err.Error())
+	}
+}
+
+// codeActions asks for the actions at the primary selection, with the
+// diagnostics that touch it.
+func (m *Model) codeActions() tea.Cmd {
+	d := m.serverFor(hlsp.CodeAction)
+	if d == nil {
+		m.fail("no language server offers code actions for " + m.b.name())
+		return nil
+	}
+	m.syncDocuments()
+	c, uri := d.srv.client, d.uri
+	t := m.b.ed.Text()
+	r := m.b.ed.Selection().PrimaryRange()
+	from, to := r.From(), r.To()
+	rng := hlsp.Range(t, from, to, c.Encoding)
+	var diags []lsp.Diagnostic
+	if cs, ok := m.b.ed.ChangesSince(d.diagsAt); ok {
+		for i, dg := range d.diags {
+			df, dt := cs.MapPos(dg.From, text.After), cs.MapPos(dg.To, text.Before)
+			if df <= to && dt >= from && i < len(d.raw) {
+				// Sent where it is now: the text may have changed since.
+				dg := d.raw[i]
+				dg.Range = hlsp.Range(t, df, max(df, dt), c.Encoding)
+				diags = append(diags, dg)
+			}
+		}
+	}
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		actions, err := c.CodeActions(ctx, uri, rng, diags)
+		return lspActions{c, actions, err}
+	}
+}
+
+// actionItem is a code action in the picker.
+type actionItem struct {
+	client *hlsp.Client
+	action hlsp.Action
+}
+
+func (m *Model) lspActions(msg lspActions) {
+	if msg.err != nil {
+		m.fail("code actions: " + oneLine(msg.err.Error()))
+		return
+	}
+	if len(msg.actions) == 0 {
+		m.message = "No code actions available."
+		return
+	}
+	// Quick fixes first, preferred ones first among them, disabled last,
+	// as Helix sorts them.
+	rank := func(a hlsp.Action) int {
+		switch {
+		case a.Disabled != "":
+			return 3
+		case a.Kind == "quickfix" && a.Preferred:
+			return 0
+		case a.Kind == "quickfix":
+			return 1
+		}
+		return 2
+	}
+	actions := msg.actions
+	sort.SliceStable(actions, func(a, b int) bool { return rank(actions[a]) < rank(actions[b]) })
+	m.picker, m.pickerKind = picker.New("Code actions"), "code_actions"
+	m.picker.Ordered = true
+	items := make([]picker.Item, len(actions))
+	for i, a := range actions {
+		label := a.Title
+		if a.Disabled != "" {
+			label += " (" + a.Disabled + ")"
+		}
+		items[i] = picker.Item{Label: label, Value: actionItem{msg.client, a}}
+	}
+	m.picker.SetItems(items)
+}
+
+// runAction resolves an action's edit if needed, applies it, then runs its
+// command.
+func (m *Model) runAction(it actionItem) tea.Cmd {
+	if it.action.Disabled != "" {
+		m.fail(it.action.Title + ": " + it.action.Disabled)
+		return nil
+	}
+	m.syncDocuments()
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		a, err := it.client.Resolve(ctx, it.action)
+		return lspResolved{it.client, a, err}
+	}
+}
+
+func (m *Model) lspResolved(msg lspResolved) tea.Cmd {
+	if msg.err != nil {
+		m.fail("code action: " + oneLine(msg.err.Error()))
+		return nil
+	}
+	if msg.action.Edit != nil {
+		if err := m.applyWorkspaceEdit(msg.client, *msg.action.Edit); err != nil {
+			m.fail("code action: " + err.Error())
+			return nil
+		}
+	}
+	cmd := msg.action.Command
+	if cmd == nil {
+		return nil
+	}
+	m.syncDocuments() // the server sees the edit before the command
+	c := msg.client
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		return lspExecuted{c.Execute(ctx, *cmd)}
+	}
+}

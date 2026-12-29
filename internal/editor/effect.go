@@ -108,3 +108,8 @@ var Completion = lspAction("completion", "completion", "Invoke completion popup"
 // FormatSelections formats the selections with the language server, as
 // Helix's =.
 var FormatSelections = lspAction("format_selections", "format_selections", "Format selection")
+
+var (
+	RenameSymbol = lspAction("rename_symbol", "rename", "Rename symbol")
+	CodeAction   = lspAction("code_action", "code_action", "Perform code action")
+)

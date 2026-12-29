@@ -46,6 +46,10 @@ func (c *Client) Supports(method string) bool {
 		return caps.HoverProvider != nil
 	case Completion:
 		return caps.CompletionProvider != nil
+	case Rename:
+		return caps.RenameProvider != nil
+	case CodeAction:
+		return caps.CodeActionProvider != nil
 	case SignatureHelp:
 		return caps.SignatureHelpProvider != nil
 	case Formatting:

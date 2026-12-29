@@ -34,6 +34,9 @@ type Picker struct {
 	Title string
 	// Loading is shown until items arrive.
 	Loading bool
+	// Ordered keeps the items' order among equal matches, instead of
+	// preferring shorter labels.
+	Ordered bool
 
 	items   []Item
 	chars   []util.Chars
@@ -102,6 +105,9 @@ func (p *Picker) filter() {
 		ma, mb := p.matches[a], p.matches[b]
 		if ma.score != mb.score {
 			return ma.score > mb.score
+		}
+		if p.Ordered {
+			return ma.item < mb.item
 		}
 		return len(p.items[ma.item].Label) < len(p.items[mb.item].Label)
 	})

@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"context"
+	"encoding/json"
 	"path/filepath"
 
 	"typefox.dev/lsp"
@@ -41,8 +42,30 @@ func (h *handler) Configuration(_ context.Context, p *lsp.ParamConfiguration) ([
 	return make([]lsp.LSPAny, len(p.Items)), nil // no settings yet: null for each
 }
 
-func (h *handler) ApplyEdit(context.Context, *lsp.ApplyWorkspaceEditParams) (*lsp.ApplyWorkspaceEditResult, error) {
-	return &lsp.ApplyWorkspaceEditResult{Applied: false, FailureReason: "hang does not apply workspace edits yet"}, nil
+// ApplyEdit hands the edit to the program and waits for it to be applied.
+func (h *handler) ApplyEdit(ctx context.Context, p *lsp.ApplyWorkspaceEditParams) (*lsp.ApplyWorkspaceEditResult, error) {
+	fail := func(err error) (*lsp.ApplyWorkspaceEditResult, error) {
+		return &lsp.ApplyWorkspaceEditResult{Applied: false, FailureReason: err.Error()}, nil
+	}
+	raw, err := json.Marshal(p.Edit)
+	if err != nil {
+		return fail(err)
+	}
+	edit, err := ParseWorkspaceEdit(raw)
+	if err != nil {
+		return fail(err)
+	}
+	reply := make(chan error, 1)
+	h.c.send(ApplyEdit{Client: h.c, Label: p.Label, Edit: edit, Reply: reply})
+	select {
+	case err := <-reply:
+		if err != nil {
+			return fail(err)
+		}
+		return &lsp.ApplyWorkspaceEditResult{Applied: true}, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
 
 func (h *handler) ShowDocument(context.Context, *lsp.ShowDocumentParams) (*lsp.ShowDocumentResult, error) {

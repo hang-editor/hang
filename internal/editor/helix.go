@@ -535,6 +535,8 @@ func HelixModes() []*Mode {
 	normal.MustBind("R", ReplaceWithYanked)
 	space := keys.New("Space")
 	space.MustBind("k", Hover)
+	space.MustBind("r", RenameSymbol)
+	space.MustBind("a", CodeAction)
 	space.MustBind("f", FilePicker)
 	space.MustBind("b", BufferPicker)
 	space.MustBind("y", YankToClipboard)

@@ -49,7 +49,7 @@ func Main() {
 	if os.Getenv(envVar) == "" {
 		return
 	}
-	f := &fake{docs: map[string]string{}, utf16: os.Getenv("HANG_FAKE_LSP_UTF16") != ""}
+	f := &fake{docs: map[string]string{}, versions: map[string]int32{}, utf16: os.Getenv("HANG_FAKE_LSP_UTF16") != ""}
 	conn, err := jsonrpc2.Dial(context.Background(), stdio{}, f)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -67,10 +67,11 @@ func (stdio) Write(b []byte) (int, error)                      { return os.Stdou
 func (stdio) Close() error                                     { return nil }
 
 type fake struct {
-	mu    sync.Mutex
-	conn  *jsonrpc2.Connection
-	docs  map[string]string
-	utf16 bool
+	mu       sync.Mutex
+	conn     *jsonrpc2.Connection
+	docs     map[string]string
+	versions map[string]int32
+	utf16    bool
 }
 
 func (f *fake) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.ConnectionOptions, error) {
@@ -100,13 +101,17 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"completionProvider":              map[string]any{"triggerCharacters": []string{"."}},
 			"documentFormattingProvider":      true,
 			"signatureHelpProvider":           map[string]any{"triggerCharacters": []string{"("}, "retriggerCharacters": []string{","}},
-			"documentRangeFormattingProvider": true},
+			"documentRangeFormattingProvider": true,
+			"renameProvider":                  map[string]any{"prepareProvider": true},
+			"codeActionProvider":              map[string]any{"resolveProvider": true},
+			"executeCommandProvider":          map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
 		var p lsp.DidOpenTextDocumentParams
 		json.Unmarshal(req.Params, &p)
 		f.docs[string(p.TextDocument.URI)] = p.TextDocument.Text
+		f.versions[string(p.TextDocument.URI)] = p.TextDocument.Version
 		f.publish(ctx, string(p.TextDocument.URI), p.TextDocument.Version)
 	case "textDocument/didChange":
 		var p lsp.DidChangeTextDocumentParams
@@ -121,6 +126,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			from, to := f.offset(s, c.Range.Start), f.offset(s, c.Range.End)
 			f.docs[uri] = s[:from] + c.Text + s[to:]
 		}
+		f.versions[uri] = p.TextDocument.Version
 		f.publish(ctx, uri, p.TextDocument.Version)
 	case "textDocument/didSave":
 		var p lsp.DidSaveTextDocumentParams
@@ -167,6 +173,64 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.SignatureHelpParams
 		json.Unmarshal(req.Params, &p)
 		return f.signature(string(p.TextDocument.URI), p.Position), nil
+	case "textDocument/prepareRename":
+		var p lsp.PrepareRenameParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		word, from, to := f.wordAt(uri, p.Position)
+		if word == "" {
+			return json.RawMessage("null"), nil
+		}
+		s := f.docs[uri]
+		return map[string]any{"range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, "placeholder": word}, nil
+	case "textDocument/rename":
+		var p lsp.RenameParams
+		json.Unmarshal(req.Params, &p)
+		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		if p.NewName == "" {
+			return nil, fmt.Errorf("the new name is empty")
+		}
+		byURI := map[string][]lsp.TextEdit{}
+		var order []string
+		for _, l := range f.occurrences(string(p.TextDocument.URI), word) {
+			u := string(l.URI)
+			if byURI[u] == nil {
+				order = append(order, u)
+			}
+			byURI[u] = append(byURI[u], lsp.TextEdit{Range: l.Range, NewText: p.NewName})
+		}
+		var changes []map[string]any
+		for _, u := range order {
+			changes = append(changes, map[string]any{"textDocument": map[string]any{"uri": u, "version": f.versions[u]}, "edits": byURI[u]})
+		}
+		return map[string]any{"documentChanges": changes}, nil
+	case "textDocument/codeAction":
+		var p lsp.CodeActionParams
+		json.Unmarshal(req.Params, &p)
+		return f.codeActions(p), nil
+	case "codeAction/resolve":
+		var a map[string]any
+		json.Unmarshal(req.Params, &a)
+		a["edit"] = map[string]any{"changes": map[string]any{a["data"].(string): []lsp.TextEdit{{NewText: "// header\n"}}}}
+		return a, nil
+	case "workspace/executeCommand":
+		var p lsp.ExecuteCommandParams
+		json.Unmarshal(req.Params, &p)
+		var uri string
+		json.Unmarshal(p.Arguments[0], &uri)
+		made := strings.TrimSuffix(uri, ".fake") + "-made.fake"
+		edit := map[string]any{"documentChanges": []map[string]any{
+			{"kind": "create", "uri": made},
+			{"textDocument": map[string]any{"uri": made, "version": nil}, "edits": []lsp.TextEdit{{NewText: "made\n"}}},
+		}}
+		f.mu.Unlock() // the answer comes while this request waits
+		var res lsp.ApplyWorkspaceEditResult
+		err := f.conn.Call(ctx, "workspace/applyEdit", map[string]any{"label": "make", "edit": edit}).Await(ctx, &res)
+		f.mu.Lock()
+		if err != nil || !res.Applied {
+			return nil, fmt.Errorf("not applied: %v %s", err, res.FailureReason)
+		}
+		return json.RawMessage("null"), nil
 	case "textDocument/formatting":
 		var p lsp.DocumentFormattingParams
 		json.Unmarshal(req.Params, &p)
@@ -407,4 +471,31 @@ func (f *fake) signature(uri string, p lsp.Position) any {
 		}
 	}
 	return json.RawMessage("null")
+}
+
+// codeActions offers: upper-casing the word at the range, a header added
+// on resolve, a command that makes a file, a fix for a "bad" diagnostic
+// and a disabled action.
+func (f *fake) codeActions(p lsp.CodeActionParams) any {
+	uri := string(p.TextDocument.URI)
+	word, from, to := f.wordAt(uri, p.Range.Start)
+	s := f.docs[uri]
+	actions := []map[string]any{}
+	if word != "" {
+		actions = append(actions, map[string]any{"title": "Upper-case " + word, "kind": "refactor.rewrite",
+			"edit": map[string]any{"changes": map[string]any{uri: []lsp.TextEdit{{Range: lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, NewText: strings.ToUpper(word)}}}}})
+	}
+	for _, d := range p.Context.Diagnostics {
+		if d.Message.String != nil && *d.Message.String == "bad word" {
+			actions = append(actions, map[string]any{"title": "Replace bad with good", "kind": "quickfix", "isPreferred": true,
+				"diagnostics": []lsp.Diagnostic{d},
+				"edit":        map[string]any{"changes": map[string]any{uri: []lsp.TextEdit{{Range: d.Range, NewText: "good"}}}}})
+		}
+	}
+	actions = append(actions,
+		map[string]any{"title": "Add a header", "kind": "source", "data": uri},
+		map[string]any{"title": "Make a file", "command": "fake.makeFile", "arguments": []string{uri}},
+		map[string]any{"title": "Cannot do this", "disabled": map[string]any{"reason": "not today"}},
+	)
+	return actions
 }

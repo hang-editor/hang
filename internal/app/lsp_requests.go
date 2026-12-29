@@ -90,6 +90,7 @@ func (m *Model) lspLocations(msg lspLocations) {
 		m.jumpTo(msg.locs[0], msg.client.Encoding)
 	default:
 		m.picker, m.pickerKind = picker.New(req.title), "locations"
+		m.picker.Ordered = true
 		lines := map[string][]string{}
 		items := make([]picker.Item, 0, len(msg.locs))
 		for _, l := range msg.locs {
