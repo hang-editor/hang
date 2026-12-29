@@ -150,6 +150,8 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `g r` | `goto_reference` | Goto references |
 | `g n` | `goto_next_buffer` | Goto next buffer |
 | `g p` | `goto_previous_buffer` | Goto previous buffer |
+| `g ]` | `goto_next_buffer` | Goto next buffer |
+| `g [` | `goto_previous_buffer` | Goto previous buffer |
 | `g \|` | `goto_column` | Goto column |
 | `g t` | `goto_window_top` | Goto window top |
 | `g c` | `goto_window_center` | Goto window center |

@@ -51,6 +51,15 @@ func TestBuffers(t *testing.T) {
 	if got := m.b.ed.Text().String(); got != "alpha\nbeta\n" {
 		t.Errorf("b.txt is %q", got)
 	}
+	// g ] and g [ do what g n and g p do.
+	press(m, "g [")
+	if m.b.path != a {
+		t.Fatalf("g [ should show a.txt, shows %s", m.b.path)
+	}
+	press(m, "g ]")
+	if m.b.path != b {
+		t.Fatalf("g ] should show b.txt, shows %s", m.b.path)
+	}
 	press(m, "g p i ! esc")
 	if got := m.bufs[0].ed.Text().String(); got != "!alpha\n" {
 		t.Errorf("a.txt is %q", got)

@@ -467,6 +467,10 @@ func HelixModes() []*Mode {
 	g.MustBind("r", GotoReference)
 	g.MustBind("n", GotoNextBuffer)
 	g.MustBind("p", GotoPreviousBuffer)
+	// Not Helix's: g ] and g [ go to the next and previous buffer too,
+	// as hang's user asked.
+	g.MustBind("]", GotoNextBuffer)
+	g.MustBind("[", GotoPreviousBuffer)
 	g.MustBind("|", GotoColumn)
 	g.MustBind("t", GotoWindowTop)
 	g.MustBind("c", GotoWindowCenter)
