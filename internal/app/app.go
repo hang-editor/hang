@@ -280,10 +280,30 @@ func (m *Model) setWindow(b *buffer) {
 
 // show makes b the buffer of the focused window.
 func (m *Model) show(b *buffer) {
-	if b != m.win.b {
-		m.win.b.ed.PushJump() // switching buffers is a jump, as in Helix
+	old := m.win.b
+	if b != old {
+		old.ed.PushJump() // switching buffers is a jump, as in Helix
 	}
 	m.showOnly(b)
+	if b != old {
+		m.dropScratch(old)
+	}
+}
+
+// dropScratch closes a buffer that a file replaced when it is an empty,
+// unchanged scratch buffer no window shows, as Helix does.
+func (m *Model) dropScratch(b *buffer) {
+	if b.path != "" || b.ed.Text().Len() > 0 || b.ed.Modified(b.saved) {
+		return
+	}
+	for _, w := range m.windows() {
+		if w.b == b {
+			return
+		}
+	}
+	if i := m.bufferIndex(b); i >= 0 {
+		m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
+	}
 }
 
 // showOnly shows b in the focused window without recording a jump.

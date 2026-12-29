@@ -87,7 +87,7 @@ func TestBuffers(t *testing.T) {
 func TestFilePicker(t *testing.T) {
 	dir := writeFiles(t, map[string]string{"main.go": "package main\n", "sub/notes.txt": "notes\n", ".hidden/x.txt": "x"})
 	m := sized(New("", "", Options{Root: dir}), 60, 16)
-	pressRun(m, "space f")
+	pressRun(m, "i x esc space f") // a scratch buffer with text stays open
 	if m.picker == nil || m.picker.Loading {
 		t.Fatal("the file picker should be open with its files")
 	}

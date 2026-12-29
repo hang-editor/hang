@@ -26,6 +26,9 @@ func TestOpenDirectory(t *testing.T) {
 	if m.b.path != filepath.Join(dir, "sub", "b.txt") || m.b.ed.Text().String() != "beta\n" {
 		t.Errorf("opened %q", m.b.path)
 	}
+	if len(m.bufs) != 1 {
+		t.Errorf("the empty scratch buffer is replaced, %d buffers", len(m.bufs))
+	}
 
 	// Files given with it open as usual.
 	m, err = Open([]string{filepath.Join(dir, "a.txt"), dir}, Options{})
