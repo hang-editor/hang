@@ -1,0 +1,884 @@
+[
+ {
+  "name": "word w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w",
+  "extents": "one |two |three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two^ three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word 3 w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "3 w",
+  "extents": "one two |three|\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two thre^e\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e",
+  "extents": "|one| two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "on^e two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word e e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e e",
+  "extents": "one| two| three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one tw^o three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word w w b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w b",
+  "extents": "one |two |three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one ^two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "b",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word W",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "W",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word E",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "E",
+  "extents": "|one| two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "on^e two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word w w w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w w w",
+  "extents": "one two three\n|four  |five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour ^ five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word e e e e e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e e e e e",
+  "extents": "one two three\nfour|  five_six|\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_si^x\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word w w w w w w w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w w w w w w w",
+  "extents": "one two three\nfour  five_six\n\tseven|(|eight, nine);\n",
+  "cursors": "one two three\nfour  five_six\n\tseven^(eight, nine);\n"
+ },
+ {
+  "name": "word B",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "B",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "word g l b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "g l b",
+  "extents": "one two |three|\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two ^three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "WORD W W",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "W W",
+  "extents": "fn |main() |{\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main()^ {\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "WORD E E",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "E E",
+  "extents": "fn| main()| {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main(^) {\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "WORD w w w B",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "w w w B",
+  "extents": "fn |main() |{\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn ^main() {\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "WORD j W W",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j W W",
+  "extents": "fn main() {\n    |let |x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n    let^ x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "WORD j E E E",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j E E E",
+  "extents": "fn main() {\n    let x| =| foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n    let x ^= foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "WORD j w w w w",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j w w w w",
+  "extents": "fn main() {\n    let x |= |foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n    let x =^ foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "vertical j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j",
+  "extents": "short\n|m|uch longer line here\nx\n\nlast",
+  "cursors": "short\n^much longer line here\nx\n\nlast"
+ },
+ {
+  "name": "vertical j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j j",
+  "extents": "short\nmuch longer line here\n|x|\n\nlast",
+  "cursors": "short\nmuch longer line here\n^x\n\nlast"
+ },
+ {
+  "name": "vertical j j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j j j",
+  "extents": "short\nmuch longer line here\nx\n|\n|last",
+  "cursors": "short\nmuch longer line here\nx\n^\nlast"
+ },
+ {
+  "name": "vertical l l l l j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j",
+  "extents": "short\nmuch| |longer line here\nx\n\nlast",
+  "cursors": "short\nmuch^ longer line here\nx\n\nlast"
+ },
+ {
+  "name": "vertical l l l l j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j j",
+  "extents": "short\nmuch longer line here\nx|\n|\nlast",
+  "cursors": "short\nmuch longer line here\nx^\n\nlast"
+ },
+ {
+  "name": "vertical l l l l j j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j j j",
+  "extents": "short\nmuch longer line here\nx\n|\n|last",
+  "cursors": "short\nmuch longer line here\nx\n^\nlast"
+ },
+ {
+  "name": "vertical l l l l j j j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j j j j",
+  "extents": "short\nmuch longer line here\nx\n\nlast||",
+  "cursors": "short\nmuch longer line here\nx\n\nlast^"
+ },
+ {
+  "name": "vertical j j j j j k",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j j j j j k",
+  "extents": "short\nmuch longer line here\nx\n|\n|last",
+  "cursors": "short\nmuch longer line here\nx\n^\nlast"
+ },
+ {
+  "name": "vertical g e",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "g e",
+  "extents": "short\nmuch longer line here\nx\n\n|l|ast",
+  "cursors": "short\nmuch longer line here\nx\n\n^last"
+ },
+ {
+  "name": "vertical g e k",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "g e k",
+  "extents": "short\nmuch longer line here\nx\n|\n|last",
+  "cursors": "short\nmuch longer line here\nx\n^\nlast"
+ },
+ {
+  "name": "vertical l l l l l l l l j k",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l l l l l j k",
+  "extents": "short\nmu|c|h longer line here\nx\n\nlast",
+  "cursors": "short\nmu^ch longer line here\nx\n\nlast"
+ },
+ {
+  "name": "goto g g",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g g",
+  "extents": "|f|n main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "^fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto j j g g",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j j g g",
+  "extents": "|f|n main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "^fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto 2 g g",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "2 g g",
+  "extents": "fn main() {\n| |   let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n^    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto g e",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g e",
+  "extents": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n|}|\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n^}\n"
+ },
+ {
+  "name": "goto g h",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g h",
+  "extents": "|f|n main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "^fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto w w g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "w w g l",
+  "extents": "fn main() |{|\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() ^{\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g l",
+  "extents": "fn main() |{|\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() ^{\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto j g s",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j g s",
+  "extents": "fn main() {\n    |l|et x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n    ^let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto j g h",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j g h",
+  "extents": "fn main() {\n| |   let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n^    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "goto j g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j g l",
+  "extents": "fn main() {\n    let x = foo.bar(baz)|;|\n    return x;\n}\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz)^;\n    return x;\n}\n"
+ },
+ {
+  "name": "goto j j g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j j g l",
+  "extents": "fn main() {\n    let x = foo.bar(baz);\n    return x|;|\n}\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz);\n    return x^;\n}\n"
+ },
+ {
+  "name": "find f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f e",
+  "extents": "|one| two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "on^e two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find t e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "t e",
+  "extents": "|on|e two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "o^ne two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find 2 f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "2 f e",
+  "extents": "|one two thre|e\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two thr^ee\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find f e f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f e f e",
+  "extents": "on|e two thre|e\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two thr^ee\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find t e t e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "t e t e",
+  "extents": "o|ne two thr|ee\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two th^ree\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find g l F o",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "g l F o",
+  "extents": "one tw|o three|\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one tw^o three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find g l T o",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "g l T o",
+  "extents": "one two| three|\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two^ three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find f z",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f z",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find w F n",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w F n",
+  "extents": "o|ne |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "o^ne two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find f space",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f space",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "find v f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v f e",
+  "extents": "|one| two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "on^e two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x",
+  "extents": "|one two three\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select x x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x x",
+  "extents": "|one two three\nfour  five_six\n|\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_six^\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select 2 x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "2 x",
+  "extents": "|one two three\nfour  five_six\n|\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_six^\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select j x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j x",
+  "extents": "one two three\n|four  five_six\n|\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_six^\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select x j",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x j",
+  "extents": "one two three\nfour  five_si|x|\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_si^x\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select j x x x x x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j x x x x x",
+  "extents": "one two three\n|four  five_six\n\tseven(eight, nine);\n|",
+  "cursors": "one two three\nfour  five_six\n\tseven(eight, nine);^\n"
+ },
+ {
+  "name": "select ;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": ";",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select w ;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w ;",
+  "extents": "one| |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select w alt+;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w alt+;",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select w alt+; ;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w alt+; ;",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select %",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "%",
+  "extents": "|one two three\nfour  five_six\n\tseven(eight, nine);\n|",
+  "cursors": "one two three\nfour  five_six\n\tseven(eight, nine);^\n"
+ },
+ {
+  "name": "select w ,",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w ,",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v w w",
+  "extents": "|one two |three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two^ three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v l l l",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v l l l",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v j",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v j",
+  "extents": "|one two three\nf|our  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\n^four  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v e b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v e b",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode w v b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w v b",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode w v b b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w v b b",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v j j l",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v j j l",
+  "extents": "|one two three\nfour  five_six\n\ts|even(eight, nine);\n",
+  "cursors": "one two three\nfour  five_six\n\t^seven(eight, nine);\n"
+ },
+ {
+  "name": "select mode w v j",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w v j",
+  "extents": "|one two three\nfour|  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nfou^r  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v g l",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v g l",
+  "extents": "|one two three|\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two thre^e\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "select mode v x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v x",
+  "extents": "|one two three\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "d",
+  "extents": "|n|e two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^ne two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d",
+  "extents": "|t|wo three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit x d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x d",
+  "extents": "|f|our  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^four  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w c X Y esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w c X Y esc",
+  "extents": "XY|t|wo three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "XY^two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit i a b esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "i a b esc",
+  "extents": "ab|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "ab^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit a Z esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "a Z esc",
+  "extents": "|oZ|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "o^Zne two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit A ! esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "A ! esc",
+  "extents": "one two three!|\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three!^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit j I # esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j I # esc",
+  "extents": "one two three\n#|f|our  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\n#^four  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit o n e w esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "o n e w esc",
+  "extents": "one two three\nnew|\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\nnew^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit O u p esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "O u p esc",
+  "extents": "up|\n|one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "up^\none two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w y P",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y P",
+  "extents": "|one |one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w y p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y p",
+  "extents": "one |one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit x y p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y p",
+  "extents": "one two three\n|one two three\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three\none two three^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit x y P",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y P",
+  "extents": "|one two three\n|one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two three^\none two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w d u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d u",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w d u U",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d u U",
+  "extents": "|t|wo three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit i x esc u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "i x esc u",
+  "extents": "|o|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit ~",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "~",
+  "extents": "|O|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^One two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w ~",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w ~",
+  "extents": "|ONE |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "ONE^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit r X",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "r X",
+  "extents": "|X|ne two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^Xne two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w r -",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w r -",
+  "extents": "|----|two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "---^-two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit 3 l r .",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "3 l r .",
+  "extents": "one|.|two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^.two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit l l i backspace backspace esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "l l i backspace backspace esc",
+  "extents": "|e| two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^e two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit x c n e w space l i n e esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x c n e w space l i n e esc",
+  "extents": "new line|\n|four  five_six\n\tseven(eight, nine);\n",
+  "cursors": "new line^\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit j x d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j x d",
+  "extents": "one two three\n|\t|seven(eight, nine);\n",
+  "cursors": "one two three\n^\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit % d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "% d",
+  "extents": "||",
+  "cursors": "^"
+ },
+ {
+  "name": "edit w d w d u u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d w d u u",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit 2 w d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "2 w d",
+  "extents": "one |t|hree\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one ^three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w d w d u u U",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d w d u u U",
+  "extents": "|t|wo three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "^two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit e a space q esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e a space q esc",
+  "extents": "|one q| two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one ^q two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w i tab esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w i tab esc",
+  "extents": "\t|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "\t^one two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit j A enter z esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j A enter z esc",
+  "extents": "one two three\nfour  five_six\nz|\n|\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_six\nz^\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit x x d u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x x d u",
+  "extents": "|one two three\nfour  five_six\n|\tseven(eight, nine);\n",
+  "cursors": "one two three\nfour  five_six^\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit \" a w y \" a p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "\" a w y \" a p",
+  "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "edit w y w w p p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y w w p p",
+  "extents": "one two threeone |one |\nfour  five_six\n\tseven(eight, nine);\n",
+  "cursors": "one two threeone one^ \nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "indent j A enter y esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j A enter y esc",
+  "extents": "fn main() {\n    let x = foo.bar(baz);\n    y|\n|    return x;\n}\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz);\n    y^\n    return x;\n}\n"
+ },
+ {
+  "name": "indent j o z esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j o z esc",
+  "extents": "fn main() {\n    let x = foo.bar(baz);\n    z|\n|    return x;\n}\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz);\n    z^\n    return x;\n}\n"
+ },
+ {
+  "name": "indent j O z esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j O z esc",
+  "extents": "fn main() {\n    z|\n|    let x = foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n    z^\n    let x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "indent j j x c r esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j j x c r esc",
+  "extents": "fn main() {\n    let x = foo.bar(baz);\nr|\n|}\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz);\nr^\n}\n"
+ },
+ {
+  "name": "indent j w w w i ( esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j w w w i ( esc",
+  "extents": "fn main() {\n    let (|x |= foo.bar(baz);\n    return x;\n}\n",
+  "cursors": "fn main() {\n    let (^x = foo.bar(baz);\n    return x;\n}\n"
+ },
+ {
+  "name": "indent g e a ! esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g e a ! esc",
+  "extents": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n|}!|\n",
+  "cursors": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}^!\n"
+ },
+ {
+  "name": "unicode w",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w",
+  "extents": "|héllo |wörld 🙂 end\nsecond\n",
+  "cursors": "héllo^ wörld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode w w",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w w",
+  "extents": "héllo |wörld |🙂 end\nsecond\n",
+  "cursors": "héllo wörld^ 🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode l l",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "l l",
+  "extents": "hé|l|lo wörld 🙂 end\nsecond\n",
+  "cursors": "hé^llo wörld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode e",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "e",
+  "extents": "|héllo| wörld 🙂 end\nsecond\n",
+  "cursors": "héll^o wörld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode w w w d",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w w w d",
+  "extents": "héllo wörld |e|nd\nsecond\n",
+  "cursors": "héllo wörld ^end\nsecond\n"
+ },
+ {
+  "name": "unicode l r x",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "l r x",
+  "extents": "h|x|llo wörld 🙂 end\nsecond\n",
+  "cursors": "h^xllo wörld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode w w l l l",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w w l l l",
+  "extents": "héllo wörld 🙂 |e|nd\nsecond\n",
+  "cursors": "héllo wörld 🙂 ^end\nsecond\n"
+ },
+ {
+  "name": "unicode f 🙂",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "f 🙂",
+  "extents": "|héllo wörld 🙂| end\nsecond\n",
+  "cursors": "héllo wörld ^🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode l v l l d",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "l v l l d",
+  "extents": "h|o| wörld 🙂 end\nsecond\n",
+  "cursors": "h^o wörld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "unicode j k",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "j k",
+  "extents": "|h|éllo wörld 🙂 end\nsecond\n",
+  "cursors": "^héllo wörld 🙂 end\nsecond\n"
+ }
+]

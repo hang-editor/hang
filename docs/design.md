@@ -1,0 +1,380 @@
+# hang: requirements and design
+
+Status: draft for discussion, 2026-12-29. Nothing is implemented.
+
+hang is a modal terminal editor. It moves like Helix, can be reshaped through its configuration, and ships with the tooling people expect from a modern editor.
+
+**The editor is written in Go. Configuration and plugins are one Zirric project** in a fixed folder, with a `Cavefile`. Go does everything that needs speed, threads or the operating system. Zirric decides what keys do, what the editor looks like and how it is extended.
+
+```zirric
+mod user.config
+
+import hang
+import surround
+
+fn configure(config: hang.Config) -> hang.Config {
+	const themed = hang.theme(config, "gruvbox")
+	return hang.bind(themed, "normal", "space s", surround.parens)
+}
+```
+
+Statements marked **measured** or **checked** were tried on this machine: Zirric's `ZE-026-tui` branch, Go 1.27.5. Library versions are as of 2026-12-29.
+
+## 1. Requirements
+
+### Must have for 1.0
+
+| # | Requirement |
+| --- | --- |
+| R1 | Modal editing with multiple selections. Modes are data, so the config can add, change or replace them. |
+| R2 | Helix movements and selections (section 5). The key engine also supports Vim's operator-then-motion order, so a Vim-like preset can be written later without changing it. |
+| R3 | Nested, configurable submaps, with a popup listing the next keys. |
+| R4 | Plugins written in Zirric that add commands, motions, modes, keys, UI and reactions to events. |
+| R5 | **The complete client side of LSP 3.18** (section 7). |
+| R6 | Syntax highlighting from LSP semantic tokens, with a pure Go highlighter for files without a server. No cgo (section 8). |
+| R7 | Pickers for files, buffers, symbols, diagnostics, commands, workspace text and git changes. |
+| R8 | Splits, undo tree, registers, macros, repeat, regex search and replace, system clipboard, `.editorconfig`, git change markers, reloading files changed on disk. |
+| R9 | Works with no config at all, including language definitions for common languages. |
+| R10 | Editing behavior and plugins can be tested without a terminal. |
+
+### Quality targets
+
+| Target | Value |
+| --- | --- |
+| Key press to frame written | under 8 ms for a 100,000-line file |
+| Start to first frame | under 150 ms with a config, under 50 ms without |
+| Unsaved work | never lost to a plugin error, a dead language server or a crash |
+| Broken config | hang starts with the default setup and shows the error |
+| Stuck plugin | typing still works |
+
+### Later
+
+Agent support (section 10), DAP debugging (shares most of the LSP machinery), sessions, tree-sitter builds for selected platforms (section 8), a Vim-like preset.
+
+### Not planned
+
+- Vimscript, Lua or existing Neovim plugins.
+- Full Vim compatibility, including Vim's ex commands. hang has Helix-style `:` commands instead.
+- A GUI, remote editing or collaborative editing.
+- Notebook editing. This is the one part of LSP left out (section 7).
+
+## 2. Architecture
+
+```
+cmd/hang                     flags, finding the config, startup
+internal/
+  app       Bubble Tea program: model, Update, View; owns everything below
+  text      rope, selections, changes, undo tree                    (pure)
+  keys      modes, submaps, key resolution, counts, registers, macros (pure)
+  editor    buffers, windows, commands, events, effects              (pure)
+  ui        layout, gutters, popups, pickers, status line
+  syntax    highlighting providers: Chroma, semantic tokens, later tree-sitter
+  lsp       LSP client: one connection per server, document sync, features
+  jsonrpc   shared with DAP, MCP and ACP
+  vcs       git change markers and blame
+  config    loads the Zirric project, runs plugins, converts values
+  files     reading, safe saving, watching, .editorconfig
+zirric/     the `hang` Zirric module that configs import (section 6)
+```
+
+**One rule for concurrency:** all state belongs to the Bubble Tea `Update` goroutine. Language servers, highlighting, file watching, search and the Zirric VM run on goroutines of their own. They report back by sending messages with `Program.Send`. Each message carries the document version it was computed for. When the document has changed since, the result is moved through the later changes or dropped.
+
+`text`, `keys` and `editor` do no I/O, so their tests need neither a terminal nor goroutines.
+
+## 3. Libraries
+
+| Need | Library | Notes |
+| --- | --- | --- |
+| Program loop, input, rendering | `charm.land/bubbletea/v2` v2.4.2 | Cell-diffing renderer. **Checked:** real cursor position and shape (`CursorBlock`, `CursorBar`, `CursorUnderline`), kitty keyboard support, mouse, bracketed paste, focus events, OSC 52 clipboard, background color query, `ExecProcess` and `Suspend`. |
+| Styling, layering popups | `charm.land/lipgloss/v2` v2.1.2 | `NewCanvas`, `NewLayer` and `NewCompositor` place popups over the text. |
+| Small widgets | `charm.land/bubbles/v2` v2.2.2 | Only `textinput` (prompt line) and `spinner`. Text areas, viewports and lists don't fit a code editor. |
+| Markdown in hover and docs | `charm.land/glamour/v2` v2.2.0 | |
+| Text width and graphemes | `github.com/clipperhouse/displaywidth`, `uax29` | Already used by Lip Gloss. |
+| LSP types and dispatch | `typefox.dev/lsp` v0.2.0 | gopls' generated protocol, from the official 3.18.1 meta-model, BSD license. **Checked:** all 69 client-to-server and 20 server-to-client messages. Pre-1.0, so pinned, with its generator kept as a fallback. |
+| Highlighting without a server | `github.com/alecthomas/chroma/v2` v2.27.0 | Pure Go, regex-based lexers. **Checked:** about 280 languages and no cgo. |
+| Later: syntax trees | `github.com/tree-sitter/go-tree-sitter` v0.24.0 | Official bindings, cgo only. Optional builds (section 8). |
+| File watching | `github.com/fsnotify/fsnotify` v1.10.1 | |
+| Fuzzy matching | the fzf v2 algorithm, vendored (MIT) | Ranks better than simple subsequence matchers. |
+| Regex | Go `regexp` | RE2 syntax: no backreferences or lookaround. |
+| Plugins | Zirric `pkg/orchestra`, `pkg/compiler`, `pkg/vm`, `pkg/runtime` | No stability promise yet. Pinned (section 6). |
+| Later: agents | `github.com/coder/acp-go-sdk` v0.20.0, `github.com/modelcontextprotocol/go-sdk` v1.9.1 | |
+
+Text, keys, LSP orchestration and the rope are written in hang. No Go editor library offers a usable core for them.
+
+## 4. Text and rendering
+
+| Concept | Design |
+| --- | --- |
+| `Text` | Immutable B-tree rope with chunks of about 1 KiB. Nodes count bytes, code points, UTF-16 units and line breaks, so converting between positions costs O(log n). |
+| `Selection` | One or more ranges with anchor and head, as byte offsets. Never empty. |
+| `Change` | A list of replacements. It can be applied, inverted, composed, and used to move positions. |
+| Undo | A tree of revisions. Each keeps its `Text` (shared structure keeps this cheap) and the `Change` that led to it. |
+
+Every edit is a `Change`: typing, plugins, formatting, LSP edits, agents. Undo, highlighting, LSP `didChange` and every stored position are updated from this one place.
+
+`View` draws only the visible lines into a `lipgloss` canvas: text, then highlights, diagnostics, inlay hints and selections, then popups as layers. Bubble Tea's renderer writes only the cells that changed. Cursors are drawn as styled cells, and the terminal's real cursor sits on the main selection so input methods work.
+
+## 5. Modes, keys and movements
+
+hang ships Helix's way of editing: select first, then act (`w d`). The engine is still built so that Vim's order (`d w`) needs no changes to it later. One rule covers both, and it held in the earlier Zirric spike:
+
+> A motion says where. The mode says what that means.
+
+| Mode | What a motion does | Ships in 1.0 |
+| --- | --- | --- |
+| Helix normal | selects what it crossed | yes |
+| Helix select | extends the selection | yes |
+| Vim normal | moves the caret | engine test only |
+| Vim operator-pending | leaves the mode and applies the operator to what it crossed | engine test only |
+
+The engine is Go. Modes are declared in Zirric, and their behavior on a motion is one of the four above or a Zirric function. A small Vim-style test preset keeps the engine honest without being shipped.
+
+### Helix coverage
+
+The default keymap follows Helix's. Without tree-sitter, the movements that need a syntax tree use LSP instead.
+
+| Group | Keys | Source |
+| --- | --- | --- |
+| Characters, words, lines | `h j k l`, `w b e`, `W B E`, `x X`, `f t F T`, `alt+.`, `home end`, `ctrl+u ctrl+d` | text |
+| Goto | `g` submap: `g e`, `g h`, `g l`, `g s`, `g t c b`, `g .` | text |
+| Goto from LSP | `g d`, `g D`, `g y`, `g i`, `g r` | LSP |
+| Selections | `s`, `S`, `alt+s`, `K`, `alt+K`, `;`, `alt+;`, `,`, `alt+,`, `C`, `alt+C`, `( )`, `alt+( alt+)`, `_`, `%`, `&` | text |
+| Search | `/`, `?`, `n N`, `*`, `alt+*` | text |
+| Match | `m m`, `m s`, `m r`, `m d`, `m i`, `m a` | text |
+| Text objects | `m i` / `m a` with `w W p ( [ { " ' <` | text |
+| Text objects from LSP | `m i f`, `m a f`, `m i t`, `m a t` (function, type) | LSP document symbols |
+| Unimpaired | `[ d`, `] d`, `[ D`, `] D`, `[ g`, `] g`, `[ f`, `] f`, `[ t`, `] t` | diagnostics, git, LSP symbols |
+| Tree selections | `alt+o`, `alt+i` (also `alt+up`, `alt+down`) | LSP `selectionRange` |
+| Editing | `i a I A o O`, `c`, `d`, `r`, `R`, `~`, `` ` ``, `` alt+` ``, `> <`, `J`, `ctrl+a ctrl+x`, `y p P`, `u U`, `alt+u alt+U`, `.` | text |
+| Registers, macros | `"`, `Q`, `q` | text |
+| View and space modes | `z`, `Z`, `space` submaps | text, pickers, LSP |
+
+**Missing until tree-sitter exists:** `alt+n` and `alt+p` (next and previous sibling node), `m i a` / `m a a` (argument), `m i c` / `m a c` (comment) and `m i T` / `m a T` (test). They are listed in `:keys` as unavailable rather than silently doing nothing.
+
+- **Keys** are written with Bubble Tea's key names, separated by spaces: `"space g s"`, `"ctrl+w v"`.
+- **Submaps** can be merged, replaced, shared between modes and made sticky. The popup takes the names from the bindings.
+- **Conflicts** are errors. Binding `g` to a command when `g` is a submap fails at load, unless `hang.rebind` is used.
+- **Timeouts** per submap allow `j k` to leave insert mode.
+- **Counts, registers, macros and repeat** belong to the engine, so plugin commands get them for free.
+- **Motions** report whether they are linewise or include their last character. Vim needs both.
+
+## 6. Configuration and plugins
+
+### Where the config lives
+
+`$XDG_CONFIG_HOME/hang/`, by default `~/.config/hang/`. This folder is one Zirric package with a `Cavefile`. Plugins are subfolders, or other packages listed in the `Cavefile` through `@cave.Local` or `@cave.Git`. hang calls the package's `configure` function once at startup.
+
+`hang config init` creates the folder. Its `Cavefile` lists the `hang` API as a dependency, so `zirric test`, `zirric fmt` and the language server work on the config:
+
+```zirric
+mod user.config
+
+import cave
+
+@cave.Package()
+data Config {
+	@cave.Git("https://code.knabel.dev/zirric-lang/hang-api")
+	@cave.Version("v1.0.0")
+	hang
+}
+```
+
+The API is its own Git repository, `hang-api`, tagged with the same versions as hang. Its root module declares `const version`. At load, hang compares that version with its own and refuses a different major version, naming the tag to put in the `Cavefile`. A newer minor version of hang still loads an older API.
+
+The field must be called `hang`, because the dependency's field name is the import path, and plugins import `hang`.
+
+### The API
+
+The `hang` module is plain Zirric with no `extern` declarations. Go supplies what plugins may read as function fields, the way Zirric's `os` hands out `fs.FileSystem`. Commands answer with effects as values.
+
+```zirric
+mod hang
+
+// What a command may read. hang fills in the functions; a test passes its own.
+data Context {
+	selections: fn() -> [Range]
+	text: fn(Range) -> String
+	language: fn() -> String
+	count: Int
+	register: String
+}
+
+// What a command may ask for.
+union Effect {
+	data Edit { changes: [Replace] }
+	data Select { ranges: [Range] }
+	data Run { command: String, args: [Any] }
+	data Notify { message: String }
+	data Pick { title: String, items: [String], chosen: fn(String) -> [Effect] }
+	data Request { server: String, method: String, params: Any, answered: fn(Any) -> [Effect] }
+	// …
+}
+
+data Binding { mode: String, keys: String, help: String, run: fn(Context) -> [Effect] }
+```
+
+**Checked** with a Go host against an unmodified Zirric:
+
+| Check | Result |
+| --- | --- |
+| Loading and compiling a config | about 60 ms |
+| Calling a plugin command from Go | 0.4 to 9 µs |
+| A plugin that panics | the panic arrives as a Go error with file and line, and the next call works |
+| A typo in the config | reported with file and line before anything runs |
+| A plugin as a folder, or as a separate package in the `Cavefile` | both work |
+| Testing a config and its plugins | works with the normal `zirric test` |
+| A plugin stuck in an endless loop | **cannot be stopped from Go** |
+
+### Running plugins
+
+Plugins have full rights, as in Neovim. They may import `os`, read and write files and start processes, and hang does not ask for permission. Two rules keep the editor working:
+
+- **Never take the terminal.** A plugin that calls `os.terminal()` or writes to standard output breaks the screen. Plugins show things through effects such as `Notify`, `Pick` and panels.
+- **Long work is an effect.** Waiting for a process or the network inside a command holds up every other plugin, because one VM runs one call at a time. `hang.Spawn` and `hang.Request` run the work in Go and deliver the answer as an event.
+
+How hang stays responsive:
+
+- The Zirric VM runs on its own goroutine. Calls go through a queue.
+- Bindings, modes, submaps and language definitions are converted to Go values at load. Pressing a key only calls into Zirric when the bound command is written in Zirric.
+- `Update` waits up to 50 ms for a plugin command. After that it keeps going, marks the plugin as busy and drops its answer if the buffer has changed in the meantime. A stuck plugin cannot freeze typing. It can only be stopped by restarting hang until Zirric supports cancellation.
+- `:config-reload` builds a new VM, which takes about 60 ms. Plugin state is lost.
+
+### What Zirric should change
+
+| Change | Why | Urgency |
+| --- | --- | --- |
+| Cancelling a running call, or a step limit | Stop stuck plugins | before 1.0 |
+| A small, stable embedding package | hang uses five internal packages today | before 1.0 |
+| Resolve dependency aliases from the `Cavefile`'s base | Plugin packages without a root source file can't be imported | soon; workaround exists |
+| Match extern plugin modules by exact name | Plugin binding matches by suffix, so a user module ending in `.hang` would collide | soon |
+| Install transitive dependencies | A config must list what its plugins need | later |
+| Semantic tokens in `zirric lsp` | Zirric files only get Chroma colors otherwise | soon |
+
+## 7. LSP
+
+**Goal: the complete client side of LSP 3.18.** hang advertises a capability only when it does what the capability promises. Every server-to-client message is handled. Every client-to-server message is sent when a server supports it, with one exception: notebooks.
+
+### Connection and lifecycle
+
+- One `lsp.Client` per server process, on top of `golang.org/x/exp/jsonrpc2` through `typefox.dev/lsp`. Requests carry a context. Cancelling one sends `$/cancelRequest`.
+- Servers start when the first matching file opens, in the root the language definition finds. Several servers can serve one file, with an order of preference per feature.
+- `initialize` negotiates UTF-8 positions first and falls back to UTF-16. The rope converts both in O(log n). `initialized` follows before any document opens.
+- `shutdown` and `exit` on quit. A crashed server restarts with growing delays. Its documents are reopened and editing is never blocked.
+- `$/setTrace`, `$/logTrace`, `window/logMessage` and `telemetry/event` go to a log per server, shown by `:lsp-log`.
+- `client/registerCapability` and `client/unregisterCapability` are supported for every feature that allows dynamic registration. `:lsp-info` shows what each server offers.
+- Work-done progress (`$/progress`, `window/workDoneProgress/create`, `window/workDoneProgress/cancel`) appears in the status line, and pressing cancel there cancels it. Partial results are shown as they arrive for references, symbols and workspace symbols.
+
+### Feature coverage
+
+| Area | Messages | What the user gets |
+| --- | --- | --- |
+| Document sync | `textDocument/didOpen`, `didChange` (incremental or full), `willSave`, `willSaveWaitUntil`, `didSave`, `didClose` | Edits from `Change`. `willSaveWaitUntil` edits are applied before writing, with a time limit. |
+| Workspace | `workspace/didChangeWorkspaceFolders`, `workspace/workspaceFolders`, `workspace/configuration`, `workspace/didChangeConfiguration`, `workspace/didChangeWatchedFiles` | Settings come from the Zirric config. Watches use fsnotify with the server's glob patterns. |
+| File operations | `workspace/willCreateFiles`, `didCreateFiles`, `willRenameFiles`, `didRenameFiles`, `willDeleteFiles`, `didDeleteFiles` | Creating, renaming and deleting files in hang lets the server fix imports. |
+| Diagnostics | `textDocument/publishDiagnostics`, `textDocument/diagnostic`, `workspace/diagnostic`, `workspace/diagnostic/refresh` | Push and pull. Gutter signs, inline text, a picker, related information, tags for unused and deprecated code, links to code descriptions. |
+| Completion | `textDocument/completion`, `completionItem/resolve` | Snippets with tabstops, placeholders, choices and variables. Insert or replace ranges, item defaults, commit characters, additional edits, resolve on demand, documentation popup. |
+| Inline completion | `textDocument/inlineCompletion` | Ghost text, accepted whole or word by word. |
+| Signatures | `textDocument/signatureHelp` | Popup with the active parameter, retriggered as you type. |
+| Hover | `textDocument/hover` | Markdown through glamour, from all servers. |
+| Navigation | `textDocument/definition`, `declaration`, `typeDefinition`, `implementation`, `references` | Jump, or a picker for several results. Location links are followed with their selection range. |
+| Highlights | `textDocument/documentHighlight` | Other uses of the symbol under the cursor. |
+| Symbols | `textDocument/documentSymbol`, `workspace/symbol`, `workspaceSymbol/resolve` | Pickers, an outline, breadcrumbs in the status line, and the function and type text objects and jumps (`m i f`, `] f`, `] t`). |
+| Hierarchies | `textDocument/prepareCallHierarchy`, `callHierarchy/incomingCalls`, `outgoingCalls`, `textDocument/prepareTypeHierarchy`, `typeHierarchy/supertypes`, `subtypes` | A tree picker you can expand step by step. |
+| Code actions | `textDocument/codeAction`, `codeAction/resolve`, `workspace/executeCommand` | Lightbulb marker, picker grouped by kind, disabled actions shown with their reason, source actions on save if configured. |
+| Code lens | `textDocument/codeLens`, `codeLens/resolve`, `workspace/codeLens/refresh` | Virtual lines above the code, run by key or click. |
+| Links | `textDocument/documentLink`, `documentLink/resolve` | Opened with a key or a click. |
+| Colors | `textDocument/documentColor`, `textDocument/colorPresentation` | Color swatches; a picker for other notations. |
+| Formatting | `textDocument/formatting`, `rangeFormatting`, `rangesFormatting`, `onTypeFormatting` | Format the file, the selection or every selection. Optionally on save. |
+| Rename | `textDocument/prepareRename`, `textDocument/rename` | Inline prompt with the suggested name and range. |
+| Linked editing | `textDocument/linkedEditingRange` | Editing one tag name edits the other. |
+| Folding | `textDocument/foldingRange`, `workspace/foldingRange/refresh` | Folds. Without a server, folds follow indentation. |
+| Selection | `textDocument/selectionRange` | `alt+o` and `alt+i`. Without a server, they grow and shrink through brackets and quotes. |
+| Semantic tokens | `textDocument/semanticTokens/full`, `full/delta`, `range`, `workspace/semanticTokens/refresh` | The main source of colors (section 8). Theme rules per token type and modifier. Range for the visible lines first, then delta updates. |
+| Inlay hints | `textDocument/inlayHint`, `inlayHint/resolve`, `workspace/inlayHint/refresh` | Virtual text with tooltips, clickable label parts and a toggle. |
+| Inline values | `textDocument/inlineValue`, `workspace/inlineValue/refresh` | Implemented with the protocol. Shown once DAP exists. |
+| Monikers | `textDocument/moniker` | `:lsp-moniker` and the plugin API. No dedicated UI. |
+| Virtual documents | `workspace/textDocumentContent`, `workspace/textDocumentContent/refresh` | Read-only buffers for URIs that aren't files, such as decompiled sources. |
+| Edits from the server | `workspace/applyEdit` | All document change forms, including create, rename and delete files, and change annotations that ask for confirmation. Applied as one undo step. |
+| Messages from the server | `window/showMessage`, `window/showMessageRequest`, `window/showDocument` | Notifications, a picker for the answer, opening a document or URL. |
+| Notebooks | `notebookDocument/didOpen`, `didChange`, `didSave`, `didClose` | **Left out:** hang has no notebook editing. The capability is not advertised. |
+| Extensions | any method name | Plugins send requests and notifications with `hang.Request` and register handlers for server-specific messages, such as rust-analyzer's. |
+
+### How LSP is verified
+
+- **A conformance suite** runs against a fake server built with `typefox.dev/lsp`'s `ServerHandler`. There is at least one test per message in the table, covering capability negotiation, dynamic registration, cancellation, partial results, version races and server crashes.
+- **Recorded sessions** with real servers are replayed in CI: `gopls`, `rust-analyzer`, `typescript-language-server`, `pyright`, `clangd` and `zirric lsp`.
+- `:lsp-info` lists each message the server supports next to what hang does with it.
+
+## 8. Syntax
+
+**LSP semantic tokens are the main source of colors. hang builds without cgo.**
+
+Highlighting comes from providers behind one Go interface, `syntax.Provider`. Each returns colored ranges for a document version. Later providers win where they cover a range.
+
+| Layer | Provider | When |
+| --- | --- | --- |
+| 1 | Chroma lexer, chosen by the language definition | Every file, from the first frame |
+| 2 | LSP semantic tokens | Once a server that supports them answers |
+| later | tree-sitter | Only in builds with the `treesitter` build tag |
+
+- **Chroma** lexes on a goroutine. It keeps the lexer state at the start of every 100th line, so an edit only re-lexes from the last saved state before it. Until the result arrives, old colors move with the edit.
+- **Semantic tokens** are requested for the visible lines first, then for the whole file, then updated with deltas. Most servers need a while after starting before they send any, so Chroma colors are what you see first.
+- **Themes** map both Chroma's token classes and LSP token types to the same named styles, so the colors do not jump when semantic tokens arrive.
+- **Zirric itself:** Chroma has no Zirric lexer, and `zirric lsp` has no semantic tokens yet. hang therefore ships a Chroma lexer for Zirric, written as one XML file.
+- **Indentation** without syntax trees: keep the previous line's indent, indent after the openers and dedent on the closers the language definition lists. Servers that offer `onTypeFormatting` or formatting do the rest.
+
+### tree-sitter later
+
+`syntax.Provider` leaves room for tree-sitter without changing anything else. A build with the `treesitter` tag adds a provider that uses the cgo bindings, plus the syntax-tree movements from section 5. Releases for selected platforms, such as macOS and Linux on amd64 and arm64, can ship that build. All others ship the pure Go build. `:syntax-info` shows which providers a binary has.
+
+## 9. Files, search and git
+
+- Saving writes a temporary file and renames it over the original, keeping permissions and following symlinks. Files that disappear are reported, not recreated.
+- fsnotify reloads files changed outside hang that have no unsaved edits. When there are edits, hang asks.
+- Workspace search walks files on goroutines, honors `.gitignore`, and streams results into the picker.
+- Git change markers compare against the index. hang does not need a `git` binary for them.
+- Unsaved edits are written to a recovery file every few seconds. A crashed or killed session can be restored.
+
+## 10. MCP and agents
+
+With Go, both directions are possible:
+
+- **Agent Client Protocol (ACP) first.** hang starts an agent, shows its edits as changes to review, lets it read unsaved buffers and approves its tool calls. It can also tell the agent which MCP servers to use.
+- **hang as an MCP server** over a local socket, offering buffers, selections, diagnostics and LSP results to agents running elsewhere.
+
+Both share `jsonrpc`, run on their own goroutines and change text only through `Change`.
+
+## 11. Milestones
+
+| # | Result |
+| --- | --- |
+| M1 | `text` and `keys`, with Helix and Vim key sequences passing as table tests |
+| M2 | Bubble Tea app: open, edit and save one file, undo, submap popup, real cursor |
+| M3 | Zirric config and plugins, the `hang-api` repository, `hang config init`, reload, a stuck plugin handled |
+| M4 | Splits, buffers, pickers, search, registers, macros, git markers, recovery, Chroma highlighting, indentation |
+| M5 | LSP part 1: lifecycle, sync, diagnostics, semantic tokens, completion with snippets, hover, signatures, navigation, symbols, LSP movements from section 5, formatting, rename, code actions, workspace edits |
+| M6 | LSP part 2: every remaining row of section 7, the conformance suite complete |
+| M7 | Freeze the plugin API and tag `hang-api` v1.0.0 |
+| M8 | ACP, then the MCP server |
+| later | tree-sitter builds, a Vim-like preset |
+
+The Vim-style test preset runs from M1 on, so the key engine does not drift into supporting only Helix.
+
+## 12. Testing
+
+| Part | How |
+| --- | --- |
+| `text` | Unit tests and fuzzing: an edit followed by its inverse restores the text, and every position conversion round-trips. |
+| `keys` | Tables of start text, keys and expected text with selections, for the Helix keymap and the Vim-style test preset. Cases are checked against Helix's own behavior. |
+| `app` | Messages fed to `Update`; rendered frames compared with golden files. |
+| `lsp` | The fake server and recorded sessions from section 7. |
+| Zirric API | `zirric test` in hang's own `zirric/` folder, plus an example config tested in CI. |
+
+## 13. Decisions
+
+| Question | Decision |
+| --- | --- |
+| Highlighting | LSP semantic tokens first, Chroma as fallback, no cgo. tree-sitter later as an optional cgo build for selected platforms. |
+| Plugin rights | Full rights, as in Neovim. |
+| Distributing the Zirric API | Its own Git repository, `hang-api`, versioned with hang. |
+| Vim | Helix movements for 1.0. The engine supports Vim's order; a Vim-like preset comes later, without ex commands. |

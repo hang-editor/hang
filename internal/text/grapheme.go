@@ -1,0 +1,129 @@
+package text
+
+import (
+	"unicode"
+	"unicode/utf8"
+
+	"github.com/rivo/uniseg"
+)
+
+// graphemeWindow is how far around a position grapheme boundaries are
+// searched. Clusters longer than this are cut, which only affects
+// pathological text such as long runs of combining marks.
+const graphemeWindow = 64
+
+// NextGraphemeBoundary returns the end of the grapheme cluster starting at
+// pos, or the end of the text.
+func NextGraphemeBoundary(r Rope, pos int) int {
+	if pos >= r.Len() {
+		return r.Len()
+	}
+	window := r.Slice(pos, pos+graphemeWindow)
+	cluster, _, _, _ := uniseg.FirstGraphemeClusterInString(window, -1)
+	return pos + len(cluster)
+}
+
+// PrevGraphemeBoundary returns the start of the grapheme cluster ending at
+// pos, or 0.
+func PrevGraphemeBoundary(r Rope, pos int) int {
+	if pos <= 0 {
+		return 0
+	}
+	start := pos - graphemeWindow
+	if start < 0 {
+		start = 0
+	}
+	// A line start is always a boundary, so the scan can begin there.
+	if line := r.LineStart(r.ByteToLine(pos - 1)); line > start {
+		start = line
+	}
+	window := r.Slice(start, pos)
+	for len(window) > 0 && !utf8.RuneStart(window[0]) {
+		window = window[1:]
+		start++
+	}
+	last := start
+	state := -1
+	for len(window) > 0 {
+		var cluster string
+		cluster, window, _, state = uniseg.FirstGraphemeClusterInString(window, state)
+		if len(window) > 0 {
+			last += len(cluster)
+		}
+	}
+	return last
+}
+
+// NthNextGraphemeBoundary applies NextGraphemeBoundary n times.
+func NthNextGraphemeBoundary(r Rope, pos, n int) int {
+	for ; n > 0; n-- {
+		pos = NextGraphemeBoundary(r, pos)
+	}
+	return pos
+}
+
+// NthPrevGraphemeBoundary applies PrevGraphemeBoundary n times.
+func NthPrevGraphemeBoundary(r Rope, pos, n int) int {
+	for ; n > 0; n-- {
+		pos = PrevGraphemeBoundary(r, pos)
+	}
+	return pos
+}
+
+// IsGraphemeBoundary reports whether pos starts a grapheme cluster.
+func IsGraphemeBoundary(r Rope, pos int) bool {
+	if pos <= 0 || pos >= r.Len() {
+		return true
+	}
+	return NextGraphemeBoundary(r, PrevGraphemeBoundary(r, pos)) == pos
+}
+
+// EnsureGraphemeBoundaryNext moves pos forward to a grapheme boundary.
+func EnsureGraphemeBoundaryNext(r Rope, pos int) int {
+	if IsGraphemeBoundary(r, pos) {
+		return pos
+	}
+	return NextGraphemeBoundary(r, pos)
+}
+
+// EnsureGraphemeBoundaryPrev moves pos backward to a grapheme boundary.
+func EnsureGraphemeBoundaryPrev(r Rope, pos int) int {
+	if IsGraphemeBoundary(r, pos) {
+		return pos
+	}
+	return PrevGraphemeBoundary(r, pos)
+}
+
+// CharCategory classifies characters for word movement, as Helix does.
+type CharCategory int
+
+const (
+	Whitespace CharCategory = iota
+	Eol
+	Word
+	Punctuation
+	Unknown
+)
+
+// Categorize returns the category of c.
+func Categorize(c rune) CharCategory {
+	switch {
+	case c == '\n':
+		return Eol
+	case unicode.IsSpace(c):
+		return Whitespace
+	case IsWordChar(c):
+		return Word
+	case unicode.IsPunct(c) || unicode.In(c, unicode.Sm, unicode.Sc, unicode.Sk):
+		return Punctuation
+	}
+	return Unknown
+}
+
+// IsWordChar reports whether c belongs to a word: letters, digits and '_'.
+func IsWordChar(c rune) bool {
+	return c == '_' || unicode.In(c, unicode.L, unicode.Nd, unicode.Nl, unicode.No, unicode.Other_Alphabetic)
+}
+
+// IsWhitespace reports whether c is whitespace, line breaks included.
+func IsWhitespace(c rune) bool { return unicode.IsSpace(c) }

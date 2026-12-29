@@ -1,0 +1,96 @@
+package keys
+
+import (
+	"strings"
+	"testing"
+)
+
+func feedAll(m *Machine, root *Keymap, opts Options, seq string) Result {
+	var r Result
+	for _, k := range Sequence(seq) {
+		r = m.Feed(root, k, opts)
+	}
+	return r
+}
+
+func TestSubmapsCountsAndRegisters(t *testing.T) {
+	root := New("normal")
+	root.MustBind("w", "word")
+	root.MustBind("g e", "file end")
+	root.MustBind("space f", "files")
+	opts := Options{Counts: true, RegisterKey: `"`}
+	var m Machine
+
+	if r := feedAll(&m, root, opts, "3 w"); r.Outcome != Run || r.Command != "word" || r.Count != 3 {
+		t.Fatalf("count: %+v", r)
+	}
+	if r := feedAll(&m, root, opts, `" a 1 0 g e`); r.Outcome != Run || r.Command != "file end" || r.Count != 10 || r.Register != "a" {
+		t.Fatalf("register and count: %+v", r)
+	}
+	if r := m.Feed(root, "g", opts); r.Outcome != Pending || m.Pending() == nil || m.Pending().Name != "g" {
+		t.Fatalf("submap should be pending: %+v", r)
+	}
+	if r := m.Feed(root, "esc", opts); r.Outcome != Cancelled || m.Pending() != nil {
+		t.Fatalf("esc should close the submap: %+v", r)
+	}
+	if r := feedAll(&m, root, opts, "g x"); r.Outcome != Unbound || strings.Join(r.Keys, " ") != "g x" {
+		t.Fatalf("unbound key in submap: %+v", r)
+	}
+	if r := m.Feed(root, "0", opts); r.Outcome != Unbound {
+		t.Fatalf("a leading 0 is no count: %+v", r)
+	}
+}
+
+func TestStickySubmap(t *testing.T) {
+	root := New("normal")
+	view := New("view")
+	view.Sticky = true
+	view.MustBind("j", "scroll down")
+	if err := root.BindSubmap("Z", view); err != nil {
+		t.Fatal(err)
+	}
+	var m Machine
+	r := feedAll(&m, root, Options{}, "Z j j")
+	if r.Outcome != Run || r.Command != "scroll down" || m.Pending() != view {
+		t.Fatalf("sticky submap should stay open: %+v", r)
+	}
+	if r := m.Feed(root, "esc", Options{}); r.Outcome != Cancelled || m.Pending() != nil {
+		t.Fatalf("esc should leave the sticky submap: %+v", r)
+	}
+}
+
+func TestConflictsAreErrors(t *testing.T) {
+	root := New("normal")
+	root.MustBind("g e", "file end")
+	if err := root.Bind("g", "something"); err == nil {
+		t.Error("binding a command over a submap should fail")
+	}
+	if err := root.Bind("g e x", "deeper"); err == nil {
+		t.Error("binding through a command should fail")
+	}
+	if err := root.Bind("g e", "again"); err == nil {
+		t.Error("binding a bound key twice should fail")
+	}
+	if err := root.Rebind("g", "goto"); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := root.Lookup("g"); b.Command != "goto" {
+		t.Error("Rebind should replace the submap")
+	}
+}
+
+func TestParentFallback(t *testing.T) {
+	normal := New("normal")
+	normal.MustBind("w", "word")
+	normal.MustBind("v", "select mode")
+	sel := New("select")
+	sel.Parent = normal
+	sel.MustBind("v", "normal mode")
+	var m Machine
+	if r := m.Feed(sel, "w", Options{}); r.Command != "word" {
+		t.Errorf("select should fall back to normal: %+v", r)
+	}
+	if r := m.Feed(sel, "v", Options{}); r.Command != "normal mode" {
+		t.Errorf("select's own binding should win: %+v", r)
+	}
+}

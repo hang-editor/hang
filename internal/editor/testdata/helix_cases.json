@@ -1,0 +1,632 @@
+[
+ {
+  "name": "word w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w"
+ },
+ {
+  "name": "word w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w"
+ },
+ {
+  "name": "word 3 w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "3 w"
+ },
+ {
+  "name": "word e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e"
+ },
+ {
+  "name": "word e e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e e"
+ },
+ {
+  "name": "word w w b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w b"
+ },
+ {
+  "name": "word b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "b"
+ },
+ {
+  "name": "word W",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "W"
+ },
+ {
+  "name": "word E",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "E"
+ },
+ {
+  "name": "word w w w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w w w"
+ },
+ {
+  "name": "word e e e e e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e e e e e"
+ },
+ {
+  "name": "word w w w w w w w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w w w w w w w w"
+ },
+ {
+  "name": "word B",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "B"
+ },
+ {
+  "name": "word g l b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "g l b"
+ },
+ {
+  "name": "WORD W W",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "W W"
+ },
+ {
+  "name": "WORD E E",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "E E"
+ },
+ {
+  "name": "WORD w w w B",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "w w w B"
+ },
+ {
+  "name": "WORD j W W",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j W W"
+ },
+ {
+  "name": "WORD j E E E",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j E E E"
+ },
+ {
+  "name": "WORD j w w w w",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j w w w w"
+ },
+ {
+  "name": "vertical j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j"
+ },
+ {
+  "name": "vertical j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j j"
+ },
+ {
+  "name": "vertical j j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j j j"
+ },
+ {
+  "name": "vertical l l l l j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j"
+ },
+ {
+  "name": "vertical l l l l j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j j"
+ },
+ {
+  "name": "vertical l l l l j j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j j j"
+ },
+ {
+  "name": "vertical l l l l j j j j",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l j j j j"
+ },
+ {
+  "name": "vertical j j j j j k",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "j j j j j k"
+ },
+ {
+  "name": "vertical g e",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "g e"
+ },
+ {
+  "name": "vertical g e k",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "g e k"
+ },
+ {
+  "name": "vertical l l l l l l l l j k",
+  "text": "short\nmuch longer line here\nx\n\nlast",
+  "keys": "l l l l l l l l j k"
+ },
+ {
+  "name": "goto g g",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g g"
+ },
+ {
+  "name": "goto j j g g",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j j g g"
+ },
+ {
+  "name": "goto 2 g g",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "2 g g"
+ },
+ {
+  "name": "goto g e",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g e"
+ },
+ {
+  "name": "goto g h",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g h"
+ },
+ {
+  "name": "goto w w g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "w w g l"
+ },
+ {
+  "name": "goto g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g l"
+ },
+ {
+  "name": "goto j g s",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j g s"
+ },
+ {
+  "name": "goto j g h",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j g h"
+ },
+ {
+  "name": "goto j g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j g l"
+ },
+ {
+  "name": "goto j j g l",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j j g l"
+ },
+ {
+  "name": "find f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f e"
+ },
+ {
+  "name": "find t e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "t e"
+ },
+ {
+  "name": "find 2 f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "2 f e"
+ },
+ {
+  "name": "find f e f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f e f e"
+ },
+ {
+  "name": "find t e t e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "t e t e"
+ },
+ {
+  "name": "find g l F o",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "g l F o"
+ },
+ {
+  "name": "find g l T o",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "g l T o"
+ },
+ {
+  "name": "find f z",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f z"
+ },
+ {
+  "name": "find w F n",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w F n"
+ },
+ {
+  "name": "find f space",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "f space"
+ },
+ {
+  "name": "find v f e",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v f e"
+ },
+ {
+  "name": "select x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x"
+ },
+ {
+  "name": "select x x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x x"
+ },
+ {
+  "name": "select 2 x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "2 x"
+ },
+ {
+  "name": "select j x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j x"
+ },
+ {
+  "name": "select x j",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x j"
+ },
+ {
+  "name": "select j x x x x x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j x x x x x"
+ },
+ {
+  "name": "select ;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": ";"
+ },
+ {
+  "name": "select w ;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w ;"
+ },
+ {
+  "name": "select w alt+;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w alt+;"
+ },
+ {
+  "name": "select w alt+; ;",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w alt+; ;"
+ },
+ {
+  "name": "select %",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "%"
+ },
+ {
+  "name": "select w ,",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w ,"
+ },
+ {
+  "name": "select mode v w w",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v w w"
+ },
+ {
+  "name": "select mode v l l l",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v l l l"
+ },
+ {
+  "name": "select mode v j",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v j"
+ },
+ {
+  "name": "select mode v e b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v e b"
+ },
+ {
+  "name": "select mode w v b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w v b"
+ },
+ {
+  "name": "select mode w v b b",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w v b b"
+ },
+ {
+  "name": "select mode v j j l",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v j j l"
+ },
+ {
+  "name": "select mode w v j",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w v j"
+ },
+ {
+  "name": "select mode v g l",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v g l"
+ },
+ {
+  "name": "select mode v x",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "v x"
+ },
+ {
+  "name": "edit d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "d"
+ },
+ {
+  "name": "edit w d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d"
+ },
+ {
+  "name": "edit x d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x d"
+ },
+ {
+  "name": "edit w c X Y esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w c X Y esc"
+ },
+ {
+  "name": "edit i a b esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "i a b esc"
+ },
+ {
+  "name": "edit a Z esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "a Z esc"
+ },
+ {
+  "name": "edit A ! esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "A ! esc"
+ },
+ {
+  "name": "edit j I # esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j I # esc"
+ },
+ {
+  "name": "edit o n e w esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "o n e w esc"
+ },
+ {
+  "name": "edit O u p esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "O u p esc"
+ },
+ {
+  "name": "edit w y P",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y P"
+ },
+ {
+  "name": "edit w y p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y p"
+ },
+ {
+  "name": "edit x y p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y p"
+ },
+ {
+  "name": "edit x y P",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x y P"
+ },
+ {
+  "name": "edit w d u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d u"
+ },
+ {
+  "name": "edit w d u U",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d u U"
+ },
+ {
+  "name": "edit i x esc u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "i x esc u"
+ },
+ {
+  "name": "edit ~",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "~"
+ },
+ {
+  "name": "edit w ~",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w ~"
+ },
+ {
+  "name": "edit r X",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "r X"
+ },
+ {
+  "name": "edit w r -",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w r -"
+ },
+ {
+  "name": "edit 3 l r .",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "3 l r ."
+ },
+ {
+  "name": "edit l l i backspace backspace esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "l l i backspace backspace esc"
+ },
+ {
+  "name": "edit x c n e w space l i n e esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x c n e w space l i n e esc"
+ },
+ {
+  "name": "edit j x d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j x d"
+ },
+ {
+  "name": "edit % d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "% d"
+ },
+ {
+  "name": "edit w d w d u u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d w d u u"
+ },
+ {
+  "name": "edit 2 w d",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "2 w d"
+ },
+ {
+  "name": "edit w d w d u u U",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w d w d u u U"
+ },
+ {
+  "name": "edit e a space q esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "e a space q esc"
+ },
+ {
+  "name": "edit w i tab esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w i tab esc"
+ },
+ {
+  "name": "edit j A enter z esc",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "j A enter z esc"
+ },
+ {
+  "name": "edit x x d u",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "x x d u"
+ },
+ {
+  "name": "edit \" a w y \" a p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "\" a w y \" a p"
+ },
+ {
+  "name": "edit w y w w p p",
+  "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
+  "keys": "w y w w p p"
+ },
+ {
+  "name": "indent j A enter y esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j A enter y esc"
+ },
+ {
+  "name": "indent j o z esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j o z esc"
+ },
+ {
+  "name": "indent j O z esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j O z esc"
+ },
+ {
+  "name": "indent j j x c r esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j j x c r esc"
+ },
+ {
+  "name": "indent j w w w i ( esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "j w w w i ( esc"
+ },
+ {
+  "name": "indent g e a ! esc",
+  "text": "fn main() {\n    let x = foo.bar(baz);\n    return x;\n}\n",
+  "keys": "g e a ! esc"
+ },
+ {
+  "name": "unicode w",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w"
+ },
+ {
+  "name": "unicode w w",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w w"
+ },
+ {
+  "name": "unicode l l",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "l l"
+ },
+ {
+  "name": "unicode e",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "e"
+ },
+ {
+  "name": "unicode w w w d",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w w w d"
+ },
+ {
+  "name": "unicode l r x",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "l r x"
+ },
+ {
+  "name": "unicode w w l l l",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "w w l l l"
+ },
+ {
+  "name": "unicode f 🙂",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "f 🙂"
+ },
+ {
+  "name": "unicode l v l l d",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "l v l l d"
+ },
+ {
+  "name": "unicode j k",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "j k"
+ }
+]

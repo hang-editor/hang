@@ -1,0 +1,324 @@
+// Package editor is hang's editing core: one document, its selections, modes
+// and the commands keys run. It does no I/O, so every behavior can be tested
+// by feeding it keys.
+package editor
+
+import (
+	"fmt"
+
+	"code.knabel.dev/zirric-lang/hang/internal/keys"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// MotionBehavior is what a mode does with the range a motion proposes.
+//
+// A motion says where. The mode says what that means.
+type MotionBehavior int
+
+const (
+	// Select takes the motion's range as the new selection (Helix normal).
+	Select MotionBehavior = iota
+	// Extend moves the head and keeps the anchor (Helix select, Vim visual).
+	Extend
+	// Caret moves a one-grapheme cursor and selects nothing (Vim normal).
+	Caret
+	// Operate leaves the mode and runs its operator on what the motion
+	// crossed (Vim operator-pending).
+	Operate
+)
+
+// CursorShape is how the cursor of a mode is drawn.
+type CursorShape int
+
+const (
+	Block CursorShape = iota
+	Bar
+	Underline
+)
+
+// Mode is a named set of keys and the rules they follow.
+type Mode struct {
+	Name string
+	Keys *keys.Keymap
+	// Motion decides what motions do.
+	Motion MotionBehavior
+	// Insert types keys that are bound nowhere.
+	Insert bool
+	// Counts lets digits form a count; RegisterKey chooses a register.
+	Counts      bool
+	RegisterKey string
+	Cursor      CursorShape
+}
+
+type frame struct {
+	mode *Mode
+	// operator runs when a motion completes in an Operate mode.
+	operator *Action
+	opCtx    Ctx
+}
+
+// Editor holds one document and everything typing into it changes.
+type Editor struct {
+	text      text.Rope
+	sel       text.Selection
+	history   *text.History
+	registers map[string][]string
+
+	modes map[string]*Mode
+	stack []frame
+
+	machine keys.Machine
+	// awaiting receives the next key's text, for commands like f and r.
+	awaiting func(arg string)
+	// goals are the visual columns vertical motions aim for, per range.
+	goals []int
+	// restoreCursor moves the cursor back one grapheme when append mode ends.
+	restoreCursor bool
+
+	// pending collects changes until they are committed to the history as
+	// one undo step: after each command outside insert mode, and when
+	// insert mode ends.
+	pending       *text.ChangeSet
+	pendingBefore text.Selection
+	pendingText   text.Rope
+
+	// Message is the last status message, for the UI.
+	Message string
+}
+
+// New returns an editor holding s, with the cursor on its first grapheme.
+func New(s string, modes []*Mode, initial string) *Editor {
+	e := &Editor{
+		text:      text.NewRope(s),
+		history:   text.NewHistory(),
+		registers: map[string][]string{},
+		modes:     map[string]*Mode{},
+	}
+	for _, m := range modes {
+		e.modes[m.Name] = m
+	}
+	e.stack = []frame{{mode: e.modeNamed(initial)}}
+	e.sel = text.Single(0, 0).EnsureInvariants(e.text)
+	return e
+}
+
+func (e *Editor) modeNamed(name string) *Mode {
+	m, ok := e.modes[name]
+	if !ok {
+		panic(fmt.Sprintf("editor: no mode named %q", name))
+	}
+	return m
+}
+
+// Text returns the document.
+func (e *Editor) Text() text.Rope { return e.text }
+
+// Selection returns the current selection.
+func (e *Editor) Selection() text.Selection { return e.sel }
+
+// Mode returns the active mode.
+func (e *Editor) Mode() *Mode { return e.stack[len(e.stack)-1].mode }
+
+// PendingKeys returns the keys of a partly typed sequence, for the UI.
+func (e *Editor) PendingKeys() []string { return e.machine.Keys() }
+
+// PendingSubmap returns the submap waiting for its next key, or nil.
+func (e *Editor) PendingSubmap() *keys.Keymap { return e.machine.Pending() }
+
+// Register returns the values stored in a register.
+func (e *Editor) Register(name string) []string { return e.registers[name] }
+
+// SetRegister stores values in a register.
+func (e *Editor) SetRegister(name string, values []string) {
+	if name == "_" {
+		return
+	}
+	e.registers[name] = values
+}
+
+// SetSelection replaces the selection, keeping it on grapheme boundaries
+// and at least one grapheme wide.
+func (e *Editor) SetSelection(s text.Selection) {
+	e.sel = s.EnsureInvariants(e.text)
+}
+
+// SetMode replaces the active mode.
+func (e *Editor) SetMode(name string) {
+	e.stack[len(e.stack)-1] = frame{mode: e.modeNamed(name)}
+}
+
+// PushMode enters a mode on top of the current one; PopMode returns.
+func (e *Editor) PushMode(name string) { e.stack = append(e.stack, frame{mode: e.modeNamed(name)}) }
+
+// PushOperator enters an Operate mode that runs op on the next motion.
+func (e *Editor) PushOperator(mode string, op *Action, c Ctx) {
+	e.stack = append(e.stack, frame{mode: e.modeNamed(mode), operator: op, opCtx: c})
+}
+
+// PopMode leaves the top mode, unless it is the last one.
+func (e *Editor) PopMode() {
+	if len(e.stack) > 1 {
+		e.stack = e.stack[:len(e.stack)-1]
+	}
+}
+
+// Apply changes the document. sel is the selection afterwards, or nil to
+// map the current one through the changes.
+func (e *Editor) Apply(c text.ChangeSet, sel *text.Selection) {
+	if c.IsEmpty() && sel == nil {
+		return
+	}
+	e.beginChange()
+	composed := e.pending.Compose(c)
+	e.pending = &composed
+	e.text = c.Apply(e.text)
+	if sel != nil {
+		e.SetSelection(*sel)
+	} else {
+		e.SetSelection(e.sel.Map(c))
+	}
+}
+
+// beginChange opens an undo step, remembering the selection to restore on
+// undo. Apply opens one when needed; a command opens it earlier when the
+// selection it changes first should be forgotten on undo.
+func (e *Editor) beginChange() {
+	if e.pending != nil {
+		return
+	}
+	e.pendingBefore = e.sel
+	e.pendingText = e.text
+	empty := text.Identity(e.text.Len())
+	e.pending = &empty
+}
+
+// Commit records the changes since the last commit as one undo step.
+func (e *Editor) Commit() {
+	if e.pending == nil {
+		return
+	}
+	e.history.Commit(e.pendingText, *e.pending, e.pendingBefore, e.sel)
+	e.pending = nil
+}
+
+// Undo steps back count revisions.
+func (e *Editor) Undo(count int) {
+	e.Commit()
+	for i := 0; i < max(count, 1); i++ {
+		c, sel, ok := e.history.Undo()
+		if !ok {
+			e.Message = "Already at oldest change"
+			return
+		}
+		e.text = c.Apply(e.text)
+		e.SetSelection(sel)
+	}
+}
+
+// Redo steps forward count revisions.
+func (e *Editor) Redo(count int) {
+	e.Commit()
+	for i := 0; i < max(count, 1); i++ {
+		c, sel, ok := e.history.Redo()
+		if !ok {
+			e.Message = "Already at newest change"
+			return
+		}
+		e.text = c.Apply(e.text)
+		e.SetSelection(sel)
+	}
+}
+
+// Await makes the next key's text go to f instead of the keymap.
+func (e *Editor) Await(f func(arg string)) { e.awaiting = f }
+
+// HandleKey processes one key press.
+func (e *Editor) HandleKey(key string) {
+	e.Message = ""
+	if f := e.awaiting; f != nil {
+		e.awaiting = nil
+		if arg := keys.KeyText(key); arg != "" {
+			f(arg)
+		}
+		e.afterCommand()
+		return
+	}
+	m := e.Mode()
+	res := e.machine.Feed(m.Keys, key, keys.Options{Counts: m.Counts, RegisterKey: m.RegisterKey})
+	switch res.Outcome {
+	case keys.Pending:
+		return
+	case keys.Cancelled:
+		if e.stack[len(e.stack)-1].operator != nil {
+			e.PopMode()
+		}
+	case keys.Unbound:
+		switch {
+		case m.Insert && len(res.Keys) == 1:
+			if s := keys.KeyText(key); s != "" {
+				e.InsertText(s)
+			}
+		case e.stack[len(e.stack)-1].operator != nil:
+			e.PopMode()
+		}
+	case keys.Run:
+		c := Ctx{Count: max(res.Count, 1), HasCount: res.Count > 0, Register: res.Register}
+		e.run(res.Command, c)
+	}
+	e.afterCommand()
+}
+
+// HandleKeys processes a written key sequence, for tests and macros.
+func (e *Editor) HandleKeys(seq string) {
+	for _, k := range keys.Sequence(seq) {
+		e.HandleKey(k)
+	}
+}
+
+func (e *Editor) afterCommand() {
+	if e.awaiting == nil && !e.Mode().Insert {
+		e.Commit()
+	}
+}
+
+func (e *Editor) run(cmd keys.Command, c Ctx) {
+	switch cmd := cmd.(type) {
+	case *Motion:
+		if cmd.Arg {
+			e.Await(func(arg string) { c.Arg = arg; e.applyMotion(cmd, c) })
+			return
+		}
+		e.applyMotion(cmd, c)
+	case *Action:
+		if e.stack[len(e.stack)-1].operator != nil {
+			// An action is no motion: it cancels a pending operator, as
+			// "d x" does in Vim.
+			e.PopMode()
+			return
+		}
+		if cmd.Arg {
+			e.Await(func(arg string) { c.Arg = arg; e.runAction(cmd, c) })
+			return
+		}
+		e.runAction(cmd, c)
+	default:
+		panic(fmt.Sprintf("editor: cannot run %T", cmd))
+	}
+}
+
+func (e *Editor) runAction(a *Action, c Ctx) {
+	e.goals = nil
+	a.Run(e, c)
+}
+
+// InsertText types s at the cursor of every range, as Helix's insert_char
+// does: the selection is collapsed to cursors first, then s goes at each.
+func (e *Editor) InsertText(s string) {
+	t := e.text
+	edits := make([]text.Edit, 0, len(e.sel.Ranges))
+	for _, r := range e.sel.Ranges {
+		pos := r.Cursor(t)
+		edits = append(edits, text.Edit{From: pos, To: pos, Text: s})
+	}
+	e.Apply(text.NewChangeSet(t.Len(), mergeEdits(edits)), nil)
+}
