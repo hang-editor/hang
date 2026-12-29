@@ -82,15 +82,22 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if cfg.Options["scrolloff"] != "3" || cfg.Options["soft-wrap.enable"] != "true" {
 		t.Errorf("the template's options: %+v", cfg.Options)
 	}
-	if len(cfg.Bindings) != 2 {
+	if len(cfg.Bindings) != 3 {
 		t.Fatalf("bindings: %+v", cfg.Bindings)
 	}
 	if b := cfg.Bindings[0]; b.Mode != "normal" || b.Keys != "space w" || b.Command != "move_next_word_start" {
 		t.Errorf("first binding: %+v", b)
 	}
-	up := cfg.Bindings[1]
+	commit := cfg.Bindings[1]
+	if commit.Plugin == nil || commit.Keys != "space G" || commit.Help != ":commit" {
+		t.Fatalf("second binding: %+v", commit)
+	}
+	if r := call(t, h, commit.Plugin, snapshot("#[x|]#")); r.Err != nil || !reflect.DeepEqual(r.Effects, []Effect{Execute{Line: "commit"}}) {
+		t.Errorf("space G: %+v", r)
+	}
+	up := cfg.Bindings[2]
 	if up.Plugin == nil || up.Help != "Uppercase selections" {
-		t.Fatalf("second binding: %+v", up)
+		t.Fatalf("third binding: %+v", up)
 	}
 	r := call(t, h, up.Plugin, snapshot("#[one|]# two #(thr|)#ee"))
 	if r.Err != nil {

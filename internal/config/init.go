@@ -69,9 +69,12 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Options take their :set names.
 	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": true])
 	// Bindings, in order; modes are hang.normal, hang.insert and
-	// hang.select. hang.Unbind removes what keys do.
+	// hang.select. hang.Command binds a key command, hang.execute a :
+	// command line and hang.Binding a function. hang.Unbind removes what
+	// keys do.
 	return hang.bindAll(tuned, [
 		hang.Command(hang.normal, "space w", "move_next_word_start"),
+		hang.execute(hang.normal, "space G", "commit"),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
 }
