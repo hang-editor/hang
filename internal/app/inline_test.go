@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -88,4 +89,36 @@ func TestGlobalServer(t *testing.T) {
 	if got := docs("c.skip"); got != "" {
 		t.Errorf("c.skip: %s", got)
 	}
+}
+
+// :lsp-restart starts servers installed since the file was opened.
+func TestRestartFindsNewServers(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n"})
+	cfg := lsptest.Config(".fake")
+	exe := cfg.Command[0]
+	cfg.Command[0] = filepath.Join(t.TempDir(), "fake-ls") // not installed yet
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{cfg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	if len(m.b.docs) != 0 {
+		t.Fatal("a server that is not installed should not be used")
+	}
+	d.press(": " + keysOfText("lsp-restart") + " enter")
+	if !strings.Contains(m.message, "no language server") {
+		t.Errorf("message %q", m.message)
+	}
+	if err := os.Symlink(exe, cfg.Command[0]); err != nil {
+		t.Fatal(err)
+	}
+	d.press(": " + keysOfText("lsp-restart") + " enter")
+	if m.message != "Starting fake" {
+		t.Errorf("message %q", m.message)
+	}
+	d.until("the server", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	// Again: the same server restarts, no second one.
+	d.press(": " + keysOfText("lsp-restart") + " enter")
+	d.until("the restart", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
 }

@@ -120,7 +120,7 @@ except those you name, so you do not list each language:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	const spelling = hang.serve(config, hang.global("harper", ["harper-ls", "--stdio"], [".lock", "go.sum"]))
-	return hang.serve(spelling, hang.copilot())
+	return hang.serve(spelling, hang.global("typst", ["tinymist"], [".lock"]))
 }
 ```
 
@@ -130,11 +130,12 @@ language id they would send (or a common one for the extension). In
 `files`, `"*"` is every other file and `"!.env"` leaves `.env` files
 out, if you build the server yourself.
 
-`hang.copilot()` is GitHub Copilot's language server
-(`npm install -g @github/copilot-language-server`) for every file but
-`.env` and `.envrc` files. Its suggestions appear in the completion menu
-with the others, labelled `copilot`. It sends your code to GitHub, so
-hang uses it only when your config adds it.
+GitHub Copilot's language server is built in, like the others, for
+every file but `.env` and `.envrc` files: once you install it
+(`npm install -g @github/copilot-language-server`), hang uses it. Its
+suggestions appear in the completion menu with the others, labelled
+`copilot`. It sends your code to GitHub; to keep hang from using it
+though it is installed, `hang.unserve(config, "copilot")`.
 
 To sign in, run `:copilot-sign-in` with a file open. hang copies a code
 to the clipboard and asks whether to open GitHub, where you paste it;
@@ -144,8 +145,8 @@ signs out.
 
 Naming a server that does not exist in `hang.settings` or
 `hang.autoFormat` is a config error. The built-in servers are `gopls`,
-`zirric`, `rust-analyzer`, `typescript-language-server`, `pyright` and
-`clangd`.
+`zirric`, `rust-analyzer`, `typescript-language-server`, `pyright`,
+`clangd` and `copilot`.
 
 `settings` are sent when the server starts and whenever it asks for
 them. On `:config-reload`, running servers whose settings changed get

@@ -34,3 +34,20 @@ func TestGlobalServers(t *testing.T) {
 		t.Errorf("other servers get their settings only: %v", o)
 	}
 }
+
+// Copilot is a default server, for every file but those with secrets;
+// like the others it is used when installed.
+func TestCopilotIsDefault(t *testing.T) {
+	for _, s := range Defaults() {
+		if s.Name == "copilot" {
+			if !s.Global() || !IsCopilot(s) {
+				t.Errorf("copilot: %+v", s)
+			}
+			if _, ok := s.LanguageID(".env"); ok {
+				t.Error(".env should be left out")
+			}
+			return
+		}
+	}
+	t.Error("copilot is not a default server")
+}

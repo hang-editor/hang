@@ -6,8 +6,10 @@ description: "Which servers hang starts, what they give you, and the keys to use
 # Language servers
 
 hang starts a language server for a file when one serves its type and
-is installed, once for each workspace root. The root is the nearest
-folder with one of the server's root markers.
+is installed (its program is in your `PATH`), once for each workspace
+root. The root is the nearest folder with one of the server's root
+markers. Installed a server while hang runs? `:lsp-restart` restarts the
+buffer's servers and starts any that were installed since.
 
 | Server | Files | Root markers |
 |---|---|---|
@@ -17,6 +19,7 @@ folder with one of the server's root markers.
 | `typescript-language-server --stdio` | `.ts` `.tsx` `.js` `.jsx` `.mjs` `.cjs` | `package.json`, `tsconfig.json`, `.git` |
 | `pyright-langserver --stdio` | `.py` | `pyproject.toml`, `setup.py`, `.git` |
 | `clangd` | `.c` `.h` `.cc` `.cpp` `.hpp` | `compile_commands.json`, `.clangd`, `.git` |
+| `copilot-language-server --stdio` | every file but `.env` and `.envrc` | `.git` |
 
 `gopls`, `zirric` and `rust-analyzer` format the file before it is
 written. To add, change or remove servers, see

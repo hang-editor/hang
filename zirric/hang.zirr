@@ -206,9 +206,10 @@ fn global(name: String, command: [String], except: [String]) -> LanguageServer {
 }
 
 // GitHub Copilot's language server (npm @github/copilot-language-server),
-// for every file but .env files. Its suggestions join the completion
-// menu. Your code is sent to GitHub, so it is only used when added:
-// hang.serve(config, hang.copilot()).
+// for every file but .env files, as hang's built-in "copilot": like every
+// built-in server it is used when installed. Its suggestions join the
+// completion menu. Your code is sent to GitHub; hang.unserve(config,
+// "copilot") keeps hang from using it.
 fn copilot() -> LanguageServer {
 	return global("copilot", ["copilot-language-server", "--stdio"], [".env", ".envrc"])
 }

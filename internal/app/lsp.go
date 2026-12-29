@@ -110,7 +110,7 @@ func (m *Model) attachServers() tea.Cmd {
 		})
 		for _, cfg := range configs {
 			lang, ok := cfg.LanguageID(b.path)
-			if !ok || !cfg.Installed() {
+			if !ok || b.hasServer(cfg.Name) || !cfg.Installed() {
 				continue
 			}
 			if lang == "" {
@@ -131,8 +131,23 @@ func (m *Model) attachServers() tea.Cmd {
 				m.openDocument(d)
 			}
 		}
+		// Servers found later (:lsp-restart) keep servers of every file
+		// last.
+		slices.SortStableFunc(b.docs, func(x, y *document) int {
+			return cmp.Compare(boolInt(x.srv.cfg.Global()), boolInt(y.srv.cfg.Global()))
+		})
 	}
 	return tea.Batch(cmds...)
+}
+
+// hasServer reports whether a server of the name serves b.
+func (b *buffer) hasServer(name string) bool {
+	for _, d := range b.docs {
+		if d.srv.cfg.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *Model) startServer(srv *server) tea.Cmd {
@@ -401,8 +416,12 @@ func samePath(a, b string) bool {
 }
 
 // restartServers restarts the servers of the shown buffer.
+//
+// Servers installed since the buffers were opened are looked for again
+// and started.
 func (m *Model) restartServers() tea.Cmd {
 	var cmds []tea.Cmd
+	before := len(m.b.docs)
 	for _, d := range m.b.docs {
 		srv := d.srv
 		if c := srv.client; c != nil {
@@ -416,8 +435,21 @@ func (m *Model) restartServers() tea.Cmd {
 		}
 		cmds = append(cmds, m.startServer(srv))
 	}
-	if len(cmds) == 0 {
+	for _, b := range m.bufs {
+		b.lspChecked = false
+	}
+	cmds = append(cmds, m.attachServers())
+	var found []string
+	for _, d := range m.b.docs {
+		if d.srv.client == nil && !slices.Contains(found, d.srv.cfg.Name) {
+			found = append(found, d.srv.cfg.Name)
+		}
+	}
+	switch {
+	case len(m.b.docs) == 0:
 		m.fail("no language server for " + m.b.name())
+	case len(m.b.docs) > before:
+		m.message = "Starting " + strings.Join(found, ", ")
 	}
 	return tea.Batch(cmds...)
 }

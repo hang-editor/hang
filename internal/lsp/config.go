@@ -203,6 +203,10 @@ func Defaults() []ServerConfig {
 		{Name: "clangd", Command: []string{"clangd"},
 			Files:       map[string]string{".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".hpp": "cpp"},
 			RootMarkers: []string{"compile_commands.json", ".clangd", ".git"}},
+		// GitHub Copilot, for every file but those that hold secrets; its
+		// suggestions join the completion menu (:copilot-sign-in).
+		{Name: "copilot", Command: []string{"copilot-language-server", "--stdio"},
+			Files: map[string]string{"*": "", "!.env": "", "!.envrc": ""}, RootMarkers: []string{".git"}},
 	}
 }
 
