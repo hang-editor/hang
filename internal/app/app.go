@@ -498,6 +498,7 @@ func (m *Model) key(k string) tea.Cmd {
 	}
 	before, wasInsert := m.b.ed.Version(), m.b.ed.Mode().Insert
 	edited, win := m.b, m.win
+	m.b.ed.SetViewport(win.top, win.top+m.textHeight()-1)
 	m.b.ed.HandleKey(k)
 	if edited.ed.Version() != before && win.modified[0] != edited {
 		win.modified = [2]*buffer{edited, win.modified[0]}

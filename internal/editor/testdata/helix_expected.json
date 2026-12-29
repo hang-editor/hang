@@ -6124,5 +6124,124 @@
   "keys": "w alt+.",
   "extents": "|aa |bb cc dd\n",
   "cursors": "aa^ bb cc dd\n"
+ },
+ {
+  "name": "goto word aa",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a a",
+  "extents": "alpha |beta| gamma\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "alpha bet^a gamma\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word ab",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a b",
+  "extents": "alpha beta |gamma|\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "alpha beta gamm^a\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word ac",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a c",
+  "extents": "alpha beta gamma\n|delta| epsilon zeta\neta theta iota\n",
+  "cursors": "alpha beta gamma\ndelt^a epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word ae",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a e",
+  "extents": "alpha beta gamma\ndelta epsilon |zeta|\neta theta iota\n",
+  "cursors": "alpha beta gamma\ndelta epsilon zet^a\neta theta iota\n"
+ },
+ {
+  "name": "goto word from middle",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w g w a a",
+  "extents": "alpha beta gamma\ndelta |epsilon| zeta\neta theta iota\n",
+  "cursors": "alpha beta gamma\ndelta epsilo^n zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word from middle ab",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w g w a b",
+  "extents": "alpha beta gamma\n|delta| epsilon zeta\neta theta iota\n",
+  "cursors": "alpha beta gamma\ndelt^a epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word from middle ad",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w g w a d",
+  "extents": "alpha beta |gamma|\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "alpha beta gamm^a\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word invalid",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a z",
+  "extents": "|a|lpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "^alpha beta gamma\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word cancel",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w esc",
+  "extents": "|a|lpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "^alpha beta gamma\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word bad first",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w z a",
+  "extents": "|a|lpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "^alpha beta gamma\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word select",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "v g w a b",
+  "extents": "|alpha beta gamma|\ndelta epsilon zeta\neta theta iota\n",
+  "cursors": "alpha beta gamm^a\ndelta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word select back",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w v g w a b",
+  "extents": "alpha beta gamma\n|delta |epsilon zeta\neta theta iota\n",
+  "cursors": "alpha beta gamma\n^delta epsilon zeta\neta theta iota\n"
+ },
+ {
+  "name": "goto word skips short",
+  "text": "a bb = cc d\n",
+  "keys": "g w a a",
+  "extents": "a |bb| = cc d\n",
+  "cursors": "a b^b = cc d\n"
+ },
+ {
+  "name": "goto word skips short ab",
+  "text": "a bb = cc d\n",
+  "keys": "g w a b",
+  "extents": "a bb = |cc| d\n",
+  "cursors": "a bb = c^c d\n"
+ },
+ {
+  "name": "goto word on word",
+  "text": "foo bar baz\n",
+  "keys": "w g w a a",
+  "extents": "foo |bar| baz\n",
+  "cursors": "foo ba^r baz\n"
+ },
+ {
+  "name": "goto word on word ab",
+  "text": "foo bar baz\n",
+  "keys": "w g w a b",
+  "extents": "|foo| bar baz\n",
+  "cursors": "fo^o bar baz\n"
+ },
+ {
+  "name": "goto word punctuation",
+  "text": "x.foo(bar_baz)\n",
+  "keys": "g w a b",
+  "extents": "x.foo(|bar_baz|)\n",
+  "cursors": "x.foo(bar_ba^z)\n"
  }
 ]

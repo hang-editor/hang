@@ -77,6 +77,10 @@ type Editor struct {
 
 	// indent is the indent unit, such as "\t" or four spaces.
 	indent string
+	// viewport is the window's lines [first, last+1), for g w; jumpLabels
+	// are shown while it waits.
+	viewport   [2]int
+	jumpLabels []JumpLabel
 	// lastMotion repeats the last repeatable motion (alt+.).
 	lastMotion func(e *Editor)
 	// comments are the language's comment tokens.

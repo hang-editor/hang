@@ -4382,5 +4382,90 @@
   "name": "repeat word not recorded",
   "text": "aa bb cc dd\n",
   "keys": "w alt+."
+ },
+ {
+  "name": "goto word aa",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a a"
+ },
+ {
+  "name": "goto word ab",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a b"
+ },
+ {
+  "name": "goto word ac",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a c"
+ },
+ {
+  "name": "goto word ae",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a e"
+ },
+ {
+  "name": "goto word from middle",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w g w a a"
+ },
+ {
+  "name": "goto word from middle ab",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w g w a b"
+ },
+ {
+  "name": "goto word from middle ad",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w g w a d"
+ },
+ {
+  "name": "goto word invalid",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w a z"
+ },
+ {
+  "name": "goto word cancel",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w esc"
+ },
+ {
+  "name": "goto word bad first",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "g w z a"
+ },
+ {
+  "name": "goto word select",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "v g w a b"
+ },
+ {
+  "name": "goto word select back",
+  "text": "alpha beta gamma\ndelta epsilon zeta\neta theta iota\n",
+  "keys": "j w v g w a b"
+ },
+ {
+  "name": "goto word skips short",
+  "text": "a bb = cc d\n",
+  "keys": "g w a a"
+ },
+ {
+  "name": "goto word skips short ab",
+  "text": "a bb = cc d\n",
+  "keys": "g w a b"
+ },
+ {
+  "name": "goto word on word",
+  "text": "foo bar baz\n",
+  "keys": "w g w a a"
+ },
+ {
+  "name": "goto word on word ab",
+  "text": "foo bar baz\n",
+  "keys": "w g w a b"
+ },
+ {
+  "name": "goto word punctuation",
+  "text": "x.foo(bar_baz)\n",
+  "keys": "g w a b"
  }
 ]

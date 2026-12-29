@@ -33,6 +33,7 @@ var (
 	styleStatusInactive = lipgloss.NewStyle().Background(lipgloss.Color("#1f2335")).Foreground(lipgloss.Color("#737aa2"))
 	styleBorder         = lipgloss.NewStyle().Foreground(lipgloss.Color("#3b4261"))
 	styleHint           = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89")).Italic(true)
+	styleJumpLabel      = lipgloss.NewStyle().Foreground(lipgloss.Color("#ff007c")).Bold(true)
 	styleError          = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
 	stylePopup          = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
 	stylePopupTitle     = lipgloss.NewStyle().Bold(true)
@@ -322,6 +323,16 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 	var cur *tea.Cursor
 
 	marks := changeMarks(win.b.ed.Diff(), win.top, win.top+height)
+	// g w's labels replace the graphemes they sit on, in the focused window.
+	var labels map[int]string
+	if win == m.win {
+		for _, l := range win.b.ed.JumpLabels() {
+			if labels == nil {
+				labels = map[int]string{}
+			}
+			labels[l.Pos] = l.Text
+		}
+	}
 	lines := make([]string, 0, height)
 	for y := 0; y < height; y++ {
 		line := win.top + y
@@ -435,6 +446,9 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			}
 			if p == primary {
 				cur = tea.NewCursor(gw+col-win.left, y)
+			}
+			if l, ok := labels[p]; ok {
+				return draw(l+strings.Repeat(" ", max(w-1, 0)), &styleJumpLabel, w)
 			}
 			return draw(g, st, w)
 		}

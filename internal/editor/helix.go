@@ -473,6 +473,7 @@ func HelixModes() []*Mode {
 	g.MustBind("b", GotoWindowBottom)
 	g.MustBind(".", GotoLastModification)
 	g.MustBind("a", GotoLastAccessedFile)
+	g.MustBind("w", GotoWord)
 	g.MustBind("m", GotoLastModifiedFile)
 	g.MustBind("k", MoveLineUp)
 	g.MustBind("j", MoveLineDown)

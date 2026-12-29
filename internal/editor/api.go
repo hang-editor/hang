@@ -159,7 +159,7 @@ func builtinCommands() []keys.Command {
 		JumpBackward, JumpForward, SaveSelection, CopySelectionOnNextLine, CopySelectionOnPrevLine,
 		NormalMode, SelectMode, InsertMode, AppendMode, InsertAtLineStart, InsertAtLineEnd,
 		OpenBelow, OpenAbove, DeleteSelection, ChangeSelection, Yank, PasteAfter, PasteBefore,
-		UndoAction, RedoAction, Earlier, Later, ToggleComments, ToggleLineComments, ToggleBlockComments, ShellPipe, ShellPipeTo, ShellInsertOutput, ShellAppendOutput, ShellKeepPipe, RepeatLastMotion, GotoFileHSplit, GotoFileVSplit, SuspendAction, FilePickerInCurrentDirectory, JumplistPicker, LastPicker, CommandPalette, GlobalSearch, ChangedFilePicker, GotoLastAccessedFile, GotoLastModifiedFile, ExtendLineBelow, CollapseSelection, FlipSelections,
+		UndoAction, RedoAction, Earlier, Later, ToggleComments, ToggleLineComments, ToggleBlockComments, ShellPipe, ShellPipeTo, ShellInsertOutput, ShellAppendOutput, ShellKeepPipe, RepeatLastMotion, GotoFileHSplit, GotoFileVSplit, SuspendAction, FilePickerInCurrentDirectory, JumplistPicker, LastPicker, CommandPalette, GlobalSearch, ChangedFilePicker, GotoLastAccessedFile, GotoLastModifiedFile, GotoWord, ExtendLineBelow, CollapseSelection, FlipSelections,
 		KeepPrimarySelection, SelectAll, SwitchCase, Replace,
 		DeleteCharBackward, InsertNewline, InsertTab, CommandMode,
 		Search, RSearch, SearchNext, SearchPrev, ExtendSearchNext, ExtendSearchPrev,
