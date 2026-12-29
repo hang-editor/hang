@@ -476,6 +476,7 @@ func HelixModes() []*Mode {
 	normal.MustBind("~", SwitchCase)
 	normal.MustBind("r", Replace)
 	normal.MustBind("esc", NormalMode)
+	normal.MustBind(":", CommandMode)
 
 	sel := keys.New("select")
 	sel.Parent = normal

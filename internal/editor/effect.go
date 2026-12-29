@@ -1,0 +1,32 @@
+package editor
+
+// Effect is a request a command makes of the program around the editor,
+// for work the editor cannot do itself: opening the command line, saving,
+// quitting. The program takes effects after every key with TakeEffects.
+type Effect any
+
+// OpenCommandLine asks for the ":" prompt.
+type OpenCommandLine struct{}
+
+// Emit queues an effect for the program.
+func (e *Editor) Emit(eff Effect) { e.effects = append(e.effects, eff) }
+
+// TakeEffects returns the queued effects and clears the queue.
+func (e *Editor) TakeEffects() []Effect {
+	effs := e.effects
+	e.effects = nil
+	return effs
+}
+
+// Revision identifies the committed state of the document; it changes with
+// every commit, undo and redo. Modified compares it with a saved revision.
+func (e *Editor) Revision() int { return e.history.Current() }
+
+// Modified reports whether the document differs from the given saved
+// revision, counting changes not yet committed.
+func (e *Editor) Modified(saved int) bool { return e.pending != nil || e.Revision() != saved }
+
+// CommandMode opens the command line.
+var CommandMode = &Action{Name: "command_mode", Help: "Enter command mode", Run: func(e *Editor, c Ctx) {
+	e.Emit(OpenCommandLine{})
+}}

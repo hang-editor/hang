@@ -1,0 +1,10 @@
+  1 package main
+  2
+  3 func main() {
+  4 x := 1█
+  5     println("héllo, 世界")
+  6 }
+  7
+  ~
+ INS  main.go [+]                   4:7
+

@@ -82,6 +82,8 @@ type Editor struct {
 	pendingBefore text.Selection
 	pendingText   text.Rope
 
+	effects []Effect
+
 	// Message is the last status message, for the UI.
 	Message string
 }

@@ -1,0 +1,10 @@
+  1 package main
+  2
+  3 func main() {
+  4     println("héllo, █界")
+  5 }
+  6
+  ~
+  ~
+ NOR  main.go                      4:21
+

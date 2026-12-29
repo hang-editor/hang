@@ -1,0 +1,204 @@
+// Package app is hang's Bubble Tea program. It owns the editor and turns
+// terminal messages into key presses, and the editor's effects into I/O.
+package app
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+)
+
+// Model is the whole program state. Only Update changes it.
+type Model struct {
+	ed    *editor.Editor
+	path  string
+	saved int // the editor revision last written to path
+
+	width, height int
+	top, left     int // first visible line and column
+
+	// prompt is the command line while it is open.
+	prompt *prompt
+	// message is shown in the bottom row until the next key.
+	message string
+	isError bool
+
+	quitting bool
+}
+
+type prompt struct {
+	text string
+}
+
+// Open loads path into a new model. A missing file opens empty and is
+// created on the first save.
+func Open(path string) (*Model, error) {
+	contents, exists, err := readFile(path)
+	if err != nil {
+		return nil, err
+	}
+	m := New(path, contents)
+	if !exists {
+		m.message = "[new file]"
+	}
+	return m, nil
+}
+
+// New returns a model editing contents, to be saved to path.
+func New(path, contents string) *Model {
+	ed := editor.NewHelix(contents)
+	return &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24}
+}
+
+// Editor returns the editor, for tests.
+func (m *Model) Editor() *editor.Editor { return m.ed }
+
+func (m *Model) Init() tea.Cmd { return nil }
+
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
+	case tea.KeyPressMsg:
+		return m, m.key(msg.String())
+	case tea.PasteMsg:
+		if m.prompt != nil {
+			m.prompt.text += strings.ReplaceAll(msg.Content, "\n", " ")
+		} else if m.ed.Mode().Insert {
+			m.ed.InsertText(msg.Content)
+		}
+	}
+	m.scroll()
+	return m, nil
+}
+
+// key handles one key press, written as hang writes keys.
+func (m *Model) key(k string) tea.Cmd {
+	m.message, m.isError = "", false
+	if m.prompt != nil {
+		return m.promptKey(k)
+	}
+	m.ed.HandleKey(k)
+	if m.ed.Message != "" {
+		m.message = m.ed.Message
+	}
+	for _, eff := range m.ed.TakeEffects() {
+		switch eff.(type) {
+		case editor.OpenCommandLine:
+			m.prompt = &prompt{}
+		}
+	}
+	m.scroll()
+	return nil
+}
+
+func (m *Model) promptKey(k string) tea.Cmd {
+	switch k {
+	case "esc", "ctrl+c":
+		m.prompt = nil
+	case "enter":
+		line := m.prompt.text
+		m.prompt = nil
+		return m.runCommand(line)
+	case "backspace":
+		if m.prompt.text == "" {
+			m.prompt = nil
+		} else {
+			r := []rune(m.prompt.text)
+			m.prompt.text = string(r[:len(r)-1])
+		}
+	case "space":
+		m.prompt.text += " "
+	default:
+		if len([]rune(k)) == 1 {
+			m.prompt.text += k
+		}
+	}
+	return nil
+}
+
+// runCommand runs a typed command line, such as "w" or "q!".
+func (m *Model) runCommand(line string) tea.Cmd {
+	fields := strings.Fields(line)
+	if len(fields) == 0 {
+		return nil
+	}
+	name, args := fields[0], fields[1:]
+	switch name {
+	case "w", "write":
+		m.write(args)
+	case "q", "quit":
+		if m.ed.Modified(m.saved) {
+			m.fail("unsaved changes, use :q! to discard them")
+			return nil
+		}
+		return m.quit()
+	case "q!", "quit!":
+		return m.quit()
+	case "wq", "x", "write-quit":
+		if m.write(args) {
+			return m.quit()
+		}
+	default:
+		m.fail(fmt.Sprintf("no command %q", name))
+	}
+	return nil
+}
+
+func (m *Model) write(args []string) bool {
+	if len(args) > 0 {
+		m.path = args[0]
+	}
+	if m.path == "" {
+		m.fail("no file name, use :w <path>")
+		return false
+	}
+	m.ed.Commit()
+	if err := writeFile(m.path, m.ed.Text().String()); err != nil {
+		m.fail(err.Error())
+		return false
+	}
+	m.saved = m.ed.Revision()
+	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.path), m.ed.Text().LenLines(), m.ed.Text().Len())
+	return true
+}
+
+func (m *Model) fail(msg string) { m.message, m.isError = msg, true }
+
+func (m *Model) quit() tea.Cmd {
+	m.quitting = true
+	return tea.Quit
+}
+
+// textHeight is the number of rows for the document.
+func (m *Model) textHeight() int { return max(m.height-2, 1) }
+
+// scroll keeps the primary cursor on screen.
+func (m *Model) scroll() {
+	t := m.ed.Text()
+	pos := m.ed.Selection().PrimaryRange().Cursor(t)
+	line := t.ByteToLine(pos)
+	const margin = 3
+	h := m.textHeight()
+	mg := min(margin, (h-1)/2)
+	if line < m.top+mg {
+		m.top = max(line-mg, 0)
+	}
+	if line >= m.top+h-mg {
+		m.top = line - h + mg + 1
+	}
+	m.top = max(0, min(m.top, t.LenLines()-1))
+
+	col := editor.VisualColumn(t, pos)
+	w := max(m.width-m.gutterWidth(), 1)
+	if col < m.left {
+		m.left = col
+	}
+	if col >= m.left+w {
+		m.left = col - w + 1
+	}
+}
