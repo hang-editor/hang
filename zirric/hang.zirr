@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.5.0"
+const version = "0.6.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -138,6 +138,15 @@ fn bind(config: Config, binding: Bind) -> Config {
 	return Config(append(config.bindings, binding), config.servers, config.theme, config.options)
 }
 
+// Adds bindings to a config, in order: later ones win for the same keys.
+fn bindAll(config: Config, bindings: [Bind]) -> Config {
+	var all = config.bindings
+	for b <- bindings {
+		all = append(all, b)
+	}
+	return Config(all, config.servers, config.theme, config.options)
+}
+
 // Starts from a built-in theme, keeping the colors changed so far.
 fn theme(config: Config, name: String) -> Config {
 	return Config(config.bindings, config.servers, Theme(name, config.theme.colors), config.options)
@@ -148,6 +157,15 @@ fn set(config: Config, name: String, value: Any) -> Config {
 	const options = config.options
 	options[name] = value
 	return Config(config.bindings, config.servers, config.theme, options)
+}
+
+// Sets several options, as ["scrolloff": 5, "soft-wrap.enable": true].
+fn setAll(config: Config, values: Dict) -> Config {
+	var out = config
+	for name <- values.keys() {
+		out = set(out, name, values[name])
+	}
+	return out
 }
 
 // Changes the color of one role of the theme.

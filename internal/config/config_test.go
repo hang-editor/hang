@@ -79,6 +79,9 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if g := cfg.Servers[0]; g.Name != "gopls" || g.Settings["staticcheck"] != true || len(cfg.Servers) != len(lsp.Defaults()) {
 		t.Errorf("the template turns on staticcheck: %+v", cfg.Servers)
 	}
+	if cfg.Options["scrolloff"] != "3" || cfg.Options["soft-wrap.enable"] != "false" {
+		t.Errorf("the template's options: %+v", cfg.Options)
+	}
 	if len(cfg.Bindings) != 2 {
 		t.Fatalf("bindings: %+v", cfg.Bindings)
 	}

@@ -80,3 +80,16 @@ fn testModes() -> Result {
 	const config = hang.bind(hang.Config([], [], noTheme(), [:]), hang.Command(hang.select, "x", "extend_line"))
 	return assert.equal(["normal", "insert", "select"], [hang.normal, hang.insert, config.bindings[0].mode])
 }
+
+@tests.Test()
+fn testBindAll() -> Result {
+	const start = hang.bind(hang.Config([], [], noTheme(), [:]), hang.Unbind(hang.normal, "w"))
+	const config = hang.bindAll(start, [hang.Command(hang.normal, "a", "x"), hang.Command(hang.select, "b", "y")])
+	return assert.equal(["w", "a", "b"], for b <- config.bindings { b.keys })
+}
+
+@tests.Test()
+fn testSetAll() -> Result {
+	const config = hang.setAll(hang.Config([], [], noTheme(), ["scrolloff": 1]), ["scrolloff": 5, "cursor-blink": true])
+	return assert.equal([5, true], [config.options["scrolloff"], config.options["cursor-blink"]])
+}

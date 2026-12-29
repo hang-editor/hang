@@ -64,12 +64,15 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Colors: a built-in theme ("tokyonight", "tokyonight-day", "ansi"),
 	// changed role by role with hang.color, as in
 	// hang.color(themed, "blue", "#7aa2f7").
-	// Options take their :set names, such as
-	// hang.set(themed, "soft-wrap.enable", true).
 	const themed = hang.theme(config, "tokyonight")
-	// Modes are hang.normal, hang.insert and hang.select.
-	const withWords = hang.bind(themed, hang.Command(hang.normal, "space w", "move_next_word_start"))
-	return hang.bind(withWords, hang.Binding(hang.normal, "space u", "Uppercase selections", upper))
+	// Options take their :set names.
+	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": false])
+	// Bindings, in order; modes are hang.normal, hang.insert and
+	// hang.select. hang.Unbind removes what keys do.
+	return hang.bindAll(tuned, [
+		hang.Command(hang.normal, "space w", "move_next_word_start"),
+		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
+	])
 }
 
 // Turns every selection to upper case.
