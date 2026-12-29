@@ -54,17 +54,18 @@ import strings
 // hang calls configure at startup and on :config-reload. It gets the
 // defaults and returns the config to use.
 fn configure(config: hang.Config) -> hang.Config {
-	// The built-in language servers can be changed in place, replaced with
-	// hang.serve or removed with hang.unserve.
-	for server <- config.servers {
-		if server.name == "gopls" {
-			server.settings["staticcheck"] = true
-		}
-	}
+	// Built-in language servers run when they are installed: gopls,
+	// zirric, rust-analyzer, typescript-language-server, pyright, clangd
+	// and copilot. Change their settings with hang.settings, add servers
+	// with hang.serve (hang.global for every file) and keep one from
+	// running with hang.unserve. GitHub Copilot sends your code to GitHub;
+	// to keep hang from using it though it is installed, write
+	// hang.unserve(config, "copilot") in place of config below.
+	const served = hang.settings(config, "gopls", ["staticcheck": true])
 	// Colors: a built-in theme ("tokyonight", "tokyonight-day", "ansi"),
 	// changed role by role with hang.color, as in
 	// hang.color(themed, "blue", "#7aa2f7").
-	const themed = hang.theme(config, "tokyonight")
+	const themed = hang.theme(served, "tokyonight")
 	// Options take their :set names.
 	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": true])
 	// Bindings, in order; modes are hang.normal, hang.insert and
