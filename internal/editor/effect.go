@@ -81,6 +81,13 @@ var (
 	JumpViewDown  = windowAction("jump_view_down", "Jump to split below")
 	JumpViewUp    = windowAction("jump_view_up", "Jump to split above")
 	JumpViewRight = windowAction("jump_view_right", "Jump to right split")
+	SwapViewLeft  = windowAction("swap_view_left", "Swap with left split")
+	SwapViewDown  = windowAction("swap_view_down", "Swap with split below")
+	SwapViewUp    = windowAction("swap_view_up", "Swap with split above")
+	SwapViewRight = windowAction("swap_view_right", "Swap with right split")
+	TransposeView = windowAction("transpose_view", "Transpose splits")
+	HSplitNew     = windowAction("hsplit_new", "Horizontal bottom split scratch buffer")
+	VSplitNew     = windowAction("vsplit_new", "Vertical right split scratch buffer")
 )
 
 // LSPRequest asks the program to send a language server request about the

@@ -141,3 +141,46 @@ func markExtents(ed interface {
 	}
 	return b.String()
 }
+
+func TestSwapAndTranspose(t *testing.T) {
+	m := sized(New("f.txt", "one\n", Options{}), 41, 10)
+	left := m.win
+	press(m, "ctrl+w v")
+	right := m.win
+	// Swapping moves the focused window, which keeps the focus.
+	press(m, "ctrl+w H")
+	if ws := m.windows(); ws[0] != right || ws[1] != left || m.win != right || right.x != 0 || left.x != 21 {
+		t.Fatalf("after swapping left: %+v %+v", *ws[0], *ws[1])
+	}
+	press(m, "ctrl+w H") // nothing further left
+	if m.windows()[0] != right {
+		t.Error("swapped past the edge")
+	}
+	press(m, "ctrl+w L")
+	if ws := m.windows(); ws[0] != left || ws[1] != right {
+		t.Error("swapping right")
+	}
+	// Transposing stacks the windows, and back.
+	press(m, "ctrl+w t")
+	if right.x != 0 || right.y == 0 || left.y != 0 || right.w != 41 {
+		t.Fatalf("after transposing: %+v %+v", *left, *right)
+	}
+	press(m, "ctrl+w K")
+	if ws := m.windows(); ws[0] != right || right.y != 0 {
+		t.Error("swapping up")
+	}
+	press(m, "ctrl+w ctrl+t")
+	if right.x != 0 || left.x != 21 || right.y != 0 || left.y != 0 {
+		t.Errorf("transposed back: %+v %+v", *left, *right)
+	}
+
+	// ctrl+w n v splits on a new scratch buffer; the file stays open.
+	press(m, "ctrl+w n v")
+	if len(m.windows()) != 3 || m.b.path != "" || m.b.ed.Text().String() != "" || len(m.bufs) != 2 {
+		t.Errorf("new split: %d windows, %q, %d buffers", len(m.windows()), m.b.path, len(m.bufs))
+	}
+	press(m, "ctrl+w n s")
+	if ws := m.windows(); len(ws) != 4 || m.win.y == 0 {
+		t.Errorf("new hsplit: %d windows at %d", len(ws), m.win.y)
+	}
+}

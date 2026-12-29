@@ -517,10 +517,24 @@ func HelixModes() []*Mode {
 		{[]string{"j", "ctrl+j", "down"}, JumpViewDown},
 		{[]string{"k", "ctrl+k", "up"}, JumpViewUp},
 		{[]string{"l", "ctrl+l", "right"}, JumpViewRight},
+		{[]string{"H"}, SwapViewLeft},
+		{[]string{"J"}, SwapViewDown},
+		{[]string{"K"}, SwapViewUp},
+		{[]string{"L"}, SwapViewRight},
+		{[]string{"t", "ctrl+t"}, TransposeView},
 	} {
 		for _, k := range b.keys {
 			win.MustBind(k, b.a)
 		}
+	}
+	// ctrl+w n: splits on a new scratch buffer.
+	newWin := keys.New("New split scratch buffer")
+	newWin.MustBind("s", HSplitNew)
+	newWin.MustBind("ctrl+s", HSplitNew)
+	newWin.MustBind("v", VSplitNew)
+	newWin.MustBind("ctrl+v", VSplitNew)
+	if err := win.BindSubmap("n", newWin); err != nil {
+		panic(err)
 	}
 	if err := normal.BindSubmap("ctrl+w", win); err != nil {
 		panic(err)

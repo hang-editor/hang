@@ -193,6 +193,37 @@ func (m *Model) rotate() {
 // jump focuses the nearest window in a direction (dx, dy), preferring
 // one beside the cursor's row or column.
 func (m *Model) jump(dx, dy int) {
+	if w := m.neighbour(dx, dy); w != nil {
+		m.focus(w)
+	}
+}
+
+// swap trades places with the nearest window in a direction, keeping the
+// focus on the moved window, as Helix's swap_view_*.
+func (m *Model) swap(dx, dy int) {
+	other := m.neighbour(dx, dy)
+	if other == nil {
+		return
+	}
+	a, b := m.nodeOf(m.win), m.nodeOf(other)
+	a.win, b.win = b.win, a.win
+	m.layout()
+	m.focus(m.win)
+}
+
+// transpose turns the split holding the focused window from side by side
+// to stacked or back, as Helix's transpose_view.
+func (m *Model) transpose() {
+	if p := m.nodeOf(m.win).parent; p != nil {
+		p.vertical = !p.vertical
+		m.layout()
+		m.scroll()
+	}
+}
+
+// neighbour is the nearest window in a direction (dx, dy), preferring one
+// beside the focused window's middle, or nil.
+func (m *Model) neighbour(dx, dy int) *window {
 	m.layout()
 	cur := m.win
 	// The cursor's screen position, to pick among neighbours.
@@ -220,9 +251,7 @@ func (m *Model) jump(dx, dy int) {
 			best, bestDist, bestOff = w, dist, off
 		}
 	}
-	if best != nil {
-		m.focus(best)
-	}
+	return best
 }
 
 // outside is how far p lies outside [from, to).
@@ -259,5 +288,18 @@ func (m *Model) windowCommand(name string) {
 		m.jump(0, -1)
 	case "jump_view_down":
 		m.jump(0, 1)
+	case "swap_view_left":
+		m.swap(-1, 0)
+	case "swap_view_right":
+		m.swap(1, 0)
+	case "swap_view_up":
+		m.swap(0, -1)
+	case "swap_view_down":
+		m.swap(0, 1)
+	case "transpose_view":
+		m.transpose()
+	case "hsplit_new", "vsplit_new":
+		m.split(name == "vsplit_new")
+		m.show(m.addBuffer("", ""))
 	}
 }
