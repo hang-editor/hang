@@ -9,8 +9,9 @@ description: "Every command you can type after a colon, with its names and argum
 
 `:` opens the command line. `tab` completes command names, then what
 they take (files, options, themes, languages); `up` and `down` go through
-the history. `space ?` lists the commands keys run, which are a different
-set: see [Keys](/keys).
+the history. `space ?` lists these commands too, after the commands keys
+run (see [Keys](/keys)): choosing one runs it, or starts the command line
+with its name when it takes arguments.
 
 ## Files
 

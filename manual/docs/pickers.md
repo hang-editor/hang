@@ -18,7 +18,7 @@ in any order; an upper-case letter makes the match case-sensitive.
 | `space d`, `space D` | diagnostics of the document, of the workspace |
 | `space g` | files changed since the last commit |
 | `space /` | global search |
-| `space ?` | every command |
+| `space ?` | every command, those keys run and the `:` commands |
 | `space '` | the last picker again |
 
 In a picker, `up` and `down` (or `ctrl+p`, `ctrl+n`, `tab`) move,
