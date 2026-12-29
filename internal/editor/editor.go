@@ -91,6 +91,10 @@ type Editor struct {
 	machine keys.Machine
 	// awaiting receives the next key's text, for commands like f and r.
 	awaiting func(arg string)
+	// symbols are functions and types from the language server, in the
+	// text of symbolsVersion.
+	symbols        []SymbolSpan
+	symbolsVersion int
 	// expansions are the selections before each expand_selection, for
 	// shrink_selection.
 	expansions []text.Selection

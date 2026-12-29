@@ -896,3 +896,31 @@ func TestExpandSelection(t *testing.T) {
 		t.Errorf("around: %q", selected())
 	}
 }
+
+func TestFunctionObjects(t *testing.T) {
+	src := "func a() {\n\tone\n}\n\nfunc b() {\n\ttwo\n}\n"
+	dir := writeFiles(t, map[string]string{"a.fake": src})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the symbols", func() bool { return len(m.b.ed.Symbols()) == 2 })
+	selected := func() string {
+		r := m.b.ed.Selection().PrimaryRange()
+		return m.b.ed.Text().Slice(r.From(), r.To())
+	}
+	d.press("] f")
+	if selected() != "func b() {\n\ttwo\n}" {
+		t.Errorf("] f: %q", selected())
+	}
+	d.press("m i f")
+	if selected() != "\n\ttwo\n" {
+		t.Errorf("m i f: %q", selected())
+	}
+	// New symbols arrive after an edit.
+	d.press("g g O f u n c space z space { enter } esc")
+	d.until("three functions", func() bool { return len(m.b.ed.Symbols()) == 3 })
+}

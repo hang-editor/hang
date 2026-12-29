@@ -65,6 +65,10 @@ func TestGopls(t *testing.T) {
 					t.Errorf("selection ranges: %v %v", chains, err)
 				}
 				t.Logf("selection ranges around x: %v", chains)
+				syms, err := c.DocumentSymbols(ctx, hlsp.URI(path))
+				if err != nil || len(syms) != 2 || syms[1].Range.Start.Character != 0 || syms[1].Range.End.Character != 32 {
+					t.Errorf("symbols with whole ranges: %+v %v", syms, err)
+				}
 				if len(hints) < 2 {
 					t.Error("gopls should hint the type of x and the parameter n")
 				}

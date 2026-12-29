@@ -620,7 +620,15 @@ func (f *fake) documentSymbols(uri string) any {
 			name := strings.Fields(body)[1]
 			at := off + strings.Index(line, name)
 			r := lsp.Range{Start: f.position(s, at), End: f.position(s, at+len(name))}
-			sym := map[string]any{"name": name, "kind": kw.kind, "range": r, "selectionRange": r, "children": []map[string]any{}}
+			whole := r
+			// A function with a body spans its lines to the "}" that
+			// starts a line.
+			if kw.kind == lsp.Function && strings.Contains(line, "{") {
+				if end := strings.Index(s[off:], "\n}"); end >= 0 {
+					whole = lsp.Range{Start: f.position(s, off), End: f.position(s, off+end+2)}
+				}
+			}
+			sym := map[string]any{"name": name, "kind": kw.kind, "range": whole, "selectionRange": r, "children": []map[string]any{}}
 			if kw.kind == lsp.Variable && len(out) > 0 {
 				parent := out[len(out)-1]
 				parent["children"] = append(parent["children"].([]map[string]any), sym)

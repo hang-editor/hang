@@ -153,6 +153,8 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 
 **Built:** `alt+o`/`alt+up` grow every selection to the smallest server selection range that strictly contains it (`textDocument/selectionRange`); without a server they grow through the nearest bracket or quote pair (inside, then around), the line and the whole text. Helix does nothing there without tree-sitter; hang's fallback is deliberate. `alt+i`/`alt+down` go back while the selection still contains the remembered one, as Helix's `shrink_selection`; shrinking to a first child needs a tree.
 
+**Built:** `m i f`, `m a f`, `m i t`, `m a t` and `] f`, `[ f`, `] t`, `[ t` from document symbols (methods, constructors and functions; classes, enums, interfaces and structs), asked for after edits and moved with edits until the answer. Around is the symbol's range; inside is its first `{ … }` after the name, else its lines after the first.
+
 **Missing until tree-sitter exists:** `alt+n` and `alt+p` (next and previous sibling node), `m i a` / `m a a` (argument), `m i c` / `m a c` (comment) and `m i T` / `m a T` (test). They are listed in `:keys` as unavailable rather than silently doing nothing.
 
 - **Keys** are written with Bubble Tea's key names, separated by spaces: `"space g s"`, `"ctrl+w v"`.

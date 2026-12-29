@@ -19,6 +19,9 @@ type Symbol struct {
 	Name, Detail, Container string
 	Kind                    lsp.SymbolKind
 	Location                Location
+	// Range is the whole symbol, such as a function with its body; the
+	// location's range is its name when the server tells them apart.
+	Range lsp.Range
 }
 
 var symbolKinds = []string{"", "file", "module", "namespace", "package", "class", "method", "property", "field",
@@ -96,6 +99,10 @@ func parseSymbols(raw json.RawMessage, uri string) ([]Symbol, error) {
 				s.Location = Location{uri, *it.SelectionRange}
 			case it.Range != nil:
 				s.Location = Location{uri, *it.Range}
+			}
+			s.Range = s.Location.Range
+			if it.Range != nil {
+				s.Range = *it.Range
 			}
 			if s.Container == "" {
 				s.Container = container

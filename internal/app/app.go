@@ -121,6 +121,10 @@ type buffer struct {
 	hints      hints
 	hintsAsked int
 	hintsBusy  bool
+	// outlineAsked and outlineBusy track document symbol requests, like
+	// semAsked and semBusy.
+	outlineAsked int
+	outlineBusy  bool
 
 	// Recovery: recovered is the version last copied, onDisk whether a
 	// copy exists, and offer a copy left by an earlier session.
@@ -218,7 +222,7 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 	ed.Path = path
 	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
-		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1}
+		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1}
 	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
 	m.bufs = append(m.bufs, b)
 	return b
@@ -284,7 +288,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncDiff(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncDiff(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -309,6 +313,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspOutline:
+		m.lspOutline(msg)
 	case lspExpanded:
 		m.lspExpanded(msg)
 	case lspHighlights:

@@ -395,6 +395,10 @@ func textObject(name, help string, around bool) *Action {
 				return wordObject(t, r, around, ch == 'W')
 			case ch == 'p':
 				return paragraphObject(t, r, around, c.Count)
+			case ch == 'f':
+				return e.symbolObject(r, "function", around)
+			case ch == 't':
+				return e.symbolObject(r, "type", around)
 			case !isASCIIAlnum(ch):
 				return pairObject(t, r, around, ch, c.Count)
 			}
