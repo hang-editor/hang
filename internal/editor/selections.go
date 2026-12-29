@@ -141,10 +141,21 @@ func (e *Editor) mergeConsecutive() {
 
 // joinSelections joins the lines each selection covers (with the next
 // line for a selection on one line), putting one space between them
-// unless the joined line is blank. Comment tokens are not removed: hang
-// does not know the language's comment tokens yet.
+// unless the joined line is blank. A joined line's line comment token is
+// removed when it is the one the comment so far uses, as Helix does.
 func (e *Editor) joinSelections(selectSpace bool) {
 	t := e.text
+	// Longest first, for Rust's /// before //.
+	tokens := append([]string(nil), e.comments.Line...)
+	sort.SliceStable(tokens, func(i, j int) bool { return len(tokens[i]) > len(tokens[j]) })
+	tokenAt := func(pos int) string {
+		for _, tok := range tokens {
+			if t.Slice(pos, min(pos+len(tok), t.Len())) == tok {
+				return tok
+			}
+		}
+		return ""
+	}
 	type change struct {
 		from, to int
 		space    bool
@@ -155,9 +166,17 @@ func (e *Editor) joinSelections(selectSpace bool) {
 		if start == end {
 			end = min(end+1, t.LenLines()-1)
 		}
+		current := tokenAt(skipBlanks(t, t.LineStart(start)))
 		for line := start; line < end; line++ {
 			from := t.LineEnd(line)
 			to := skipBlanks(t, t.LineStart(line+1))
+			if tok := tokenAt(to); tok != "" {
+				if tok == current {
+					to = skipBlanks(t, to+len(tok))
+				} else {
+					current = tok // a different comment: keep its token
+				}
+			}
 			changes = append(changes, change{from, to, to != t.LineEnd(line+1)})
 		}
 	}
