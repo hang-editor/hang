@@ -851,6 +851,9 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	case "workspace/executeCommand":
 		var p lsp.ExecuteCommandParams
 		json.Unmarshal(req.Params, &p)
+		if !strings.Contains(string(req.Params), `"arguments"`) { // as Copilot's server
+			return nil, fmt.Errorf("Schema validation failed: arguments is required")
+		}
 		if p.Command == "fake.hello" { // a workspace command
 			f.fileOps = append(f.fileOps, "hello")
 			return nil, nil

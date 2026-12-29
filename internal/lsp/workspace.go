@@ -257,9 +257,20 @@ func (c *Client) Resolve(ctx context.Context, a Action) (Action, error) {
 }
 
 // Execute runs a server command. Edits it makes arrive as ApplyEdit.
+//
+// The arguments are always sent, [] for none: the protocol makes them
+// optional, but GitHub Copilot's server refuses a command without them.
 func (c *Client) Execute(ctx context.Context, cmd Command) error {
+	args := cmd.Arguments
+	if args == nil {
+		args = []json.RawMessage{}
+	}
+	params := struct {
+		Command   string            `json:"command"`
+		Arguments []json.RawMessage `json:"arguments"`
+	}{cmd.Command, args}
 	var raw json.RawMessage
-	return c.Call(ctx, ExecuteCommand, &lsp.ExecuteCommandParams{Command: cmd.Command, Arguments: cmd.Arguments}, &raw)
+	return c.Call(ctx, ExecuteCommand, params, &raw)
 }
 
 // ClientCommands are the commands of lenses and code actions that hang

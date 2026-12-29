@@ -62,6 +62,7 @@ func (m *Model) copilotSignedIn(msg copilotSignIn) tea.Cmd {
 	switch {
 	case msg.err != nil:
 		m.fail("Copilot sign-in: " + oneLine(msg.err.Error()))
+		m.hover = "Copilot sign-in failed:\n" + msg.err.Error()
 		return nil
 	case msg.res.UserCode == "" || msg.res.Command == nil:
 		who := msg.res.User
@@ -111,7 +112,9 @@ func (m *Model) copilotDone(msg copilotDone) {
 	case msg.canceled:
 		m.message = "Copilot sign-in canceled"
 	case msg.err != nil:
+		// Copilot's errors run long; the popup shows them whole.
 		m.fail("Copilot " + msg.what + ": " + oneLine(msg.err.Error()))
+		m.hover = "Copilot " + msg.what + " failed:\n" + msg.err.Error()
 	case msg.what == "sign-in":
 		m.message = "Signed in to Copilot"
 	default:
