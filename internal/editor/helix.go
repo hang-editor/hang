@@ -477,10 +477,21 @@ func HelixModes() []*Mode {
 	normal.MustBind("r", Replace)
 	normal.MustBind("esc", NormalMode)
 	normal.MustBind(":", CommandMode)
+	normal.MustBind("/", Search)
+	normal.MustBind("?", RSearch)
+	normal.MustBind("n", SearchNext)
+	normal.MustBind("N", SearchPrev)
+	normal.MustBind("*", SearchSelectionWordBounds)
+	normal.MustBind("alt+*", SearchSelection)
+	normal.MustBind("s", SelectRegex)
+	normal.MustBind("S", SplitSelection)
+	normal.MustBind("alt+s", SplitSelectionOnNewline)
 
 	sel := keys.New("select")
 	sel.Parent = normal
 	sel.MustBind("v", NormalMode)
+	sel.MustBind("n", ExtendSearchNext)
+	sel.MustBind("N", ExtendSearchPrev)
 	sel.MustBind("esc", NormalMode)
 
 	insert := keys.New("insert")

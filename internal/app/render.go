@@ -101,7 +101,7 @@ func (m *Model) View() tea.View {
 	v.WindowTitle = "hang " + filepath.Base(m.path)
 	switch {
 	case m.prompt != nil:
-		v.Cursor = tea.NewCursor(1+uniseg.StringWidth(m.prompt.text), m.height-1)
+		v.Cursor = tea.NewCursor(uniseg.StringWidth(m.prompt.label+m.prompt.text), m.height-1)
 		v.Cursor.Shape = tea.CursorBar
 	case cur != nil:
 		v.Cursor = cur
@@ -306,7 +306,7 @@ func (m *Model) renderStatus() string {
 func (m *Model) renderBottom() string {
 	switch {
 	case m.prompt != nil:
-		return ":" + m.prompt.text
+		return m.prompt.label + m.prompt.text
 	case m.isError:
 		return styleError.Render(m.message)
 	default:

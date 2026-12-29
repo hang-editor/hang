@@ -159,5 +159,7 @@ func builtinCommands() []keys.Command {
 		UndoAction, RedoAction, ExtendLineBelow, CollapseSelection, FlipSelections,
 		KeepPrimarySelection, SelectAll, SwitchCase, Replace,
 		DeleteCharBackward, InsertNewline, InsertTab, CommandMode,
+		Search, RSearch, SearchNext, SearchPrev, ExtendSearchNext, ExtendSearchPrev,
+		SearchSelection, SearchSelectionWordBounds, SelectRegex, SplitSelection, SplitSelectionOnNewline,
 	}
 }

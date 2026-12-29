@@ -628,5 +628,225 @@
   "name": "unicode j k",
   "text": "héllo wörld 🙂 end\nsecond\n",
   "keys": "j k"
+ },
+ {
+  "name": "search / f o o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter"
+ },
+ {
+  "name": "search / f o o enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter n"
+ },
+ {
+  "name": "search / f o o enter n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter n n"
+ },
+ {
+  "name": "search / f o o enter n n n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter n n n n"
+ },
+ {
+  "name": "search / f o o enter N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter N"
+ },
+ {
+  "name": "search / F o o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ F o o enter"
+ },
+ {
+  "name": "search / F o o enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ F o o enter n"
+ },
+ {
+  "name": "search ? b a r enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "? b a r enter"
+ },
+ {
+  "name": "search ? b a r enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "? b a r enter n"
+ },
+ {
+  "name": "search ? b a r enter N N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "? b a r enter N N"
+ },
+ {
+  "name": "search / f o o enter 2 n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter 2 n"
+ },
+ {
+  "name": "search / z z z enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ z z z enter"
+ },
+ {
+  "name": "search / b a . enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ b a . enter"
+ },
+ {
+  "name": "search / o + enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ o + enter n"
+ },
+ {
+  "name": "search / \\ ( enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ \\ ( enter"
+ },
+ {
+  "name": "search w * n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "w * n"
+ },
+ {
+  "name": "search * n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "* n n"
+ },
+ {
+  "name": "search * N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "* N"
+ },
+ {
+  "name": "search w w alt+* n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "w w alt+* n"
+ },
+ {
+  "name": "search e e * n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "e e * n"
+ },
+ {
+  "name": "search j w * n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "j w * n"
+ },
+ {
+  "name": "search v / b a z enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "v / b a z enter"
+ },
+ {
+  "name": "search / f o o enter v n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter v n n"
+ },
+ {
+  "name": "search / f o o enter v N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter v N"
+ },
+ {
+  "name": "search % s f o o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s f o o enter"
+ },
+ {
+  "name": "search % s o + enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s o + enter"
+ },
+ {
+  "name": "search x s o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x s o enter"
+ },
+ {
+  "name": "search x s o enter d",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x s o enter d"
+ },
+ {
+  "name": "search % S space enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% S space enter"
+ },
+ {
+  "name": "search % alt+s",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% alt+s"
+ },
+ {
+  "name": "search x x alt+s",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x x alt+s"
+ },
+ {
+  "name": "search % s \\ w + enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s \\ w + enter"
+ },
+ {
+  "name": "search % S \\ n enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% S \\ n enter"
+ },
+ {
+  "name": "search % s z z z enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s z z z enter"
+ },
+ {
+  "name": "search x s f o o enter ,",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x s f o o enter ,"
+ },
+ {
+  "name": "search % s ^ f enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s ^ f enter"
+ },
+ {
+  "name": "search % s b a r $ enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s b a r $ enter"
+ },
+ {
+  "name": "search j x s F enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "j x s F enter"
+ },
+ {
+  "name": "search % s b enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s b enter n"
+ },
+ {
+  "name": "search % S o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% S o enter"
+ },
+ {
+  "name": "search unicode / ö enter",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "/ ö enter"
+ },
+ {
+  "name": "search unicode / 🙂 enter",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "/ 🙂 enter"
+ },
+ {
+  "name": "search unicode % s l + enter",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "% s l + enter"
+ },
+ {
+  "name": "search unicode / e enter n n",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "/ e enter n n"
  }
 ]

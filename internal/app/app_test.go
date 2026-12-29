@@ -206,3 +206,31 @@ func TestUnknownCommand(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestSearchPrompt(t *testing.T) {
+	m := sized(New("t.txt", "one two one two\n", Options{}), 40, 6)
+	press(m, "/ t w o")
+	if !strings.Contains(frame(m), "search: two█") {
+		t.Fatalf("prompt line:\n%s", frame(m))
+	}
+	press(m, "enter")
+	if r := m.ed.Selection().PrimaryRange(); r.From() != 4 || r.To() != 7 {
+		t.Errorf("selection %+v", r)
+	}
+	press(m, "n n")
+	if r := m.ed.Selection().PrimaryRange(); r.From() != 4 || m.message != "Wrapped around document" {
+		t.Errorf("selection %+v message %q", r, m.message)
+	}
+	press(m, "/ ( enter")
+	if !m.isError || !strings.Contains(m.message, "Invalid regex") {
+		t.Errorf("message %q", m.message)
+	}
+	press(m, "% s o n e enter")
+	if m.ed.Selection().Len() != 2 {
+		t.Errorf("s should select both matches: %+v", m.ed.Selection())
+	}
+	press(m, "/ x esc")
+	if m.prompt != nil || m.ed.Selection().Len() != 2 {
+		t.Error("esc cancels the prompt and keeps the selection")
+	}
+}

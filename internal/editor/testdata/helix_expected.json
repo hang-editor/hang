@@ -880,5 +880,313 @@
   "keys": "j k",
   "extents": "|h|éllo wörld 🙂 end\nsecond\n",
   "cursors": "^héllo wörld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "search / f o o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter",
+  "extents": "foo bar |foo|\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar fo^o\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter n",
+  "extents": "foo bar foo\nbaz |Foo| foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Fo^o foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter n n",
+  "extents": "foo bar foo\nbaz Foo |foo|bar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Foo fo^obar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter n n n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter n n n n",
+  "extents": "|foo| bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "fo^o bar foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter N",
+  "extents": "|foo| bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "fo^o bar foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / F o o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ F o o enter",
+  "extents": "foo bar foo\nbaz |Foo| foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Fo^o foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / F o o enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ F o o enter n",
+  "extents": "foo bar foo\nbaz |Foo| foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Fo^o foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search ? b a r enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "? b a r enter",
+  "extents": "foo bar foo\nbaz Foo foobar\nfoo.|bar|(x)\n",
+  "cursors": "foo bar foo\nbaz Foo foobar\nfoo.ba^r(x)\n"
+ },
+ {
+  "name": "search ? b a r enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "? b a r enter n",
+  "extents": "foo |bar| foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo ba^r foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search ? b a r enter N N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "? b a r enter N N",
+  "extents": "foo |bar| foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo ba^r foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter 2 n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter 2 n",
+  "extents": "foo bar foo\nbaz Foo |foo|bar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Foo fo^obar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / z z z enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ z z z enter",
+  "extents": "|f|oo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "^foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / b a . enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ b a . enter",
+  "extents": "foo |bar| foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo ba^r foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / o + enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ o + enter n",
+  "extents": "foo bar f|oo|\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar fo^o\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / \\ ( enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ \\ ( enter",
+  "extents": "foo bar foo\nbaz Foo foobar\nfoo.bar|(|x)\n",
+  "cursors": "foo bar foo\nbaz Foo foobar\nfoo.bar^(x)\n"
+ },
+ {
+  "name": "search w * n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "w * n",
+  "extents": "foo bar foo\nbaz |Foo |foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Foo^ foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search * n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "* n n",
+  "extents": "foo bar foo\nbaz |F|oo foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz ^Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search * N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "* N",
+  "extents": "foo bar foo\nbaz Foo foobar\n|f|oo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Foo foobar\n^foo.bar(x)\n"
+ },
+ {
+  "name": "search w w alt+* n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "w w alt+* n",
+  "extents": "foo |bar |foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar^ foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search e e * n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "e e * n",
+  "extents": "foo| bar| foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo ba^r foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search j w * n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "j w * n",
+  "extents": "foo bar foo\n|baz |Foo foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz^ Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search v / b a z enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "v / b a z enter",
+  "extents": "|f|oo bar foo\n|baz| Foo foobar\nfoo.bar(x)\n",
+  "cursors": "^foo bar foo\nba^z Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter v n n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter v n n",
+  "extents": "foo bar |foo|\nbaz |Foo| |foo|bar\nfoo.bar(x)\n",
+  "cursors": "foo bar fo^o\nbaz Fo^o fo^obar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search / f o o enter v N",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "/ f o o enter v N",
+  "extents": "|foo| bar |foo|\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "fo^o bar fo^o\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search % s f o o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s f o o enter",
+  "extents": "|foo| bar |foo|\nbaz |Foo| |foo|bar\n|foo|.bar(x)\n",
+  "cursors": "fo^o bar fo^o\nbaz Fo^o fo^obar\nfo^o.bar(x)\n"
+ },
+ {
+  "name": "search % s o + enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s o + enter",
+  "extents": "f|oo| bar f|oo|\nbaz F|oo| f|oo|bar\nf|oo|.bar(x)\n",
+  "cursors": "fo^o bar fo^o\nbaz Fo^o fo^obar\nfo^o.bar(x)\n"
+ },
+ {
+  "name": "search x s o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x s o enter",
+  "extents": "f|o||o| bar f|o||o|\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "f^o^o bar f^o^o\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search x s o enter d",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x s o enter d",
+  "extents": "f| |bar f|\n|baz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "f^ bar f^\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search % S space enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% S space enter",
+  "extents": "|foo| |bar| |foo\nbaz| |Foo| |foobar\nfoo.bar(x)\n|",
+  "cursors": "fo^o ba^r foo\nba^z Fo^o foobar\nfoo.bar(x)^\n"
+ },
+ {
+  "name": "search % alt+s",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% alt+s",
+  "extents": "|foo bar foo|\n|baz Foo foobar|\n|foo.bar(x)|\n",
+  "cursors": "foo bar fo^o\nbaz Foo fooba^r\nfoo.bar(x^)\n"
+ },
+ {
+  "name": "search x x alt+s",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x x alt+s",
+  "extents": "|foo bar foo|\n|baz Foo foobar|\nfoo.bar(x)\n",
+  "cursors": "foo bar fo^o\nbaz Foo fooba^r\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search % s \\ w + enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s \\ w + enter",
+  "extents": "|foo| |bar| |foo|\n|baz| |Foo| |foobar|\n|foo|.|bar|(|x|)\n",
+  "cursors": "fo^o ba^r fo^o\nba^z Fo^o fooba^r\nfo^o.ba^r(^x)\n"
+ },
+ {
+  "name": "search % S \\ n enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% S \\ n enter",
+  "extents": "|foo bar foo|\n|baz Foo foobar|\n|foo.bar(x)|\n",
+  "cursors": "foo bar fo^o\nbaz Foo fooba^r\nfoo.bar(x^)\n"
+ },
+ {
+  "name": "search % s z z z enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s z z z enter",
+  "extents": "|foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n|",
+  "cursors": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)^\n"
+ },
+ {
+  "name": "search x s f o o enter ,",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "x s f o o enter ,",
+  "extents": "|foo| bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "cursors": "fo^o bar foo\nbaz Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search % s ^ f enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s ^ f enter",
+  "extents": "|f|oo bar foo\nbaz Foo foobar\n|f|oo.bar(x)\n",
+  "cursors": "^foo bar foo\nbaz Foo foobar\n^foo.bar(x)\n"
+ },
+ {
+  "name": "search % s b a r $ enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s b a r $ enter",
+  "extents": "foo bar foo\nbaz Foo foo|bar|\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz Foo fooba^r\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search j x s F enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "j x s F enter",
+  "extents": "foo bar foo\nbaz |F|oo foobar\nfoo.bar(x)\n",
+  "cursors": "foo bar foo\nbaz ^Foo foobar\nfoo.bar(x)\n"
+ },
+ {
+  "name": "search % s b enter n",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% s b enter n",
+  "extents": "foo bar foo\n|b|az Foo foo|b|ar\nfoo.|b|ar(x)\n",
+  "cursors": "foo bar foo\n^baz Foo foo^bar\nfoo.^bar(x)\n"
+ },
+ {
+  "name": "search % S o enter",
+  "text": "foo bar foo\nbaz Foo foobar\nfoo.bar(x)\n",
+  "keys": "% S o enter",
+  "extents": "|f|o|o|| bar f|o|o||\nbaz F|o|o|| f|o|o||bar\nf|o|o||.bar(x)\n|",
+  "cursors": "^fo^o bar ^fo^o\nbaz ^Fo^o ^fo^obar\n^fo^o.bar(x)^\n"
+ },
+ {
+  "name": "search unicode / ö enter",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "/ ö enter",
+  "extents": "héllo w|ö|rld 🙂 end\nsecond\n",
+  "cursors": "héllo w^örld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "search unicode / 🙂 enter",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "/ 🙂 enter",
+  "extents": "héllo wörld |🙂| end\nsecond\n",
+  "cursors": "héllo wörld ^🙂 end\nsecond\n"
+ },
+ {
+  "name": "search unicode % s l + enter",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "% s l + enter",
+  "extents": "hé|ll|o wör|l|d 🙂 end\nsecond\n",
+  "cursors": "hél^lo wör^ld 🙂 end\nsecond\n"
+ },
+ {
+  "name": "search unicode / e enter n n",
+  "text": "héllo wörld 🙂 end\nsecond\n",
+  "keys": "/ e enter n n",
+  "extents": "héllo wörld 🙂 |e|nd\nsecond\n",
+  "cursors": "héllo wörld 🙂 ^end\nsecond\n"
  }
 ]

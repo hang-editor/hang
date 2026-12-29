@@ -61,7 +61,9 @@ type Options struct {
 }
 
 type prompt struct {
-	text string
+	label  string
+	text   string
+	submit func(input string) tea.Cmd
 }
 
 // Open loads path into a new model. A missing file opens empty and is
@@ -128,9 +130,7 @@ func (m *Model) key(k string) tea.Cmd {
 		return m.promptKey(k)
 	}
 	m.ed.HandleKey(k)
-	if m.ed.Message != "" {
-		m.message = m.ed.Message
-	}
+	m.editorMessage()
 	cmd := m.effects()
 	m.scroll()
 	return cmd
@@ -142,7 +142,16 @@ func (m *Model) effects() tea.Cmd {
 	for _, eff := range m.ed.TakeEffects() {
 		switch eff := eff.(type) {
 		case editor.OpenCommandLine:
-			m.prompt = &prompt{}
+			m.prompt = &prompt{label: ":", submit: m.runCommand}
+		case editor.OpenPrompt:
+			m.prompt = &prompt{label: eff.Label + " ", submit: func(input string) tea.Cmd {
+				eff.Submit(m.ed, input)
+				if !m.ed.Mode().Insert {
+					m.ed.Commit()
+				}
+				m.editorMessage()
+				return m.effects()
+			}}
 		case editor.CallPlugin:
 			cmds = append(cmds, m.callPlugin(eff))
 		}
@@ -155,9 +164,11 @@ func (m *Model) promptKey(k string) tea.Cmd {
 	case "esc", "ctrl+c":
 		m.prompt = nil
 	case "enter":
-		line := m.prompt.text
+		p := m.prompt
 		m.prompt = nil
-		return m.runCommand(line)
+		cmd := p.submit(p.text)
+		m.scroll()
+		return cmd
 	case "backspace":
 		if m.prompt.text == "" {
 			m.prompt = nil
@@ -173,6 +184,13 @@ func (m *Model) promptKey(k string) tea.Cmd {
 		}
 	}
 	return nil
+}
+
+// editorMessage shows the editor's latest message, if it has one.
+func (m *Model) editorMessage() {
+	if m.ed.Message != "" {
+		m.message, m.isError = m.ed.Message, m.ed.IsError
+	}
 }
 
 // runCommand runs a typed command line, such as "w" or "q!".

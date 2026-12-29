@@ -89,8 +89,10 @@ type Editor struct {
 	version int
 	log     []text.ChangeSet
 
-	// Message is the last status message, for the UI.
+	// Message is the last status message, for the UI; IsError marks it as
+	// an error.
 	Message string
+	IsError bool
 }
 
 // New returns an editor holding s, with the cursor on its first grapheme.
@@ -244,7 +246,7 @@ func (e *Editor) Await(f func(arg string)) { e.awaiting = f }
 
 // HandleKey processes one key press.
 func (e *Editor) HandleKey(key string) {
-	e.Message = ""
+	e.Message, e.IsError = "", false
 	if f := e.awaiting; f != nil {
 		e.awaiting = nil
 		if arg := keys.KeyText(key); arg != "" {
