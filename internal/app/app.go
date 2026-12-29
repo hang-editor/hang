@@ -377,7 +377,7 @@ func (m *Model) show(b *buffer) {
 // dropScratch closes a buffer that a file replaced when it is an empty,
 // unchanged scratch buffer no window shows, as Helix does.
 func (m *Model) dropScratch(b *buffer) {
-	if b.path != "" || b.ed.Text().Len() > 0 || b.ed.Modified(b.saved) {
+	if b.path != "" || b.term != nil || b.ed.Text().Len() > 0 || b.ed.Modified(b.saved) {
 		return
 	}
 	for _, w := range m.windows() {

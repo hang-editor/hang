@@ -120,3 +120,40 @@ func showsRow(m *Model, line string) bool {
 	}
 	return false
 }
+
+func TestTerminalText(t *testing.T) {
+	m, err := Open(nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 60, 20)
+	d := drive(t, m)
+	d.press(": " + keysOfText("terminal seq 1 100; echo end; cat") + " enter")
+	d.until("the output", func() bool { return showsRow(m, "end") })
+	term := m.b.term
+	d.press(`ctrl+\ ctrl+b ctrl+b`)
+	top := term.emu.ScrollbackLen() - term.emu.ScrollOffset() // the view's first line
+	d.press("v")
+	if m.b.term != nil || !strings.HasPrefix(m.b.name(), "[terminal text] seq") {
+		t.Fatalf("shows %q", m.b.name())
+	}
+	got := m.b.ed.Text().String()
+	if !strings.HasPrefix(got, "1\n2\n3\n") || !strings.Contains(got, "\n100\nend\n") {
+		t.Errorf("text %q", got)
+	}
+	r := m.b.ed.Text()
+	line := r.ByteToLine(m.b.ed.Selection().PrimaryRange().Cursor(r))
+	if line != top {
+		t.Errorf("cursor on line %d, view top %d", line, top)
+	}
+	// hang's keys work on it: select the line and yank it.
+	d.press(`x y`)
+	if !m.b.ed.ReadOnly {
+		t.Error("the text is editable")
+	}
+	d.press("g a")
+	if m.b.term != term {
+		t.Errorf("g a shows %q", m.b.name())
+	}
+}

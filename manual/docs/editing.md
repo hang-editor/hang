@@ -143,6 +143,11 @@ program printed, and `g` returns to the live screen; the status line
 says how far back you are. The mouse wheel scrolls back too. Typing
 into the terminal again shows the live screen.
 
+To search or copy a terminal's text, press `v` (again after `ctrl+\`):
+its text, history included, opens in a read-only buffer, with the
+cursor on the line that was at the top. Search, select and yank there as
+in any buffer, or `:w` it to a file; `g a` goes back to the terminal.
+
 When the program ends, the status line says how, and the screen stays
 until you close the buffer (`:buffer-close`), which also ends a program
 still running.

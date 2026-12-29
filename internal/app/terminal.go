@@ -6,9 +6,11 @@ import (
 	"strings"
 	"sync"
 
-	"charm.land/cvt"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
 // terminal is a program running in a pseudo-terminal, shown in a window
@@ -192,8 +194,33 @@ func (m *Model) terminalViewKey(k string) bool {
 		t.scroll(-t.h)
 	case "g", "end", "G":
 		t.emu.SetScrollOffset(0)
+	case "v":
+		m.terminalText()
 	default:
 		return false
 	}
 	return true
+}
+
+// terminalText is v in a terminal without the keys: its text, scrollback
+// included, in a read-only buffer, for searching, selecting and copying
+// with hang's keys. The cursor starts on the line at the top of the view.
+func (m *Model) terminalText() {
+	t := m.b.term
+	back := t.emu.ScrollbackLen()
+	if t.emu.IsAltScreen() {
+		back = 0 // only the screen exists
+	}
+	all := t.emu.Text(uv.Position{X: 0, Y: -back}, uv.Position{X: t.w - 1, Y: t.h - 1})
+	all = strings.TrimRight(all, "\n") + "\n"
+	top := max(back-t.emu.ScrollOffset(), 0)
+	b := m.addBuffer("", all)
+	b.title = "[terminal text] " + t.command
+	b.ed.ReadOnly = true
+	m.show(b)
+	r := b.ed.Text()
+	line := min(top, max(r.LenLines()-2, 0))
+	b.ed.SetSelection(text.Single(r.LineStart(line), r.LineStart(line)))
+	m.scroll()
+	m.message = "The terminal's text; ga goes back to the terminal"
 }
