@@ -32,9 +32,9 @@ type match struct {
 
 // Picker is the state of an open picker.
 type Picker struct {
-	// page is how many items the last View showed, for ctrl+u and ctrl+d.
-	page  int
-	Title string
+	// pageRows is how many items the last View showed, for ctrl+u and ctrl+d.
+	pageRows int
+	Title    string
 	// Loading is shown until items arrive.
 	Loading bool
 	// Ordered keeps the items' order among equal matches, instead of
@@ -225,10 +225,10 @@ func (p *Picker) Key(k string) Outcome {
 		p.move(-1)
 	case "down", "ctrl+n", "tab", "ctrl+j":
 		p.move(1)
-	case "pgup", "ctrl+u": // as Helix's picker
-		p.move(-p.pageSize())
+	case "pgup", "ctrl+u": // by a page, as Helix's picker, but stopping at the ends
+		p.page(-p.pageSize())
 	case "pgdown", "ctrl+d":
-		p.move(p.pageSize())
+		p.page(p.pageSize())
 	case "home":
 		p.cursor = 0
 	case "end":
@@ -257,6 +257,15 @@ func (p *Picker) move(d int) {
 	p.cursor = (p.cursor + d%len(p.matches) + len(p.matches)) % len(p.matches)
 }
 
+// page moves by d items without wrapping: paging past the last item stops
+// on it, so a page key never jumps back to the top.
+func (p *Picker) page(d int) {
+	if len(p.matches) == 0 {
+		return
+	}
+	p.cursor = min(max(p.cursor+d, 0), len(p.matches)-1)
+}
+
 // Styles of a picker.
 var (
 	styleBox, styleTitle, styleCount, styleCursor, styleMatch, styleMatchSel lipgloss.Style
@@ -282,7 +291,7 @@ func SetColors(muted, cursor, match color.Color) {
 func (p *Picker) View(width, height int) (string, int) {
 	inner := max(width-4, 10) // border and padding
 	rows := max(height-5, 1)  // border, title, query, separator
-	p.page = rows
+	p.pageRows = rows
 	var b strings.Builder
 
 	count := fmt.Sprintf("%d/%d", len(p.matches), len(p.items))
@@ -376,8 +385,8 @@ func Score(query, s string) (int, bool) {
 // pageSize is how far ctrl+u and ctrl+d move: the rows shown, or 10
 // before the picker was drawn.
 func (p *Picker) pageSize() int {
-	if p.page > 0 {
-		return p.page
+	if p.pageRows > 0 {
+		return p.pageRows
 	}
 	return 10
 }

@@ -143,4 +143,27 @@ func TestPageKeys(t *testing.T) {
 	if p.Query() != "" {
 		t.Errorf("ctrl+u changed the query: %q", p.Query())
 	}
+	// Paging stops at the ends instead of wrapping; down still wraps.
+	for i := 0; i < 10; i++ {
+		p.Key("ctrl+d")
+	}
+	if at() != "item 49" {
+		t.Errorf("ctrl+d past the end: %s", at())
+	}
+	p.Key("pgdown")
+	if at() != "item 49" {
+		t.Errorf("pgdown at the end: %s", at())
+	}
+	p.Key("down")
+	if at() != "item 00" {
+		t.Errorf("down at the end wraps: %s", at())
+	}
+	p.Key("ctrl+u")
+	if at() != "item 00" {
+		t.Errorf("ctrl+u at the top: %s", at())
+	}
+	p.Key("up")
+	if at() != "item 49" {
+		t.Errorf("up at the top wraps: %s", at())
+	}
 }

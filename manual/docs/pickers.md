@@ -22,7 +22,8 @@ in any order; an upper-case letter makes the match case-sensitive.
 | `space '` | the last picker again |
 
 In a picker, `up` and `down` (or `ctrl+p`, `ctrl+n`, `tab`) move,
-`ctrl+u` and `ctrl+d` (or `page up` and `page down`) move by a page,
+`ctrl+u` and `ctrl+d` (or `page up` and `page down`) move by a page and
+stop at the first and last item, where `up` and `down` wrap around,
 `home` and `end` to the first and last item, `enter` opens and `esc`
 closes. The mouse wheel moves too.
 
