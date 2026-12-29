@@ -881,6 +881,9 @@ func (m *Model) write(args []string) bool {
 	}
 	m.b.saved = m.b.ed.Revision()
 	m.b.stamp = stampOf(m.b.path)
+	if m.tree != nil { // the file's git mark may change
+		m.tree.build()
+	}
 	m.dropRecovery(m.b)
 	m.didSave(m.b)
 	m.b.baseState = baseUnknown

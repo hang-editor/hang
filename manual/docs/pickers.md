@@ -47,6 +47,10 @@ With the mouse, a click on a folder opens or closes it, a click on a
 file opens it, and the wheel moves through the tree. The tree leaves out
 what git ignores; `I` in the tree shows it too, or hides it again.
 
+In a git repository, changed files show in color with a letter at the
+right edge: `M` modified, `A` added or new, and folders holding changes
+get a `•`. The marks follow your writes, staging and commits.
+
 The tree changes files too. The name to give shows in its last row:
 `enter` confirms, `esc` cancels.
 

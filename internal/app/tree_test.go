@@ -204,3 +204,44 @@ func TestFileTreeFileOperations(t *testing.T) {
 		t.Error("esc created x")
 	}
 }
+
+func TestFileTreeGitStatus(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"kept.txt": "x\n", "edit.txt": "x\n", "src/old.go": "package src\n"})
+	git(t, dir, "init", "-q")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "first")
+	os.WriteFile(filepath.Join(dir, "edit.txt"), []byte("changed\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "src", "new.go"), []byte("package src\n"), 0o644)
+	m, err := Open([]string{filepath.Join(dir, "kept.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 100, 12)
+	press(m, "space t")
+	row := func(name string) string {
+		for _, r := range strings.Split(frame(m), "\n") {
+			if i := strings.Index(r, "│"); i > 0 && strings.Contains(r[:i], " "+name+" ") {
+				return strings.TrimRight(r[:i], " ")
+			}
+		}
+		return ""
+	}
+	if r := row("edit.txt"); !strings.HasSuffix(r, " M") {
+		t.Errorf("edit.txt: %q", r)
+	}
+	if r := row("src"); !strings.HasSuffix(r, " •") {
+		t.Errorf("src: %q", r)
+	}
+	if r := row("kept.txt"); strings.HasSuffix(r, "M") || strings.HasSuffix(r, "A") {
+		t.Errorf("kept.txt: %q", r)
+	}
+	press(m, "g l") // open src
+	if r := row("new.go"); !strings.HasSuffix(r, " A") {
+		t.Errorf("new.go: %q\n%s", r, frame(m))
+	}
+	// Writing kept.txt changed marks it at once.
+	press(m, "esc i x esc : w enter")
+	if r := row("kept.txt"); !strings.HasSuffix(r, " M") {
+		t.Errorf("after writing, kept.txt: %q", r)
+	}
+}

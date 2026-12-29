@@ -35,6 +35,9 @@ type fileTree struct {
 	showIgnored bool
 	// input is the name being typed for a, r or d, nil otherwise.
 	input *treeInput
+	// status is git's view of changed paths: 'M' modified, 'A' added or
+	// untracked, 'D' deleted, and '•' for a folder holding changes.
+	status map[string]rune
 }
 
 // treeInput is the tree's last row while it asks for a name (a new entry,
@@ -112,6 +115,7 @@ func (t *fileTree) build() {
 	if !t.showIgnored {
 		ignored = gitIgnored(t.root)
 	}
+	t.status = gitStatus(t.root)
 	var walk func(dir string, depth int)
 	walk = func(dir string, depth int) {
 		entries, err := readDir(dir)
@@ -275,13 +279,22 @@ func (m *Model) renderTree(height int) []string {
 				mark = "▾ "
 			}
 		}
-		label := pad(cut(" "+strings.Repeat("  ", r.depth)+mark+r.name, treeWidth), treeWidth)
+		status := t.status[r.path]
+		flag := " "
+		if status != 0 {
+			flag = string(status)
+		}
+		label := pad(cut(" "+strings.Repeat("  ", r.depth)+mark+r.name, treeWidth-2), treeWidth-2) + flag + " "
 		style := &stylePlain
 		switch {
 		case i == t.cursor && t.focused:
 			style = &styleMenuSelected
 		case r.path == shown && m.b.path != "":
 			style = &styleSelection
+		case status == 'A':
+			style = &styleAdded
+		case status == 'M' || status == 'D':
+			style = &styleModified
 		case r.dir:
 			style = &stylePopupKey
 		}
@@ -531,4 +544,52 @@ func (m *Model) treeDelete(row treeRow) tea.Cmd {
 		m.message = "deleted " + displayPath(row.path)
 		return nil
 	})
+}
+
+// gitStatus returns what git reports changed below root, by absolute
+// path, with the folders between them and root marked '•'; nil outside
+// git.
+func gitStatus(root string) map[string]rune {
+	top, err := exec.Command("git", "-C", root, "rev-parse", "--show-toplevel").Output()
+	if err != nil {
+		return nil
+	}
+	repo := strings.TrimSpace(string(top))
+	out, err := exec.Command("git", "-C", repo, "status", "--porcelain=v1", "-z", "--untracked-files=all").Output()
+	if err != nil {
+		return nil
+	}
+	// git names the repository by its real path; the tree may not.
+	if real, err := filepath.EvalSymlinks(root); err == nil && real != root {
+		if rel, err := filepath.Rel(real, repo); err == nil {
+			repo = filepath.Join(root, rel)
+		}
+	}
+	status := map[string]rune{}
+	fields := strings.Split(string(out), "\x00")
+	for i := 0; i < len(fields); i++ {
+		e := fields[i]
+		if len(e) < 4 {
+			continue
+		}
+		x, y := e[0], e[1]
+		if x == 'R' || x == 'C' {
+			i++ // the old name follows
+		}
+		kind := 'M'
+		switch {
+		case x == '?' || x == 'A':
+			kind = 'A'
+		case x == 'D' || y == 'D':
+			kind = 'D'
+		}
+		path := filepath.Join(repo, filepath.FromSlash(strings.TrimSuffix(e[3:], "/")))
+		status[path] = kind
+		for dir := filepath.Dir(path); len(dir) > len(root) && strings.HasPrefix(dir, root); dir = filepath.Dir(dir) {
+			if _, ok := status[dir]; !ok {
+				status[dir] = '•'
+			}
+		}
+	}
+	return status
 }

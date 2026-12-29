@@ -126,6 +126,9 @@ func stageLines(path, after string, lines [][2]int, unstage bool) (int, error) {
 // reloadBases has every buffer load its gutter's base again, after the
 // index changed.
 func (m *Model) reloadBases() {
+	if m.tree != nil { // its git marks too
+		m.tree.build()
+	}
 	for _, b := range m.bufs {
 		if b.baseState == baseLoading {
 			b.baseStale = true // its answer is older than the change
