@@ -2,6 +2,7 @@ package editor
 
 import (
 	"code.knabel.dev/zirric-lang/hang/internal/diff"
+	"code.knabel.dev/zirric-lang/hang/internal/shell"
 	"encoding/json"
 	"os"
 	"sort"
@@ -72,6 +73,7 @@ func TestMatchesHelix(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
 			e := NewHelix(c.Text)
+			e.Shared().Shell = shell.Runner(shell.Default)
 			if c.Base != nil {
 				e.SetDiff(diff.Compare(*c.Base, c.Text))
 			}

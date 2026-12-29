@@ -18,6 +18,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/editorconfig"
 	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"code.knabel.dev/zirric-lang/hang/internal/recovery"
+	"code.knabel.dev/zirric-lang/hang/internal/shell"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 	"typefox.dev/lsp"
@@ -185,6 +186,8 @@ type Options struct {
 	Config config.Options
 	// Clipboard is the system clipboard; the default finds one.
 	Clipboard editor.Clipboard
+	// Shell runs the shell commands (| ! $); the default is sh -c.
+	Shell editor.ShellFunc
 	// Servers are the language servers to start for matching files.
 	Servers []hlsp.ServerConfig
 	// OpenExternal opens a web page a language server asks to show; nil
@@ -239,6 +242,10 @@ func newModel(opts Options) *Model {
 	}
 	shared := editor.NewSharedState()
 	shared.Clipboard = opts.Clipboard
+	shared.Shell = opts.Shell
+	if shared.Shell == nil {
+		shared.Shell = shell.Runner(shell.Default)
+	}
 	if shared.Clipboard == nil {
 		shared.Clipboard = systemClipboard()
 	}

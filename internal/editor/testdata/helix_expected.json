@@ -5872,5 +5872,124 @@
   "keys": "ctrl+c",
   "extents": "|\n|",
   "cursors": "^\n"
+ },
+ {
+  "name": "pipe upper",
+  "text": "foo bar\n",
+  "keys": "w | t r space a - z space A - Z enter",
+  "extents": "|FOO |bar\n",
+  "cursors": "FOO^ bar\n"
+ },
+ {
+  "name": "pipe upper word",
+  "text": "foo bar\n",
+  "keys": "e | t r space a - z space A - Z enter",
+  "extents": "|FOO| bar\n",
+  "cursors": "FO^O bar\n"
+ },
+ {
+  "name": "pipe line keeps newline",
+  "text": "foo\nbar\n",
+  "keys": "x | t r space a - z space A - Z enter",
+  "extents": "|FOO\n|bar\n",
+  "cursors": "FOO^\nbar\n"
+ },
+ {
+  "name": "pipe multi",
+  "text": "b a\nd c\n",
+  "keys": "x x s \\ w + enter | t r space a - z space A - Z enter",
+  "extents": "|B| |A|\n|D| |C|\n",
+  "cursors": "^B ^A\n^D ^C\n"
+ },
+ {
+  "name": "pipe sort lines",
+  "text": "c\nb\na\n",
+  "keys": "% | s o r t enter",
+  "extents": "|a\nb\nc\n|",
+  "cursors": "a\nb\nc^\n"
+ },
+ {
+  "name": "pipe backward",
+  "text": "foo bar\n",
+  "keys": "e alt+; | t r space a - z space A - Z enter",
+  "extents": "|FOO| bar\n",
+  "cursors": "^FOO bar\n"
+ },
+ {
+  "name": "pipe longer",
+  "text": "ab\n",
+  "keys": "x | s e d space s / a / x y z / enter",
+  "extents": "|xyzb\n|",
+  "cursors": "xyzb^\n"
+ },
+ {
+  "name": "pipe fails",
+  "text": "foo\n",
+  "keys": "| e x i t space 3 enter",
+  "extents": "|f|oo\n",
+  "cursors": "^foo\n"
+ },
+ {
+  "name": "pipe stderr",
+  "text": "foo\n",
+  "keys": "| e c h o space o o p s space > & 2 enter",
+  "extents": "|oops|oo\n",
+  "cursors": "oop^soo\n"
+ },
+ {
+  "name": "pipe to ignores",
+  "text": "foo\n",
+  "keys": "alt+| c a t enter",
+  "extents": "|f|oo\n",
+  "cursors": "^foo\n"
+ },
+ {
+  "name": "insert output",
+  "text": "foo bar\n",
+  "keys": "w ! e c h o space h i enter",
+  "extents": "|hi|foo bar\n",
+  "cursors": "h^ifoo bar\n"
+ },
+ {
+  "name": "append output",
+  "text": "foo bar\n",
+  "keys": "w alt+! e c h o space h i enter",
+  "extents": "foo |hi|bar\n",
+  "cursors": "foo h^ibar\n"
+ },
+ {
+  "name": "insert output multi",
+  "text": "a b\n",
+  "keys": "% s \\ w enter ! p r i n t f space x enter",
+  "extents": "|x|a |x|b\n",
+  "cursors": "^xa ^xb\n"
+ },
+ {
+  "name": "insert output newline kept",
+  "text": "foo\n",
+  "keys": "x ! e c h o space h i enter",
+  "extents": "|hi\n|foo\n",
+  "cursors": "hi^\nfoo\n"
+ },
+ {
+  "name": "keep pipe",
+  "text": "1 22 333\n",
+  "keys": "% s \\ d + enter $ g r e p space - q space 2 enter",
+  "extents": "1 |22| 333\n",
+  "cursors": "1 2^2 333\n"
+ },
+ {
+  "name": "keep pipe none",
+  "text": "a b\n",
+  "keys": "% s \\ w enter $ f a l s e enter",
+  "extents": "|a| |b|\n",
+  "cursors": "^a ^b\n"
+ },
+ {
+  "name": "keep pipe primary",
+  "text": "a b c\n",
+  "keys": "% s \\ w enter ) $ g r e p space - q space a enter",
+  "extents": "|a| b c\n",
+  "cursors": "^a b c\n"
  }
 ]

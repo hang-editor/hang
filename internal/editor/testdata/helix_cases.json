@@ -4202,5 +4202,90 @@
   "name": "comment empty file line",
   "text": "\n",
   "keys": "ctrl+c"
+ },
+ {
+  "name": "pipe upper",
+  "text": "foo bar\n",
+  "keys": "w | t r space a - z space A - Z enter"
+ },
+ {
+  "name": "pipe upper word",
+  "text": "foo bar\n",
+  "keys": "e | t r space a - z space A - Z enter"
+ },
+ {
+  "name": "pipe line keeps newline",
+  "text": "foo\nbar\n",
+  "keys": "x | t r space a - z space A - Z enter"
+ },
+ {
+  "name": "pipe multi",
+  "text": "b a\nd c\n",
+  "keys": "x x s \\ w + enter | t r space a - z space A - Z enter"
+ },
+ {
+  "name": "pipe sort lines",
+  "text": "c\nb\na\n",
+  "keys": "% | s o r t enter"
+ },
+ {
+  "name": "pipe backward",
+  "text": "foo bar\n",
+  "keys": "e alt+; | t r space a - z space A - Z enter"
+ },
+ {
+  "name": "pipe longer",
+  "text": "ab\n",
+  "keys": "x | s e d space s / a / x y z / enter"
+ },
+ {
+  "name": "pipe fails",
+  "text": "foo\n",
+  "keys": "| e x i t space 3 enter"
+ },
+ {
+  "name": "pipe stderr",
+  "text": "foo\n",
+  "keys": "| e c h o space o o p s space > & 2 enter"
+ },
+ {
+  "name": "pipe to ignores",
+  "text": "foo\n",
+  "keys": "alt+| c a t enter"
+ },
+ {
+  "name": "insert output",
+  "text": "foo bar\n",
+  "keys": "w ! e c h o space h i enter"
+ },
+ {
+  "name": "append output",
+  "text": "foo bar\n",
+  "keys": "w alt+! e c h o space h i enter"
+ },
+ {
+  "name": "insert output multi",
+  "text": "a b\n",
+  "keys": "% s \\ w enter ! p r i n t f space x enter"
+ },
+ {
+  "name": "insert output newline kept",
+  "text": "foo\n",
+  "keys": "x ! e c h o space h i enter"
+ },
+ {
+  "name": "keep pipe",
+  "text": "1 22 333\n",
+  "keys": "% s \\ d + enter $ g r e p space - q space 2 enter"
+ },
+ {
+  "name": "keep pipe none",
+  "text": "a b\n",
+  "keys": "% s \\ w enter $ f a l s e enter"
+ },
+ {
+  "name": "keep pipe primary",
+  "text": "a b c\n",
+  "keys": "% s \\ w enter ) $ g r e p space - q space a enter"
  }
 ]

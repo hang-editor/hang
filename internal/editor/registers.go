@@ -37,6 +37,8 @@ type Shared struct {
 	// Clipboard is the system clipboard; without one, + and * are ordinary
 	// registers.
 	Clipboard Clipboard
+	// Shell runs the shell commands; without one they fail.
+	Shell ShellFunc
 }
 
 // NewSharedState returns empty shared state.
