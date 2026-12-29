@@ -469,3 +469,70 @@ func (c *Client) Colors(ctx context.Context, uri string) ([]lsp.ColorInformation
 	err := c.Call(ctx, DocumentColor, &lsp.DocumentColorParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}}, &out)
 	return out, err
 }
+
+// WorkspaceDiagnostic asks for the diagnostics of the whole workspace.
+const WorkspaceDiagnostic = "workspace/diagnostic"
+
+// WorkspaceReport is the pulled report of one document of the workspace.
+type WorkspaceReport struct {
+	URI      string
+	Version  int32 // the open document's version it is for, or 0
+	ResultID string
+	// Unchanged means the last report still holds; Items is empty.
+	Unchanged bool
+	Items     []lsp.Diagnostic
+}
+
+// PullsWorkspace tells whether the server reports on the whole workspace.
+func (c *Client) PullsWorkspace() bool {
+	switch o := c.Caps.DiagnosticProvider; {
+	case o == nil:
+		return false
+	case o.DiagnosticOptions != nil:
+		return o.DiagnosticOptions.WorkspaceDiagnostics
+	case o.DiagnosticRegistrationOptions != nil:
+		return o.DiagnosticRegistrationOptions.WorkspaceDiagnostics
+	}
+	return false
+}
+
+// DiagnoseWorkspace asks for the diagnostics of every document the server
+// knows, passing the result ids of the last reports by URI.
+func (c *Client) DiagnoseWorkspace(ctx context.Context, previous map[string]string) ([]WorkspaceReport, error) {
+	if !c.PullsWorkspace() {
+		return nil, ErrUnsupported
+	}
+	p := &lsp.WorkspaceDiagnosticParams{PreviousResultIds: []lsp.PreviousResultID{}}
+	if o := c.Caps.DiagnosticProvider; o.DiagnosticOptions != nil {
+		p.Identifier = o.DiagnosticOptions.Identifier
+	} else if o.DiagnosticRegistrationOptions != nil {
+		p.Identifier = o.DiagnosticRegistrationOptions.Identifier
+	}
+	for uri, id := range previous {
+		p.PreviousResultIds = append(p.PreviousResultIds, lsp.PreviousResultID{URI: lsp.DocumentURI(uri), Value: id})
+	}
+	var res struct {
+		Items []struct {
+			Kind     string           `json:"kind"`
+			URI      string           `json:"uri"`
+			Version  *int32           `json:"version"`
+			ResultID string           `json:"resultId"`
+			Items    []lsp.Diagnostic `json:"items"`
+		} `json:"items"`
+	}
+	if err := c.Call(ctx, WorkspaceDiagnostic, p, &res); err != nil {
+		return nil, err
+	}
+	out := make([]WorkspaceReport, 0, len(res.Items))
+	for _, it := range res.Items {
+		r := WorkspaceReport{URI: it.URI, ResultID: it.ResultID, Unchanged: it.Kind == "unchanged", Items: it.Items}
+		if it.Version != nil {
+			r.Version = *it.Version
+		}
+		if !r.Unchanged && r.Items == nil {
+			r.Items = []lsp.Diagnostic{}
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}

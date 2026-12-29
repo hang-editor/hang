@@ -58,6 +58,9 @@ func (m *Model) lspPicker(kind string) tea.Cmd {
 		m.picker, m.pickerKind = picker.New(title), kind
 		m.picker.Ordered = true
 		m.picker.SetItems(m.diagnosticItems(kind == "workspace_diagnostics"))
+		if kind == "workspace_diagnostics" {
+			return m.pullWorkspace()
+		}
 	}
 	return nil
 }

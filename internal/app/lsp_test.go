@@ -1454,3 +1454,43 @@ func TestCommitCharacters(t *testing.T) {
 		t.Errorf("committed with (: %q", got)
 	}
 }
+
+func TestWorkspaceDiagnostics(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one bad\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_PULL=1")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 14)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+
+	// The picker asks the server about the whole workspace; the file that
+	// is not open shows up.
+	d.press("space D")
+	if m.picker == nil {
+		t.Fatal("no picker")
+	}
+	d.until("the workspace report", func() bool {
+		return !m.picker.Loading && strings.Contains(strings.Join(m.picker.Matches(), "\n"), "unopened problem")
+	})
+	if got := strings.Join(m.picker.Matches(), "\n"); !strings.Contains(got, "a.fake:1:5") || !strings.Contains(got, "unopened.fake:3:1") {
+		t.Errorf("matches:\n%s", got)
+	}
+	// Asking again sends the result ids: the unopened file's report is
+	// unchanged and stays.
+	d.press("esc space D")
+	c := m.b.docs[0].srv.client
+	d.until("asked twice", func() bool {
+		var n int
+		c.Call(context.Background(), "fake/wsPulls", nil, &n)
+		return n == 2 && !m.picker.Loading
+	})
+	if got := strings.Join(m.picker.Matches(), "\n"); !strings.Contains(got, "unopened problem") {
+		t.Errorf("after an unchanged report:\n%s", got)
+	}
+	if m.wsResults[c][hlsp.URI(filepath.Join(dir, "unopened.fake"))] != "u1" {
+		t.Errorf("result ids %v", m.wsResults[c])
+	}
+}

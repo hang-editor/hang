@@ -75,6 +75,9 @@ type Model struct {
 	inlayHints bool
 	// farDiags are diagnostics for files no buffer shows, by URI.
 	farDiags map[string]farDiagnostics
+	// wsResults are the result ids of each server's workspace diagnostic
+	// reports, by URI.
+	wsResults map[*hlsp.Client]map[string]string
 
 	// sig is the signature help shown in insert mode, or nil.
 	sig    *signature
@@ -372,6 +375,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspLenses(msg)
 	case lspFileTargets:
 		m.openTargets(msg.b, msg.targets)
+	case lspWorkspaceDiags:
+		m.lspWorkspaceDiags(msg)
 	case lspPulled:
 		m.lspPulled(msg)
 	case lspSaveEdits:

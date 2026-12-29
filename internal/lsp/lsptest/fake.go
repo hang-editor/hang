@@ -81,6 +81,7 @@ type fake struct {
 	resultIDs     int
 	// pulls counts diagnostic requests; diagSuffix ends their messages.
 	pulls      int
+	wsPulls    int
 	diagSuffix string
 	// fileOps records file operation messages.
 	fileOps []string
@@ -201,6 +202,33 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			report["relatedDocuments"] = map[string]any{far: map[string]any{"kind": "full", "items": diags}}
 		}
 		return report, nil
+	case "workspace/diagnostic": // the open documents, and unopened.fake next to them
+		var p lsp.WorkspaceDiagnosticParams
+		json.Unmarshal(req.Params, &p)
+		f.wsPulls++
+		previous := map[string]string{}
+		for _, r := range p.PreviousResultIds {
+			previous[string(r.URI)] = r.Value
+		}
+		items := []map[string]any{}
+		dir := ""
+		for uri := range f.docs {
+			dir = uri[:strings.LastIndex(uri, "/")+1]
+			items = append(items, map[string]any{"kind": "full", "uri": uri, "version": f.versions[uri],
+				"resultId": fmt.Sprintf("%d-%s", f.versions[uri], f.diagSuffix), "items": f.diagnose(uri)})
+		}
+		if dir != "" {
+			far := dir + "unopened.fake"
+			if previous[far] == "u1" {
+				items = append(items, map[string]any{"kind": "unchanged", "uri": far, "resultId": "u1"})
+			} else {
+				items = append(items, map[string]any{"kind": "full", "uri": far, "resultId": "u1", "items": []lsp.Diagnostic{{
+					Range: lsp.Range{Start: lsp.Position{Line: 2}}, Severity: lsp.SeverityWarning, Message: lsp.DiagnosticMessageFromString("unopened problem")}}})
+			}
+		}
+		return map[string]any{"items": items}, nil
+	case "fake/wsPulls":
+		return f.wsPulls, nil
 	case "fake/pulls":
 		return f.pulls, nil
 	case "fake/diagRefresh": // changes the messages and asks to pull again
@@ -1121,7 +1149,7 @@ func diagProvider() any {
 	if !pull {
 		return nil
 	}
-	return map[string]any{"interFileDependencies": true, "workspaceDiagnostics": false}
+	return map[string]any{"interFileDependencies": true, "workspaceDiagnostics": true}
 }
 
 func fileOps() map[string]any {
