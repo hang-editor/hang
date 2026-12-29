@@ -248,6 +248,35 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			changes[string(l.URI)] = append(changes[string(l.URI)], lsp.TextEdit{Range: l.Range, NewText: nu})
 		}
 		return map[string]any{"changes": changes}, nil
+	case "workspace/willCreateFiles", "workspace/willDeleteFiles":
+		// creating x.fake puts "uses x" atop the open documents; deleting
+		// it drops their uses of x
+		var p struct {
+			Files []struct {
+				URI string `json:"uri"`
+			} `json:"files"`
+		}
+		json.Unmarshal(req.Params, &p)
+		u := p.Files[0].URI
+		base := strings.TrimSuffix(filepath.Base(u), filepath.Ext(u))
+		create := req.Method == "workspace/willCreateFiles"
+		f.fileOps = append(f.fileOps, strings.TrimSuffix(strings.TrimPrefix(req.Method, "workspace/"), "Files")+" "+filepath.Base(u))
+		changes := map[string][]lsp.TextEdit{}
+		for doc, text := range f.docs {
+			if doc == u {
+				continue
+			}
+			if create {
+				changes[doc] = []lsp.TextEdit{{NewText: "uses " + base + "\n"}}
+				continue
+			}
+			for i, l := range strings.Split(text, "\n") {
+				if l == "uses "+base {
+					changes[doc] = append(changes[doc], lsp.TextEdit{Range: lsp.Range{Start: lsp.Position{Line: uint32(i)}, End: lsp.Position{Line: uint32(i + 1)}}})
+				}
+			}
+		}
+		return map[string]any{"changes": changes}, nil
 	case "workspace/didRenameFiles", "workspace/didCreateFiles", "workspace/didDeleteFiles":
 		var p struct {
 			Files []map[string]string `json:"files"`
@@ -1154,7 +1183,7 @@ func diagProvider() any {
 
 func fileOps() map[string]any {
 	fake := map[string]any{"filters": []map[string]any{{"scheme": "file", "pattern": map[string]any{"glob": "**/*.fake"}}}}
-	return map[string]any{"willRename": fake, "didRename": fake, "didCreate": fake, "didDelete": fake}
+	return map[string]any{"willRename": fake, "willCreate": fake, "willDelete": fake, "didRename": fake, "didCreate": fake, "didDelete": fake}
 }
 
 // occurrencesAll finds a word in every open document.

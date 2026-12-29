@@ -1494,3 +1494,71 @@ func TestWorkspaceDiagnostics(t *testing.T) {
 		t.Errorf("result ids %v", m.wsResults[c])
 	}
 }
+
+func TestCreateAndDeleteFiles(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "main\n"})
+	n := filepath.Join(dir, "n.fake")
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), n}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	c := m.bufs[0].docs[0].srv.client
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, " | ")
+	}
+
+	// A buffer whose file is not on disk yet cannot be deleted.
+	d.press("g n : r m enter")
+	if !m.isError || !strings.Contains(m.message, "not on disk") {
+		t.Errorf("message %q", m.message)
+	}
+
+	// Writing a new file lets the server edit the others first.
+	d.press("i x esc : w enter")
+	d.until("written", func() bool { return strings.Contains(m.message, "written") })
+	if got := m.bufs[0].ed.Text().String(); got != "uses n\nmain\n" {
+		t.Errorf("the other file: %q", got)
+	}
+	if b, _ := os.ReadFile(n); string(b) != "x" {
+		t.Errorf("n.fake: %q", b)
+	}
+	d.until("didCreate", func() bool { return strings.Contains(ops(), "didCreateFiles n.fake") })
+	if !strings.HasPrefix(ops(), "willCreate n.fake") {
+		t.Errorf("ops %q", ops())
+	}
+	// Writing it again creates nothing.
+	d.press("i y esc : w enter")
+	d.until("written again", func() bool { b, _ := os.ReadFile(n); return string(b) == "xy" })
+	if strings.Count(ops(), "willCreate") != 1 {
+		t.Errorf("ops %q", ops())
+	}
+
+	// Unsaved changes keep the file.
+	d.press("i z esc : d e l e t e enter")
+	if !m.isError || !strings.Contains(m.message, ":delete!") {
+		t.Errorf("message %q", m.message)
+	}
+	// :delete! lets the server edit the others, deletes the file and
+	// closes its buffer.
+	d.press(": d e l e t e ! enter")
+	d.until("deleted", func() bool { return strings.HasPrefix(m.message, "deleted") })
+	if _, err := os.Stat(n); err == nil {
+		t.Error("n.fake is still there")
+	}
+	if len(m.bufs) != 1 || m.b != m.bufs[0] {
+		t.Errorf("%d buffers", len(m.bufs))
+	}
+	if got := m.bufs[0].ed.Text().String(); got != "main\n" {
+		t.Errorf("after the delete: %q", got)
+	}
+	d.until("didDelete", func() bool { return strings.Contains(ops(), "didDeleteFiles n.fake") })
+	if !strings.Contains(ops(), "willDelete n.fake") {
+		t.Errorf("ops %q", ops())
+	}
+}

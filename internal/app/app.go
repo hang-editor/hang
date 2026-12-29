@@ -375,6 +375,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspLenses(msg)
 	case lspFileTargets:
 		m.openTargets(msg.b, msg.targets)
+	case lspWillFiles:
+		return m.lspWillFiles(msg)
 	case lspWorkspaceDiags:
 		m.lspWorkspaceDiags(msg)
 	case lspPulled:
@@ -541,7 +543,9 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	switch name {
 	case "w", "write":
 		b := m.b
-		return m.beforeWrite([]*buffer{b}, func() tea.Cmd { m.on(b, func() { m.write(args) }); return nil })
+		return m.willCreate(m.newFiles(b, args), func() tea.Cmd {
+			return m.beforeWrite([]*buffer{b}, func() tea.Cmd { m.on(b, func() { m.write(args) }); return nil })
+		})
 	case "format", "fmt":
 		return m.formatCommand(false)
 	case "q", "quit", "q!", "quit!":
@@ -626,16 +630,22 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		m.switchBuffer(1)
 	case "bp", "buffer-previous":
 		m.switchBuffer(-1)
+	case "delete", "rm", "delete!", "rm!":
+		return m.deleteCommand(strings.HasSuffix(name, "!"))
 	case "bc", "buffer-close", "bc!", "buffer-close!":
 		m.closeBuffer(strings.HasSuffix(name, "!"))
 	case "wa", "write-all":
-		return m.beforeWrite(m.modified(), func() tea.Cmd { m.writeAll(); return nil })
+		return m.willCreate(m.newFiles(nil, nil), func() tea.Cmd {
+			return m.beforeWrite(m.modified(), func() tea.Cmd { m.writeAll(); return nil })
+		})
 	case "wqa", "xa", "write-quit-all":
-		return m.beforeWrite(m.modified(), func() tea.Cmd {
-			if m.writeAll() {
-				return m.quit()
-			}
-			return nil
+		return m.willCreate(m.newFiles(nil, nil), func() tea.Cmd {
+			return m.beforeWrite(m.modified(), func() tea.Cmd {
+				if m.writeAll() {
+					return m.quit()
+				}
+				return nil
+			})
 		})
 	case "config-reload":
 		m.loadConfig()
@@ -650,16 +660,18 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		}
 	case "wq", "x", "write-quit":
 		b := m.b
-		return m.beforeWrite([]*buffer{b}, func() tea.Cmd {
-			ok := false
-			m.on(b, func() { ok = m.write(args) })
-			if !ok || m.closeWindow(m.win) {
+		return m.willCreate(m.newFiles(b, args), func() tea.Cmd {
+			return m.beforeWrite([]*buffer{b}, func() tea.Cmd {
+				ok := false
+				m.on(b, func() { ok = m.write(args) })
+				if !ok || m.closeWindow(m.win) {
+					return nil
+				}
+				if m.checkUnsaved() {
+					return m.quit()
+				}
 				return nil
-			}
-			if m.checkUnsaved() {
-				return m.quit()
-			}
-			return nil
+			})
 		})
 	default:
 		m.fail(fmt.Sprintf("no command %q", name))

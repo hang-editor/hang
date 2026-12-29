@@ -84,6 +84,14 @@ func (c *Client) WillCreate(ctx context.Context, path string) (*WorkspaceEdit, e
 	return c.fileEdit(ctx, WillCreateFiles, &lsp.CreateFilesParams{Files: []lsp.FileCreate{{URI: URI(path)}}})
 }
 
+// WillDelete asks for the edits to make before a file is deleted.
+func (c *Client) WillDelete(ctx context.Context, path string, dir bool) (*WorkspaceEdit, error) {
+	if !c.Wants(WillDeleteFiles, path, dir) {
+		return nil, nil
+	}
+	return c.fileEdit(ctx, WillDeleteFiles, &lsp.DeleteFilesParams{Files: []lsp.FileDelete{{URI: URI(path)}}})
+}
+
 func (c *Client) fileEdit(ctx context.Context, method string, params any) (*WorkspaceEdit, error) {
 	var raw json.RawMessage
 	if err := c.Call(ctx, method, params, &raw); err != nil {
