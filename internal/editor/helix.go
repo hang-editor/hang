@@ -219,24 +219,14 @@ var (
 
 	// Insert mode.
 	DeleteCharBackward = &Action{Name: "delete_char_backward", Help: "Delete previous char", Run: func(e *Editor, c Ctx) {
-		t := e.text
-		edits := make([]text.Edit, 0, len(e.sel.Ranges))
-		for _, r := range e.sel.Ranges {
-			pos := r.Cursor(t)
-			edits = append(edits, text.Edit{From: text.NthPrevGraphemeBoundary(t, pos, c.Count), To: pos})
-		}
-		e.Apply(text.NewChangeSet(t.Len(), mergeEdits(edits)), nil)
+		e.deleteBackward(c)
 	}}
 	InsertNewline = &Action{Name: "insert_newline", Help: "Insert newline char", Run: func(e *Editor, c Ctx) {
-		t := e.text
-		edits := make([]text.Edit, 0, len(e.sel.Ranges))
-		for _, r := range e.sel.Ranges {
-			pos := r.Cursor(t)
-			edits = append(edits, text.Edit{From: pos, To: pos, Text: "\n" + lineIndent(t, t.ByteToLine(pos))})
-		}
-		e.Apply(text.NewChangeSet(t.Len(), edits), nil)
+		e.insertNewline()
 	}}
-	InsertTab = &Action{Name: "insert_tab", Help: "Insert tab char", Run: func(e *Editor, c Ctx) { e.InsertText("\t") }}
+	InsertTab = &Action{Name: "smart_tab", Help: "Insert tab if all cursors have all whitespace to their left", Run: func(e *Editor, c Ctx) {
+		e.smartTab()
+	}}
 )
 
 func register(c Ctx) string {
@@ -474,6 +464,8 @@ func HelixModes() []*Mode {
 	if err := normal.BindSubmap("[", prev); err != nil {
 		panic(err)
 	}
+	normal.MustBind(">", IndentLines)
+	normal.MustBind("<", UnindentLines)
 	normal.MustBind("i", InsertMode)
 	normal.MustBind("a", AppendMode)
 	normal.MustBind("I", InsertAtLineStart)

@@ -63,6 +63,9 @@ type Editor struct {
 	text    text.Rope
 	sel     text.Selection
 	history *text.History
+	// indent is the indent unit, such as "\t" or four spaces.
+	indent string
+
 	// hunks are the changes against git or the disk, set by the program.
 	hunks []diff.Hunk
 
@@ -123,6 +126,10 @@ func NewShared(s string, modes []*Mode, initial string, shared *Shared) *Editor 
 	}
 	e.stack = []frame{{mode: e.modeNamed(initial)}}
 	e.sel = text.Single(0, 0).EnsureInvariants(e.text)
+	e.indent = DetectIndent(e.text)
+	if e.indent == "" {
+		e.indent = DefaultIndent
+	}
 	return e
 }
 

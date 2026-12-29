@@ -338,6 +338,8 @@ Highlighting comes from providers behind one Go interface, `syntax.Provider`. Ea
 - **Zirric itself:** Chroma has no Zirric lexer, and `zirric lsp` has no semantic tokens yet. hang therefore ships a Chroma lexer for Zirric, written as one XML file.
 - **Indentation** without syntax trees: keep the previous line's indent, indent after the openers and dedent on the closers the language definition lists. Servers that offer `onTypeFormatting` or formatting do the rest.
 
+> **Built (M4), the first half:** Helix's behaviour without a syntax tree, checked in 120 recorded cases. The indent unit is detected from the first 1,000 lines as Helix does (tabs, or 1 to 16 spaces), and is a tab when unsure. `>` and `<` indent and unindent the selected lines; enter drops whitespace before the cursor and indents to the old line's level in whole units; tab inserts a unit when only whitespace is left of every cursor and otherwise does nothing (Helix moves to the end of the syntax node there); backspace in the indentation removes back to the previous unit. Still to do: openers and closers per language, `.editorconfig`, and a per-language default unit.
+
 ### tree-sitter later
 
 `syntax.Provider` leaves room for tree-sitter without changing anything else. A build with the `treesitter` tag adds a provider that uses the cgo bindings, plus the syntax-tree movements from section 5. Releases for selected platforms, such as macOS and Linux on amd64 and arm64, can ship that build. All others ship the pure Go build. `:syntax-info` shows which providers a binary has.

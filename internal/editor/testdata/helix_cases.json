@@ -1132,5 +1132,605 @@
   "text": "alpha\nbeta\n",
   "base": "alpha\nbeta\n",
   "keys": "g e [ g"
+ },
+ {
+  "name": "indent flat >",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": ">"
+ },
+ {
+  "name": "indent flat 2 >",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "2 >"
+ },
+ {
+  "name": "indent flat x >",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "x >"
+ },
+ {
+  "name": "indent flat % >",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "% >"
+ },
+ {
+  "name": "indent flat % <",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "% <"
+ },
+ {
+  "name": "indent flat j <",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j <"
+ },
+ {
+  "name": "indent flat j 2 <",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j 2 <"
+ },
+ {
+  "name": "indent flat j x x <",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j x x <"
+ },
+ {
+  "name": "indent flat % > u",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "% > u"
+ },
+ {
+  "name": "indent flat j A enter x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j A enter x esc"
+ },
+ {
+  "name": "indent flat j A space space enter x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j A space space enter x esc"
+ },
+ {
+  "name": "indent flat j I enter esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j I enter esc"
+ },
+ {
+  "name": "indent flat o x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "o x esc"
+ },
+ {
+  "name": "indent flat j j A enter enter x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j j A enter enter x esc"
+ },
+ {
+  "name": "indent flat j I tab x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j I tab x esc"
+ },
+ {
+  "name": "indent flat j A tab x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j A tab x esc"
+ },
+ {
+  "name": "indent flat j I tab tab backspace x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j I tab tab backspace x esc"
+ },
+ {
+  "name": "indent flat j A backspace backspace esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j A backspace backspace esc"
+ },
+ {
+  "name": "indent flat j I backspace esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j I backspace esc"
+ },
+ {
+  "name": "indent flat j j I backspace x esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j j I backspace x esc"
+ },
+ {
+  "name": "indent flat g l i enter esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "g l i enter esc"
+ },
+ {
+  "name": "indent flat j v j > esc",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j v j > esc"
+ },
+ {
+  "name": "indent flat % s . enter >",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "% s . enter >"
+ },
+ {
+  "name": "indent flat j x y P >",
+  "text": "one\ntwo\n\nthree\n",
+  "keys": "j x y P >"
+ },
+ {
+  "name": "indent tabs >",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": ">"
+ },
+ {
+  "name": "indent tabs 2 >",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "2 >"
+ },
+ {
+  "name": "indent tabs x >",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "x >"
+ },
+ {
+  "name": "indent tabs % >",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "% >"
+ },
+ {
+  "name": "indent tabs % <",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "% <"
+ },
+ {
+  "name": "indent tabs j <",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j <"
+ },
+ {
+  "name": "indent tabs j 2 <",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j 2 <"
+ },
+ {
+  "name": "indent tabs j x x <",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j x x <"
+ },
+ {
+  "name": "indent tabs % > u",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "% > u"
+ },
+ {
+  "name": "indent tabs j A enter x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j A enter x esc"
+ },
+ {
+  "name": "indent tabs j A space space enter x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j A space space enter x esc"
+ },
+ {
+  "name": "indent tabs j I enter esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j I enter esc"
+ },
+ {
+  "name": "indent tabs o x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "o x esc"
+ },
+ {
+  "name": "indent tabs j j A enter enter x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j j A enter enter x esc"
+ },
+ {
+  "name": "indent tabs j I tab x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j I tab x esc"
+ },
+ {
+  "name": "indent tabs j A tab x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j A tab x esc"
+ },
+ {
+  "name": "indent tabs j I tab tab backspace x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j I tab tab backspace x esc"
+ },
+ {
+  "name": "indent tabs j A backspace backspace esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j A backspace backspace esc"
+ },
+ {
+  "name": "indent tabs j I backspace esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j I backspace esc"
+ },
+ {
+  "name": "indent tabs j j I backspace x esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j j I backspace x esc"
+ },
+ {
+  "name": "indent tabs g l i enter esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "g l i enter esc"
+ },
+ {
+  "name": "indent tabs j v j > esc",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j v j > esc"
+ },
+ {
+  "name": "indent tabs % s . enter >",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "% s . enter >"
+ },
+ {
+  "name": "indent tabs j x y P >",
+  "text": "fn {\n\tbody\n\t\tdeep\n}\n",
+  "keys": "j x y P >"
+ },
+ {
+  "name": "indent two >",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": ">"
+ },
+ {
+  "name": "indent two 2 >",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "2 >"
+ },
+ {
+  "name": "indent two x >",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "x >"
+ },
+ {
+  "name": "indent two % >",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "% >"
+ },
+ {
+  "name": "indent two % <",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "% <"
+ },
+ {
+  "name": "indent two j <",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j <"
+ },
+ {
+  "name": "indent two j 2 <",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j 2 <"
+ },
+ {
+  "name": "indent two j x x <",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j x x <"
+ },
+ {
+  "name": "indent two % > u",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "% > u"
+ },
+ {
+  "name": "indent two j A enter x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j A enter x esc"
+ },
+ {
+  "name": "indent two j A space space enter x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j A space space enter x esc"
+ },
+ {
+  "name": "indent two j I enter esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j I enter esc"
+ },
+ {
+  "name": "indent two o x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "o x esc"
+ },
+ {
+  "name": "indent two j j A enter enter x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j j A enter enter x esc"
+ },
+ {
+  "name": "indent two j I tab x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j I tab x esc"
+ },
+ {
+  "name": "indent two j A tab x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j A tab x esc"
+ },
+ {
+  "name": "indent two j I tab tab backspace x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j I tab tab backspace x esc"
+ },
+ {
+  "name": "indent two j A backspace backspace esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j A backspace backspace esc"
+ },
+ {
+  "name": "indent two j I backspace esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j I backspace esc"
+ },
+ {
+  "name": "indent two j j I backspace x esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j j I backspace x esc"
+ },
+ {
+  "name": "indent two g l i enter esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "g l i enter esc"
+ },
+ {
+  "name": "indent two j v j > esc",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j v j > esc"
+ },
+ {
+  "name": "indent two % s . enter >",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "% s . enter >"
+ },
+ {
+  "name": "indent two j x y P >",
+  "text": "a:\n  b:\n    c\n  d\n",
+  "keys": "j x y P >"
+ },
+ {
+  "name": "indent four >",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": ">"
+ },
+ {
+  "name": "indent four 2 >",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "2 >"
+ },
+ {
+  "name": "indent four x >",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "x >"
+ },
+ {
+  "name": "indent four % >",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "% >"
+ },
+ {
+  "name": "indent four % <",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "% <"
+ },
+ {
+  "name": "indent four j <",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j <"
+ },
+ {
+  "name": "indent four j 2 <",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j 2 <"
+ },
+ {
+  "name": "indent four j x x <",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j x x <"
+ },
+ {
+  "name": "indent four % > u",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "% > u"
+ },
+ {
+  "name": "indent four j A enter x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j A enter x esc"
+ },
+ {
+  "name": "indent four j A space space enter x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j A space space enter x esc"
+ },
+ {
+  "name": "indent four j I enter esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j I enter esc"
+ },
+ {
+  "name": "indent four o x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "o x esc"
+ },
+ {
+  "name": "indent four j j A enter enter x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j j A enter enter x esc"
+ },
+ {
+  "name": "indent four j I tab x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j I tab x esc"
+ },
+ {
+  "name": "indent four j A tab x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j A tab x esc"
+ },
+ {
+  "name": "indent four j I tab tab backspace x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j I tab tab backspace x esc"
+ },
+ {
+  "name": "indent four j A backspace backspace esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j A backspace backspace esc"
+ },
+ {
+  "name": "indent four j I backspace esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j I backspace esc"
+ },
+ {
+  "name": "indent four j j I backspace x esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j j I backspace x esc"
+ },
+ {
+  "name": "indent four g l i enter esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "g l i enter esc"
+ },
+ {
+  "name": "indent four j v j > esc",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j v j > esc"
+ },
+ {
+  "name": "indent four % s . enter >",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "% s . enter >"
+ },
+ {
+  "name": "indent four j x y P >",
+  "text": "if x:\n    y\n    if z:\n        w\n",
+  "keys": "j x y P >"
+ },
+ {
+  "name": "indent mixed >",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": ">"
+ },
+ {
+  "name": "indent mixed 2 >",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "2 >"
+ },
+ {
+  "name": "indent mixed x >",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "x >"
+ },
+ {
+  "name": "indent mixed % >",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "% >"
+ },
+ {
+  "name": "indent mixed % <",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "% <"
+ },
+ {
+  "name": "indent mixed j <",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j <"
+ },
+ {
+  "name": "indent mixed j 2 <",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j 2 <"
+ },
+ {
+  "name": "indent mixed j x x <",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j x x <"
+ },
+ {
+  "name": "indent mixed % > u",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "% > u"
+ },
+ {
+  "name": "indent mixed j A enter x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j A enter x esc"
+ },
+ {
+  "name": "indent mixed j A space space enter x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j A space space enter x esc"
+ },
+ {
+  "name": "indent mixed j I enter esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j I enter esc"
+ },
+ {
+  "name": "indent mixed o x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "o x esc"
+ },
+ {
+  "name": "indent mixed j j A enter enter x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j j A enter enter x esc"
+ },
+ {
+  "name": "indent mixed j I tab x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j I tab x esc"
+ },
+ {
+  "name": "indent mixed j A tab x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j A tab x esc"
+ },
+ {
+  "name": "indent mixed j I tab tab backspace x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j I tab tab backspace x esc"
+ },
+ {
+  "name": "indent mixed j A backspace backspace esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j A backspace backspace esc"
+ },
+ {
+  "name": "indent mixed j I backspace esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j I backspace esc"
+ },
+ {
+  "name": "indent mixed j j I backspace x esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j j I backspace x esc"
+ },
+ {
+  "name": "indent mixed g l i enter esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "g l i enter esc"
+ },
+ {
+  "name": "indent mixed j v j > esc",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j v j > esc"
+ },
+ {
+  "name": "indent mixed % s . enter >",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "% s . enter >"
+ },
+ {
+  "name": "indent mixed j x y P >",
+  "text": "a\n  b\n\tc\n   d\n",
+  "keys": "j x y P >"
  }
 ]

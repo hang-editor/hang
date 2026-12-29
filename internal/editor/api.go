@@ -164,6 +164,7 @@ func builtinCommands() []keys.Command {
 		RecordMacro, ReplayMacro, ReplaceWithYanked, ReplaceSelectionsWithClipboard, YankToClipboard,
 		YankMainSelectionToClipboard, PasteClipboardAfter, PasteClipboardBefore, InsertRegister,
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
+		IndentLines, UnindentLines,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,
 	}
 }
