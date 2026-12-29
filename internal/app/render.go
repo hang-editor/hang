@@ -346,8 +346,15 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		}
 
 		ranges := rangesIn(sel, start, max(end, start+1))
-		spans := win.b.hl.In(start, end)
+		spans, sem := win.b.hl.In(start, end), win.b.sem.In(start, end)
 		classAt := func(p int) syntax.Class {
+			// The server's classes win over the lexer's.
+			for len(sem) > 0 && sem[0].To <= p {
+				sem = sem[1:]
+			}
+			if len(sem) > 0 && sem[0].From <= p {
+				return sem[0].Class
+			}
 			for len(spans) > 0 && spans[0].To <= p {
 				spans = spans[1:]
 			}

@@ -40,6 +40,15 @@ func TestGopls(t *testing.T) {
 		case ev := <-events:
 			if d, ok := ev.(hlsp.Diagnostics); ok && len(d.Items) > 0 {
 				t.Logf("%s: %s", d.Items[0].Range, *d.Items[0].Message.String)
+				if !c.Supports(hlsp.SemanticTokens) {
+					t.Log("gopls offers no semantic tokens")
+					return
+				}
+				tokens, err := c.SemanticTokens(ctx, hlsp.URI(path))
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Logf("%d semantic tokens, first %+v", len(tokens), tokens)
 				return
 			}
 		case <-ctx.Done():

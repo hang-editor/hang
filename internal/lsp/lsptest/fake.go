@@ -67,11 +67,13 @@ func (stdio) Write(b []byte) (int, error)                      { return os.Stdou
 func (stdio) Close() error                                     { return nil }
 
 type fake struct {
-	mu       sync.Mutex
-	conn     *jsonrpc2.Connection
-	docs     map[string]string
-	versions map[string]int32
-	utf16    bool
+	mu   sync.Mutex
+	conn *jsonrpc2.Connection
+	docs map[string]string
+	// tokenRequests counts semantic token requests.
+	tokenRequests int
+	versions      map[string]int32
+	utf16         bool
 }
 
 func (f *fake) Bind(_ context.Context, conn *jsonrpc2.Connection) (jsonrpc2.ConnectionOptions, error) {
@@ -104,9 +106,11 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentRangeFormattingProvider": true,
 			"renameProvider":                  map[string]any{"prepareProvider": true},
 			"documentSymbolProvider":          true,
-			"workspaceSymbolProvider":         true,
-			"codeActionProvider":              map[string]any{"resolveProvider": true},
-			"executeCommandProvider":          map[string]any{"commands": []string{"fake.makeFile"}}},
+			"semanticTokensProvider": map[string]any{"full": true,
+				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
+			"workspaceSymbolProvider": true,
+			"codeActionProvider":      map[string]any{"resolveProvider": true},
+			"executeCommandProvider":  map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -175,6 +179,18 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.SignatureHelpParams
 		json.Unmarshal(req.Params, &p)
 		return f.signature(string(p.TextDocument.URI), p.Position), nil
+	case "textDocument/semanticTokens/full":
+		var p lsp.SemanticTokensParams
+		json.Unmarshal(req.Params, &p)
+		f.tokenRequests++
+		return map[string]any{"data": f.tokens(string(p.TextDocument.URI))}, nil
+	case "fake/tokenRequests":
+		return f.tokenRequests, nil
+	case "fake/refresh": // asks the client for tokens again
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "workspace/semanticTokens/refresh", nil).Await(ctx, nil)
+		f.mu.Lock()
+		return nil, err
 	case "textDocument/documentSymbol":
 		var p lsp.DocumentSymbolParams
 		json.Unmarshal(req.Params, &p)
@@ -576,4 +592,45 @@ func (f *fake) workspaceSymbols(query string) any {
 		}
 	}
 	return out
+}
+
+// tokens classifies "func" and "var"/"const" as keywords and the names
+// after them as functions, variables and read-only variables.
+func (f *fake) tokens(uri string) []uint32 {
+	s := f.docs[uri]
+	var data []uint32
+	var prevLine, prevChar uint32
+	emit := func(from, to int, typ, mods uint32) {
+		start, end := f.position(s, from), f.position(s, to)
+		dl, dc := start.Line-prevLine, start.Character
+		if dl == 0 {
+			dc = start.Character - prevChar
+		}
+		data = append(data, dl, dc, end.Character-start.Character, typ, mods)
+		prevLine, prevChar = start.Line, start.Character
+	}
+	off := 0
+	for _, line := range strings.SplitAfter(s, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 {
+			var typ, mods uint32
+			switch fields[0] {
+			case "func":
+				typ = 1
+			case "var":
+				typ = 2
+			case "const":
+				typ, mods = 2, 2
+			default:
+				off += len(line)
+				continue
+			}
+			kw := off + strings.Index(line, fields[0])
+			emit(kw, kw+len(fields[0]), 0, 0)
+			name := kw + len(fields[0]) + strings.Index(line[kw-off+len(fields[0]):], fields[1])
+			emit(name, name+len(fields[1]), typ, mods)
+		}
+		off += len(line)
+	}
+	return data
 }

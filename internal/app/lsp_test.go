@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"context"
 	"os"
 	"path/filepath"
@@ -532,4 +533,50 @@ func TestSymbolAndDiagnosticPickers(t *testing.T) {
 	if !strings.HasSuffix(m.b.path, "elsewhere.fake") {
 		t.Errorf("opened %s", m.b.path)
 	}
+}
+
+func TestSemanticTokens(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "func run\nvar x\nconst y\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", lsptest.UTF16)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 40, 8)
+	classAt := func(p int) syntax.Class {
+		for _, s := range m.b.sem.Spans {
+			if s.From <= p && p < s.To {
+				return s.Class
+			}
+		}
+		return syntax.None
+	}
+	d.until("tokens", func() bool { return len(m.b.sem.Spans) == 6 })
+	if classAt(0) != syntax.Keyword || classAt(5) != syntax.Function || classAt(13) != syntax.Variable || classAt(21) != syntax.Constant {
+		t.Errorf("classes %+v", m.b.sem.Spans)
+	}
+
+	// Edits move the classes until the new answer arrives, which follows
+	// the text.
+	d.press("i x x esc")
+	if s := m.b.sem.Spans[0]; s.From != 2 || s.To != 6 {
+		t.Errorf("moved at once: %+v", s)
+	}
+	d.until("tokens for the new text", func() bool { return m.b.sem.Version == m.b.ed.Version() && !m.b.semBusy })
+	if classAt(2) != syntax.None || classAt(11) != syntax.Keyword || classAt(15) != syntax.Variable {
+		t.Errorf("xxfunc is not a keyword, var still is: %+v", m.b.sem.Spans)
+	}
+
+	// The server can ask for every document's tokens again.
+	count := func() int {
+		var n int
+		if err := m.b.docs[0].srv.client.Call(context.Background(), "fake/tokenRequests", nil, &n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	before := count()
+	go m.b.docs[0].srv.client.Call(context.Background(), "fake/refresh", nil, nil)
+	d.until("asked again", func() bool { return count() > before })
 }

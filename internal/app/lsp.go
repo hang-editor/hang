@@ -221,6 +221,14 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 				m.message = name + ": " + oneLine(ev.Text)
 			}
 		}
+	case hlsp.Refresh:
+		for _, b := range m.bufs {
+			for _, d := range b.docs {
+				if d.srv.client == ev.Client {
+					b.semAsked = -1
+				}
+			}
+		}
 	case hlsp.ApplyEdit:
 		err := m.applyWorkspaceEdit(ev.Client, ev.Edit)
 		if err != nil {

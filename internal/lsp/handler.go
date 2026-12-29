@@ -39,7 +39,11 @@ func (h *handler) WorkspaceFolders(context.Context) ([]lsp.WorkspaceFolder, erro
 }
 
 func (h *handler) Configuration(_ context.Context, p *lsp.ParamConfiguration) ([]lsp.LSPAny, error) {
-	return make([]lsp.LSPAny, len(p.Items)), nil // no settings yet: null for each
+	out := make([]lsp.LSPAny, len(p.Items))
+	for i, it := range p.Items {
+		out[i] = h.c.Config.Section(it.Section)
+	}
+	return out, nil
 }
 
 // ApplyEdit hands the edit to the program and waits for it to be applied.
@@ -80,12 +84,17 @@ func (h *handler) Event(context.Context, *any) error                            
 func (h *handler) WorkDoneProgressCreate(context.Context, *lsp.WorkDoneProgressCreateParams) error {
 	return nil
 }
-func (h *handler) CodeLensRefresh(context.Context) error       { return nil }
-func (h *handler) DiagnosticRefresh(context.Context) error     { return nil }
-func (h *handler) FoldingRangeRefresh(context.Context) error   { return nil }
-func (h *handler) InlayHintRefresh(context.Context) error      { return nil }
-func (h *handler) InlineValueRefresh(context.Context) error    { return nil }
-func (h *handler) SemanticTokensRefresh(context.Context) error { return nil }
+func (h *handler) CodeLensRefresh(context.Context) error     { return nil }
+func (h *handler) DiagnosticRefresh(context.Context) error   { return nil }
+func (h *handler) FoldingRangeRefresh(context.Context) error { return nil }
+func (h *handler) InlayHintRefresh(context.Context) error    { return nil }
+func (h *handler) InlineValueRefresh(context.Context) error  { return nil }
+
+// SemanticTokensRefresh asks for the tokens of every document again.
+func (h *handler) SemanticTokensRefresh(context.Context) error {
+	h.c.send(Refresh{Client: h.c})
+	return nil
+}
 func (h *handler) TextDocumentContentRefresh(context.Context, *lsp.TextDocumentContentRefreshParams) error {
 	return nil
 }

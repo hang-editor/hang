@@ -26,6 +26,36 @@ type ServerConfig struct {
 	// AutoFormat formats documents with the server before they are
 	// written, as Helix's auto-format.
 	AutoFormat bool
+	// Settings are sent as initialization options and answer
+	// workspace/configuration: a section is looked up by its dotted path,
+	// where a first part naming the server is skipped.
+	Settings map[string]any
+}
+
+// Section returns the settings below a dotted section name, or all of
+// them for "", or nil.
+func (c ServerConfig) Section(section string) any {
+	var cur any = c.Settings
+	if c.Settings == nil {
+		return nil
+	}
+	parts := strings.Split(section, ".")
+	if parts[0] == c.Name {
+		parts = parts[1:]
+	}
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		m, ok := cur.(map[string]any)
+		if !ok {
+			return nil
+		}
+		if cur, ok = m[p]; !ok {
+			return nil
+		}
+	}
+	return cur
 }
 
 // LanguageID returns the language id of path, if the server serves it.
@@ -101,7 +131,8 @@ func Path(uri string) string {
 func Defaults() []ServerConfig {
 	return []ServerConfig{
 		{Name: "gopls", Command: []string{"gopls"}, Files: map[string]string{".go": "go", "go.mod": "go.mod", "go.work": "go.work"},
-			RootMarkers: []string{"go.work", "go.mod", ".git"}, AutoFormat: true},
+			RootMarkers: []string{"go.work", "go.mod", ".git"}, AutoFormat: true,
+			Settings: map[string]any{"semanticTokens": true}},
 		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric"},
 			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true},
 		{Name: "rust-analyzer", Command: []string{"rust-analyzer"}, Files: map[string]string{".rs": "rust"},

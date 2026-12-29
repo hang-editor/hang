@@ -36,6 +36,9 @@ type (
 		Text   string
 		Log    bool
 	}
+	// Refresh asks for the semantic tokens of the server's documents
+	// again.
+	Refresh struct{ Client *Client }
 	// Exited reports that the server process ended.
 	Exited struct {
 		Client *Client
@@ -133,6 +136,9 @@ func (c *Client) initialize(ctx context.Context) error {
 			WorkspaceFolders: []lsp.WorkspaceFolder{{URI: URI(c.Root), Name: filepath.Base(c.Root)}},
 		},
 	}
+	if c.Config.Settings != nil {
+		params.InitializationOptions = c.Config.Settings
+	}
 	var raw json.RawMessage
 	if err := lsp.Call(ctx, c.conn, "initialize", &params, &raw); err != nil {
 		return err
@@ -164,7 +170,11 @@ func capabilities() lsp.ClientCapabilities {
 			References:         &lsp.ReferenceClientCapabilities{},
 			Formatting:         &lsp.DocumentFormattingClientCapabilities{},
 			Rename:             &lsp.RenameClientCapabilities{PrepareSupport: true},
-			DocumentSymbol:     lsp.DocumentSymbolClientCapabilities{HierarchicalDocumentSymbolSupport: true},
+			SemanticTokens: lsp.SemanticTokensClientCapabilities{
+				Requests:   lsp.ClientSemanticTokensRequestOptions{Full: &lsp.ClientSemanticTokensRequestOptionsFull{Bool: ptr(true)}},
+				TokenTypes: TokenTypes, TokenModifiers: TokenModifiers, Formats: []lsp.TokenFormat{"relative"},
+				AugmentsSyntaxTokens: true},
+			DocumentSymbol: lsp.DocumentSymbolClientCapabilities{HierarchicalDocumentSymbolSupport: true},
 			CodeAction: lsp.CodeActionClientCapabilities{IsPreferredSupport: true, DisabledSupport: true, DataSupport: true,
 				ResolveSupport: &lsp.ClientCodeActionResolveOptions{Properties: []string{"edit"}},
 				CodeActionLiteralSupport: lsp.ClientCodeActionLiteralOptions{CodeActionKind: lsp.ClientCodeActionKindOptions{
@@ -185,7 +195,8 @@ func capabilities() lsp.ClientCapabilities {
 			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,
 				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},
 			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{},
-			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{}},
+			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{},
+			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true}},
 	}
 }
 
@@ -375,3 +386,5 @@ func (c *Client) Call(ctx context.Context, method string, params, result any) er
 	c.flush(ctx) // requests see the notifications sent before them
 	return lsp.Call(ctx, c.conn, method, params, result)
 }
+
+func ptr[T any](v T) *T { return &v }

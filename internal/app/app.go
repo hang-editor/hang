@@ -96,6 +96,11 @@ type buffer struct {
 	hl     syntax.Highlights
 	lexed  int
 	lexing bool
+	// sem are the language server's classes, drawn over hl; semAsked is
+	// the version last asked for, semBusy is true while a request runs.
+	sem      syntax.Highlights
+	semAsked int
+	semBusy  bool
 
 	// Recovery: recovered is the version last copied, onDisk whether a
 	// copy exists, and offer a copy left by an earlier session.
@@ -182,7 +187,8 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 	ed := editor.NewShared(contents, m.modes, "normal", m.shared)
 	ed.Path = path
 	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
-		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
+		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
+		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1}
 	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
 	m.bufs = append(m.bufs, b)
 	return b
@@ -235,7 +241,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncDiff(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncDiff(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -260,6 +266,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspTokens:
+		m.lspTokens(msg)
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:

@@ -246,3 +246,26 @@ func TestParseSymbols(t *testing.T) {
 		t.Errorf("symbol information: %+v %v", syms, err)
 	}
 }
+
+func TestDecodeTokens(t *testing.T) {
+	legend := lsp.SemanticTokensLegend{TokenTypes: []string{"a", "b"}, TokenModifiers: []string{"x", "y"}}
+	got := DecodeTokens([]uint32{1, 2, 3, 0, 0, 0, 4, 1, 1, 2, 2, 1, 5, 7, 3}, legend)
+	want := []Token{{1, 2, 3, "a", nil}, {1, 6, 1, "b", []string{"y"}}, {3, 1, 5, "", []string{"x", "y"}}}
+	if len(got) != 3 {
+		t.Fatalf("%+v", got)
+	}
+	for i := range want {
+		if got[i].Line != want[i].Line || got[i].Char != want[i].Char || got[i].Len != want[i].Len || got[i].Type != want[i].Type ||
+			strings.Join(got[i].Modifiers, ",") != strings.Join(want[i].Modifiers, ",") {
+			t.Errorf("token %d: %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}
+
+func TestSettingsSection(t *testing.T) {
+	c := ServerConfig{Name: "gopls", Settings: map[string]any{"a": map[string]any{"b": 1}, "c": true}}
+	if c.Section("gopls") == nil || c.Section("") == nil || c.Section("gopls.a.b") != 1 || c.Section("a.b") != 1 ||
+		c.Section("c") != true || c.Section("a.x") != nil || c.Section("c.d") != nil || (ServerConfig{}).Section("x") != nil {
+		t.Error("sections")
+	}
+}
