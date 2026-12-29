@@ -91,6 +91,9 @@ type Editor struct {
 	machine keys.Machine
 	// awaiting receives the next key's text, for commands like f and r.
 	awaiting func(arg string)
+	// expansions are the selections before each expand_selection, for
+	// shrink_selection.
+	expansions []text.Selection
 	// awaitCancel runs when the awaited key types nothing, such as esc.
 	awaitCancel func()
 	// goals are the visual columns vertical motions aim for, per range.

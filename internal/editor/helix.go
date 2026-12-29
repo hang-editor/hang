@@ -477,6 +477,12 @@ func HelixModes() []*Mode {
 	if err := normal.BindSubmap("m", match); err != nil {
 		panic(err)
 	}
+	for _, k := range []string{"alt+o", "alt+up"} {
+		normal.MustBind(k, ExpandSelection)
+	}
+	for _, k := range []string{"alt+i", "alt+down"} {
+		normal.MustBind(k, ShrinkSelection)
+	}
 	next, prev := keys.New("Right bracket"), keys.New("Left bracket")
 	next.MustBind("g", GotoNextChange)
 	next.MustBind("G", GotoLastChange)

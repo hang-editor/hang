@@ -856,3 +856,43 @@ func TestSelectReferences(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestExpandSelection(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "alpha beta\ngamma\n", "b.txt": "f(x, y)\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.txt")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	selected := func() string {
+		r := m.b.ed.Selection().PrimaryRange()
+		return m.b.ed.Text().Slice(r.From(), r.To())
+	}
+	// With the server: the word, the line, the document.
+	d.press("w l")
+	for _, want := range []string{"beta", "alpha beta", "alpha beta\ngamma\n"} {
+		d.press("alt+o")
+		d.until(want, func() bool { return selected() == want })
+	}
+	d.press("alt+i alt+i")
+	if selected() != "beta" {
+		t.Errorf("shrunk to %q", selected())
+	}
+
+	// Without one: brackets.
+	d.press("g n")
+	if m.b.path != filepath.Join(dir, "b.txt") {
+		t.Fatalf("buffer %q", m.b.path)
+	}
+	d.press("f x ; alt+o")
+	if selected() != "x, y" {
+		t.Errorf("inside the parentheses: %q", selected())
+	}
+	d.press("alt+o")
+	if selected() != "(x, y)" {
+		t.Errorf("around: %q", selected())
+	}
+}

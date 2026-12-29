@@ -169,7 +169,7 @@ func builtinCommands() []keys.Command {
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,
 		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
-		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, SelectReferences, MatchBrackets, SelectTextobjectInner, SelectTextobjectAround, SurroundAdd, SurroundReplace, SurroundDelete, Completion, FormatSelections, RenameSymbol, CodeAction,
+		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, SelectReferences, MatchBrackets, SelectTextobjectInner, SelectTextobjectAround, SurroundAdd, SurroundReplace, SurroundDelete, ExpandSelection, ShrinkSelection, Completion, FormatSelections, RenameSymbol, CodeAction,
 		SymbolPicker, WorkspaceSymbolPicker, DiagnosticsPicker, WorkspaceDiagnosticsPicker,
 		GotoNextDiag, GotoPrevDiag, GotoFirstDiag, GotoLastDiag,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,

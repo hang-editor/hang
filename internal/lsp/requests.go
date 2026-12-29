@@ -46,6 +46,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.HoverProvider != nil
 	case DocumentHighlight:
 		return caps.DocumentHighlightProvider != nil
+	case SelectionRange:
+		return caps.SelectionRangeProvider != nil
 	case Completion:
 		return caps.CompletionProvider != nil
 	case SemanticTokens:
@@ -207,6 +209,46 @@ func (c *Client) Highlights(ctx context.Context, uri string, pos lsp.Position) (
 	out := make([]lsp.Range, len(res))
 	for i, h := range res {
 		out[i] = h.Range
+	}
+	return out, nil
+}
+
+// SelectionRange asks for the ranges around positions, from the smallest.
+const SelectionRange = "textDocument/selectionRange"
+
+// SelectionRanges returns, for each position, the ranges that contain it,
+// from the innermost to the outermost.
+func (c *Client) SelectionRanges(ctx context.Context, uri string, positions []lsp.Position) ([][]lsp.Range, error) {
+	if !c.Supports(SelectionRange) {
+		return nil, ErrUnsupported
+	}
+	var raw json.RawMessage
+	params := &lsp.SelectionRangeParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Positions: positions}
+	if err := c.Call(ctx, SelectionRange, params, &raw); err != nil {
+		return nil, err
+	}
+	return parseSelectionRanges(raw)
+}
+
+func parseSelectionRanges(raw json.RawMessage) ([][]lsp.Range, error) {
+	type node struct {
+		Range  lsp.Range       `json:"range"`
+		Parent json.RawMessage `json:"parent"`
+	}
+	var roots []json.RawMessage
+	if err := json.Unmarshal(raw, &roots); err != nil {
+		return nil, err
+	}
+	out := make([][]lsp.Range, len(roots))
+	for i, r := range roots {
+		for depth := 0; len(r) > 0 && string(r) != "null" && depth < 1000; depth++ {
+			var n node
+			if err := json.Unmarshal(r, &n); err != nil {
+				return nil, err
+			}
+			out[i] = append(out[i], n.Range)
+			r = n.Parent
+		}
 	}
 	return out, nil
 }

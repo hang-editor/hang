@@ -60,6 +60,11 @@ func TestGopls(t *testing.T) {
 				if err != nil || len(uses) != 2 {
 					t.Errorf("highlights of x: %v %v", uses, err)
 				}
+				chains, err := c.SelectionRanges(ctx, hlsp.URI(path), []lsp.Position{{Line: 4, Character: 16}})
+				if err != nil || len(chains) != 1 || len(chains[0]) < 3 {
+					t.Errorf("selection ranges: %v %v", chains, err)
+				}
+				t.Logf("selection ranges around x: %v", chains)
 				if len(hints) < 2 {
 					t.Error("gopls should hint the type of x and the parameter n")
 				}

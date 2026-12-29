@@ -309,6 +309,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspExpanded:
+		m.lspExpanded(msg)
 	case lspHighlights:
 		m.lspHighlights(msg)
 	case lspItem:
@@ -416,6 +418,8 @@ func (m *Model) effects() tea.Cmd {
 				cmds = append(cmds, m.renameSymbol())
 			case "code_action":
 				cmds = append(cmds, m.codeActions())
+			case "expand_selection":
+				cmds = append(cmds, m.expandSelection())
 			default:
 				cmds = append(cmds, m.lspRequest(eff.Name))
 			}

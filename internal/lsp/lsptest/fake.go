@@ -113,6 +113,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"workspaceSymbolProvider":   true,
 			"inlayHintProvider":         true,
 			"documentHighlightProvider": true,
+			"selectionRangeProvider":    true,
 			"codeActionProvider":        map[string]any{"resolveProvider": true},
 			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -175,6 +176,20 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		json.Unmarshal(req.Params, &p)
 		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
 		return f.occurrences(string(p.TextDocument.URI), word), nil
+	case "textDocument/selectionRange": // the word, its line, the document
+		var p lsp.SelectionRangeParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		s := f.docs[uri]
+		var out []any
+		for _, pos := range p.Positions {
+			_, from, to := f.wordAt(uri, pos)
+			whole := map[string]any{"range": lsp.Range{End: f.position(s, len(s))}}
+			line := map[string]any{"range": lsp.Range{Start: lsp.Position{Line: pos.Line},
+				End: f.position(s, f.offset(s, lsp.Position{Line: pos.Line + 1})-1)}, "parent": whole}
+			out = append(out, map[string]any{"range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, "parent": line})
+		}
+		return out, nil
 	case "textDocument/documentHighlight": // the word's uses in this document
 		var p lsp.DocumentHighlightParams
 		json.Unmarshal(req.Params, &p)
