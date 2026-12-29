@@ -356,6 +356,8 @@ Highlighting comes from providers behind one Go interface, `syntax.Provider`. Ea
 > **Built (M4), differently:** markers compare against `HEAD`, as Helix does, and read it with `git show HEAD:./<file>`, so they need a `git` binary for now; without one, or outside a repository, there are no markers. The line diff is Myers' algorithm in `internal/diff` (under 1 ms for a small edit in 20,000 lines; past 4,000 edits the rest becomes one hunk). It runs in the background like highlighting, and a save reloads the base. `] g`, `[ g`, `] G` and `[ G` jump between changes and match Helix in 29 recorded cases; the oracle takes a `base` text, which it commits to a fresh repository. Reading git without the binary (go-git, or the index format) is still to do.
 - Unsaved edits are written to a recovery file every few seconds. A crashed or killed session can be restored.
 
+> **Built (M4):** every 2 seconds, buffers changed since their last copy are written in the background to `$XDG_STATE_HOME/hang/recovery` (default `~/.local/state/hang/recovery`), one JSON file per file, named after a hash of its absolute path, readable by the user only and replaced atomically. Saving, `:q!`, `:buffer-close!` and undoing back to the saved text remove the copy. Opening a file with a copy left by a session that ended offers `:recover` (one undoable change) and `:recover-discard`; until then the copy is not overwritten. A copy whose process still runs is reported as another session editing the file. Buffers without a file name are not copied yet.
+
 ## 10. MCP and agents
 
 With Go, both directions are possible:

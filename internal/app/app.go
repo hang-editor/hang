@@ -13,6 +13,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/recovery"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
@@ -25,6 +26,9 @@ type Model struct {
 	b      *buffer
 	shared *editor.Shared
 	modes  []*editor.Mode
+
+	// recovering is true while copies of unsaved buffers are written.
+	recovering bool
 
 	// picker is open over the text, or nil.
 	picker     *picker.Picker
@@ -62,6 +66,13 @@ type buffer struct {
 	lexed  int
 	lexing bool
 
+	// Recovery: recovered is the version last copied, onDisk whether a
+	// copy exists, and offer a copy left by an earlier session.
+	recovered  int
+	onDisk     bool
+	offer      *recovery.Entry
+	recoverErr error
+
 	// Changes against git: base is the file's text in HEAD, or nil.
 	baseState int
 	base      *string
@@ -77,6 +88,8 @@ type Options struct {
 	Config config.Options
 	// Clipboard is the system clipboard; the default finds one.
 	Clipboard editor.Clipboard
+	// RecoveryDir is where copies of unsaved buffers go; "" keeps none.
+	RecoveryDir string
 	// Root is the folder the file picker lists; "" is the working
 	// directory.
 	Root string
@@ -126,7 +139,7 @@ func newModel(opts Options) *Model {
 func (m *Model) addBuffer(path, contents string) *buffer {
 	ed := editor.NewShared(contents, m.modes, "normal", m.shared)
 	ed.Path = path
-	b := &buffer{ed: ed, path: path, saved: ed.Revision(),
+	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1,
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
 	m.bufs = append(m.bufs, b)
 	return b
@@ -149,6 +162,7 @@ func (m *Model) openFile(path string) (*buffer, error) {
 	if !exists {
 		m.message = "[new file]"
 	}
+	m.checkRecovery(b)
 	return b, nil
 }
 
@@ -161,7 +175,9 @@ func (m *Model) show(b *buffer) {
 // Editor returns the editor, for tests.
 func (m *Model) Editor() *editor.Editor { return m.b.ed }
 
-func (m *Model) Init() tea.Cmd { return tea.Batch(m.syncHighlights(), m.syncDiff()) }
+func (m *Model) Init() tea.Cmd {
+	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery())
+}
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
@@ -180,6 +196,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lexedResult(msg)
 	case filesListed:
 		m.filesListed(msg)
+	case recoveryTick:
+		return tea.Batch(m.saveRecovery(), m.tickRecovery())
+	case recoveryWritten:
+		m.recoveryWritten(msg)
 	case baseLoaded:
 		m.baseLoaded(msg)
 	case diffed:
@@ -251,7 +271,14 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		}
 		return m.quit()
 	case "q!", "quit!", "qa!", "quit-all!":
+		for _, b := range m.bufs {
+			m.dropRecovery(b) // the changes are thrown away on purpose
+		}
 		return m.quit()
+	case "recover":
+		m.recover()
+	case "recover-discard":
+		m.discardRecovery()
 	case "o", "open", "e", "edit":
 		if len(args) == 0 {
 			m.fail("which file? use :open <path>")
@@ -313,6 +340,7 @@ func (m *Model) write(args []string) bool {
 		return false
 	}
 	m.b.saved = m.b.ed.Revision()
+	m.dropRecovery(m.b)
 	m.b.baseState = baseUnknown
 	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
 	return true
@@ -381,6 +409,7 @@ func (m *Model) closeBuffer(force bool) {
 		if b != m.b {
 			continue
 		}
+		m.dropRecovery(b)
 		m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
 		if len(m.bufs) == 0 {
 			m.show(m.addBuffer("", ""))
