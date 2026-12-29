@@ -78,21 +78,30 @@ func (m *Model) rows(w *window, line int) int {
 func (m *Model) step(w *window, v vpos, n int) (vpos, int) {
 	last := w.b.ed.Text().LenLines() - 1
 	moved := 0
+	ed := w.b.ed
 	for ; n > 0; n-- {
+		next := v.line + 1
+		for next <= last && ed.Hidden(next) { // folded lines take no rows
+			next++
+		}
 		if v.row+1 < m.rows(w, v.line) {
 			v.row++
-		} else if v.line < last {
-			v = vpos{v.line + 1, 0}
+		} else if next <= last {
+			v = vpos{next, 0}
 		} else {
 			break
 		}
 		moved++
 	}
 	for ; n < 0; n++ {
+		prev := v.line - 1
+		for prev > 0 && ed.Hidden(prev) {
+			prev--
+		}
 		if v.row > 0 {
 			v.row--
-		} else if v.line > 0 {
-			v = vpos{v.line - 1, m.rows(w, v.line-1) - 1}
+		} else if prev >= 0 {
+			v = vpos{prev, m.rows(w, prev) - 1}
 		} else {
 			break
 		}
@@ -229,7 +238,12 @@ func (m *Model) wrapWidth(w *window) int {
 // counting the rows of soft-wrapped lines.
 func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 	w.left = 0
-	rows := func(l int) int { return m.lineLayout(w, l, wrap).Rows() }
+	rows := func(l int) int {
+		if w.b.ed.Hidden(l) { // folded lines take no rows
+			return 0
+		}
+		return m.lineLayout(w, l, wrap).Rows()
+	}
 	curRow := m.lineLayout(w, line, wrap).RowOf(pos)
 	// above counts the rows from the window's top to the cursor's row.
 	above := func() int {
@@ -250,6 +264,9 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 				w.topRow--
 			} else if w.top > 0 {
 				w.top--
+				for w.top > 0 && w.b.ed.Hidden(w.top) {
+					w.top--
+				}
 				w.topRow = rows(w.top) - 1
 			}
 		}
@@ -260,6 +277,9 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 			w.topRow++
 		} else {
 			w.top, w.topRow = w.top+1, 0
+			for w.b.ed.Hidden(w.top) {
+				w.top++
+			}
 		}
 	}
 }
@@ -297,4 +317,41 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*l
 		styles = append(styles, &styleHint)
 	}
 	return editor.LayoutLineWith(t, line, wrap, w.b.ed.TabWidth(), virt), styles
+}
+
+// scrollFolded keeps the cursor's line on screen with the scroll margin
+// when lines are folded away, counting only the lines shown.
+func (m *Model) scrollFolded(w *window, line, h, mg int) {
+	ed := w.b.ed
+	w.topRow = 0
+	for w.top > 0 && ed.Hidden(w.top) {
+		w.top--
+	}
+	// up moves the top up k shown lines.
+	up := func(k int) {
+		for k > 0 && w.top > 0 {
+			w.top--
+			if !ed.Hidden(w.top) {
+				k--
+			}
+		}
+	}
+	// shown counts the shown lines from the top to line, up to h.
+	shown := func() int {
+		n := 0
+		for l := w.top; l < line && n <= h; l++ {
+			if !ed.Hidden(l) {
+				n++
+			}
+		}
+		return n
+	}
+	switch {
+	case line < w.top || shown() < mg:
+		w.top = line
+		up(mg)
+	case shown() > h-mg-1:
+		w.top = line
+		up(h - mg - 1)
+	}
 }

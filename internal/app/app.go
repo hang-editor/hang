@@ -1060,6 +1060,7 @@ func (m *Model) scroll() {
 	}
 	w := m.win
 	h := m.textHeight()
+	w.b.ed.RevealSelection() // what the cursor moved to is never folded away
 	t := w.b.ed.Text()
 	pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
@@ -1068,12 +1069,16 @@ func (m *Model) scroll() {
 		m.scrollWrapped(w, line, pos, h, mg, wrap)
 		return
 	}
-	w.topRow = 0
-	if line < w.top+mg {
-		w.top = max(line-mg, 0)
-	}
-	if line >= w.top+h-mg {
-		w.top = line - h + mg + 1
+	if len(w.b.ed.Folds()) > 0 {
+		m.scrollFolded(w, line, h, mg)
+	} else {
+		w.topRow = 0
+		if line < w.top+mg {
+			w.top = max(line-mg, 0)
+		}
+		if line >= w.top+h-mg {
+			w.top = line - h + mg + 1
+		}
 	}
 	w.top = max(0, min(w.top, t.LenLines()-1))
 

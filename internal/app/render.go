@@ -370,6 +370,9 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		skip = win.topRow
 	}
 	for line := win.top; len(lines) < height; line++ {
+		if line < t.LenLines() && win.b.ed.Hidden(line) {
+			continue // folded away
+		}
 		if line >= t.LenLines() {
 			var r row
 			r.add(strings.Repeat(" ", gw-2)+"~", &styleGutter, gw-1)
@@ -565,6 +568,14 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		if !put(h.label, hintStyle(h)) {
 			break
 		}
+	}
+	if last, ok := win.b.ed.FoldAfter(line); ok {
+		n := last - line
+		label := fmt.Sprintf("⋯ %d lines", n) // after the line end's cell
+		if n == 1 {
+			label = "⋯ 1 line"
+		}
+		put(label, &styleHint)
 	}
 	if c.wrap == 0 {
 		if ls := win.b.lenses.on(start, max(end, start+1)); len(ls) > 0 && win.b.lenses.version == win.b.ed.Version() {

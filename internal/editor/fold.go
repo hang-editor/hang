@@ -1,0 +1,239 @@
+package editor
+
+import (
+	"sort"
+	"strings"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// Fold is a closed fold: lines hidden behind the line before them, the
+// fold's header. From and To are the starts of the first and the last
+// hidden line, so the fold moves with edits.
+type Fold struct{ From, To int }
+
+// Lines returns the first and the last hidden line.
+func (f Fold) Lines(t text.Rope) (first, last int) {
+	return t.ByteToLine(f.From), t.ByteToLine(f.To)
+}
+
+// Folds returns the closed folds, by position.
+func (e *Editor) Folds() []Fold { return e.folds }
+
+// FoldLines hides the lines first to last behind the line before first.
+func (e *Editor) FoldLines(first, last int) {
+	if first < 1 || last < first || last >= e.text.LenLines() {
+		return
+	}
+	e.folds = append(e.folds, Fold{e.text.LineStart(first), e.text.LineStart(last)})
+	sort.Slice(e.folds, func(i, j int) bool { return e.folds[i].From < e.folds[j].From })
+}
+
+// Hidden reports whether a line is inside a closed fold.
+func (e *Editor) Hidden(line int) bool {
+	for _, f := range e.folds {
+		if first, last := f.Lines(e.text); first <= line && line <= last {
+			return true
+		}
+	}
+	return false
+}
+
+// FoldAfter returns the last line hidden behind a fold's header line, or
+// false when line is no header. Folds inside a fold count as part of it.
+func (e *Editor) FoldAfter(line int) (int, bool) {
+	last, ok := -1, false
+	for _, f := range e.folds {
+		if first, l := f.Lines(e.text); first == line+1 && l > last {
+			last, ok = l, true
+		}
+	}
+	return last, ok
+}
+
+// mapFolds moves folds through a change; a fold whose lines went away
+// is dropped.
+func (e *Editor) mapFolds(c text.ChangeSet) {
+	out := e.folds[:0]
+	for _, f := range e.folds {
+		f = Fold{c.MapPos(f.From, text.Before), c.MapPos(f.To, text.Before)}
+		first, last := f.Lines(e.text)
+		if first >= 1 && first <= last {
+			out = append(out, Fold{e.text.LineStart(first), e.text.LineStart(last)})
+		}
+	}
+	e.folds = out
+}
+
+// revealSelection opens the folds the cursors are in, so what a command
+// moved to is never hidden.
+func (e *Editor) revealSelection() {
+	if len(e.folds) == 0 {
+		return
+	}
+	out := e.folds[:0]
+	for _, f := range e.folds {
+		first, last := f.Lines(e.text)
+		hit := false
+		for _, r := range e.sel.Ranges {
+			if l := e.text.ByteToLine(r.Cursor(e.text)); first <= l && l <= last {
+				hit = true
+			}
+		}
+		if !hit {
+			out = append(out, f)
+		}
+	}
+	e.folds = out
+}
+
+// RevealSelection opens the folds the cursors are in.
+func (e *Editor) RevealSelection() { e.revealSelection() }
+
+// lineIndent is the columns of a line's indentation, or -1 when the line
+// is blank.
+func (e *Editor) lineIndent(line int) int {
+	t := e.text
+	from, to := t.LineStart(line), t.Len()
+	if line+1 < t.LenLines() {
+		to = t.LineStart(line + 1)
+	}
+	s := strings.TrimRight(t.Slice(from, to), "\r\n")
+	if strings.TrimSpace(s) == "" {
+		return -1
+	}
+	col := 0
+	for _, r := range s {
+		switch r {
+		case ' ':
+			col++
+		case '\t':
+			col += e.TabWidth() - col%e.TabWidth()
+		default:
+			return col
+		}
+	}
+	return col
+}
+
+// indentFold finds the block of lines indented deeper than a header: the
+// line itself when the next lines are deeper, else the nearest less
+// indented line above. It returns the header and the block's lines.
+func (e *Editor) indentFold(line int) (header, first, last int, ok bool) {
+	n := e.text.LenLines()
+	next := func(l int) int { // the next non-blank line after l, or -1
+		for l++; l < n; l++ {
+			if e.lineIndent(l) >= 0 {
+				return l
+			}
+		}
+		return -1
+	}
+	header = -1
+	if in := e.lineIndent(line); in >= 0 {
+		if nl := next(line); nl >= 0 && e.lineIndent(nl) > in {
+			header = line
+		}
+	}
+	if header < 0 {
+		in := e.lineIndent(line)
+		if in < 0 { // a blank line belongs to the block after it
+			if nl := next(line); nl >= 0 {
+				in = e.lineIndent(nl)
+			}
+		}
+		for l := line - 1; l >= 0; l-- {
+			if li := e.lineIndent(l); li >= 0 && li < in {
+				header = l
+				break
+			}
+		}
+	}
+	if header < 0 {
+		return 0, 0, 0, false
+	}
+	in := e.lineIndent(header)
+	last = header
+	for l := header + 1; l < n; l++ {
+		li := e.lineIndent(l)
+		if li >= 0 && li <= in {
+			break
+		}
+		if li >= 0 {
+			last = l // blank lines at the end stay shown
+		}
+	}
+	return header, header + 1, last, last > header
+}
+
+var (
+	ToggleFold = &Action{Name: "toggle_fold", Help: "Fold or unfold the block at the cursor", Run: func(e *Editor, c Ctx) {
+		t := e.text
+		line := t.ByteToLine(e.sel.PrimaryRange().Cursor(t))
+		if _, ok := e.FoldAfter(line); ok {
+			out := e.folds[:0]
+			for _, f := range e.folds {
+				if first, _ := f.Lines(t); first != line+1 {
+					out = append(out, f)
+				}
+			}
+			e.folds = out
+			return
+		}
+		header, first, last, ok := e.indentFold(line)
+		if !ok {
+			e.Message = "Nothing to fold here."
+			return
+		}
+		e.FoldLines(first, last)
+		if line != header { // the cursor goes to the header, as in Vim
+			e.SetSelection(text.Selection{Ranges: []text.Range{text.Point(t.LineStart(header) + max(e.lineIndent(header), 0))}})
+		}
+	}}
+	OpenAllFolds = &Action{Name: "open_all_folds", Help: "Unfold every fold", Run: func(e *Editor, c Ctx) {
+		e.folds = nil
+	}}
+)
+
+// verticalMove moves a range up or down as m does, stepping over closed
+// folds as if they were one line.
+func (e *Editor) verticalMove(m *Motion, in MotionInput) (text.Range, int) {
+	if len(e.folds) == 0 {
+		return m.VerticalMove(in)
+	}
+	t := e.text
+	count := max(in.Ctx.Count, 1)
+	r, goal := in.Range, in.Goal
+	for ; count > 0; count-- {
+		in.Range, in.Goal, in.Ctx.Count = r, goal, 1
+		nr, ng := m.VerticalMove(in)
+		from, to := t.ByteToLine(r.Cursor(t)), t.ByteToLine(nr.Cursor(t))
+		if to != from && e.Hidden(to) {
+			down := to > from
+			target := to
+			for target >= 0 && target < t.LenLines() && e.Hidden(target) {
+				if down {
+					target++
+				} else {
+					target--
+				}
+			}
+			if target < 0 || target >= t.LenLines() {
+				break // a fold at the end: nothing to move to
+			}
+			nr, ng = MoveVertically(t, r, abs(target-from), down, in.Extend, goal, in.TabWidth)
+		}
+		if nr == r {
+			break
+		}
+		r, goal = nr, ng
+	}
+	return r, goal
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}

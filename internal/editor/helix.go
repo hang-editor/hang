@@ -599,6 +599,8 @@ func HelixModes() []*Mode {
 			a    *Action
 		}{
 			{[]string{"z", "c"}, AlignViewCenter},
+			{[]string{"a"}, ToggleFold},
+			{[]string{"R"}, OpenAllFolds},
 			{[]string{"t"}, AlignViewTop},
 			{[]string{"b"}, AlignViewBottom},
 			{[]string{"m"}, AlignViewMiddle},

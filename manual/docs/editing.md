@@ -59,6 +59,15 @@ The status line shows the mode (`NOR`, `INS`, `SEL`).
 `"` and a letter choose a register for the next yank, paste or macro.
 `space y` and `space p` use the system clipboard.
 
+## Folding
+
+`z a` folds the block at the cursor: the lines indented deeper than its
+first line hide behind it, which shows how many there are (`⋯ 12
+lines`). On a folded line `z a` unfolds it again, and `z R` unfolds
+everything. `j` and `k` step over a fold as over one line; anything else
+that moves the cursor into one, such as a search or `g g` with a count,
+opens it.
+
 ## The mouse
 
 - Click to put the cursor there; the window under the pointer gets the

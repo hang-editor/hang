@@ -101,7 +101,7 @@ func (e *Editor) applyMotionAs(m *Motion, c Ctx, behavior MotionBehavior) {
 		var proposed text.Range
 		ok := true
 		if m.Vertical {
-			proposed, newGoals[i] = m.VerticalMove(in)
+			proposed, newGoals[i] = e.verticalMove(m, in)
 		} else {
 			proposed, ok = m.Move(in)
 		}

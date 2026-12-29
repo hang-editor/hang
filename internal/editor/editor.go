@@ -60,6 +60,7 @@ type frame struct {
 
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
+	folds      []Fold // closed folds, by position
 	tabWidth   int    // columns between tab stops; 0 is DefaultTabWidth
 	lineEnding string // the line break new lines get; "" is "\n"
 	// Jumps is the jump list in use: the editor's own, or the one of the
@@ -404,6 +405,7 @@ func (e *Editor) HandleKeys(seq string) {
 }
 
 func (e *Editor) afterCommand() {
+	e.revealSelection()
 	if e.awaiting == nil && !e.Mode().Insert {
 		e.Commit()
 	}
