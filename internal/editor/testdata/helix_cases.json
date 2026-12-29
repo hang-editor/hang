@@ -4532,5 +4532,115 @@
   "name": "reflow multi selection",
   "text": "aaa bbb ccc ddd\neee fff ggg hhh\n",
   "keys": "x C : r e f l o w space 8 enter"
+ },
+ {
+  "name": "date increment 0 2021-11-24 ctrl+a",
+  "text": "2021-11-24\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 1 2021-12-31 ctrl+a",
+  "text": "2021-12-31\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 2 2021-03-01 ctrl+x",
+  "text": "2021-03-01\n",
+  "keys": "x _ ctrl+x"
+ },
+ {
+  "name": "date increment 3 2024/02/28 2 ctrl+a",
+  "text": "2024/02/28\n",
+  "keys": "x _ 2 ctrl+a"
+ },
+ {
+  "name": "date increment 4 2021-11-24 07:12:23 ctrl+a",
+  "text": "2021-11-24 07:12:23\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 5 2021-11-24 23:59 ctrl+a",
+  "text": "2021-11-24 23:59\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 6 2021/11/24 00:00 ctrl+x",
+  "text": "2021/11/24 00:00\n",
+  "keys": "x _ ctrl+x"
+ },
+ {
+  "name": "date increment 7 Wed Nov 24 2021 ctrl+a",
+  "text": "Wed Nov 24 2021\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 8 Thu Nov 24 2021 ctrl+a",
+  "text": "Thu Nov 24 2021\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 9 24-Nov-2021 1 0 ctrl+a",
+  "text": "24-Nov-2021\n",
+  "keys": "x _ 1 0 ctrl+a"
+ },
+ {
+  "name": "date increment 10 2021 Nov 24 ctrl+x",
+  "text": "2021 Nov 24\n",
+  "keys": "x _ ctrl+x"
+ },
+ {
+  "name": "date increment 11 Nov 24, 2021 ctrl+a",
+  "text": "Nov 24, 2021\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 12 7:21:53 am ctrl+a",
+  "text": "7:21:53 am\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 13 11:59 pm ctrl+a",
+  "text": "11:59 pm\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 14 12:00 AM ctrl+x",
+  "text": "12:00 AM\n",
+  "keys": "x _ ctrl+x"
+ },
+ {
+  "name": "date increment 15 0:21 am ctrl+a",
+  "text": "0:21 am\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 16 23:24:23 ctrl+a",
+  "text": "23:24:23\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 17 23:59 ctrl+a",
+  "text": "23:59\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 18 00:00 ctrl+x",
+  "text": "00:00\n",
+  "keys": "x _ ctrl+x"
+ },
+ {
+  "name": "date increment 19 2021-02-30 ctrl+a",
+  "text": "2021-02-30\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment 20 29:00 ctrl+a",
+  "text": "29:00\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "date increment multiple",
+  "text": "2021-11-24\n12:30\n",
+  "keys": "% s . + enter ctrl+a"
  }
 ]

@@ -145,6 +145,9 @@ func (e *Editor) increment(c Ctx, sign int64) {
 		frag := r.Fragment(t)
 		from := r.From() + diff
 		n, ok := incrementInteger(frag, amount)
+		if !ok {
+			n, ok = incrementDateTime(frag, amount)
+		}
 		amount += by
 		if !ok {
 			ranges = append(ranges, text.Range{Anchor: from, Head: r.To() + diff})
