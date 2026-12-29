@@ -4,6 +4,7 @@
 package editor
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
 
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
@@ -62,6 +63,9 @@ type Editor struct {
 	text    text.Rope
 	sel     text.Selection
 	history *text.History
+	// hunks are the changes against git or the disk, set by the program.
+	hunks []diff.Hunk
+
 	// shared is what all buffers of a program have in common.
 	shared *Shared
 

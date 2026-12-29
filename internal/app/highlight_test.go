@@ -71,8 +71,8 @@ func TestHighlighting(t *testing.T) {
 
 func TestStaleLexResultIsMoved(t *testing.T) {
 	m := New("main.go", sample, Options{})
-	cmd := m.Init()
-	press(m, "i x x esc") // edit while the first lex is out
+	cmd := m.syncHighlights() // what Init starts
+	press(m, "i x x esc")     // edit while the first lex is out
 	msg := cmd()
 	m.Update(msg)
 	if m.b.lexed == m.b.ed.Version() {
@@ -85,7 +85,7 @@ func TestStaleLexResultIsMoved(t *testing.T) {
 
 func TestPlainTextHasNoLexer(t *testing.T) {
 	m := New("notes.txt", "hello", Options{})
-	if m.b.lexer != nil || m.Init() != nil {
+	if m.b.lexer != nil || m.syncHighlights() != nil {
 		t.Error("plain text needs no lexer")
 	}
 }

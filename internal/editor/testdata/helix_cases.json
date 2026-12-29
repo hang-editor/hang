@@ -958,5 +958,179 @@
   "name": "registers Q w Q \" _ q",
   "text": "one two three\nfour  five_six\n\tseven(eight, nine);\n",
   "keys": "Q w Q \" _ q"
+ },
+ {
+  "name": "changes ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g"
+ },
+ {
+  "name": "changes ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g ] g"
+ },
+ {
+  "name": "changes ] g ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g ] g ] g"
+ },
+ {
+  "name": "changes ] g ] g ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g ] g ] g ] g"
+ },
+ {
+  "name": "changes 2 ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "2 ] g"
+ },
+ {
+  "name": "changes 9 ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "9 ] g"
+ },
+ {
+  "name": "changes g e [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e [ g"
+ },
+ {
+  "name": "changes g e [ g [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e [ g [ g"
+ },
+ {
+  "name": "changes g e 2 [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e 2 [ g"
+ },
+ {
+  "name": "changes g e 9 [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e 9 [ g"
+ },
+ {
+  "name": "changes ] G",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] G"
+ },
+ {
+  "name": "changes [ G",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "[ G"
+ },
+ {
+  "name": "changes g g [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g g [ g"
+ },
+ {
+  "name": "changes j ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j ] g"
+ },
+ {
+  "name": "changes j j j j ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j j j j ] g"
+ },
+ {
+  "name": "changes j j j j j j j [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j j j j j j j [ g"
+ },
+ {
+  "name": "changes v ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "v ] g"
+ },
+ {
+  "name": "changes v ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "v ] g ] g"
+ },
+ {
+  "name": "changes g e v [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e v [ g"
+ },
+ {
+  "name": "changes % s e enter ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "% s e enter ] g"
+ },
+ {
+  "name": "changes j j j j [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j j j j [ g"
+ },
+ {
+  "name": "changes j [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j [ g"
+ },
+ {
+  "name": "changes g e ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e ] g"
+ },
+ {
+  "name": "changes appended ] g",
+  "text": "alpha\nbeta\ngamma\n",
+  "base": "alpha\nbeta\n",
+  "keys": "] g"
+ },
+ {
+  "name": "changes none ] g",
+  "text": "alpha\nbeta\n",
+  "base": "alpha\nbeta\n",
+  "keys": "] g"
+ },
+ {
+  "name": "changes appended [ G",
+  "text": "alpha\nbeta\ngamma\n",
+  "base": "alpha\nbeta\n",
+  "keys": "[ G"
+ },
+ {
+  "name": "changes none [ G",
+  "text": "alpha\nbeta\n",
+  "base": "alpha\nbeta\n",
+  "keys": "[ G"
+ },
+ {
+  "name": "changes appended g e [ g",
+  "text": "alpha\nbeta\ngamma\n",
+  "base": "alpha\nbeta\n",
+  "keys": "g e [ g"
+ },
+ {
+  "name": "changes none g e [ g",
+  "text": "alpha\nbeta\n",
+  "base": "alpha\nbeta\n",
+  "keys": "g e [ g"
  }
 ]

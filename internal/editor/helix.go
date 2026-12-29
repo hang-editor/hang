@@ -463,6 +463,17 @@ func HelixModes() []*Mode {
 	if err := normal.BindSubmap("g", g); err != nil {
 		panic(err)
 	}
+	next, prev := keys.New("Right bracket"), keys.New("Left bracket")
+	next.MustBind("g", GotoNextChange)
+	next.MustBind("G", GotoLastChange)
+	prev.MustBind("g", GotoPrevChange)
+	prev.MustBind("G", GotoFirstChange)
+	if err := normal.BindSubmap("]", next); err != nil {
+		panic(err)
+	}
+	if err := normal.BindSubmap("[", prev); err != nil {
+		panic(err)
+	}
 	normal.MustBind("i", InsertMode)
 	normal.MustBind("a", AppendMode)
 	normal.MustBind("I", InsertAtLineStart)

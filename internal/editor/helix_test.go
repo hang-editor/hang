@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"encoding/json"
 	"os"
 	"sort"
@@ -14,11 +15,13 @@ import (
 // by tools/helix-oracle. See that script for how extents and cursors are
 // written.
 type helixCase struct {
-	Name    string `json:"name"`
-	Text    string `json:"text"`
-	Keys    string `json:"keys"`
-	Extents string `json:"extents"`
-	Cursors string `json:"cursors"`
+	Name string `json:"name"`
+	Text string `json:"text"`
+	Keys string `json:"keys"`
+	// Base is the text committed to git, for change navigation.
+	Base    *string `json:"base"`
+	Extents string  `json:"extents"`
+	Cursors string  `json:"cursors"`
 }
 
 // markExtents writes "|" at both ends of every range, as Helix's `ms|` does.
@@ -69,6 +72,9 @@ func TestMatchesHelix(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
 			e := NewHelix(c.Text)
+			if c.Base != nil {
+				e.SetDiff(diff.Compare(*c.Base, c.Text))
+			}
 			e.HandleKeys(c.Keys + " esc")
 			if got := markExtents(e.Text(), e.Selection()); got != c.Extents {
 				t.Errorf("keys %q on %q\nextents got  %q\n        want %q", c.Keys, c.Text, got, c.Extents)

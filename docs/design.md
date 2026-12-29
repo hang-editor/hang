@@ -350,6 +350,8 @@ Highlighting comes from providers behind one Go interface, `syntax.Provider`. Ea
 
 > **Built (M4):** buffers, and pickers for files (`space f`) and buffers (`space b`). Pickers rank with fzf's algorithm (`github.com/junegunn/fzf/src/algo`, pure Go): space-separated terms match in any order, and a term with an upper-case letter is case-sensitive. The file list comes from `git ls-files --cached --others --exclude-standard`, or a walk that skips hidden folders outside a repository; it is capped at 100,000 files and not streamed yet. Buffers share registers, macros and the clipboard. Commands: `:open`, `:buffer-next`/`:bn`, `:buffer-previous`/`:bp`, `:buffer-close`/`:bc`, `:write-all`/`:wa`, `:write-quit-all`/`:wqa`, `:quit-all`/`:qa`; `g n` and `g p` switch buffers. `:q` refuses while any buffer has unsaved changes.
 - Git change markers compare against the index. hang does not need a `git` binary for them.
+
+> **Built (M4), differently:** markers compare against `HEAD`, as Helix does, and read it with `git show HEAD:./<file>`, so they need a `git` binary for now; without one, or outside a repository, there are no markers. The line diff is Myers' algorithm in `internal/diff` (under 1 ms for a small edit in 20,000 lines; past 4,000 edits the rest becomes one hunk). It runs in the background like highlighting, and a save reloads the base. `] g`, `[ g`, `] G` and `[ G` jump between changes and match Helix in 29 recorded cases; the oracle takes a `base` text, which it commits to a fresh repository. Reading git without the binary (go-git, or the index format) is still to do.
 - Unsaved edits are written to a recovery file every few seconds. A crashed or killed session can be restored.
 
 ## 10. MCP and agents

@@ -61,6 +61,12 @@ type buffer struct {
 	hl     syntax.Highlights
 	lexed  int
 	lexing bool
+
+	// Changes against git: base is the file's text in HEAD, or nil.
+	baseState int
+	base      *string
+	diffed    int
+	diffing   bool
 }
 
 // Options configure the program.
@@ -155,11 +161,11 @@ func (m *Model) show(b *buffer) {
 // Editor returns the editor, for tests.
 func (m *Model) Editor() *editor.Editor { return m.b.ed }
 
-func (m *Model) Init() tea.Cmd { return m.syncHighlights() }
+func (m *Model) Init() tea.Cmd { return tea.Batch(m.syncHighlights(), m.syncDiff()) }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
-	return m, tea.Batch(cmd, m.syncHighlights())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncDiff())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -174,6 +180,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lexedResult(msg)
 	case filesListed:
 		m.filesListed(msg)
+	case baseLoaded:
+		m.baseLoaded(msg)
+	case diffed:
+		m.diffedResult(msg)
 	case tea.PasteMsg:
 		if m.picker != nil {
 			m.picker.SetQuery(m.picker.Query() + strings.ReplaceAll(msg.Content, "\n", " "))
@@ -303,6 +313,7 @@ func (m *Model) write(args []string) bool {
 		return false
 	}
 	m.b.saved = m.b.ed.Revision()
+	m.b.baseState = baseUnknown
 	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
 	return true
 }

@@ -12,7 +12,7 @@ pseudo-terminal, from the start of the file:
 
 Texts must not contain "|" or "^". Needs `hx` on the PATH; tested with 25.07.1.
 """
-import fcntl, json, os, pty, select, struct, sys, tempfile, termios, time
+import fcntl, json, os, pty, select, struct, subprocess, sys, tempfile, termios, time
 
 CONFIG = ('[editor]\nauto-pairs = false\ninsert-final-newline = false\n'
           'auto-format = false\nauto-completion = false\n[editor.lsp]\nenable = false\n')
@@ -42,12 +42,23 @@ def drain(fd, seconds):
                 return
 
 
-def run(text, keys):
+def run(text, keys, base=None):
     d = tempfile.mkdtemp()
     cfg = os.path.join(d, 'config.toml')
     with open(cfg, 'w') as f:
         f.write(CONFIG)
     path = os.path.join(d, 'case.txt')
+    if base is not None:
+        # Helix compares with git's HEAD: commit base, then change the file.
+        repo = os.path.join(d, 'repo')
+        os.mkdir(repo)
+        path = os.path.join(repo, 'case.txt')
+        with open(path, 'w', newline='') as f:
+            f.write(base)
+        git = ['git', '-C', repo, '-c', 'user.name=oracle', '-c', 'user.email=oracle@localhost']
+        subprocess.run(git[:3] + ['init', '-q'], check=True)
+        subprocess.run(git + ['add', 'case.txt'], check=True)
+        subprocess.run(git + ['commit', '-q', '-m', 'base'], check=True)
     with open(path, 'w', newline='') as f:
         f.write(text)
     pid, fd = pty.fork()
@@ -82,8 +93,9 @@ def main():
     out = []
     for c in cases:
         keys = c['keys'].split()
-        extents = run(c['text'], keys + ['esc', 'm', 's', '|'])
-        cursors = run(c['text'], keys + ['esc', ';', 'i', '^', 'esc'])
+        base = c.get('base')
+        extents = run(c['text'], keys + ['esc', 'm', 's', '|'], base)
+        cursors = run(c['text'], keys + ['esc', ';', 'i', '^', 'esc'], base)
         out.append(dict(c, extents=extents, cursors=cursors))
         print(c['name'], file=sys.stderr)
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)

@@ -1,7 +1,9 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -125,5 +127,60 @@ func TestListFilesUsesGit(t *testing.T) {
 	}
 	if !found["go.mod"] || !found["internal/app/app.go"] {
 		t.Errorf("the repository's files are missing: %d files", len(files))
+	}
+}
+
+func git(t *testing.T, dir string, args ...string) {
+	t.Helper()
+	cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=test", "-c", "user.email=test@localhost"}, args...)...)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+}
+
+func TestChangeMarkers(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"f.txt": "one\ntwo\nthree\nfour\n"})
+	git(t, dir, "init", "-q")
+	git(t, dir, "add", "f.txt")
+	git(t, dir, "commit", "-q", "-m", "base")
+	path := filepath.Join(dir, "f.txt")
+	if err := os.WriteFile(path, []byte("one\nTWO\nthree\nnew\nfour\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run(m, m.Init())
+	sized(m, 30, 8)
+	rows := strings.Split(frame(m), "\n")
+	for i, want := range []string{"  1 ", "  2▍TWO", "  3 three", "  4▍new", "  5 four"} {
+		if !strings.HasPrefix(rows[i], want) {
+			t.Errorf("row %d = %q, want %q", i, rows[i], want)
+		}
+	}
+	pressRun(m, "] g")
+	if got := m.b.ed.Selection().PrimaryRange(); got.From() != 4 || got.To() != 8 {
+		t.Errorf("] g selects %v", got)
+	}
+	// A deleted line marks the line after it, once the diff catches up.
+	pressRun(m, "% d i o n e enter t h r e e enter f o u r enter esc")
+	if rows := strings.Split(frame(m), "\n"); !strings.HasPrefix(rows[1], "  2▔three") {
+		t.Errorf("deletion mark: %q", rows[1])
+	}
+	// Saving reloads the base; it is still HEAD, so the mark stays.
+	pressRun(m, ": w enter")
+	if d := m.b.ed.Diff(); len(d) != 1 || d[0].Kind() != diff.Deleted {
+		t.Errorf("after saving: %v", d)
+	}
+}
+
+func TestNoMarkersOutsideGit(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"f.txt": "one\n"})
+	m, _ := Open([]string{filepath.Join(dir, "f.txt")}, Options{})
+	run(m, m.Init())
+	pressRun(m, "i x esc")
+	if m.b.base != nil || m.b.ed.Diff() != nil {
+		t.Error("a file outside git has nothing to compare with")
 	}
 }

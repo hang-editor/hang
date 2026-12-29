@@ -1342,5 +1342,237 @@
   "keys": "Q w Q \" _ q",
   "extents": "|one |two three\nfour  five_six\n\tseven(eight, nine);\n",
   "cursors": "one^ two three\nfour  five_six\n\tseven(eight, nine);\n"
+ },
+ {
+  "name": "changes ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g",
+  "extents": "one\n|TWO\n|three\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO^\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g ] g",
+  "extents": "one\nTWO\nthree\nfour\n|new\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew^\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes ] g ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g ] g ] g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n|e|ight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n^eight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes ] g ] g ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] g ] g ] g ] g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\n|more\n|",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore^\n"
+ },
+ {
+  "name": "changes 2 ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "2 ] g",
+  "extents": "one\nTWO\nthree\nfour\n|new\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew^\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes 9 ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "9 ] g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\n|more\n|",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore^\n"
+ },
+ {
+  "name": "changes g e [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e [ g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n|e|ight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n^eight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes g e [ g [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e [ g [ g",
+  "extents": "one\nTWO\nthree\nfour\n|new\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\n^new\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes g e 2 [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e 2 [ g",
+  "extents": "one\nTWO\nthree\nfour\n|new\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\n^new\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes g e 9 [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e 9 [ g",
+  "extents": "one\n|TWO\n|three\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\n^TWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes ] G",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "] G",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\n|more\n|",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore^\n"
+ },
+ {
+  "name": "changes [ G",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "[ G",
+  "extents": "one\n|TWO\n|three\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO^\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes g g [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g g [ g",
+  "extents": "|o|ne\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "^one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes j ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j ] g",
+  "extents": "one\nTWO\nthree\nfour\n|new\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew^\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes j j j j ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j j j j ] g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n|e|ight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n^eight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes j j j j j j j [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j j j j j j j [ g",
+  "extents": "one\nTWO\nthree\nfour\n|new\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\n^new\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes v ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "v ] g",
+  "extents": "|one\nTWO\n|three\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO^\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes v ] g ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "v ] g ] g",
+  "extents": "|one\nTWO\nthree\nfour\nnew\n|five\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew^\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes g e v [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e v [ g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n|eight\nnine\nten\n|more\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\n^eight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes % s e enter ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "% s e enter ] g",
+  "extents": "one\n|TWO\n|three\nfour\n|new\n|five\nsix\n|e|ight\nnine\nten\n|more\n|",
+  "cursors": "one\nTWO^\nthree\nfour\nnew^\nfive\nsix\n^eight\nnine\nten\nmore^\n"
+ },
+ {
+  "name": "changes j j j j [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j j j j [ g",
+  "extents": "one\n|TWO\n|three\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\n^TWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes j [ g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "j [ g",
+  "extents": "one\n|T|WO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "cursors": "one\n^TWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n"
+ },
+ {
+  "name": "changes g e ] g",
+  "text": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\nmore\n",
+  "base": "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n",
+  "keys": "g e ] g",
+  "extents": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\n|m|ore\n",
+  "cursors": "one\nTWO\nthree\nfour\nnew\nfive\nsix\neight\nnine\nten\n^more\n"
+ },
+ {
+  "name": "changes appended ] g",
+  "text": "alpha\nbeta\ngamma\n",
+  "base": "alpha\nbeta\n",
+  "keys": "] g",
+  "extents": "alpha\nbeta\n|gamma\n|",
+  "cursors": "alpha\nbeta\ngamma^\n"
+ },
+ {
+  "name": "changes none ] g",
+  "text": "alpha\nbeta\n",
+  "base": "alpha\nbeta\n",
+  "keys": "] g",
+  "extents": "|a|lpha\nbeta\n",
+  "cursors": "^alpha\nbeta\n"
+ },
+ {
+  "name": "changes appended [ G",
+  "text": "alpha\nbeta\ngamma\n",
+  "base": "alpha\nbeta\n",
+  "keys": "[ G",
+  "extents": "alpha\nbeta\n|gamma\n|",
+  "cursors": "alpha\nbeta\ngamma^\n"
+ },
+ {
+  "name": "changes none [ G",
+  "text": "alpha\nbeta\n",
+  "base": "alpha\nbeta\n",
+  "keys": "[ G",
+  "extents": "|a|lpha\nbeta\n",
+  "cursors": "^alpha\nbeta\n"
+ },
+ {
+  "name": "changes appended g e [ g",
+  "text": "alpha\nbeta\ngamma\n",
+  "base": "alpha\nbeta\n",
+  "keys": "g e [ g",
+  "extents": "alpha\nbeta\n|g|amma\n",
+  "cursors": "alpha\nbeta\n^gamma\n"
+ },
+ {
+  "name": "changes none g e [ g",
+  "text": "alpha\nbeta\n",
+  "base": "alpha\nbeta\n",
+  "keys": "g e [ g",
+  "extents": "alpha\n|b|eta\n",
+  "cursors": "alpha\n^beta\n"
  }
 ]

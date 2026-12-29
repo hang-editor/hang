@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
 	"path/filepath"
 	"strconv"
@@ -23,6 +24,9 @@ var (
 	styleCursor        = lipgloss.NewStyle().Background(lipgloss.Color("#a0a8cd")).Foreground(lipgloss.Color("#1a1b26"))
 	styleSecondary     = lipgloss.NewStyle().Background(lipgloss.Color("#6b7089")).Foreground(lipgloss.Color("#1a1b26"))
 	styleGutter        = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
+	styleAdded         = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ece6a"))
+	styleModified      = lipgloss.NewStyle().Foreground(lipgloss.Color("#e0af68"))
+	styleDeleted       = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
 	styleGutterCurrent = lipgloss.NewStyle().Foreground(lipgloss.Color("#c0caf5"))
 	styleStatus        = lipgloss.NewStyle().Background(lipgloss.Color("#292e42")).Foreground(lipgloss.Color("#c0caf5"))
 	styleError         = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
@@ -170,6 +174,7 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 	textWidth := max(m.width-gw, 0)
 	var cur *tea.Cursor
 
+	marks := changeMarks(m.b.ed.Diff(), m.b.top, m.b.top+m.textHeight())
 	lines := make([]string, 0, m.textHeight())
 	for y := 0; y < m.textHeight(); y++ {
 		line := m.b.top + y
@@ -183,7 +188,17 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 		if line == primaryLine {
 			gs = &styleGutterCurrent
 		}
-		r.add(fmt.Sprintf("%*d ", gw-1, line+1), gs, gw)
+		r.add(fmt.Sprintf("%*d", gw-1, line+1), gs, gw-1)
+		switch mark, ok := marks[line]; {
+		case !ok:
+			r.add(" ", gs, 1)
+		case mark == diff.Added:
+			r.add("▍", &styleAdded, 1)
+		case mark == diff.Modified:
+			r.add("▍", &styleModified, 1)
+		default:
+			r.add("▔", &styleDeleted, 1)
+		}
 
 		start, end := t.LineStart(line), t.LineStart(line+1)
 		ranges := rangesIn(sel, start, max(end, start+1))
