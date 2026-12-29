@@ -458,6 +458,8 @@ func HelixModes() []*Mode {
 	g.MustBind("h", GotoLineStart)
 	g.MustBind("l", GotoLineEnd)
 	g.MustBind("s", GotoFirstNonWhitespace)
+	g.MustBind("n", GotoNextBuffer)
+	g.MustBind("p", GotoPreviousBuffer)
 	if err := normal.BindSubmap("g", g); err != nil {
 		panic(err)
 	}
@@ -497,6 +499,8 @@ func HelixModes() []*Mode {
 	normal.MustBind("q", ReplayMacro)
 	normal.MustBind("R", ReplaceWithYanked)
 	space := keys.New("Space")
+	space.MustBind("f", FilePicker)
+	space.MustBind("b", BufferPicker)
 	space.MustBind("y", YankToClipboard)
 	space.MustBind("Y", YankMainSelectionToClipboard)
 	space.MustBind("p", PasteClipboardAfter)

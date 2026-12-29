@@ -14,16 +14,23 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
 
 // Model is the whole program state. Only Update changes it.
 type Model struct {
-	ed    *editor.Editor
-	path  string
-	saved int // the editor revision last written to path
+	// bufs are the open files, in the order they were opened; b is the one
+	// shown. They share registers and macros.
+	bufs   []*buffer
+	b      *buffer
+	shared *editor.Shared
+	modes  []*editor.Mode
+
+	// picker is open over the text, or nil.
+	picker     *picker.Picker
+	pickerKind string
 
 	width, height int
-	top, left     int // first visible line and column
 
 	// message is shown in the bottom row until the next key.
 	message string
@@ -38,6 +45,15 @@ type Model struct {
 	// configErr is the full error of the last config load, for
 	// :config-error.
 	configErr error
+}
+
+// buffer is one open file, with what the view remembers of it.
+type buffer struct {
+	ed    *editor.Editor
+	path  string
+	saved int // the editor revision last written to path
+
+	top, left int // first visible line and column
 
 	// Highlighting: hl moves with every edit; lexed is the version last
 	// lexed, and lexing is true while a lexer runs.
@@ -55,44 +71,89 @@ type Options struct {
 	Config config.Options
 	// Clipboard is the system clipboard; the default finds one.
 	Clipboard editor.Clipboard
+	// Root is the folder the file picker lists; "" is the working
+	// directory.
+	Root string
 	// PluginWait is how long a key press waits for a plugin before going on
 	// without it; the default is 50 ms.
 	PluginWait time.Duration
 }
 
-// Open loads path into a new model. A missing file opens empty and is
-// created on the first save.
-func Open(path string, opts Options) (*Model, error) {
-	contents, exists, err := readFile(path)
-	if err != nil {
-		return nil, err
+// Open loads files into a new model, showing the first. A missing file
+// opens empty and is created on the first save.
+func Open(paths []string, opts Options) (*Model, error) {
+	m := newModel(opts)
+	for _, p := range paths {
+		if _, err := m.openFile(p); err != nil {
+			return nil, err
+		}
 	}
-	m := New(path, contents, opts)
-	if !exists && m.message == "" {
-		m.message = "[new file]"
+	if len(m.bufs) == 0 {
+		m.addBuffer("", "")
 	}
+	m.b = m.bufs[0]
 	return m, nil
 }
 
 // New returns a model editing contents, to be saved to path.
 func New(path, contents string, opts Options) *Model {
+	m := newModel(opts)
+	m.b = m.addBuffer(path, contents)
+	return m
+}
+
+func newModel(opts Options) *Model {
 	if opts.PluginWait == 0 {
 		opts.PluginWait = 50 * time.Millisecond
 	}
-	ed := editor.NewHelix(contents)
-	ed.Path = path
-	ed.Clipboard = opts.Clipboard
-	if ed.Clipboard == nil {
-		ed.Clipboard = systemClipboard()
+	shared := editor.NewSharedState()
+	shared.Clipboard = opts.Clipboard
+	if shared.Clipboard == nil {
+		shared.Clipboard = systemClipboard()
 	}
-	m := &Model{ed: ed, path: path, saved: ed.Revision(), width: 80, height: 24, opts: opts,
-		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
+	m := &Model{shared: shared, width: 80, height: 24, opts: opts}
 	m.loadConfig()
 	return m
 }
 
+// addBuffer adds a buffer for contents, to be saved to path.
+func (m *Model) addBuffer(path, contents string) *buffer {
+	ed := editor.NewShared(contents, m.modes, "normal", m.shared)
+	ed.Path = path
+	b := &buffer{ed: ed, path: path, saved: ed.Revision(),
+		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1}
+	m.bufs = append(m.bufs, b)
+	return b
+}
+
+// openFile returns the buffer of path, reading the file if it is not open
+// yet. A missing file opens empty.
+func (m *Model) openFile(path string) (*buffer, error) {
+	abs, _ := filepath.Abs(path)
+	for _, b := range m.bufs {
+		if other, _ := filepath.Abs(b.path); b.path != "" && other == abs {
+			return b, nil
+		}
+	}
+	contents, exists, err := readFile(path)
+	if err != nil {
+		return nil, err
+	}
+	b := m.addBuffer(path, contents)
+	if !exists {
+		m.message = "[new file]"
+	}
+	return b, nil
+}
+
+// show makes b the buffer on screen.
+func (m *Model) show(b *buffer) {
+	m.b = b
+	m.scroll()
+}
+
 // Editor returns the editor, for tests.
-func (m *Model) Editor() *editor.Editor { return m.ed }
+func (m *Model) Editor() *editor.Editor { return m.b.ed }
 
 func (m *Model) Init() tea.Cmd { return m.syncHighlights() }
 
@@ -111,11 +172,15 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.pluginDone(msg)
 	case lexed:
 		m.lexedResult(msg)
+	case filesListed:
+		m.filesListed(msg)
 	case tea.PasteMsg:
-		if _, _, open := m.ed.Prompt(); open {
-			m.ed.PromptInsert(msg.Content)
-		} else if m.ed.Mode().Insert {
-			m.ed.InsertText(msg.Content)
+		if m.picker != nil {
+			m.picker.SetQuery(m.picker.Query() + strings.ReplaceAll(msg.Content, "\n", " "))
+		} else if _, _, open := m.b.ed.Prompt(); open {
+			m.b.ed.PromptInsert(msg.Content)
+		} else if m.b.ed.Mode().Insert {
+			m.b.ed.InsertText(msg.Content)
 		}
 	}
 	m.scroll()
@@ -125,7 +190,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 // key handles one key press, written as hang writes keys.
 func (m *Model) key(k string) tea.Cmd {
 	m.message, m.isError = "", false
-	m.ed.HandleKey(k)
+	if m.picker != nil {
+		return m.pickerKey(k)
+	}
+	m.b.ed.HandleKey(k)
 	m.editorMessage()
 	cmd := m.effects()
 	m.scroll()
@@ -135,12 +203,16 @@ func (m *Model) key(k string) tea.Cmd {
 // effects performs what the editor asked for.
 func (m *Model) effects() tea.Cmd {
 	var cmds []tea.Cmd
-	for _, eff := range m.ed.TakeEffects() {
+	for _, eff := range m.b.ed.TakeEffects() {
 		switch eff := eff.(type) {
 		case editor.CommandLine:
 			cmds = append(cmds, m.runCommand(eff.Line))
 		case editor.CallPlugin:
 			cmds = append(cmds, m.callPlugin(eff))
+		case editor.SwitchBuffer:
+			m.switchBuffer(eff.Delta)
+		case editor.OpenPicker:
+			cmds = append(cmds, m.openPicker(eff.Kind))
 		}
 	}
 	return tea.Batch(cmds...)
@@ -148,8 +220,8 @@ func (m *Model) effects() tea.Cmd {
 
 // editorMessage shows the editor's latest message, if it has one.
 func (m *Model) editorMessage() {
-	if m.ed.Message != "" {
-		m.message, m.isError = m.ed.Message, m.ed.IsError
+	if m.b.ed.Message != "" {
+		m.message, m.isError = m.b.ed.Message, m.b.ed.IsError
 	}
 }
 
@@ -163,14 +235,38 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	switch name {
 	case "w", "write":
 		m.write(args)
-	case "q", "quit":
-		if m.ed.Modified(m.saved) {
-			m.fail("unsaved changes, use :q! to discard them")
+	case "q", "quit", "qa", "quit-all":
+		if !m.checkUnsaved() {
 			return nil
 		}
 		return m.quit()
-	case "q!", "quit!":
+	case "q!", "quit!", "qa!", "quit-all!":
 		return m.quit()
+	case "o", "open", "e", "edit":
+		if len(args) == 0 {
+			m.fail("which file? use :open <path>")
+			return nil
+		}
+		for _, p := range args {
+			b, err := m.openFile(p)
+			if err != nil {
+				m.fail(err.Error())
+				return nil
+			}
+			m.show(b)
+		}
+	case "bn", "buffer-next":
+		m.switchBuffer(1)
+	case "bp", "buffer-previous":
+		m.switchBuffer(-1)
+	case "bc", "buffer-close", "bc!", "buffer-close!":
+		m.closeBuffer(strings.HasSuffix(name, "!"))
+	case "wa", "write-all":
+		m.writeAll()
+	case "wqa", "xa", "write-quit-all":
+		if m.writeAll() {
+			return m.quit()
+		}
 	case "config-reload":
 		m.loadConfig()
 		if !m.isError {
@@ -183,7 +279,7 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.fail(oneLine(m.configErr.Error()))
 		}
 	case "wq", "x", "write-quit":
-		if m.write(args) {
+		if m.write(args) && m.checkUnsaved() {
 			return m.quit()
 		}
 	default:
@@ -194,21 +290,94 @@ func (m *Model) runCommand(line string) tea.Cmd {
 
 func (m *Model) write(args []string) bool {
 	if len(args) > 0 {
-		m.path = args[0]
-		m.ed.Path = m.path
+		m.b.path = args[0]
+		m.b.ed.Path = m.b.path
 	}
-	if m.path == "" {
+	if m.b.path == "" {
 		m.fail("no file name, use :w <path>")
 		return false
 	}
-	m.ed.Commit()
-	if err := writeFile(m.path, m.ed.Text().String()); err != nil {
+	m.b.ed.Commit()
+	if err := writeFile(m.b.path, m.b.ed.Text().String()); err != nil {
 		m.fail(err.Error())
 		return false
 	}
-	m.saved = m.ed.Revision()
-	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.path), m.ed.Text().LenLines(), m.ed.Text().Len())
+	m.b.saved = m.b.ed.Revision()
+	m.message = fmt.Sprintf("%q written, %dL %dB", filepath.Base(m.b.path), m.b.ed.Text().LenLines(), m.b.ed.Text().Len())
 	return true
+}
+
+// writeAll saves every modified buffer that has a path.
+func (m *Model) writeAll() bool {
+	current := m.b
+	defer func() { m.b = current }()
+	n := 0
+	for _, b := range m.bufs {
+		if b.path == "" || !b.ed.Modified(b.saved) {
+			continue
+		}
+		m.b = b
+		if !m.write(nil) {
+			return false
+		}
+		n++
+	}
+	m.message = fmt.Sprintf("%d buffers written", n)
+	return true
+}
+
+// checkUnsaved refuses to go on while buffers have unsaved changes.
+func (m *Model) checkUnsaved() bool {
+	var names []string
+	for _, b := range m.bufs {
+		if b.ed.Modified(b.saved) {
+			names = append(names, b.name())
+		}
+	}
+	if len(names) == 0 {
+		return true
+	}
+	m.fail(fmt.Sprintf("%d unsaved buffer(s) remaining: %s (use :q! to discard them)", len(names), strings.Join(names, ", ")))
+	return false
+}
+
+func (b *buffer) name() string {
+	if b.path == "" {
+		return "[scratch]"
+	}
+	return b.path
+}
+
+// switchBuffer shows the buffer delta places along the list, wrapping.
+func (m *Model) switchBuffer(delta int) {
+	n := len(m.bufs)
+	for i, b := range m.bufs {
+		if b == m.b {
+			m.show(m.bufs[((i+delta)%n+n)%n])
+			return
+		}
+	}
+}
+
+// closeBuffer closes the shown buffer, refusing unsaved changes unless
+// forced. Closing the last buffer leaves an empty scratch buffer.
+func (m *Model) closeBuffer(force bool) {
+	if !force && m.b.ed.Modified(m.b.saved) {
+		m.fail("unsaved changes, use :buffer-close! to discard them")
+		return
+	}
+	for i, b := range m.bufs {
+		if b != m.b {
+			continue
+		}
+		m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
+		if len(m.bufs) == 0 {
+			m.show(m.addBuffer("", ""))
+		} else {
+			m.show(m.bufs[max(i-1, 0)])
+		}
+		return
+	}
 }
 
 func (m *Model) fail(msg string) { m.message, m.isError = msg, true }
@@ -223,26 +392,26 @@ func (m *Model) textHeight() int { return max(m.height-2, 1) }
 
 // scroll keeps the primary cursor on screen.
 func (m *Model) scroll() {
-	t := m.ed.Text()
-	pos := m.ed.Selection().PrimaryRange().Cursor(t)
+	t := m.b.ed.Text()
+	pos := m.b.ed.Selection().PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
 	const margin = 3
 	h := m.textHeight()
 	mg := min(margin, (h-1)/2)
-	if line < m.top+mg {
-		m.top = max(line-mg, 0)
+	if line < m.b.top+mg {
+		m.b.top = max(line-mg, 0)
 	}
-	if line >= m.top+h-mg {
-		m.top = line - h + mg + 1
+	if line >= m.b.top+h-mg {
+		m.b.top = line - h + mg + 1
 	}
-	m.top = max(0, min(m.top, t.LenLines()-1))
+	m.b.top = max(0, min(m.b.top, t.LenLines()-1))
 
 	col := editor.VisualColumn(t, pos)
 	w := max(m.width-m.gutterWidth(), 1)
-	if col < m.left {
-		m.left = col
+	if col < m.b.left {
+		m.b.left = col
 	}
-	if col >= m.left+w {
-		m.left = col - w + 1
+	if col >= m.b.left+w {
+		m.b.left = col - w + 1
 	}
 }

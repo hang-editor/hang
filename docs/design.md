@@ -347,6 +347,8 @@ Highlighting comes from providers behind one Go interface, `syntax.Provider`. Ea
 - Saving writes a temporary file and renames it over the original, keeping permissions and following symlinks. Files that disappear are reported, not recreated.
 - fsnotify reloads files changed outside hang that have no unsaved edits. When there are edits, hang asks.
 - Workspace search walks files on goroutines, honors `.gitignore`, and streams results into the picker.
+
+> **Built (M4):** buffers, and pickers for files (`space f`) and buffers (`space b`). Pickers rank with fzf's algorithm (`github.com/junegunn/fzf/src/algo`, pure Go): space-separated terms match in any order, and a term with an upper-case letter is case-sensitive. The file list comes from `git ls-files --cached --others --exclude-standard`, or a walk that skips hidden folders outside a repository; it is capped at 100,000 files and not streamed yet. Buffers share registers, macros and the clipboard. Commands: `:open`, `:buffer-next`/`:bn`, `:buffer-previous`/`:bp`, `:buffer-close`/`:bc`, `:write-all`/`:wa`, `:write-quit-all`/`:wqa`, `:quit-all`/`:qa`; `g n` and `g p` switch buffers. `:q` refuses while any buffer has unsaved changes.
 - Git change markers compare against the index. hang does not need a `git` binary for them.
 - Unsaved edits are written to a recovery file every few seconds. A crashed or killed session can be restored.
 

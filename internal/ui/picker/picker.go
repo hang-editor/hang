@@ -1,0 +1,258 @@
+// Package picker is a fuzzy list to choose from: files, buffers, and later
+// symbols, diagnostics and anything plugins offer. It ranks items with
+// fzf's matching algorithm.
+package picker
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
+
+	"charm.land/lipgloss/v2"
+	"github.com/junegunn/fzf/src/algo"
+	"github.com/junegunn/fzf/src/util"
+	"github.com/rivo/uniseg"
+)
+
+var initAlgo sync.Once
+
+// Item is one entry. Label is what is shown and matched.
+type Item struct {
+	Label string
+	Value any
+}
+
+type match struct {
+	item      int
+	score     int
+	positions []int // rune indices into the label
+}
+
+// Picker is the state of an open picker.
+type Picker struct {
+	Title string
+	// Loading is shown until items arrive.
+	Loading bool
+
+	items   []Item
+	chars   []util.Chars
+	query   []rune
+	matches []match
+	cursor  int
+}
+
+// New returns an empty picker.
+func New(title string) *Picker {
+	initAlgo.Do(func() { algo.Init("default") })
+	return &Picker{Title: title}
+}
+
+// SetItems replaces the items and filters them again.
+func (p *Picker) SetItems(items []Item) {
+	p.items = items
+	p.chars = make([]util.Chars, len(items))
+	for i, it := range items {
+		p.chars[i] = util.ToChars([]byte(it.Label))
+	}
+	p.Loading = false
+	p.filter()
+}
+
+// Query returns what was typed.
+func (p *Picker) Query() string { return string(p.query) }
+
+// SetQuery replaces what was typed.
+func (p *Picker) SetQuery(q string) {
+	p.query = []rune(q)
+	p.filter()
+}
+
+// Len returns how many items match.
+func (p *Picker) Len() int { return len(p.matches) }
+
+// Selected returns the item under the cursor.
+func (p *Picker) Selected() (Item, bool) {
+	if p.cursor >= len(p.matches) {
+		return Item{}, false
+	}
+	return p.items[p.matches[p.cursor].item], true
+}
+
+// Matches returns the labels of matching items in rank order, for tests.
+func (p *Picker) Matches() []string {
+	out := make([]string, len(p.matches))
+	for i, m := range p.matches {
+		out[i] = p.items[m.item].Label
+	}
+	return out
+}
+
+func (p *Picker) filter() {
+	p.cursor = 0
+	p.matches = p.matches[:0]
+	pattern := strings.Fields(string(p.query))
+	for i := range p.items {
+		m, ok := p.matchItem(i, pattern)
+		if ok {
+			p.matches = append(p.matches, m)
+		}
+	}
+	sort.SliceStable(p.matches, func(a, b int) bool {
+		ma, mb := p.matches[a], p.matches[b]
+		if ma.score != mb.score {
+			return ma.score > mb.score
+		}
+		return len(p.items[ma.item].Label) < len(p.items[mb.item].Label)
+	})
+}
+
+// matchItem matches every space-separated term of the query, in any order.
+// Terms are case-insensitive unless they have an upper-case letter.
+func (p *Picker) matchItem(i int, terms []string) (match, bool) {
+	m := match{item: i}
+	for _, term := range terms {
+		caseSensitive := strings.ToLower(term) != term
+		pat := []rune(term)
+		if !caseSensitive {
+			pat = []rune(strings.ToLower(term))
+		}
+		res, pos := algo.FuzzyMatchV2(caseSensitive, true, true, &p.chars[i], pat, true, nil)
+		if res.Start < 0 {
+			return m, false
+		}
+		m.score += res.Score
+		if pos != nil {
+			m.positions = append(m.positions, *pos...)
+		}
+	}
+	return m, true
+}
+
+// Outcome says what a key did to the picker.
+type Outcome int
+
+const (
+	Stay Outcome = iota
+	Close
+	Choose
+)
+
+// Key handles one key press.
+func (p *Picker) Key(k string) Outcome {
+	switch k {
+	case "esc", "ctrl+c":
+		return Close
+	case "enter":
+		if _, ok := p.Selected(); ok {
+			return Choose
+		}
+	case "up", "ctrl+p", "shift+tab", "ctrl+k":
+		p.move(-1)
+	case "down", "ctrl+n", "tab", "ctrl+j":
+		p.move(1)
+	case "pgup":
+		p.move(-10)
+	case "pgdown":
+		p.move(10)
+	case "home":
+		p.cursor = 0
+	case "end":
+		p.cursor = max(len(p.matches)-1, 0)
+	case "backspace":
+		if len(p.query) > 0 {
+			p.query = p.query[:len(p.query)-1]
+			p.filter()
+		}
+	case "ctrl+u":
+		p.query = nil
+		p.filter()
+	case "space":
+		p.query = append(p.query, ' ')
+		p.filter()
+	default:
+		if r := []rune(k); len(r) == 1 {
+			p.query = append(p.query, r[0])
+			p.filter()
+		}
+	}
+	return Stay
+}
+
+func (p *Picker) move(d int) {
+	if len(p.matches) == 0 {
+		return
+	}
+	p.cursor = (p.cursor + d%len(p.matches) + len(p.matches)) % len(p.matches)
+}
+
+// Styles of a picker.
+var (
+	styleBox      = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
+	styleTitle    = lipgloss.NewStyle().Bold(true)
+	styleCount    = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
+	styleCursor   = lipgloss.NewStyle().Background(lipgloss.Color("#3b4261"))
+	styleMatch    = lipgloss.NewStyle().Foreground(lipgloss.Color("#ff9e64")).Bold(true)
+	styleMatchSel = styleMatch.Background(lipgloss.Color("#3b4261"))
+)
+
+// View draws the picker as a box of the given outer size. It returns the
+// box and the column of the cursor in its query line, relative to the box.
+func (p *Picker) View(width, height int) (string, int) {
+	inner := max(width-4, 10) // border and padding
+	rows := max(height-5, 1)  // border, title, query, separator
+	var b strings.Builder
+
+	count := fmt.Sprintf("%d/%d", len(p.matches), len(p.items))
+	if p.Loading {
+		count = "loading…"
+	}
+	title := styleTitle.Render(p.Title)
+	b.WriteString(title + strings.Repeat(" ", max(inner-lipgloss.Width(title)-len(count), 1)) + styleCount.Render(count) + "\n")
+	b.WriteString("> " + string(p.query) + "\n")
+	b.WriteString(styleCount.Render(strings.Repeat("─", inner)))
+
+	first := 0
+	if p.cursor >= rows {
+		first = p.cursor - rows + 1
+	}
+	for i := first; i < len(p.matches) && i < first+rows; i++ {
+		b.WriteString("\n")
+		b.WriteString(p.row(p.matches[i], inner, i == p.cursor))
+	}
+	for i := len(p.matches) - first; i < rows; i++ {
+		b.WriteString("\n")
+	}
+	box := styleBox.Width(width).Render(b.String())
+	return box, 2 + 2 + uniseg.StringWidth(string(p.query))
+}
+
+// row draws one label, cut to width, with its matched runes highlighted.
+func (p *Picker) row(m match, width int, selected bool) string {
+	matched := map[int]bool{}
+	for _, pos := range m.positions {
+		matched[pos] = true
+	}
+	plain, hi := lipgloss.NewStyle(), styleMatch
+	if selected {
+		plain, hi = styleCursor, styleMatchSel
+	}
+	var b strings.Builder
+	w := 0
+	for i, r := range []rune(p.items[m.item].Label) {
+		rw := uniseg.StringWidth(string(r))
+		if w+rw > width {
+			break
+		}
+		st := plain
+		if matched[i] {
+			st = hi
+		}
+		b.WriteString(st.Render(string(r)))
+		w += rw
+	}
+	if selected && w < width {
+		b.WriteString(plain.Render(strings.Repeat(" ", width-w)))
+	}
+	return b.String()
+}

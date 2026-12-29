@@ -19,7 +19,7 @@ func main() {
 }
 
 const usage = `usage:
-  hang [file]          edit a file
+  hang [files...]      edit files
   hang config init     create the config in %s`
 
 func run(args []string) error {
@@ -31,19 +31,15 @@ func run(args []string) error {
 		fmt.Println("created", dir)
 		return nil
 	}
-	if len(args) > 1 || (len(args) == 1 && (args[0] == "-h" || args[0] == "--help")) {
-		return fmt.Errorf(usage, config.Dir())
-	}
-	opts := app.Options{ConfigDir: config.Dir()}
-	var m *app.Model
-	if len(args) == 1 {
-		var err error
-		if m, err = app.Open(args[0], opts); err != nil {
-			return err
+	for _, a := range args {
+		if a == "-h" || a == "--help" {
+			return fmt.Errorf(usage, config.Dir())
 		}
-	} else {
-		m = app.New("", "", opts)
 	}
-	_, err := tea.NewProgram(m).Run()
+	m, err := app.Open(args, app.Options{ConfigDir: config.Dir()})
+	if err != nil {
+		return err
+	}
+	_, err = tea.NewProgram(m).Run()
 	return err
 }

@@ -41,3 +41,25 @@ func PluginAction(name, help string, plugin any) *Action {
 		e.Emit(CallPlugin{Plugin: plugin, Ctx: c})
 	}}
 }
+
+// SwitchBuffer asks the program to show another buffer, Delta places along
+// its list.
+type SwitchBuffer struct{ Delta int }
+
+// OpenPicker asks the program for a picker: "files" or "buffers".
+type OpenPicker struct{ Kind string }
+
+var (
+	GotoNextBuffer = &Action{Name: "goto_next_buffer", Help: "Goto next buffer", Run: func(e *Editor, c Ctx) {
+		e.Emit(SwitchBuffer{Delta: c.Count})
+	}}
+	GotoPreviousBuffer = &Action{Name: "goto_previous_buffer", Help: "Goto previous buffer", Run: func(e *Editor, c Ctx) {
+		e.Emit(SwitchBuffer{Delta: -c.Count})
+	}}
+	FilePicker = &Action{Name: "file_picker", Help: "Open file picker", Run: func(e *Editor, c Ctx) {
+		e.Emit(OpenPicker{Kind: "files"})
+	}}
+	BufferPicker = &Action{Name: "buffer_picker", Help: "Open buffer picker", Run: func(e *Editor, c Ctx) {
+		e.Emit(OpenPicker{Kind: "buffers"})
+	}}
+)

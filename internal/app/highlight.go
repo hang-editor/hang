@@ -6,51 +6,55 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 )
 
-// lexed carries a lexer's result back to Update.
+// lexed carries a lexer's result for a buffer back to Update.
 type lexed struct {
+	b   *buffer
 	h   syntax.Highlights
 	err error
 }
 
-// syncHighlights moves the colors along with edits made since they were
-// computed and starts a lexer for the current text, one at a time.
+// syncHighlights moves the shown buffer's colors along with edits made
+// since they were computed and starts a lexer for its current text, one at
+// a time. Buffers out of sight are lexed when shown.
 func (m *Model) syncHighlights() tea.Cmd {
-	if m.lexer == nil {
+	b := m.b
+	if b == nil || b.lexer == nil {
 		return nil
 	}
-	v := m.ed.Version()
-	m.hl = m.mapHighlights(m.hl)
-	if m.lexing || m.lexed == v {
+	v := b.ed.Version()
+	b.hl = b.mapHighlights(b.hl)
+	if b.lexing || b.lexed == v {
 		return nil
 	}
-	m.lexing = true
-	l, src := m.lexer, m.ed.Text().String()
+	b.lexing = true
+	l, src := b.lexer, b.ed.Text().String()
 	return func() tea.Msg {
 		h, err := syntax.Lex(l, src, v)
-		return lexed{h, err}
+		return lexed{b, h, err}
 	}
 }
 
-// mapHighlights moves h to the current version, or drops it if the editor
-// no longer knows how.
-func (m *Model) mapHighlights(h syntax.Highlights) syntax.Highlights {
-	v := m.ed.Version()
+// mapHighlights moves h to the buffer's current version, or drops it if the
+// editor no longer knows how.
+func (b *buffer) mapHighlights(h syntax.Highlights) syntax.Highlights {
+	v := b.ed.Version()
 	if h.Version == v {
 		return h
 	}
-	if cs, ok := m.ed.ChangesSince(h.Version); ok {
+	if cs, ok := b.ed.ChangesSince(h.Version); ok {
 		return h.Map(cs, v)
 	}
 	return syntax.Highlights{Version: v}
 }
 
 func (m *Model) lexedResult(r lexed) {
-	m.lexing = false
+	b := r.b
+	b.lexing = false
 	if r.err != nil {
-		m.lexer = nil // the lexer is broken for this text; show it plain
-		m.hl = syntax.Highlights{Version: m.ed.Version()}
+		b.lexer = nil // the lexer is broken for this text; show it plain
+		b.hl = syntax.Highlights{Version: b.ed.Version()}
 		return
 	}
-	m.lexed = r.h.Version
-	m.hl = m.mapHighlights(r.h)
+	b.lexed = r.h.Version
+	b.hl = b.mapHighlights(r.h)
 }

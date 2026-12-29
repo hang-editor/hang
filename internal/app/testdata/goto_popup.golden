@@ -4,7 +4,7 @@
 │ e  Goto last line                       │
 │ h  Goto line start                      │
 │ l  Goto line end                        │
-│ s  Goto first non-blank in line         │
+│ … 3 more                                │
 ╰─────────────────────────────────────────╯
  NOR  main.go                    g  1:1
 

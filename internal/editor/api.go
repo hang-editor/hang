@@ -163,5 +163,6 @@ func builtinCommands() []keys.Command {
 		SearchSelection, SearchSelectionWordBounds, SelectRegex, SplitSelection, SplitSelectionOnNewline,
 		RecordMacro, ReplayMacro, ReplaceWithYanked, ReplaceSelectionsWithClipboard, YankToClipboard,
 		YankMainSelectionToClipboard, PasteClipboardAfter, PasteClipboardBefore, InsertRegister,
+		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 	}
 }

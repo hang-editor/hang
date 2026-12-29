@@ -59,10 +59,11 @@ type frame struct {
 
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
-	text      text.Rope
-	sel       text.Selection
-	history   *text.History
-	registers map[string][]string
+	text    text.Rope
+	sel     text.Selection
+	history *text.History
+	// shared is what all buffers of a program have in common.
+	shared *Shared
 
 	modes map[string]*Mode
 	stack []frame
@@ -85,15 +86,8 @@ type Editor struct {
 	effects []Effect
 	prompt  *prompt
 
-	// recording is the macro being recorded; replaying guards against a
-	// macro replaying itself.
-	recording *macro
-	replaying map[string]bool
-
-	// Path is the file's path, for the % register. Clipboard is the system
-	// clipboard; without one, + and * are ordinary registers.
-	Path      string
-	Clipboard Clipboard
+	// Path is the file's path, for the % register.
+	Path string
 	// version counts changes to the text, including undo and redo; log
 	// keeps the latest changes, so results computed for an older version
 	// can be moved through them.
@@ -108,12 +102,17 @@ type Editor struct {
 
 // New returns an editor holding s, with the cursor on its first grapheme.
 func New(s string, modes []*Mode, initial string) *Editor {
+	return NewShared(s, modes, initial, NewSharedState())
+}
+
+// NewShared returns an editor for one buffer of several, which share
+// registers, macros and the clipboard.
+func NewShared(s string, modes []*Mode, initial string, shared *Shared) *Editor {
 	e := &Editor{
-		text:      text.NewRope(s),
-		history:   text.NewHistory(),
-		registers: map[string][]string{},
-		replaying: map[string]bool{},
-		modes:     map[string]*Mode{},
+		text:    text.NewRope(s),
+		history: text.NewHistory(),
+		shared:  shared,
+		modes:   map[string]*Mode{},
 	}
 	for _, m := range modes {
 		e.modes[m.Name] = m
@@ -248,8 +247,8 @@ func (e *Editor) Await(f func(arg string)) { e.awaiting = f }
 // HandleKey processes one key press.
 func (e *Editor) HandleKey(key string) {
 	e.Message, e.IsError = "", false
-	if e.recording != nil && len(e.replaying) == 0 {
-		e.recording.keys = append(e.recording.keys, key)
+	if r := e.shared.recording; r != nil && len(e.shared.replaying) == 0 {
+		r.keys = append(r.keys, key)
 	}
 	if e.prompt != nil {
 		e.promptKey(key)

@@ -28,6 +28,25 @@ type Clipboard interface {
 	Write(primary bool, s string) error
 }
 
+// Shared is what the buffers of one program have in common: registers,
+// the macro being recorded, and the system clipboard.
+type Shared struct {
+	registers map[string][]string
+	recording *macro
+	replaying map[string]bool
+	// Clipboard is the system clipboard; without one, + and * are ordinary
+	// registers.
+	Clipboard Clipboard
+}
+
+// NewSharedState returns empty shared state.
+func NewSharedState() *Shared {
+	return &Shared{registers: map[string][]string{}, replaying: map[string]bool{}}
+}
+
+// Shared returns the state this editor shares with other buffers.
+func (e *Editor) Shared() *Shared { return e.shared }
+
 // Register returns the values a register holds.
 func (e *Editor) Register(name string) []string {
 	switch name {
@@ -47,8 +66,8 @@ func (e *Editor) Register(name string) []string {
 		}
 		return []string{e.Path}
 	case ClipboardRegister, PrimaryRegister:
-		if e.Clipboard != nil {
-			s, err := e.Clipboard.Read(name == PrimaryRegister)
+		if e.shared.Clipboard != nil {
+			s, err := e.shared.Clipboard.Read(name == PrimaryRegister)
 			if err != nil {
 				e.Fail("clipboard: " + err.Error())
 				return nil
@@ -56,13 +75,13 @@ func (e *Editor) Register(name string) []string {
 			// Yanking several selections puts them on the clipboard joined
 			// by line breaks; reading back what was written gives them back
 			// as several values.
-			if last := e.registers[name]; strings.Join(last, "\n") == s {
+			if last := e.shared.registers[name]; strings.Join(last, "\n") == s {
 				return last
 			}
 			return []string{s}
 		}
 	}
-	return e.registers[name]
+	return e.shared.registers[name]
 }
 
 // SetRegister stores values in a register. The black hole and the
@@ -72,13 +91,13 @@ func (e *Editor) SetRegister(name string, values []string) {
 	case BlackHoleRegister, IndexRegister, SelectionRegister, PathRegister:
 		return
 	case ClipboardRegister, PrimaryRegister:
-		if e.Clipboard != nil {
-			if err := e.Clipboard.Write(name == PrimaryRegister, strings.Join(values, "\n")); err != nil {
+		if e.shared.Clipboard != nil {
+			if err := e.shared.Clipboard.Write(name == PrimaryRegister, strings.Join(values, "\n")); err != nil {
 				e.Fail("clipboard: " + err.Error())
 			}
 		}
 	}
-	e.registers[name] = values
+	e.shared.registers[name] = values
 }
 
 func registerOr(c Ctx, def string) string {
@@ -96,20 +115,20 @@ type macro struct {
 
 var (
 	RecordMacro = &Action{Name: "record_macro", Help: "Record macro", Run: func(e *Editor, c Ctx) {
-		if m := e.recording; m != nil {
-			e.recording = nil
+		if m := e.shared.recording; m != nil {
+			e.shared.recording = nil
 			k := m.keys[:max(len(m.keys)-1, 0)] // drop the key that stopped the recording
 			e.SetRegister(m.register, []string{keys.FormatMacro(k)})
 			e.Message = fmt.Sprintf("Recorded to register [%s]", m.register)
 			return
 		}
 		reg := registerOr(c, MacroRegister)
-		e.recording = &macro{register: reg}
+		e.shared.recording = &macro{register: reg}
 		e.Message = fmt.Sprintf("Recording to register [%s]", reg)
 	}}
 	ReplayMacro = &Action{Name: "replay_macro", Help: "Replay macro", Run: func(e *Editor, c Ctx) {
 		reg := registerOr(c, MacroRegister)
-		if e.replaying[reg] {
+		if e.shared.replaying[reg] {
 			e.Fail(fmt.Sprintf("Cannot replay from register [%s] because already replaying from same register", reg))
 			return
 		}
@@ -123,8 +142,8 @@ var (
 			e.Fail("Invalid macro: " + err.Error())
 			return
 		}
-		e.replaying[reg] = true
-		defer delete(e.replaying, reg)
+		e.shared.replaying[reg] = true
+		defer delete(e.shared.replaying, reg)
 		for i := 0; i < c.Count; i++ {
 			for _, k := range ks {
 				e.HandleKey(k)

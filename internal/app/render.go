@@ -83,8 +83,16 @@ func (m *Model) View() tea.View {
 	base := strings.Join(lines, "\n")
 
 	content := base
-	if sub := m.ed.PendingSubmap(); sub != nil {
-		popup := renderPopup(sub)
+	var pickerCursor *tea.Cursor
+	if m.picker != nil {
+		w, h := min(m.width-4, 100), min(m.height-4, 30)
+		box, col := m.picker.View(w, h)
+		x, y := (m.width-lipgloss.Width(box))/2, (m.height-1-lipgloss.Height(box))/2
+		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)).Render()
+		pickerCursor = tea.NewCursor(x+col, y+2)
+		pickerCursor.Shape = tea.CursorBar
+	} else if sub := m.b.ed.PendingSubmap(); sub != nil {
+		popup := renderPopup(sub, m.textHeight())
 		x := max(m.width-lipgloss.Width(popup), 0)
 		y := max(m.textHeight()-lipgloss.Height(popup), 0)
 		content = lipgloss.NewCompositor(
@@ -98,14 +106,16 @@ func (m *Model) View() tea.View {
 
 	v := tea.NewView(content)
 	v.AltScreen = true
-	v.WindowTitle = "hang " + filepath.Base(m.path)
+	v.WindowTitle = "hang " + filepath.Base(m.b.path)
 	switch {
+	case pickerCursor != nil:
+		v.Cursor = pickerCursor
 	case m.promptLine() != "":
 		v.Cursor = tea.NewCursor(uniseg.StringWidth(m.promptLine()), m.height-1)
 		v.Cursor.Shape = tea.CursorBar
 	case cur != nil:
 		v.Cursor = cur
-		switch m.ed.Mode().Cursor {
+		switch m.b.ed.Mode().Cursor {
 		case editor.Bar:
 			v.Cursor.Shape = tea.CursorBar
 		case editor.Underline:
@@ -116,7 +126,7 @@ func (m *Model) View() tea.View {
 }
 
 func (m *Model) gutterWidth() int {
-	return max(len(strconv.Itoa(m.ed.Text().LenLines())), 3) + 1
+	return max(len(strconv.Itoa(m.b.ed.Text().LenLines())), 3) + 1
 }
 
 // row collects the styled cells of one screen row.
@@ -148,8 +158,8 @@ func (r *row) String() string { r.flush(); return r.b.String() }
 // renderText draws the visible lines: gutter, text, selections and cursors.
 // It returns the screen position of the primary cursor, if visible.
 func (m *Model) renderText() ([]string, *tea.Cursor) {
-	t := m.ed.Text()
-	sel := m.ed.Selection()
+	t := m.b.ed.Text()
+	sel := m.b.ed.Selection()
 	primary := sel.PrimaryRange().Cursor(t)
 	primaryLine := t.ByteToLine(primary)
 	cursors := map[int]bool{}
@@ -162,7 +172,7 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 
 	lines := make([]string, 0, m.textHeight())
 	for y := 0; y < m.textHeight(); y++ {
-		line := m.top + y
+		line := m.b.top + y
 		var r row
 		if line >= t.LenLines() {
 			r.add(strings.Repeat(" ", gw-2)+"~", &styleGutter, gw-1)
@@ -177,7 +187,7 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 
 		start, end := t.LineStart(line), t.LineStart(line+1)
 		ranges := rangesIn(sel, start, max(end, start+1))
-		spans := m.hl.In(start, end)
+		spans := m.b.hl.In(start, end)
 		classAt := func(p int) syntax.Class {
 			for len(spans) > 0 && spans[0].To <= p {
 				spans = spans[1:]
@@ -202,13 +212,13 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 			}
 			st := &cellStyles[layer][classAt(p)]
 			if p == primary {
-				cur = tea.NewCursor(gw+col-m.left, y)
+				cur = tea.NewCursor(gw+col-m.b.left, y)
 			}
 			switch {
-			case col+w <= m.left:
-			case col < m.left: // a wide grapheme cut by the left edge
-				r.add(strings.Repeat(" ", col+w-m.left), st, col+w-m.left)
-			case col-m.left+w > textWidth:
+			case col+w <= m.b.left:
+			case col < m.b.left: // a wide grapheme cut by the left edge
+				r.add(strings.Repeat(" ", col+w-m.b.left), st, col+w-m.b.left)
+			case col-m.b.left+w > textWidth:
 				return false
 			default:
 				r.add(g, st, w)
@@ -266,7 +276,7 @@ func inRanges(rs []text.Range, p int) bool {
 }
 
 func (m *Model) renderStatus() string {
-	mode := m.ed.Mode().Name
+	mode := m.b.ed.Mode().Name
 	label, ok := modeLabels[mode]
 	if !ok {
 		label = strings.ToUpper(mode)
@@ -275,18 +285,22 @@ func (m *Model) renderStatus() string {
 	if !ok {
 		ms = modeStyles["normal"]
 	}
-	name := m.path
-	if name == "" {
-		name = "[scratch]"
+	name := m.b.name()
+	if len(m.bufs) > 1 {
+		for i, b := range m.bufs {
+			if b == m.b {
+				name = fmt.Sprintf("%s (%d/%d)", name, i+1, len(m.bufs))
+			}
+		}
 	}
-	if m.ed.Modified(m.saved) {
+	if m.b.ed.Modified(m.b.saved) {
 		name += " [+]"
 	}
-	t := m.ed.Text()
-	sel := m.ed.Selection()
+	t := m.b.ed.Text()
+	sel := m.b.ed.Selection()
 	pos := sel.PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
-	right := strings.Join(m.ed.PendingKeys(), " ")
+	right := strings.Join(m.b.ed.PendingKeys(), " ")
 	if m.busy != "" {
 		right += "  [plugin running]"
 	}
@@ -315,8 +329,15 @@ func (m *Model) renderBottom() string {
 }
 
 // renderPopup lists the keys of an open submap with their help texts.
-func renderPopup(sub *keys.Keymap) string {
+// It is at most maxHeight rows tall; keys that do not fit are cut, and a
+// last row says so.
+func renderPopup(sub *keys.Keymap, maxHeight int) string {
 	entries := sub.Entries()
+	more := 0
+	if fit := max(maxHeight-3, 1); len(entries) > fit { // border and title
+		more = len(entries) - (fit - 1)
+		entries = entries[:fit-1]
+	}
 	keyWidth := 0
 	for _, e := range entries {
 		keyWidth = max(keyWidth, uniseg.StringWidth(e.Key))
@@ -328,6 +349,9 @@ func renderPopup(sub *keys.Keymap) string {
 		b.WriteString(stylePopupKey.Render(fmt.Sprintf("%-*s", keyWidth, e.Key)))
 		b.WriteString("  ")
 		b.WriteString(helpOf(e.Binding))
+	}
+	if more > 0 {
+		b.WriteString(fmt.Sprintf("\n… %d more", more))
 	}
 	return stylePopup.Render(b.String())
 }
@@ -347,7 +371,7 @@ func helpOf(b keys.Binding) string {
 
 // promptLine is the open prompt as shown, or "".
 func (m *Model) promptLine() string {
-	label, input, open := m.ed.Prompt()
+	label, input, open := m.b.ed.Prompt()
 	if !open {
 		return ""
 	}

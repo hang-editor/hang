@@ -143,15 +143,15 @@ func TestScrolling(t *testing.T) {
 	press(m, "g e")
 	golden(t, "scrolled_end", frame(m))
 	press(m, "g g")
-	if m.top != 0 {
-		t.Errorf("g g should scroll to the top, top is %d", m.top)
+	if m.b.top != 0 {
+		t.Errorf("g g should scroll to the top, top is %d", m.b.top)
 	}
 }
 
 func TestHorizontalScrolling(t *testing.T) {
 	m := sized(New("wide.txt", strings.Repeat("abcdefghij", 10)+"\n", Options{}), 30, 5)
 	press(m, "g l")
-	if m.left == 0 {
+	if m.b.left == 0 {
 		t.Fatal("the view should scroll right to the line end")
 	}
 	golden(t, "scrolled_right", frame(m))
@@ -160,7 +160,7 @@ func TestHorizontalScrolling(t *testing.T) {
 func TestSaveAndQuit(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "new.txt")
-	m, err := Open(path, Options{})
+	m, err := Open([]string{path}, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,11 +181,11 @@ func TestSaveAndQuit(t *testing.T) {
 	if err != nil || string(data) != "hi" {
 		t.Fatalf("saved %q, %v", data, err)
 	}
-	if m.ed.Modified(m.saved) || strings.Contains(frame(m), "[+]") {
+	if m.b.ed.Modified(m.b.saved) || strings.Contains(frame(m), "[+]") {
 		t.Error("a saved file is not modified")
 	}
 	press(m, "u")
-	if !m.ed.Modified(m.saved) {
+	if !m.b.ed.Modified(m.b.saved) {
 		t.Error("undo after saving modifies the file again")
 	}
 	_, cmd := m.Update(keyMsg(":"))
@@ -202,7 +202,7 @@ func TestSaveKeepsPermissions(t *testing.T) {
 	if err := os.WriteFile(path, []byte("echo\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	m, err := Open(path, Options{})
+	m, err := Open([]string{path}, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,11 +239,11 @@ func TestSearchPrompt(t *testing.T) {
 		t.Fatalf("prompt line:\n%s", frame(m))
 	}
 	press(m, "enter")
-	if r := m.ed.Selection().PrimaryRange(); r.From() != 4 || r.To() != 7 {
+	if r := m.b.ed.Selection().PrimaryRange(); r.From() != 4 || r.To() != 7 {
 		t.Errorf("selection %+v", r)
 	}
 	press(m, "n n")
-	if r := m.ed.Selection().PrimaryRange(); r.From() != 4 || m.message != "Wrapped around document" {
+	if r := m.b.ed.Selection().PrimaryRange(); r.From() != 4 || m.message != "Wrapped around document" {
 		t.Errorf("selection %+v message %q", r, m.message)
 	}
 	press(m, "/ ( enter")
@@ -251,32 +251,32 @@ func TestSearchPrompt(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 	press(m, "% s o n e enter")
-	if m.ed.Selection().Len() != 2 {
-		t.Errorf("s should select both matches: %+v", m.ed.Selection())
+	if m.b.ed.Selection().Len() != 2 {
+		t.Errorf("s should select both matches: %+v", m.b.ed.Selection())
 	}
 	press(m, "/ x esc")
-	if m.promptLine() != "" || m.ed.Selection().Len() != 2 {
+	if m.promptLine() != "" || m.b.ed.Selection().Len() != 2 {
 		t.Error("esc cancels the prompt and keeps the selection")
 	}
 }
 
 func TestClipboardAndMacros(t *testing.T) {
 	m := sized(New("t.txt", "one two\n", Options{}), 40, 6)
-	clip := m.ed.Clipboard.(*memClipboard)
+	clip := m.shared.Clipboard.(*memClipboard)
 	press(m, "w space y")
 	if clip.text != "one " { // w selects "one "
 		t.Errorf("clipboard %q", clip.text)
 	}
 	clip.text = "XY"
 	press(m, "g h space p")
-	if got := m.ed.Text().String(); got != "oXYne two\n" {
+	if got := m.b.ed.Text().String(); got != "oXYne two\n" {
 		t.Errorf("text %q", got)
 	}
 	press(m, "Q / t w o enter d Q u")
-	if !strings.Contains(m.message, "Recorded to register [@]") && m.ed.Register("@")[0] != "/two<enter>d" {
-		t.Errorf("macro %q", m.ed.Register("@"))
+	if !strings.Contains(m.message, "Recorded to register [@]") && m.b.ed.Register("@")[0] != "/two<enter>d" {
+		t.Errorf("macro %q", m.b.ed.Register("@"))
 	}
-	if got := m.ed.Register("@"); len(got) != 1 || got[0] != "/two<enter>d" {
+	if got := m.b.ed.Register("@"); len(got) != 1 || got[0] != "/two<enter>d" {
 		t.Errorf("macro register %q", got)
 	}
 }

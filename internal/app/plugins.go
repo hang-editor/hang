@@ -17,7 +17,12 @@ import (
 // and says why.
 func (m *Model) loadConfig() {
 	modes := editor.HelixModes()
-	defer func() { m.ed.SetModes(modes, "normal") }()
+	defer func() {
+		m.modes = modes
+		for _, b := range m.bufs {
+			b.ed.SetModes(modes, "normal")
+		}
+	}()
 
 	m.host.Close()
 	m.host, m.busy, m.configErr = nil, "", nil
@@ -78,6 +83,7 @@ func bind(modes []*editor.Mode, b config.Bind) error {
 // key press waited.
 type pluginDone struct {
 	result  config.Result
+	b       *buffer
 	version int
 	host    *config.Host
 }
@@ -92,10 +98,10 @@ func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd {
 		return nil
 	}
 	snap := config.Snapshot{
-		Text: m.ed.Text(), Selection: m.ed.Selection(), Mode: m.ed.Mode().Name,
-		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.path,
+		Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name,
+		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.b.path,
 	}
-	version, host := m.ed.Version(), m.host
+	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := host.Call(p, snap)
 	select {
 	case r := <-ch:
@@ -103,7 +109,7 @@ func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd {
 		return nil
 	case <-time.After(m.opts.PluginWait):
 		m.busy = p.Name
-		return func() tea.Msg { return pluginDone{result: <-ch, version: version, host: host} }
+		return func() tea.Msg { return pluginDone{result: <-ch, b: b, version: version, host: host} }
 	}
 }
 
@@ -112,8 +118,8 @@ func (m *Model) pluginDone(d pluginDone) tea.Cmd {
 		return nil // the config was reloaded since
 	}
 	m.busy = ""
-	if d.version != m.ed.Version() {
-		m.fail("a slow plugin's answer was dropped: the text changed while it ran")
+	if d.b != m.b || d.version != m.b.ed.Version() {
+		m.fail("a slow plugin's answer was dropped: the text changed or another buffer is shown")
 		return nil
 	}
 	m.applyPlugin(d.result)
@@ -132,9 +138,9 @@ func (m *Model) applyPlugin(r config.Result) {
 		var err error
 		switch eff := eff.(type) {
 		case config.Edit:
-			err = m.ed.ApplyEdits(eff.Edits)
+			err = m.b.ed.ApplyEdits(eff.Edits)
 		case config.Select:
-			err = m.ed.SelectRanges(eff.Ranges)
+			err = m.b.ed.SelectRanges(eff.Ranges)
 		case config.Notify:
 			m.message, m.isError = eff.Message, false
 		case config.Run:
@@ -143,15 +149,15 @@ func (m *Model) applyPlugin(r config.Result) {
 				err = fmt.Errorf("there is no command %q", eff.Command)
 				break
 			}
-			m.ed.Execute(cmd, editor.Ctx{Count: 1})
+			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
 		}
 		if err != nil {
 			m.fail("plugin: " + err.Error())
 			break
 		}
 	}
-	if !m.ed.Mode().Insert {
-		m.ed.Commit()
+	if !m.b.ed.Mode().Insert {
+		m.b.ed.Commit()
 	}
 }
 

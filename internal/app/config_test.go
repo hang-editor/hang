@@ -57,21 +57,22 @@ func TestPluginBindings(t *testing.T) {
 		t.Fatalf("config failed: %s", m.message)
 	}
 	press(m, "Z space u") // Z selects "one "
-	if got := m.ed.Text().String(); got != "ONE two" {
+	if got := m.b.ed.Text().String(); got != "ONE two" {
 		t.Fatalf("text %q", got)
 	}
 	press(m, "u")
-	if got := m.ed.Text().String(); got != "one two" {
+	if got := m.b.ed.Text().String(); got != "one two" {
 		t.Errorf("a plugin's edit is one undo step, got %q", got)
 	}
 	press(m, "g h w")
-	if r := m.ed.Selection().PrimaryRange(); r.Head != 1 {
+	if r := m.b.ed.Selection().PrimaryRange(); r.Head != 1 {
 		t.Errorf("w should be unbound, selection %+v", r)
 	}
 	press(m, "space n")
-	if m.message != "hello" || m.ed.Selection().PrimaryRange().To() != 7 {
-		t.Errorf("message %q selection %+v", m.message, m.ed.Selection())
+	if m.message != "hello" || m.b.ed.Selection().PrimaryRange().To() != 7 {
+		t.Errorf("message %q selection %+v", m.message, m.b.ed.Selection())
 	}
+	sized(m, 60, 20)
 	press(m, "space")
 	if !strings.Contains(frame(m), "Uppercase") {
 		t.Errorf("the space popup should list the plugin's help:\n%s", frame(m))
@@ -90,7 +91,7 @@ func TestStuckPluginKeepsTheEditorResponsive(t *testing.T) {
 		t.Error("a slow plugin should be shown as running")
 	}
 	press(m, "i x esc")
-	if got := m.ed.Text().String(); got != "xabc" {
+	if got := m.b.ed.Text().String(); got != "xabc" {
 		t.Errorf("typing goes on, got %q", got)
 	}
 	press(m, "space u")
@@ -102,14 +103,14 @@ func TestStuckPluginKeepsTheEditorResponsive(t *testing.T) {
 		t.Errorf("reloading frees the plugins: busy %q message %q", m.busy, m.message)
 	}
 	press(m, "space u")
-	if got := m.ed.Text().String(); got != "xAbc" { // the selection is on "a"
+	if got := m.b.ed.Text().String(); got != "xAbc" { // the selection is on "a"
 		t.Errorf("text %q", got)
 	}
 }
 
 func TestSlowAnswerIsDroppedAfterAnEdit(t *testing.T) {
 	m := withPlugins(t, configDir(t, plugins), "abc")
-	d := pluginDone{result: config.Result{Effects: []config.Effect{config.Notify{Message: "late"}}}, version: m.ed.Version(), host: m.host}
+	d := pluginDone{result: config.Result{Effects: []config.Effect{config.Notify{Message: "late"}}}, version: m.b.ed.Version(), host: m.host}
 	m.busy = "x"
 	press(m, "i y esc")
 	m.Update(d)
@@ -125,7 +126,7 @@ func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
 		t.Fatalf("message %q", m.message)
 	}
 	press(m, "w")
-	if r := m.ed.Selection().PrimaryRange(); r.Head != 4 {
+	if r := m.b.ed.Selection().PrimaryRange(); r.Head != 4 {
 		t.Errorf("the default keys still work, selection %+v", r)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "config.zirr"), []byte("mod user.config\n\nimport hang\n\n"+

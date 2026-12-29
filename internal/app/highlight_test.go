@@ -33,7 +33,7 @@ func run(m *Model, cmd tea.Cmd) []tea.Msg {
 }
 
 func classAt(m *Model, pos int) syntax.Class {
-	for _, s := range m.hl.In(pos, pos+1) {
+	for _, s := range m.b.hl.In(pos, pos+1) {
 		return s.Class
 	}
 	return syntax.None
@@ -46,26 +46,26 @@ func TestHighlighting(t *testing.T) {
 	}
 	run(m, m.Init()) // Bubble Tea calls Init before anything else
 	sized(m, 40, 10)
-	if classAt(m, 0) != syntax.Keyword || m.lexed != m.ed.Version() {
-		t.Fatalf("package should be a keyword: %+v", m.hl.In(0, 7))
+	if classAt(m, 0) != syntax.Keyword || m.b.lexed != m.b.ed.Version() {
+		t.Fatalf("package should be a keyword: %+v", m.b.hl.In(0, 7))
 	}
 
 	// Typing moves the old colors at once; the new lex follows.
 	_, cmd := m.Update(keyMsg("i"))
 	run(m, cmd)
 	_, cmd = m.Update(keyMsg("x"))
-	if classAt(m, 1) != syntax.Keyword || m.hl.Version != m.ed.Version() {
-		t.Errorf("old colors should move with the edit: %+v", m.hl.In(0, 8))
+	if classAt(m, 1) != syntax.Keyword || m.b.hl.Version != m.b.ed.Version() {
+		t.Errorf("old colors should move with the edit: %+v", m.b.hl.In(0, 8))
 	}
-	if !m.lexing || cmd == nil {
+	if !m.b.lexing || cmd == nil {
 		t.Fatal("an edit should start the lexer")
 	}
 	run(m, cmd)
-	if m.lexing || m.lexed != m.ed.Version() {
-		t.Errorf("lexed %d, version %d", m.lexed, m.ed.Version())
+	if m.b.lexing || m.b.lexed != m.b.ed.Version() {
+		t.Errorf("lexed %d, version %d", m.b.lexed, m.b.ed.Version())
 	}
 	if classAt(m, 0) != syntax.None {
-		t.Errorf("xpackage is no keyword: %+v", m.hl.In(0, 8))
+		t.Errorf("xpackage is no keyword: %+v", m.b.hl.In(0, 8))
 	}
 }
 
@@ -75,17 +75,17 @@ func TestStaleLexResultIsMoved(t *testing.T) {
 	press(m, "i x x esc") // edit while the first lex is out
 	msg := cmd()
 	m.Update(msg)
-	if m.lexed == m.ed.Version() {
+	if m.b.lexed == m.b.ed.Version() {
 		t.Fatal("the first result is for an older version")
 	}
 	if classAt(m, 2) != syntax.Keyword {
-		t.Errorf("the stale result should be moved through the edits: %+v", m.hl.In(0, 10))
+		t.Errorf("the stale result should be moved through the edits: %+v", m.b.hl.In(0, 10))
 	}
 }
 
 func TestPlainTextHasNoLexer(t *testing.T) {
 	m := New("notes.txt", "hello", Options{})
-	if m.lexer != nil || m.Init() != nil {
+	if m.b.lexer != nil || m.Init() != nil {
 		t.Error("plain text needs no lexer")
 	}
 }
