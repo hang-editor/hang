@@ -1,0 +1,10 @@
+  1 one             │  1 █ne
+  2 two             │  2 two
+  3 three           │  3 three
+  4                 │  4
+  ~                 │  ~
+  ~                 │  ~
+  ~                 │  ~
+  ~                 │  ~
+ f.txt          1:1 │ NOR  f.txt     1:1
+

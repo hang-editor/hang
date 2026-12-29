@@ -383,6 +383,8 @@ Both share `jsonrpc`, run on their own goroutines and change text only through `
 | M8 | ACP, then the MCP server |
 | later | tree-sitter builds, a Vim-like preset |
 
+> **M4 built.** Splits: the layout is a tree of windows split side by side or stacked, shared equally, with a border column between windows side by side and a status line per window. A window's id names a view in its buffer's editor, so each window keeps its own selection; the other views' selections follow every change, undo and redo, as in Helix. Keys: `ctrl+w` `v` `s` `w` `q` `o` `h` `j` `k` `l` (and their `ctrl+` and arrow forms); commands `:vsplit`/`:vs [file]`, `:hsplit`/`:sp [file]`; `:q` closes the window while others remain. Closing a buffer moves every window showing it to the next one. Not yet: resizing, swapping and transposing windows, and keeping a scroll position per buffer within a window.
+
 The Vim-style test preset runs from M1 on, so the key engine does not drift into supporting only Helix.
 
 ## 12. Testing

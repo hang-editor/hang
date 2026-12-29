@@ -63,3 +63,22 @@ var (
 		e.Emit(OpenPicker{Kind: "buffers"})
 	}}
 )
+
+// WindowCommand asks the program to split, close or move between windows.
+type WindowCommand struct{ Name string }
+
+func windowAction(name, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(WindowCommand{name}) }}
+}
+
+var (
+	VSplit        = windowAction("vsplit", "Vertical right split")
+	HSplit        = windowAction("hsplit", "Horizontal bottom split")
+	RotateView    = windowAction("rotate_view", "Goto next window")
+	WClose        = windowAction("wclose", "Close window")
+	WOnly         = windowAction("wonly", "Close windows except current")
+	JumpViewLeft  = windowAction("jump_view_left", "Jump to left split")
+	JumpViewDown  = windowAction("jump_view_down", "Jump to split below")
+	JumpViewUp    = windowAction("jump_view_up", "Jump to split above")
+	JumpViewRight = windowAction("jump_view_right", "Jump to right split")
+)

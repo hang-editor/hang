@@ -143,15 +143,15 @@ func TestScrolling(t *testing.T) {
 	press(m, "g e")
 	golden(t, "scrolled_end", frame(m))
 	press(m, "g g")
-	if m.b.top != 0 {
-		t.Errorf("g g should scroll to the top, top is %d", m.b.top)
+	if m.win.top != 0 {
+		t.Errorf("g g should scroll to the top, top is %d", m.win.top)
 	}
 }
 
 func TestHorizontalScrolling(t *testing.T) {
 	m := sized(New("wide.txt", strings.Repeat("abcdefghij", 10)+"\n", Options{}), 30, 5)
 	press(m, "g l")
-	if m.b.left == 0 {
+	if m.win.left == 0 {
 		t.Fatal("the view should scroll right to the line end")
 	}
 	golden(t, "scrolled_right", frame(m))

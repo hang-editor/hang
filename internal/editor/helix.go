@@ -464,6 +464,28 @@ func HelixModes() []*Mode {
 	if err := normal.BindSubmap("[", prev); err != nil {
 		panic(err)
 	}
+	win := keys.New("Window")
+	for _, b := range []struct {
+		keys []string
+		a    *Action
+	}{
+		{[]string{"w", "ctrl+w"}, RotateView},
+		{[]string{"s", "ctrl+s"}, HSplit},
+		{[]string{"v", "ctrl+v"}, VSplit},
+		{[]string{"q", "ctrl+q"}, WClose},
+		{[]string{"o", "ctrl+o"}, WOnly},
+		{[]string{"h", "ctrl+h", "left"}, JumpViewLeft},
+		{[]string{"j", "ctrl+j", "down"}, JumpViewDown},
+		{[]string{"k", "ctrl+k", "up"}, JumpViewUp},
+		{[]string{"l", "ctrl+l", "right"}, JumpViewRight},
+	} {
+		for _, k := range b.keys {
+			win.MustBind(k, b.a)
+		}
+	}
+	if err := normal.BindSubmap("ctrl+w", win); err != nil {
+		panic(err)
+	}
 	normal.MustBind(">", IndentLines)
 	normal.MustBind("<", UnindentLines)
 	normal.MustBind("i", InsertMode)

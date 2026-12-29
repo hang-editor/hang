@@ -28,6 +28,12 @@ type Model struct {
 	shared *editor.Shared
 	modes  []*editor.Mode
 
+	// The windows: root is the layout, win the focused window, which
+	// shows b.
+	root    *node
+	win     *window
+	nextWin int
+
 	// recovering is true while copies of unsaved buffers are written.
 	recovering bool
 
@@ -57,8 +63,6 @@ type buffer struct {
 	ed    *editor.Editor
 	path  string
 	saved int // the editor revision last written to path
-
-	top, left int // first visible line and column
 
 	// Highlighting: hl moves with every edit; lexed is the version last
 	// lexed, and lexing is true while a lexer runs.
@@ -114,14 +118,14 @@ func Open(paths []string, opts Options) (*Model, error) {
 	if len(m.bufs) == 0 {
 		m.addBuffer("", "")
 	}
-	m.b = m.bufs[0]
+	m.setWindow(m.bufs[0])
 	return m, nil
 }
 
 // New returns a model editing contents, to be saved to path.
 func New(path, contents string, opts Options) *Model {
 	m := newModel(opts)
-	m.b = m.addBuffer(path, contents)
+	m.setWindow(m.addBuffer(path, contents))
 	return m
 }
 
@@ -171,10 +175,20 @@ func (m *Model) openFile(path string) (*buffer, error) {
 	return b, nil
 }
 
-// show makes b the buffer on screen.
+// setWindow starts with one window showing b.
+func (m *Model) setWindow(b *buffer) {
+	w := m.newWindow(b)
+	m.root = &node{win: w}
+	m.focus(w)
+}
+
+// show makes b the buffer of the focused window.
 func (m *Model) show(b *buffer) {
-	m.b = b
-	m.scroll()
+	if b != m.win.b {
+		m.win.top, m.win.left = 0, 0
+	}
+	m.win.b = b
+	m.focus(m.win)
 }
 
 // Editor returns the editor, for tests.
@@ -246,6 +260,8 @@ func (m *Model) effects() tea.Cmd {
 			cmds = append(cmds, m.callPlugin(eff))
 		case editor.SwitchBuffer:
 			m.switchBuffer(eff.Delta)
+		case editor.WindowCommand:
+			m.windowCommand(eff.Name)
 		case editor.OpenPicker:
 			cmds = append(cmds, m.openPicker(eff.Kind))
 		}
@@ -270,12 +286,36 @@ func (m *Model) runCommand(line string) tea.Cmd {
 	switch name {
 	case "w", "write":
 		m.write(args)
-	case "q", "quit", "qa", "quit-all":
+	case "q", "quit", "q!", "quit!":
+		if m.closeWindow(m.win) {
+			return nil // other windows remain, as in Helix
+		}
+		if name == "q" || name == "quit" {
+			if !m.checkUnsaved() {
+				return nil
+			}
+			return m.quit()
+		}
+		for _, b := range m.bufs {
+			m.dropRecovery(b)
+		}
+		return m.quit()
+	case "qa", "quit-all":
 		if !m.checkUnsaved() {
 			return nil
 		}
 		return m.quit()
-	case "q!", "quit!", "qa!", "quit-all!":
+	case "vs", "vsplit", "sp", "hsplit":
+		m.split(name == "vs" || name == "vsplit")
+		for _, p := range args {
+			b, err := m.openFile(p)
+			if err != nil {
+				m.fail(err.Error())
+				return nil
+			}
+			m.show(b)
+		}
+	case "qa!", "quit-all!":
 		for _, b := range m.bufs {
 			m.dropRecovery(b) // the changes are thrown away on purpose
 		}
@@ -321,7 +361,10 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.fail(oneLine(m.configErr.Error()))
 		}
 	case "wq", "x", "write-quit":
-		if m.write(args) && m.checkUnsaved() {
+		if !m.write(args) || m.closeWindow(m.win) {
+			return nil
+		}
+		if m.checkUnsaved() {
 			return m.quit()
 		}
 	default:
@@ -419,11 +462,19 @@ func (m *Model) closeBuffer(force bool) {
 		}
 		m.dropRecovery(b)
 		m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
+		var next *buffer
 		if len(m.bufs) == 0 {
-			m.show(m.addBuffer("", ""))
+			next = m.addBuffer("", "")
 		} else {
-			m.show(m.bufs[max(i-1, 0)])
+			next = m.bufs[max(i-1, 0)]
 		}
+		// Every window that showed it shows the next buffer instead.
+		for _, w := range m.windows() {
+			if w.b == b {
+				w.b, w.top, w.left = next, 0, 0
+			}
+		}
+		m.focus(m.win)
 		return
 	}
 }
@@ -435,31 +486,38 @@ func (m *Model) quit() tea.Cmd {
 	return tea.Quit
 }
 
-// textHeight is the number of rows for the document.
-func (m *Model) textHeight() int { return max(m.height-2, 1) }
+// textHeight is the number of rows for the focused window's text.
+func (m *Model) textHeight() int {
+	m.layout()
+	return max(m.win.h-1, 1)
+}
 
-// scroll keeps the primary cursor on screen.
+// scroll keeps the primary cursor of the focused window on screen.
 func (m *Model) scroll() {
-	t := m.b.ed.Text()
-	pos := m.b.ed.Selection().PrimaryRange().Cursor(t)
+	if m.win == nil {
+		return
+	}
+	w := m.win
+	h := m.textHeight()
+	t := w.b.ed.Text()
+	pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
 	const margin = 3
-	h := m.textHeight()
 	mg := min(margin, (h-1)/2)
-	if line < m.b.top+mg {
-		m.b.top = max(line-mg, 0)
+	if line < w.top+mg {
+		w.top = max(line-mg, 0)
 	}
-	if line >= m.b.top+h-mg {
-		m.b.top = line - h + mg + 1
+	if line >= w.top+h-mg {
+		w.top = line - h + mg + 1
 	}
-	m.b.top = max(0, min(m.b.top, t.LenLines()-1))
+	w.top = max(0, min(w.top, t.LenLines()-1))
 
 	col := editor.VisualColumn(t, pos)
-	w := max(m.width-m.gutterWidth(), 1)
-	if col < m.b.left {
-		m.b.left = col
+	tw := max(w.w-gutterWidth(w.b), 1)
+	if col < w.left {
+		w.left = col
 	}
-	if col >= m.b.left+w {
-		m.b.left = col - w + 1
+	if col >= w.left+tw {
+		w.left = col - tw + 1
 	}
 }

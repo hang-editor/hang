@@ -16,6 +16,7 @@ func (e *Editor) Version() int { return e.version }
 const maxLog = 256
 
 func (e *Editor) changed(c text.ChangeSet) {
+	e.mapViews(c)
 	e.version++
 	if len(e.log) == maxLog {
 		e.log = append(e.log[:0:0], e.log[1:]...)
@@ -165,6 +166,7 @@ func builtinCommands() []keys.Command {
 		YankMainSelectionToClipboard, PasteClipboardAfter, PasteClipboardBefore, InsertRegister,
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,
+		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,
 	}
 }

@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
 
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
@@ -19,21 +20,23 @@ import (
 
 // The built-in theme. Themes become configurable with the Zirric config.
 var (
-	stylePlain         = lipgloss.NewStyle()
-	styleSelection     = lipgloss.NewStyle().Background(lipgloss.Color("#3b4261"))
-	styleCursor        = lipgloss.NewStyle().Background(lipgloss.Color("#a0a8cd")).Foreground(lipgloss.Color("#1a1b26"))
-	styleSecondary     = lipgloss.NewStyle().Background(lipgloss.Color("#6b7089")).Foreground(lipgloss.Color("#1a1b26"))
-	styleGutter        = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
-	styleAdded         = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ece6a"))
-	styleModified      = lipgloss.NewStyle().Foreground(lipgloss.Color("#e0af68"))
-	styleDeleted       = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
-	styleGutterCurrent = lipgloss.NewStyle().Foreground(lipgloss.Color("#c0caf5"))
-	styleStatus        = lipgloss.NewStyle().Background(lipgloss.Color("#292e42")).Foreground(lipgloss.Color("#c0caf5"))
-	styleError         = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
-	stylePopup         = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
-	stylePopupTitle    = lipgloss.NewStyle().Bold(true)
-	stylePopupKey      = lipgloss.NewStyle().Foreground(lipgloss.Color("#7aa2f7"))
-	modeStyles         = map[string]lipgloss.Style{
+	stylePlain          = lipgloss.NewStyle()
+	styleSelection      = lipgloss.NewStyle().Background(lipgloss.Color("#3b4261"))
+	styleCursor         = lipgloss.NewStyle().Background(lipgloss.Color("#a0a8cd")).Foreground(lipgloss.Color("#1a1b26"))
+	styleSecondary      = lipgloss.NewStyle().Background(lipgloss.Color("#6b7089")).Foreground(lipgloss.Color("#1a1b26"))
+	styleGutter         = lipgloss.NewStyle().Foreground(lipgloss.Color("#565f89"))
+	styleAdded          = lipgloss.NewStyle().Foreground(lipgloss.Color("#9ece6a"))
+	styleModified       = lipgloss.NewStyle().Foreground(lipgloss.Color("#e0af68"))
+	styleDeleted        = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
+	styleGutterCurrent  = lipgloss.NewStyle().Foreground(lipgloss.Color("#c0caf5"))
+	styleStatus         = lipgloss.NewStyle().Background(lipgloss.Color("#292e42")).Foreground(lipgloss.Color("#c0caf5"))
+	styleStatusInactive = lipgloss.NewStyle().Background(lipgloss.Color("#1f2335")).Foreground(lipgloss.Color("#737aa2"))
+	styleBorder         = lipgloss.NewStyle().Foreground(lipgloss.Color("#3b4261"))
+	styleError          = lipgloss.NewStyle().Foreground(lipgloss.Color("#f7768e"))
+	stylePopup          = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
+	stylePopupTitle     = lipgloss.NewStyle().Bold(true)
+	stylePopupKey       = lipgloss.NewStyle().Foreground(lipgloss.Color("#7aa2f7"))
+	modeStyles          = map[string]lipgloss.Style{
 		"normal": lipgloss.NewStyle().Background(lipgloss.Color("#7aa2f7")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
 		"insert": lipgloss.NewStyle().Background(lipgloss.Color("#9ece6a")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
 		"select": lipgloss.NewStyle().Background(lipgloss.Color("#ff9e64")).Foreground(lipgloss.Color("#1a1b26")).Bold(true),
@@ -82,8 +85,9 @@ func (m *Model) View() tea.View {
 	if m.quitting {
 		return tea.NewView("")
 	}
-	lines, cur := m.renderText()
-	lines = append(lines, m.renderStatus(), m.renderBottom())
+	m.layout()
+	lines, cur := m.renderNode(m.root)
+	lines = append(lines, m.renderBottom())
 	base := strings.Join(lines, "\n")
 
 	content := base
@@ -96,9 +100,9 @@ func (m *Model) View() tea.View {
 		pickerCursor = tea.NewCursor(x+col, y+2)
 		pickerCursor.Shape = tea.CursorBar
 	} else if sub := m.b.ed.PendingSubmap(); sub != nil {
-		popup := renderPopup(sub, m.textHeight())
+		popup := renderPopup(sub, m.height-2)
 		x := max(m.width-lipgloss.Width(popup), 0)
-		y := max(m.textHeight()-lipgloss.Height(popup), 0)
+		y := max(m.height-2-lipgloss.Height(popup), 0)
 		content = lipgloss.NewCompositor(
 			lipgloss.NewLayer(base),
 			lipgloss.NewLayer(popup).X(x).Y(y).Z(1),
@@ -129,8 +133,73 @@ func (m *Model) View() tea.View {
 	return v
 }
 
-func (m *Model) gutterWidth() int {
-	return max(len(strconv.Itoa(m.b.ed.Text().LenLines())), 3) + 1
+func gutterWidth(b *buffer) int {
+	return max(len(strconv.Itoa(b.ed.Text().LenLines())), 3) + 1
+}
+
+// renderNode draws a part of the layout as rows of its exact size, and
+// returns the screen position of the focused window's cursor.
+func (m *Model) renderNode(n *node) ([]string, *tea.Cursor) {
+	if w := n.win; w != nil {
+		lines, cur := m.renderText(w)
+		lines = append(lines, m.renderStatus(w, w == m.win))
+		if w != m.win || cur == nil {
+			return lines, nil
+		}
+		cur.X += w.x
+		cur.Y += w.y
+		return lines, cur
+	}
+	var out []string
+	var cur *tea.Cursor
+	for i, c := range n.children {
+		lines, cc := m.renderNode(c)
+		if cc != nil {
+			cur = cc
+		}
+		if !n.vertical {
+			out = append(out, lines...)
+			continue
+		}
+		width := nodeWidth(c)
+		if i == 0 {
+			out = make([]string, len(lines))
+		}
+		for y := range out {
+			l := ""
+			if y < len(lines) {
+				l = lines[y]
+			}
+			if i > 0 {
+				out[y] += styleBorder.Render("│")
+			}
+			out[y] += pad(l, width)
+		}
+	}
+	return out, cur
+}
+
+// nodeWidth is the width of a part of the layout.
+func nodeWidth(n *node) int {
+	if n.win != nil {
+		return n.win.w
+	}
+	if !n.vertical {
+		return nodeWidth(n.children[0])
+	}
+	w := len(n.children) - 1
+	for _, c := range n.children {
+		w += nodeWidth(c)
+	}
+	return w
+}
+
+// pad fills a styled line with spaces to width.
+func pad(s string, width int) string {
+	if w := lipgloss.Width(s); w < width {
+		return s + strings.Repeat(" ", width-w)
+	}
+	return s
 }
 
 // row collects the styled cells of one screen row.
@@ -161,23 +230,24 @@ func (r *row) String() string { r.flush(); return r.b.String() }
 
 // renderText draws the visible lines: gutter, text, selections and cursors.
 // It returns the screen position of the primary cursor, if visible.
-func (m *Model) renderText() ([]string, *tea.Cursor) {
-	t := m.b.ed.Text()
-	sel := m.b.ed.Selection()
+func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
+	t := win.b.ed.Text()
+	sel := win.b.ed.ViewSelection(win.id)
 	primary := sel.PrimaryRange().Cursor(t)
 	primaryLine := t.ByteToLine(primary)
 	cursors := map[int]bool{}
 	for _, r := range sel.Ranges {
 		cursors[r.Cursor(t)] = true
 	}
-	gw := m.gutterWidth()
-	textWidth := max(m.width-gw, 0)
+	gw := gutterWidth(win.b)
+	textWidth := max(win.w-gw, 0)
+	height := max(win.h-1, 1)
 	var cur *tea.Cursor
 
-	marks := changeMarks(m.b.ed.Diff(), m.b.top, m.b.top+m.textHeight())
-	lines := make([]string, 0, m.textHeight())
-	for y := 0; y < m.textHeight(); y++ {
-		line := m.b.top + y
+	marks := changeMarks(win.b.ed.Diff(), win.top, win.top+height)
+	lines := make([]string, 0, height)
+	for y := 0; y < height; y++ {
+		line := win.top + y
 		var r row
 		if line >= t.LenLines() {
 			r.add(strings.Repeat(" ", gw-2)+"~", &styleGutter, gw-1)
@@ -202,7 +272,7 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 
 		start, end := t.LineStart(line), t.LineStart(line+1)
 		ranges := rangesIn(sel, start, max(end, start+1))
-		spans := m.b.hl.In(start, end)
+		spans := win.b.hl.In(start, end)
 		classAt := func(p int) syntax.Class {
 			for len(spans) > 0 && spans[0].To <= p {
 				spans = spans[1:]
@@ -227,13 +297,13 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 			}
 			st := &cellStyles[layer][classAt(p)]
 			if p == primary {
-				cur = tea.NewCursor(gw+col-m.b.left, y)
+				cur = tea.NewCursor(gw+col-win.left, y)
 			}
 			switch {
-			case col+w <= m.b.left:
-			case col < m.b.left: // a wide grapheme cut by the left edge
-				r.add(strings.Repeat(" ", col+w-m.b.left), st, col+w-m.b.left)
-			case col-m.b.left+w > textWidth:
+			case col+w <= win.left:
+			case col < win.left: // a wide grapheme cut by the left edge
+				r.add(strings.Repeat(" ", col+w-win.left), st, col+w-win.left)
+			case col-win.left+w > textWidth:
 				return false
 			default:
 				r.add(g, st, w)
@@ -265,7 +335,7 @@ func (m *Model) renderText() ([]string, *tea.Cursor) {
 		}
 		lines = append(lines, r.String())
 	}
-	if cur != nil && (cur.X < gw || cur.X >= m.width) {
+	if cur != nil && (cur.X < gw || cur.X >= win.w) {
 		cur = nil
 	}
 	return lines, cur
@@ -290,8 +360,8 @@ func inRanges(rs []text.Range, p int) bool {
 	return false
 }
 
-func (m *Model) renderStatus() string {
-	mode := m.b.ed.Mode().Name
+func (m *Model) renderStatus(w *window, focused bool) string {
+	mode := w.b.ed.Mode().Name
 	label, ok := modeLabels[mode]
 	if !ok {
 		label = strings.ToUpper(mode)
@@ -300,36 +370,56 @@ func (m *Model) renderStatus() string {
 	if !ok {
 		ms = modeStyles["normal"]
 	}
-	name := m.b.name()
+	name := w.b.name()
 	if len(m.bufs) > 1 {
 		for i, b := range m.bufs {
-			if b == m.b {
+			if b == w.b {
 				name = fmt.Sprintf("%s (%d/%d)", name, i+1, len(m.bufs))
 			}
 		}
 	}
-	if m.b.ed.Modified(m.b.saved) {
+	if w.b.ed.Modified(w.b.saved) {
 		name += " [+]"
 	}
-	t := m.b.ed.Text()
-	sel := m.b.ed.Selection()
+	t := w.b.ed.Text()
+	sel := w.b.ed.ViewSelection(w.id)
 	pos := sel.PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
-	right := strings.Join(m.b.ed.PendingKeys(), " ")
-	if m.busy != "" {
-		right += "  [plugin running]"
+	right := ""
+	if focused {
+		right = strings.Join(w.b.ed.PendingKeys(), " ")
+		if m.busy != "" {
+			right += "  [plugin running]"
+		}
 	}
 	if sel.Len() > 1 {
 		right += fmt.Sprintf("  %d/%d sels", sel.Primary+1, sel.Len())
 	}
 	right += fmt.Sprintf("  %d:%d ", line+1, editor.VisualColumn(t, pos)+1)
 
-	left := ms.Render(" "+label+" ") + styleStatus.Render(" "+name)
-	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right)
+	// A long name loses its start, so the file name and markers stay.
+	modeWidth := 0
+	if focused {
+		modeWidth = len(label) + 2
+	}
+	if room := w.w - modeWidth - 1 - lipgloss.Width(right) - 1; uniseg.StringWidth(name) > room {
+		name = "…" + tail(name, max(room-1, 0))
+	}
+	st := styleStatus
+	left := ms.Render(" "+label+" ") + st.Render(" "+name)
+	if !focused {
+		st = styleStatusInactive
+		left = st.Render(" " + name)
+	}
+	gap := w.w - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
 		gap = 1
 	}
-	return left + styleStatus.Render(strings.Repeat(" ", gap)+right)
+	status := left + st.Render(strings.Repeat(" ", gap)+right)
+	if lipgloss.Width(status) > w.w {
+		status = ansi.Truncate(status, w.w, "")
+	}
+	return status
 }
 
 func (m *Model) renderBottom() string {
@@ -394,4 +484,23 @@ func (m *Model) promptLine() string {
 		label += " "
 	}
 	return label + input
+}
+
+// tail returns the end of s that is at most width cells wide.
+func tail(s string, width int) string {
+	g := uniseg.NewGraphemes(s)
+	var parts []string
+	for g.Next() {
+		parts = append(parts, g.Str())
+	}
+	w, i := 0, len(parts)
+	for i > 0 {
+		gw := uniseg.StringWidth(parts[i-1])
+		if w+gw > width {
+			break
+		}
+		w += gw
+		i--
+	}
+	return strings.Join(parts[i:], "")
 }

@@ -63,6 +63,10 @@ type Editor struct {
 	text    text.Rope
 	sel     text.Selection
 	history *text.History
+	// view is the active view, views the selections of the others.
+	view  int
+	views map[int]text.Selection
+
 	// indent is the indent unit, such as "\t" or four spaces.
 	indent string
 
