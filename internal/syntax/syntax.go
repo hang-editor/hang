@@ -7,6 +7,7 @@ import (
 	"embed"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
@@ -182,4 +183,15 @@ func LexerFor(lang string) chroma.Lexer {
 		return nil
 	}
 	return chroma.Coalesce(l)
+}
+
+// LanguageNames lists the languages LexerFor knows, by name in lower
+// case, sorted.
+func LanguageNames() []string {
+	names := lexers.Names(false)
+	for i, n := range names {
+		names[i] = strings.ToLower(n)
+	}
+	sort.Strings(names)
+	return names
 }

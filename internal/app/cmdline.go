@@ -1,0 +1,169 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"unicode/utf8"
+
+	"code.knabel.dev/zirric-lang/hang/internal/syntax"
+)
+
+// argKind is what a typable command's arguments are, for completion.
+type argKind int
+
+const (
+	argNone argKind = iota
+	argFile
+	argOption
+	argTheme
+	argLanguage
+)
+
+// typableCommands are the commands runCommand and typedCommand know, by
+// every name they answer to (commandAliases add more).
+var typableCommands = map[string]argKind{
+	"w": argFile, "write": argFile, "write!": argFile, "wq": argFile, "x": argFile,
+	"write-quit": argFile, "write-quit!": argFile,
+	"o": argFile, "open": argFile, "e": argFile, "edit": argFile,
+	"vs": argFile, "vsplit": argFile, "sp": argFile, "hsplit": argFile,
+	"move": argFile, "mv": argFile, "read": argFile, "change-current-directory": argFile,
+	"set-option": argOption, "get-option": argOption, "toggle-option": argOption,
+	"theme": argTheme, "set-language": argLanguage,
+
+	"format": argNone, "fmt": argNone, "q": argNone, "quit": argNone, "q!": argNone, "quit!": argNone,
+	"qa": argNone, "quit-all": argNone, "qa!": argNone, "quit-all!": argNone,
+	"incoming-calls": argNone, "outgoing-calls": argNone, "supertypes": argNone, "subtypes": argNone,
+	"reload": argNone, "rl": argNone, "reload-all": argNone, "rla": argNone,
+	"lsp-restart": argNone, "lsp-info": argNone, "inlay-hints": argNone,
+	"recover": argNone, "recover-discard": argNone,
+	"bn": argNone, "buffer-next": argNone, "bp": argNone, "buffer-previous": argNone,
+	"delete": argNone, "rm": argNone, "delete!": argNone, "rm!": argNone,
+	"bc": argNone, "buffer-close": argNone, "bc!": argNone, "buffer-close!": argNone,
+	"wa": argNone, "write-all": argNone, "write-all!": argNone,
+	"wqa": argNone, "xa": argNone, "write-quit-all": argNone, "write-quit-all!": argNone,
+	"config-reload": argNone, "config-error": argNone, "config-open": argNone,
+	"new": argNone, "vsplit-new": argNone, "hsplit-new": argNone,
+	"buffer-close-others": argNone, "buffer-close-others!": argNone,
+	"buffer-close-all": argNone, "buffer-close-all!": argNone,
+	"cquit": argNone, "cquit!": argNone, "earlier": argNone, "later": argNone, "goto": argNone,
+	"echo": argNone, "noop": argNone, "redraw": argNone, "show-directory": argNone,
+	"update": argNone, "character-info": argNone, "reflow": argNone, "reset-diff-change": argNone,
+	"lsp-stop": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
+	"insert-output": argNone, "append-output": argNone, "run-shell-command": argNone,
+	"clear-register": argNone, "yank-join": argNone,
+	"clipboard-yank": argNone, "primary-clipboard-yank": argNone,
+	"clipboard-yank-join": argNone, "primary-clipboard-yank-join": argNone,
+	"clipboard-paste-after": argNone, "clipboard-paste-before": argNone, "clipboard-paste-replace": argNone,
+	"primary-clipboard-paste-after": argNone, "primary-clipboard-paste-before": argNone,
+	"primary-clipboard-paste-replace": argNone, "show-clipboard-provider": argNone,
+	"yank-diagnostic": argNone, "line-ending": argNone, "indent-style": argNone, "encoding": argNone,
+}
+
+// commandNames lists every name a typable command answers to, sorted.
+func commandNames() []string {
+	names := make([]string, 0, len(typableCommands)+len(commandAliases))
+	for n := range typableCommands {
+		names = append(names, n)
+	}
+	for n := range commandAliases {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// completeCommandLine completes the ":" prompt: command names, then
+// what the command takes.
+func (m *Model) completeCommandLine(label, input string) (int, []string) {
+	if label != ":" {
+		return 0, nil
+	}
+	space := strings.LastIndexByte(input, ' ')
+	if space < 0 {
+		return 0, matching(commandNames(), input)
+	}
+	fields := strings.Fields(input)
+	name := fields[0]
+	if c, ok := commandAliases[name]; ok {
+		name = c
+	}
+	arg := input[space+1:]
+	start := utf8.RuneCountInString(input[:space+1])
+	nth := len(fields) - 1 // the argument being typed, from 1
+	if arg != "" {
+		nth--
+	}
+	switch typableCommands[name] {
+	case argFile:
+		return start, completeFiles(arg)
+	case argOption:
+		if nth == 0 {
+			return start, matching(OptionNames(), arg)
+		}
+		if o, ok := options[fields[1]]; ok && o.isBool && name == "set-option" {
+			return start, matching([]string{"false", "true"}, arg)
+		}
+	case argTheme:
+		names := make([]string, 0, len(themes))
+		for n := range themes {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		return start, matching(names, arg)
+	case argLanguage:
+		return start, matching(append([]string{"text"}, syntax.LanguageNames()...), arg)
+	}
+	return start, nil
+}
+
+// matching keeps the names that start with prefix, or failing that
+// those that contain it.
+func matching(names []string, prefix string) []string {
+	var out []string
+	for _, n := range names {
+		if strings.HasPrefix(n, prefix) {
+			out = append(out, n)
+		}
+	}
+	if len(out) == 0 && prefix != "" {
+		for _, n := range names {
+			if strings.Contains(n, prefix) {
+				out = append(out, n)
+			}
+		}
+	}
+	return out
+}
+
+// completeFiles lists the entries of the folder arg names that start
+// with its last part, folders with a slash; hidden ones only when the
+// part starts with a dot. "~" is the home folder.
+func completeFiles(arg string) []string {
+	dir, base := filepath.Split(arg)
+	read := dir
+	if read == "" {
+		read = "."
+	} else if read == "~/" || strings.HasPrefix(read, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			read = filepath.Join(home, read[2:])
+		}
+	}
+	entries, err := os.ReadDir(read)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, e := range entries {
+		n := e.Name()
+		if !strings.HasPrefix(n, base) || (strings.HasPrefix(n, ".") && !strings.HasPrefix(base, ".")) {
+			continue
+		}
+		if e.IsDir() {
+			n += "/"
+		}
+		out = append(out, dir+n)
+	}
+	return out
+}

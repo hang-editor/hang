@@ -1,0 +1,163 @@
+package app
+
+import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// Every name runCommand and typedCommand switch on is in typableCommands
+// (or is an alias), so completion offers it, and nothing more.
+func TestTypableCommandsAreComplete(t *testing.T) {
+	fs := token.NewFileSet()
+	files, _ := filepath.Glob("*.go")
+	seen := map[string]bool{}
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fs, f, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range file.Decls {
+			fn, ok := d.(*ast.FuncDecl)
+			if !ok || (fn.Name.Name != "runCommand" && fn.Name.Name != "typedCommand") {
+				continue
+			}
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				sw, ok := n.(*ast.SwitchStmt)
+				if !ok {
+					return true
+				}
+				if id, ok := sw.Tag.(*ast.Ident); !ok || id.Name != "name" {
+					return true
+				}
+				for _, c := range sw.Body.List {
+					for _, e := range c.(*ast.CaseClause).List {
+						if l, ok := e.(*ast.BasicLit); ok {
+							s, _ := strconv.Unquote(l.Value)
+							seen[s] = true
+						}
+					}
+				}
+				return false
+			})
+		}
+	}
+	if len(seen) < 50 {
+		t.Fatalf("found only %d command names", len(seen))
+	}
+	for name := range seen {
+		if _, ok := typableCommands[name]; !ok {
+			t.Errorf("%q is missing from typableCommands", name)
+		}
+	}
+	for name := range typableCommands {
+		if !seen[name] {
+			t.Errorf("typableCommands lists %q, which no command answers to", name)
+		}
+	}
+	for alias, name := range commandAliases {
+		if !seen[name] {
+			t.Errorf("alias %q points to unknown %q", alias, name)
+		}
+	}
+}
+
+func TestCommandLineCompletion(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{}), 60, 10)
+	complete := func(in string) (int, []string) { return m.completeCommandLine(":", in) }
+	if _, got := complete("them"); !slices.Equal(got, []string{"theme"}) {
+		t.Errorf("command: %q", got)
+	}
+	if start, got := complete("theme tokyo"); start != 6 || !slices.Equal(got, []string{"tokyonight", "tokyonight-day"}) {
+		t.Errorf("theme: %d %q", start, got)
+	}
+	if _, got := complete("set soft"); !slices.Equal(got, []string{"soft-wrap.enable"}) {
+		t.Errorf("option: %q", got)
+	}
+	if _, got := complete("set soft-wrap.enable t"); !slices.Equal(got, []string{"true"}) {
+		t.Errorf("option value: %q", got)
+	}
+	if _, got := complete("lang g"); !slices.Contains(got, "go") || slices.Contains(got, "python") {
+		t.Errorf("language: %q", got)
+	}
+	if _, got := m.completeCommandLine("search:", "x"); got != nil {
+		t.Errorf("other prompts: %q", got)
+	}
+}
+
+func TestFileCompletion(t *testing.T) {
+	dir := t.TempDir()
+	for _, f := range []string{"alpha.txt", "alps/x", ".hidden"} {
+		p := filepath.Join(dir, f)
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, nil, 0o644)
+	}
+	got := completeFiles(dir + "/al")
+	if !slices.Equal(got, []string{dir + "/alpha.txt", dir + "/alps/"}) {
+		t.Errorf("files: %q", got)
+	}
+	if got := completeFiles(dir + "/"); slices.Contains(got, dir+"/.hidden") {
+		t.Errorf("hidden files offered: %q", got)
+	}
+	if got := completeFiles(dir + "/.h"); !slices.Equal(got, []string{dir + "/.hidden"}) {
+		t.Errorf("hidden files asked for: %q", got)
+	}
+}
+
+func TestPromptEditing(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{}), 60, 10)
+	input := func() string { _, in, _ := m.b.ed.Prompt(); return in }
+	press(m, ": t h e m tab")
+	if input() != "theme" {
+		t.Errorf("tab: %q", input())
+	}
+	press(m, "space t o k y o tab tab")
+	if input() != "theme tokyonight-day" {
+		t.Errorf("tab twice: %q", input())
+	}
+	press(m, "shift+tab")
+	if input() != "theme tokyonight" {
+		t.Errorf("shift+tab: %q", input())
+	}
+	press(m, "ctrl+w")
+	if input() != "theme " {
+		t.Errorf("ctrl+w: %q", input())
+	}
+	press(m, "a n s i home right x")
+	if input() != "txheme ansi" || m.b.ed.PromptCursor() != 2 {
+		t.Errorf("cursor editing: %q at %d", input(), m.b.ed.PromptCursor())
+	}
+	press(m, "ctrl+k esc")
+	// History: the last command line comes back with up.
+	cmdline(m, "theme ansi")
+	cmdline(m, "theme tokyonight")
+	press(m, ": up")
+	if input() != "theme tokyonight" {
+		t.Errorf("up: %q", input())
+	}
+	press(m, "up")
+	if input() != "theme ansi" {
+		t.Errorf("up twice: %q", input())
+	}
+	press(m, "down down")
+	if input() != "" {
+		t.Errorf("back to the draft: %q", input())
+	}
+	press(m, "esc")
+	// ctrl+r inserts a register.
+	m.b.ed.SetRegister("a", []string{"ansi"})
+	press(m, ": t h e m e space ctrl+r a")
+	if input() != "theme ansi" {
+		t.Errorf("ctrl+r: %q", input())
+	}
+	press(m, "esc")
+}

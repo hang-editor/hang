@@ -270,6 +270,7 @@ func newModel(opts Options) *Model {
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
 		scrolloff: 3, textWidth: editor.DefaultTextWidth,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
+	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
 	if opts.Theme != "" && !m.setTheme(opts.Theme) {
 		m.fail("unknown theme " + opts.Theme)

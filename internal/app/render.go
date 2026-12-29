@@ -86,7 +86,9 @@ func (m *Model) View() tea.View {
 
 	content := base
 	var pickerCursor *tea.Cursor
-	if m.picker != nil {
+	if row := m.promptCompletionRow(); row != "" && m.picker == nil {
+		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(row).X(0).Y(m.height-2).Z(1)).Render()
+	} else if m.picker != nil {
 		w, h := min(m.width-4, 100), min(m.height-4, 30)
 		box, col := m.picker.View(w, h)
 		x, y := (m.width-lipgloss.Width(box))/2, (m.height-1-lipgloss.Height(box))/2
@@ -152,7 +154,7 @@ func (m *Model) View() tea.View {
 	case pickerCursor != nil:
 		v.Cursor = pickerCursor
 	case m.promptLine() != "":
-		v.Cursor = tea.NewCursor(uniseg.StringWidth(m.promptLine()), m.height-1)
+		v.Cursor = tea.NewCursor(m.promptCursorX(), m.height-1)
 		v.Cursor.Shape = tea.CursorBar
 	case cur != nil:
 		v.Cursor = cur
@@ -761,4 +763,51 @@ func hintStyle(h hint) *lipgloss.Style {
 	}
 	st := lipgloss.NewStyle().Foreground(lipgloss.Color(h.color))
 	return &st
+}
+
+// promptCursorX is the column of the prompt's cursor on the bottom line.
+func (m *Model) promptCursorX() int {
+	label, input, _ := m.b.ed.Prompt()
+	if label != ":" {
+		label += " "
+	}
+	rs := []rune(input)
+	return uniseg.StringWidth(label + string(rs[:min(m.b.ed.PromptCursor(), len(rs))]))
+}
+
+// promptCompletionRow lists the open prompt's completions on one row,
+// scrolled so the chosen one shows; "" without any.
+func (m *Model) promptCompletionRow() string {
+	items, sel := m.b.ed.PromptCompletions()
+	if len(items) == 0 {
+		return ""
+	}
+	widths := make([]int, len(items))
+	for i, it := range items {
+		widths[i] = uniseg.StringWidth(it) + 2
+	}
+	first := 0 // scroll right until the chosen item fits
+	for sum := func() int {
+		n := 0
+		for _, w := range widths[first : max(sel, 0)+1] {
+			n += w
+		}
+		return n
+	}; sel >= 0 && first < sel && sum() > m.width; {
+		first++
+	}
+	var b strings.Builder
+	used := 0
+	for i := first; i < len(items) && used+widths[i] <= m.width; i++ {
+		st := styleMenu
+		if i == sel {
+			st = styleMenuSelected
+		}
+		b.WriteString(st.Render(" " + items[i] + " "))
+		used += widths[i]
+	}
+	if used < m.width {
+		b.WriteString(styleMenu.Render(strings.Repeat(" ", m.width-used)))
+	}
+	return b.String()
 }

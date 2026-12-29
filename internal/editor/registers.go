@@ -39,11 +39,16 @@ type Shared struct {
 	Clipboard Clipboard
 	// Shell runs the shell commands; without one they fail.
 	Shell ShellFunc
+	// Complete lists completions for a prompt's input: the rune offset
+	// they replace from and the candidates. nil completes nothing.
+	Complete func(label, input string) (start int, items []string)
+	// history is what each prompt submitted, by label, oldest first.
+	history map[string][]string
 }
 
 // NewSharedState returns empty shared state.
 func NewSharedState() *Shared {
-	return &Shared{registers: map[string][]string{}, replaying: map[string]bool{}}
+	return &Shared{registers: map[string][]string{}, replaying: map[string]bool{}, history: map[string][]string{}}
 }
 
 // Shared returns the state this editor shares with other buffers.
