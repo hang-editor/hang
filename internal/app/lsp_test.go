@@ -175,3 +175,61 @@ func TestMissingServerIsQuiet(t *testing.T) {
 	}
 	var _ = editor.SeverityError
 }
+
+func TestLanguageServerRequests(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "use thing\nmore\n", "b.fake": "x\nthing here\n"})
+	a, b := filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.fake")
+	// b is opened first, so the server knows it and defines thing there.
+	m, err := Open([]string{b, a}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("both documents open", func() bool {
+		return len(m.bufs[0].docs) == 1 && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	d.press("g n") // show a.fake
+	if m.b.path != a {
+		t.Fatalf("showing %s", m.b.path)
+	}
+
+	// Hover shows a box by the cursor until the next key.
+	d.press("w w space k")
+	d.until("hover", func() bool { return m.hover != "" })
+	if f := frame(m); !strings.Contains(f, "The word **thing**") || !strings.Contains(f, "╭") {
+		t.Errorf("hover popup:\n%s", f)
+	}
+	d.press("h")
+	if m.hover != "" {
+		t.Error("a key closes the hover")
+	}
+
+	// References: several, so a picker; choosing one jumps there.
+	d.press("l g r")
+	d.until("the references picker", func() bool { return m.picker != nil })
+	if got := m.picker.Matches(); len(got) != 2 || !strings.Contains(got[0], "a.fake:1:5  use thing") {
+		t.Fatalf("references %v", got)
+	}
+	d.press("b . f a k e enter")
+	if m.b.path != b {
+		t.Fatalf("jumped to %s", m.b.path)
+	}
+	if r := m.b.ed.Selection().PrimaryRange(); r.Head != 2 || r.Anchor != 7 {
+		t.Errorf("the cursor sits at the start of the reference: %+v", r)
+	}
+
+	// Definition: one location, in the current document first.
+	d.press("g p g g w g d")
+	d.until("the jump", func() bool { return m.b.ed.Selection().PrimaryRange().Head == 4 })
+	if m.b.path != a {
+		t.Errorf("definition in %s", m.b.path)
+	}
+	d.press("g D")
+	d.until("no declaration", func() bool { return strings.Contains(m.message, "No declaration found.") })
+	d.press("g y")
+	if !m.isError || !strings.Contains(m.message, "no language server offers type definition") {
+		t.Errorf("unsupported: %q", m.message)
+	}
+}

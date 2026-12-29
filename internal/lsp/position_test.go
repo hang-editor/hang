@@ -126,3 +126,20 @@ func TestNormalizeCapabilities(t *testing.T) {
 		t.Errorf("options kept: %+v", c)
 	}
 }
+
+func TestHoverContents(t *testing.T) {
+	for _, c := range []struct{ raw, want string }{
+		{`"plain"`, "plain"},
+		{`{"kind":"markdown","value":"*md*"}`, "*md*"},
+		{`{"language":"go","value":"func F()"}`, "```go\nfunc F()\n```"},
+		{`["a",{"language":"go","value":"b"}]`, "a\n\n```go\nb\n```"},
+	} {
+		if got := hoverContents([]byte(c.raw)); got != c.want {
+			t.Errorf("%s: %q", c.raw, got)
+		}
+	}
+	locs, err := parseLocations([]byte(`{"uri":"file:///a","range":{"start":{"line":1,"character":2},"end":{"line":1,"character":3}}}`))
+	if err != nil || len(locs) != 1 || locs[0].Range.Start.Line != 1 {
+		t.Errorf("single location: %+v %v", locs, err)
+	}
+}

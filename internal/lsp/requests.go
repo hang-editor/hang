@@ -1,0 +1,165 @@
+package lsp
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+
+	"typefox.dev/lsp"
+)
+
+// Location is a range in a document.
+type Location struct {
+	URI   string
+	Range lsp.Range
+}
+
+// Location requests: they answer a position with places in the code.
+const (
+	Definition     = "textDocument/definition"
+	Declaration    = "textDocument/declaration"
+	TypeDefinition = "textDocument/typeDefinition"
+	Implementation = "textDocument/implementation"
+	References     = "textDocument/references"
+	Hover          = "textDocument/hover"
+)
+
+// ErrUnsupported is returned for a request the server does not offer.
+var ErrUnsupported = errors.New("not supported by the server")
+
+// Supports reports whether the server offers a request.
+func (c *Client) Supports(method string) bool {
+	caps := c.Caps
+	switch method {
+	case Definition:
+		return caps.DefinitionProvider != nil
+	case Declaration:
+		return caps.DeclarationProvider != nil
+	case TypeDefinition:
+		return caps.TypeDefinitionProvider != nil
+	case Implementation:
+		return caps.ImplementationProvider != nil
+	case References:
+		return caps.ReferencesProvider != nil
+	case Hover:
+		return caps.HoverProvider != nil
+	}
+	return false
+}
+
+func positionParams(uri string, pos lsp.Position) lsp.TextDocumentPositionParams {
+	return lsp.TextDocumentPositionParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Position: pos}
+}
+
+// Locations asks one of the location requests.
+func (c *Client) Locations(ctx context.Context, method, uri string, pos lsp.Position) ([]Location, error) {
+	if !c.Supports(method) {
+		return nil, ErrUnsupported
+	}
+	var params any = positionParams(uri, pos)
+	if method == References {
+		params = &lsp.ReferenceParams{TextDocumentPositionParams: positionParams(uri, pos),
+			Context: lsp.ReferenceContext{IncludeDeclaration: true}}
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, method, params, &raw); err != nil {
+		return nil, err
+	}
+	return parseLocations(raw)
+}
+
+// parseLocations reads Location | Location[] | LocationLink[] | null. A
+// link's target selection range is where to go.
+func parseLocations(raw json.RawMessage) ([]Location, error) {
+	s := strings.TrimSpace(string(raw))
+	if s == "" || s == "null" {
+		return nil, nil
+	}
+	type item struct {
+		URI                  string     `json:"uri"`
+		Range                *lsp.Range `json:"range"`
+		TargetURI            string     `json:"targetUri"`
+		TargetRange          *lsp.Range `json:"targetRange"`
+		TargetSelectionRange *lsp.Range `json:"targetSelectionRange"`
+	}
+	var items []item
+	if strings.HasPrefix(s, "{") {
+		var one item
+		if err := json.Unmarshal(raw, &one); err != nil {
+			return nil, err
+		}
+		items = []item{one}
+	} else if err := json.Unmarshal(raw, &items); err != nil {
+		return nil, err
+	}
+	out := make([]Location, 0, len(items))
+	for _, it := range items {
+		switch {
+		case it.URI != "" && it.Range != nil:
+			out = append(out, Location{it.URI, *it.Range})
+		case it.TargetURI != "" && it.TargetSelectionRange != nil:
+			out = append(out, Location{it.TargetURI, *it.TargetSelectionRange})
+		case it.TargetURI != "" && it.TargetRange != nil:
+			out = append(out, Location{it.TargetURI, *it.TargetRange})
+		}
+	}
+	return out, nil
+}
+
+// HoverText asks for the documentation at a position, as text (markdown or
+// plain); "" when there is none.
+func (c *Client) HoverText(ctx context.Context, uri string, pos lsp.Position) (string, error) {
+	if !c.Supports(Hover) {
+		return "", ErrUnsupported
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, Hover, positionParams(uri, pos), &raw); err != nil {
+		return "", err
+	}
+	var res struct {
+		Contents json.RawMessage `json:"contents"`
+	}
+	if s := strings.TrimSpace(string(raw)); s == "" || s == "null" {
+		return "", nil
+	}
+	if err := json.Unmarshal(raw, &res); err != nil {
+		return "", err
+	}
+	return hoverContents(res.Contents), nil
+}
+
+// hoverContents reads MarkupContent | MarkedString | MarkedString[]. A
+// MarkedString with a language becomes a fenced block.
+func hoverContents(raw json.RawMessage) string {
+	var s string
+	if json.Unmarshal(raw, &s) == nil {
+		return s
+	}
+	type marked struct {
+		Kind     string `json:"kind"`
+		Language string `json:"language"`
+		Value    string `json:"value"`
+	}
+	text := func(m marked) string {
+		if m.Language != "" {
+			return "```" + m.Language + "\n" + m.Value + "\n```"
+		}
+		return m.Value
+	}
+	var one marked
+	if json.Unmarshal(raw, &one) == nil && one.Value != "" {
+		return text(one)
+	}
+	var many []json.RawMessage
+	if json.Unmarshal(raw, &many) != nil {
+		return ""
+	}
+	var parts []string
+	for _, m := range many {
+		if part := hoverContents(m); part != "" {
+			parts = append(parts, part)
+		}
+	}
+	return strings.Join(parts, "\n\n")
+}

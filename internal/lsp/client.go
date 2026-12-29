@@ -156,6 +156,12 @@ func capabilities() lsp.ClientCapabilities {
 		TextDocument: lsp.TextDocumentClientCapabilities{
 			Synchronization:    &lsp.TextDocumentSyncClientCapabilities{DidSave: true},
 			PublishDiagnostics: lsp.PublishDiagnosticsClientCapabilities{VersionSupport: true},
+			Hover:              &lsp.HoverClientCapabilities{ContentFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText}},
+			Definition:         &lsp.DefinitionClientCapabilities{LinkSupport: true},
+			Declaration:        &lsp.DeclarationClientCapabilities{LinkSupport: true},
+			TypeDefinition:     &lsp.TypeDefinitionClientCapabilities{LinkSupport: true},
+			Implementation:     &lsp.ImplementationClientCapabilities{LinkSupport: true},
+			References:         &lsp.ReferenceClientCapabilities{},
 		},
 		Workspace: lsp.WorkspaceClientCapabilities{WorkspaceFolders: true, Configuration: true},
 	}

@@ -147,3 +147,39 @@ func TestRoot(t *testing.T) {
 		t.Errorf("root %s", got)
 	}
 }
+
+func TestRequests(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	events := make(chan any, 64)
+	c, err := hlsp.Start(ctx, lsptest.Config(".txt"), dir, events)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(ctx)
+	a, b := hlsp.URI(filepath.Join(dir, "a.txt")), hlsp.URI(filepath.Join(dir, "b.txt"))
+	c.DidOpen(a, "fake", 1, "use thing\n")
+	c.DidOpen(b, "fake", 1, "thing here\nthing again\n")
+	if !c.Supports(hlsp.Hover) || c.Supports(hlsp.TypeDefinition) {
+		t.Fatal("hover is offered as true, type definition not at all")
+	}
+	at := lsp.Position{Line: 0, Character: 5}
+	hover, err := c.HoverText(ctx, a, at)
+	if err != nil || !strings.Contains(hover, "The word **thing**") {
+		t.Errorf("hover %q %v", hover, err)
+	}
+	defs, err := c.Locations(ctx, hlsp.Definition, a, at)
+	if err != nil || len(defs) != 1 || defs[0].URI != a || defs[0].Range.Start.Character != 4 {
+		t.Errorf("definition from a link: %+v %v", defs, err)
+	}
+	refs, err := c.Locations(ctx, hlsp.References, a, at)
+	if err != nil || len(refs) != 3 || refs[1].URI != b || refs[2].Range.Start.Line != 1 {
+		t.Errorf("references %+v %v", refs, err)
+	}
+	if decl, err := c.Locations(ctx, hlsp.Declaration, a, at); err != nil || decl != nil {
+		t.Errorf("a null answer is no location: %+v %v", decl, err)
+	}
+	if _, err := c.Locations(ctx, hlsp.TypeDefinition, a, at); err != hlsp.ErrUnsupported {
+		t.Errorf("unsupported: %v", err)
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"unicode/utf16"
@@ -94,7 +95,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if os.Getenv("HANG_FAKE_LSP_SYNC_NUMBER") != "" {
 			sync = change
 		}
-		return map[string]any{"capabilities": map[string]any{"positionEncoding": enc, "textDocumentSync": sync},
+		return map[string]any{"capabilities": map[string]any{"positionEncoding": enc, "textDocumentSync": sync,
+			"hoverProvider": true, "definitionProvider": map[string]any{}, "referencesProvider": true, "declarationProvider": true},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -129,6 +131,32 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		json.Unmarshal(req.Params, &p)
 		delete(f.docs, string(p.TextDocument.URI))
 		f.conn.Notify(ctx, "window/logMessage", map[string]any{"type": lsp.Info, "message": "closed"})
+	case "textDocument/hover":
+		var p lsp.TextDocumentPositionParams
+		json.Unmarshal(req.Params, &p)
+		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		if word == "" {
+			return json.RawMessage("null"), nil
+		}
+		return map[string]any{"contents": map[string]any{"kind": "markdown",
+			"value": fmt.Sprintf("```fake\n%s\n```\n\nThe word **%s**.", word, word)}}, nil
+	case "textDocument/definition":
+		var p lsp.TextDocumentPositionParams
+		json.Unmarshal(req.Params, &p)
+		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		locs := f.occurrences(string(p.TextDocument.URI), word)
+		if len(locs) == 0 {
+			return json.RawMessage("null"), nil
+		}
+		l := locs[0]
+		return []map[string]any{{"targetUri": l.URI, "targetRange": l.Range, "targetSelectionRange": l.Range}}, nil
+	case "textDocument/references":
+		var p lsp.ReferenceParams
+		json.Unmarshal(req.Params, &p)
+		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		return f.occurrences(string(p.TextDocument.URI), word), nil
+	case "textDocument/declaration":
+		return json.RawMessage("null"), nil
 	case "fake/text": // the fake's copy of a document, to compare
 		var uri string
 		json.Unmarshal(req.Params, &uri)
@@ -209,4 +237,53 @@ func (f *fake) offset(s string, p lsp.Position) int {
 		units += len(utf16.Encode([]rune{r}))
 	}
 	return end
+}
+
+func isWord(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
+// wordAt returns the word at a position and its byte range.
+func (f *fake) wordAt(uri string, p lsp.Position) (string, int, int) {
+	s := f.docs[uri]
+	off := f.offset(s, p)
+	from, to := off, off
+	for from > 0 && isWord(s[from-1]) {
+		from--
+	}
+	for to < len(s) && isWord(s[to]) {
+		to++
+	}
+	return s[from:to], from, to
+}
+
+// occurrences finds a word in the open documents, uri's first.
+func (f *fake) occurrences(uri, word string) []lsp.Location {
+	if word == "" {
+		return nil
+	}
+	uris := []string{uri}
+	var others []string
+	for u := range f.docs {
+		if u != uri {
+			others = append(others, u)
+		}
+	}
+	sort.Strings(others)
+	var out []lsp.Location
+	for _, u := range append(uris, others...) {
+		s := f.docs[u]
+		for i := 0; ; {
+			j := strings.Index(s[i:], word)
+			if j < 0 {
+				break
+			}
+			from, to := i+j, i+j+len(word)
+			if (from == 0 || !isWord(s[from-1])) && (to == len(s) || !isWord(s[to])) {
+				out = append(out, lsp.Location{URI: lsp.DocumentURI(u), Range: lsp.Range{Start: f.position(s, from), End: f.position(s, to)}})
+			}
+			i = to
+		}
+	}
+	return out
 }

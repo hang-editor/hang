@@ -99,6 +99,15 @@ func (m *Model) View() tea.View {
 		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)).Render()
 		pickerCursor = tea.NewCursor(x+col, y+2)
 		pickerCursor.Shape = tea.CursorBar
+	} else if m.hover != "" && cur != nil {
+		box := renderHover(m.hover, min(m.width-2, 80), max(m.height/2, 5))
+		bw, bh := lipgloss.Width(box), lipgloss.Height(box)
+		x := max(min(cur.X, m.width-bw), 0)
+		y := cur.Y + 1 // below the cursor, or above when it does not fit
+		if y+bh > m.height-1 {
+			y = max(cur.Y-bh, 0)
+		}
+		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)).Render()
 	} else if sub := m.b.ed.PendingSubmap(); sub != nil {
 		popup := renderPopup(sub, m.height-2)
 		x := max(m.width-lipgloss.Width(popup), 0)

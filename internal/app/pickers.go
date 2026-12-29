@@ -73,6 +73,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		switch v := item.Value.(type) {
 		case *buffer:
 			m.show(v)
+		case locationItem:
+			m.jumpTo(v.loc, v.enc)
 		case string:
 			path := v
 			if m.opts.Root != "" {

@@ -82,3 +82,21 @@ var (
 	JumpViewUp    = windowAction("jump_view_up", "Jump to split above")
 	JumpViewRight = windowAction("jump_view_right", "Jump to right split")
 )
+
+// LSPRequest asks the program to send a language server request about the
+// primary cursor: "definition", "declaration", "type_definition",
+// "implementation", "references" or "hover".
+type LSPRequest struct{ Name string }
+
+func lspAction(name, request, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(LSPRequest{request}) }}
+}
+
+var (
+	GotoDefinition     = lspAction("goto_definition", "definition", "Goto definition")
+	GotoDeclaration    = lspAction("goto_declaration", "declaration", "Goto declaration")
+	GotoTypeDefinition = lspAction("goto_type_definition", "type_definition", "Goto type definition")
+	GotoImplementation = lspAction("goto_implementation", "implementation", "Goto implementation")
+	GotoReference      = lspAction("goto_reference", "references", "Goto references")
+	Hover              = lspAction("hover", "hover", "Show docs for item under cursor")
+)

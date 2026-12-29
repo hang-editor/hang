@@ -43,6 +43,9 @@ type Model struct {
 	// recovering is true while copies of unsaved buffers are written.
 	recovering bool
 
+	// hover is documentation shown by the cursor until the next key.
+	hover string
+
 	// picker is open over the text, or nil.
 	picker     *picker.Picker
 	pickerKind string
@@ -234,6 +237,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.lspStarted(msg)
 	case lspEvent:
 		return m.lspEvent(msg)
+	case lspLocations:
+		m.lspLocations(msg)
+	case lspHover:
+		m.lspHover(msg)
 	case lspRestart:
 		if msg.srv.client == nil && !m.quitting {
 			return m.startServer(msg.srv)
@@ -262,6 +269,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 // key handles one key press, written as hang writes keys.
 func (m *Model) key(k string) tea.Cmd {
 	m.message, m.isError = "", false
+	m.hover = ""
 	if m.picker != nil {
 		return m.pickerKey(k)
 	}
@@ -285,6 +293,8 @@ func (m *Model) effects() tea.Cmd {
 			m.switchBuffer(eff.Delta)
 		case editor.WindowCommand:
 			m.windowCommand(eff.Name)
+		case editor.LSPRequest:
+			cmds = append(cmds, m.lspRequest(eff.Name))
 		case editor.OpenPicker:
 			cmds = append(cmds, m.openPicker(eff.Kind))
 		}

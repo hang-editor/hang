@@ -1,0 +1,221 @@
+package app
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"typefox.dev/lsp"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+)
+
+const requestTimeout = 10 * time.Second
+
+var requests = map[string]struct {
+	method, what, title string
+}{
+	"definition":      {hlsp.Definition, "definition", "Definitions"},
+	"declaration":     {hlsp.Declaration, "declaration", "Declarations"},
+	"type_definition": {hlsp.TypeDefinition, "type definition", "Type definitions"},
+	"implementation":  {hlsp.Implementation, "implementation", "Implementations"},
+	"references":      {hlsp.References, "reference", "References"},
+	"hover":           {hlsp.Hover, "hover", ""},
+}
+
+type (
+	lspLocations struct {
+		name   string
+		client *hlsp.Client
+		locs   []hlsp.Location
+		err    error
+	}
+	lspHover struct {
+		b       *buffer
+		version int
+		text    string
+		err     error
+	}
+)
+
+// lspRequest sends a request about the primary cursor to the first server
+// of the shown buffer that offers it.
+func (m *Model) lspRequest(name string) tea.Cmd {
+	req, ok := requests[name]
+	if !ok {
+		return nil
+	}
+	m.syncDocuments()
+	var d *document
+	for _, doc := range m.b.docs {
+		if doc.open && doc.srv.client != nil && doc.srv.client.Supports(req.method) {
+			d = doc
+			break
+		}
+	}
+	if d == nil {
+		m.fail("no language server offers " + req.what + " for " + m.b.name())
+		return nil
+	}
+	c, uri, b, version := d.srv.client, d.uri, m.b, m.b.ed.Version()
+	t := b.ed.Text()
+	pos := hlsp.Position(t, b.ed.Selection().PrimaryRange().Cursor(t), c.Encoding)
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		if name == "hover" {
+			s, err := c.HoverText(ctx, uri, pos)
+			return lspHover{b, version, s, err}
+		}
+		locs, err := c.Locations(ctx, req.method, uri, pos)
+		return lspLocations{name, c, locs, err}
+	}
+}
+
+func (m *Model) lspLocations(msg lspLocations) {
+	req := requests[msg.name]
+	switch {
+	case msg.err != nil:
+		m.fail(fmt.Sprintf("%s: %s", req.what, oneLine(msg.err.Error())))
+	case len(msg.locs) == 0:
+		m.message = fmt.Sprintf("No %s found.", req.what)
+	case len(msg.locs) == 1:
+		m.jumpTo(msg.locs[0], msg.client.Encoding)
+	default:
+		m.picker, m.pickerKind = picker.New(req.title), "locations"
+		lines := map[string][]string{}
+		items := make([]picker.Item, 0, len(msg.locs))
+		for _, l := range msg.locs {
+			items = append(items, picker.Item{Label: m.locationLabel(l, lines), Value: locationItem{l, msg.client.Encoding}})
+		}
+		m.picker.SetItems(items)
+	}
+}
+
+// locationItem is a picker entry to jump to.
+type locationItem struct {
+	loc hlsp.Location
+	enc lsp.PositionEncodingKind
+}
+
+// locationLabel shows a location as "path:line:col  text of the line".
+func (m *Model) locationLabel(l hlsp.Location, cache map[string][]string) string {
+	path := hlsp.Path(l.URI)
+	line := int(l.Range.Start.Line)
+	label := fmt.Sprintf("%s:%d:%d", displayPath(path), line+1, l.Range.Start.Character+1)
+	lines, ok := cache[path]
+	if !ok {
+		if b := m.bufferOf(path); b != nil {
+			lines = strings.Split(b.ed.Text().String(), "\n")
+		} else if data, err := os.ReadFile(path); err == nil {
+			lines = strings.Split(string(data), "\n")
+		}
+		cache[path] = lines
+	}
+	if line < len(lines) {
+		label += "  " + strings.TrimSpace(lines[line])
+	}
+	return label
+}
+
+// displayPath shows a path relative to the working directory when inside
+// it.
+func displayPath(path string) string {
+	if wd, err := os.Getwd(); err == nil {
+		if rel, err := filepath.Rel(wd, path); err == nil && !strings.HasPrefix(rel, "..") {
+			return rel
+		}
+	}
+	return path
+}
+
+func (m *Model) bufferOf(path string) *buffer {
+	for _, b := range m.bufs {
+		if b.path != "" && samePath(b.path, path) {
+			return b
+		}
+	}
+	return nil
+}
+
+// jumpTo opens a location's file in the focused window and puts the cursor
+// at the start of its range, as Helix does.
+func (m *Model) jumpTo(l hlsp.Location, enc lsp.PositionEncodingKind) {
+	path := hlsp.Path(l.URI)
+	if path == "" {
+		m.fail("cannot open " + l.URI)
+		return
+	}
+	b := m.bufferOf(path)
+	if b == nil {
+		var err error
+		if b, err = m.openFile(path); err != nil {
+			m.fail(err.Error())
+			return
+		}
+	}
+	m.show(b)
+	t := b.ed.Text()
+	from, to := hlsp.Offset(t, l.Range.Start, enc), hlsp.Offset(t, l.Range.End, enc)
+	b.ed.SetSelection(text.Single(to, from).EnsureInvariants(t))
+	m.scroll()
+}
+
+func (m *Model) lspHover(msg lspHover) {
+	switch {
+	case msg.err != nil:
+		m.fail("hover: " + oneLine(msg.err.Error()))
+	case msg.b != m.b || msg.version != m.b.ed.Version():
+		// the text changed meanwhile: the answer is about something else
+	case strings.TrimSpace(msg.text) == "":
+		m.message = "No hover information available."
+	default:
+		m.hover = msg.text
+	}
+}
+
+var (
+	styleHover     = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("#565f89")).Padding(0, 1)
+	styleHoverCode = lipgloss.NewStyle().Foreground(lipgloss.Color("#7dcfff"))
+)
+
+// renderHover draws hover text as a box at most width wide and height
+// tall: code blocks lose their fences and get a color; other markdown is
+// shown as written.
+func renderHover(s string, width, height int) string {
+	var lines []string
+	inCode := false
+	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(l), "```") {
+			inCode = !inCode
+			continue
+		}
+		if inCode {
+			l = styleHoverCode.Render(l)
+		}
+		lines = append(lines, l)
+	}
+	inner := max(width-4, 10)
+	body := lipgloss.NewStyle().Width(inner).Render(strings.Join(lines, "\n"))
+	rows := strings.Split(body, "\n")
+	// Trailing blank rows waste space.
+	for len(rows) > 1 && strings.TrimSpace(rows[len(rows)-1]) == "" {
+		rows = rows[:len(rows)-1]
+	}
+	if max(height-2, 1) < len(rows) {
+		rows = append(rows[:max(height-3, 0)], "…")
+	}
+	// Shrink to the widest row.
+	w := 0
+	for _, r := range rows {
+		w = max(w, lipgloss.Width(r))
+	}
+	return styleHover.Render(lipgloss.NewStyle().Width(w).Render(strings.Join(rows, "\n")))
+}
