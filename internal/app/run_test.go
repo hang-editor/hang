@@ -74,3 +74,30 @@ func TestRunOutputSplitsCharacters(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestRunInput(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "line one\n"})
+	m, err := Open([]string{dir + "/a.txt"}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 24)
+	d := drive(t, m)
+	d.press(": " + keysOfText("run read a; echo got:$a; cat") + " enter")
+	out := m.output
+	d.press(": " + keysOfText("run-input hello there") + " enter")
+	d.until("the answer", func() bool { return strings.Contains(out.ed.Text().String(), "got:hello there\n") })
+	// Without text, the selections are sent: x selects the line.
+	d.press("x : " + keysOfText("run-input") + " enter")
+	d.until("cat to echo it", func() bool { return strings.Count(out.ed.Text().String(), "line one\n") == 2 })
+	d.press(": " + keysOfText("run-eof") + " enter")
+	d.until("cat to end", func() bool { return m.job.cmd == nil })
+	got := out.ed.Text().String()
+	if !strings.HasPrefix(got, "$ read a") || !strings.Contains(got, "hello there\ngot:hello there\nline one\nline one\n[done in") {
+		t.Errorf("transcript:\n%s", got)
+	}
+	d.press(": " + keysOfText("run-input more") + " enter")
+	if !strings.Contains(m.message, "nothing is running") {
+		t.Errorf("input after the end: %q", m.message)
+	}
+}

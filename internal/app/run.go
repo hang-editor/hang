@@ -24,6 +24,9 @@ type runJob struct {
 	done    chan error
 	start   time.Time
 	stopped bool
+	// stdin queues what :run-input sends; closing it ends the input.
+	stdin   chan string
+	stdinOK bool   // stdin is open
 	pending []byte // the start of a character the next chunk ends
 }
 
@@ -70,13 +73,31 @@ func (m *Model) runShell(command string) tea.Cmd {
 	newProcessGroup(cmd)
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
-	job := &runJob{command: command, cmd: cmd, out: make(chan []byte, 16), done: make(chan error, 1), start: time.Now()}
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		m.fail(err.Error())
+		return nil
+	}
+	job := &runJob{command: command, cmd: cmd, out: make(chan []byte, 16), done: make(chan error, 1), start: time.Now(),
+		stdin: make(chan string, 64), stdinOK: true}
 	if err := cmd.Start(); err != nil {
 		m.setOutput(b, "$ "+command+"\n"+err.Error()+"\n", true)
 		m.fail(err.Error())
 		return nil
 	}
 	m.job = job
+	// Input is written apart from the editor, so a command that does not
+	// read cannot block it; after a failed write the rest is dropped.
+	go func() {
+		defer in.Close()
+		for s := range job.stdin {
+			if _, err := io.WriteString(in, s); err != nil {
+				for range job.stdin {
+				}
+				return
+			}
+		}
+	}()
 	go func() {
 		job.done <- cmd.Wait()
 		w.Close()
@@ -164,6 +185,7 @@ func (m *Model) runOutput(msg runOutput) tea.Cmd {
 	}
 	m.appendOutput(b, tail+"["+status+"]\n")
 	m.job.cmd = nil
+	m.endInput(j)
 	if msg.err != nil && !j.stopped {
 		m.fail(j.command + ": " + status)
 	} else {
@@ -254,3 +276,54 @@ func (m *Model) stopJob(report bool) {
 // Close stops what the model started that would outlive it: the command
 // :run is running.
 func (m *Model) Close() { m.stopJob(false) }
+
+// runInput is :run-input: it sends text and a line break to the running
+// command, or without text the selections, each ending with a line break.
+// What is sent shows in the output, as a terminal echoes it.
+func (m *Model) runInput(arg string) {
+	j := m.job
+	if j == nil || j.cmd == nil {
+		m.fail("nothing is running")
+		return
+	}
+	if !j.stdinOK {
+		m.fail("the input of " + j.command + " is closed")
+		return
+	}
+	var s string
+	if arg != "" {
+		s = arg + "\n"
+	} else {
+		for _, f := range m.b.ed.Selection().Fragments(m.b.ed.Text()) {
+			if !strings.HasSuffix(f, "\n") {
+				f += "\n"
+			}
+			s += f
+		}
+	}
+	select {
+	case j.stdin <- s:
+		m.appendOutput(m.output, s)
+	default:
+		m.fail(j.command + " is not reading its input")
+	}
+}
+
+// runEOF is :run-eof: it closes the running command's input, as ctrl+d in
+// a terminal.
+func (m *Model) runEOF() {
+	j := m.job
+	if j == nil || j.cmd == nil || !j.stdinOK {
+		m.fail("no running command takes input")
+		return
+	}
+	m.endInput(j)
+	m.message = "Closed the input of " + j.command
+}
+
+func (m *Model) endInput(j *runJob) {
+	if j.stdinOK {
+		j.stdinOK = false
+		close(j.stdin)
+	}
+}

@@ -191,6 +191,10 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.runShell(arg), true
 	case "run-stop":
 		m.stopJob(true)
+	case "run-input":
+		m.runInput(arg)
+	case "run-eof":
+		m.runEOF()
 	case "run-shell-command":
 		if arg == "" {
 			m.fail(":sh needs a shell command")

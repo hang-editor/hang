@@ -86,7 +86,13 @@ line and the status line say how (`[done in 1.2s]`,
 `[exit status 1 after 3s]`).
 
 `:run` with no command runs the last one again in the same window, and
-`:run-stop` stops it along with what it started. The output is a normal
+`:run-stop` stops it along with what it started.
+
+A command that reads its input gets what you send: `:run-input yes`
+sends a line, `:run-input` alone sends the selections (a line each), and
+`:run-eof` ends the input, as `ctrl+d` does in a terminal. What you send
+shows in the output. Until `:run-eof`, a command that reads all its
+input, such as `cat` or `sort`, keeps waiting for more. The output is a normal
 buffer: search it, copy from it, or `:w` it to a file. For a command
 whose output should replace or go next to the selections, see `:pipe`
 and `:insert-output` in [Commands](/commands).

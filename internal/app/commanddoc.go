@@ -85,6 +85,8 @@ var commandDocs = []commandGroup{
 		{[]string{"run-shell-command", "sh", "!"}, "command", "Run a shell command and show what it prints."},
 		{[]string{"run"}, "[command]", "Run a shell command in the background, its output streaming into a window below; again with no command."},
 		{[]string{"run-stop"}, "", "Stop the command :run started, and what it started."},
+		{[]string{"run-input"}, "[text]", "Send a line to the running command, or without text the selections."},
+		{[]string{"run-eof"}, "", "Close the running command's input, as ctrl+d in a terminal."},
 	}},
 	{"Registers and clipboard", []commandDoc{
 		{[]string{"yank-join"}, "[separator]", "Yank the selections joined into one."},

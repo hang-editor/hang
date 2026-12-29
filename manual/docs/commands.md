@@ -89,6 +89,8 @@ set: see [Keys](/keys).
 | `:run-shell-command command` | `:sh` `:!` | Run a shell command and show what it prints. |
 | `:run [command]` |  | Run a shell command in the background, its output streaming into a window below; again with no command. |
 | `:run-stop` |  | Stop the command :run started, and what it started. |
+| `:run-input [text]` |  | Send a line to the running command, or without text the selections. |
+| `:run-eof` |  | Close the running command's input, as ctrl+d in a terminal. |
 
 ## Registers and clipboard
 
