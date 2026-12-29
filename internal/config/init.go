@@ -66,7 +66,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	// hang.color(themed, "blue", "#7aa2f7").
 	const themed = hang.theme(config, "tokyonight")
 	// Options take their :set names.
-	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": false])
+	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": true])
 	// Bindings, in order; modes are hang.normal, hang.insert and
 	// hang.select. hang.Unbind removes what keys do.
 	return hang.bindAll(tuned, [

@@ -78,6 +78,7 @@ func TestScrollCommands(t *testing.T) {
 
 func TestAlignViewMiddle(t *testing.T) {
 	m := sized(New("f.txt", strings.Repeat("x", 200)+"\n", Options{}), 40, 6)
+	m.softWrap = false // horizontal scrolling is for unwrapped lines
 	press(m, "g l")
 	left := m.win.left
 	press(m, "z m")

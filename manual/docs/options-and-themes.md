@@ -19,7 +19,7 @@ fn configure(config: hang.Config) -> hang.Config {
 
 | Option | Default | What it does |
 |---|---|---|
-| `soft-wrap.enable` | `false` | wrap long lines at the window's edge |
+| `soft-wrap.enable` | `true` | wrap long lines at the window's edge; off scrolls sideways instead |
 | `cursor-blink` | `false` | let the terminal blink the cursor |
 | `mouse` | `true` | clicks, drags and the wheel; off leaves the mouse to the terminal |
 | `lsp.display-inlay-hints` | `true` | show the language server's inlay hints |

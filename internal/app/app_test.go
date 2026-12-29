@@ -152,6 +152,7 @@ func TestScrolling(t *testing.T) {
 
 func TestHorizontalScrolling(t *testing.T) {
 	m := sized(New("wide.txt", strings.Repeat("abcdefghij", 10)+"\n", Options{}), 30, 5)
+	m.softWrap = false // horizontal scrolling is for unwrapped lines
 	press(m, "g l")
 	if m.win.left == 0 {
 		t.Fatal("the view should scroll right to the line end")

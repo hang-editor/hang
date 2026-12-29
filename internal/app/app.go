@@ -292,7 +292,7 @@ func newModel(opts Options) *Model {
 		shared.Clipboard = systemClipboard()
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
-		scrolloff: 3, textWidth: editor.DefaultTextWidth, mouseOn: true,
+		scrolloff: 3, textWidth: editor.DefaultTextWidth, mouseOn: true, softWrap: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
