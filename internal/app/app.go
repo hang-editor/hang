@@ -3,6 +3,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -313,6 +314,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspWillMove:
+		m.lspWillMove(msg)
 	case lspPulled:
 		m.lspPulled(msg)
 	case lspSaveEdits:
@@ -504,6 +507,8 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.dropRecovery(b) // the changes are thrown away on purpose
 		}
 		return m.quit()
+	case "move", "mv":
+		return m.move(strings.Join(args, " "))
 	case "lsp-restart":
 		return m.restartServers()
 	case "lsp-info":
@@ -600,9 +605,14 @@ func (m *Model) write(args []string) bool {
 	}
 	m.b.ed.Commit()
 	m.fixWhitespace(m.b)
+	_, statErr := os.Stat(m.b.path)
 	if err := writeFile(m.b.path, m.b.ed.Text().String()); err != nil {
 		m.fail(err.Error())
 		return false
+	}
+	if errors.Is(statErr, os.ErrNotExist) { // a new file
+		path, _ := filepath.Abs(m.b.path)
+		m.eachClient(func(c *hlsp.Client) { c.DidCreate(path) })
 	}
 	m.b.saved = m.b.ed.Revision()
 	m.dropRecovery(m.b)

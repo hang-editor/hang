@@ -310,3 +310,27 @@ func TestSnippetStops(t *testing.T) {
 		t.Errorf("stops %v", stops)
 	}
 }
+
+func TestGlobMatch(t *testing.T) {
+	for _, c := range []struct {
+		glob, path string
+		want       bool
+	}{
+		{"**/*.go", "/a/b/c.go", true},
+		{"**/*.go", "/a/b/c.gox", false},
+		{"**/*.{go,mod}", "/a/go.mod", true},
+		{"*.go", "/deep/x.go", true},
+		{"/a/*.go", "/a/b/c.go", false},
+		{"/a/**", "/a/b/c.go", true},
+		{"**/[!x]*.go", "/a/y.go", true},
+		{"**/[!x]*.go", "/a/x.go", false},
+		{"**/file?.txt", "/a/file1.txt", true},
+	} {
+		if got := globMatch(c.glob, c.path, false); got != c.want {
+			t.Errorf("%s on %s: %v", c.glob, c.path, got)
+		}
+	}
+	if !globMatch("**/*.GO", "/a/b.go", true) || globMatch("**/*.GO", "/a/b.go", false) {
+		t.Error("ignoreCase")
+	}
+}

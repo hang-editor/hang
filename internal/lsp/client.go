@@ -219,6 +219,8 @@ func capabilities() lsp.ClientCapabilities {
 			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,
 				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},
 			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{},
+			FileOperations: &lsp.FileOperationClientCapabilities{DidCreate: true, WillCreate: true, DidRename: true,
+				WillRename: true, DidDelete: true, WillDelete: true},
 			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{},
 			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true},
 			InlayHint:      &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true},

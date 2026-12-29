@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
@@ -35,7 +36,9 @@ func (m *Model) applyWorkspaceEdit(c *hlsp.Client, we hlsp.WorkspaceEdit) error 
 				files[b] = true
 			}
 		case "create":
-			err = createFile(path, ch)
+			if err = createFile(path, ch); err == nil {
+				m.eachClient(func(c *hlsp.Client) { c.DidCreate(path) })
+			}
 		case "rename":
 			err = m.renameFile(path, hlsp.Path(ch.NewURI), ch)
 		case "delete":
@@ -101,9 +104,12 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
+	info, _ := os.Stat(from)
 	if err := os.Rename(from, to); err != nil {
 		return err
 	}
+	dir := info != nil && info.IsDir()
+	m.eachClient(func(c *hlsp.Client) { c.DidRename(from, to, dir) })
 	if b := m.bufferOf(from); b != nil {
 		m.dropRecovery(b)
 		m.detach(b)
@@ -114,6 +120,14 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 }
 
 func (m *Model) deleteFile(path string, ch hlsp.DocumentChange) error {
+	info, _ := os.Stat(path)
+	defer func() {
+		if info != nil {
+			if _, gone := os.Stat(path); gone != nil {
+				m.eachClient(func(c *hlsp.Client) { c.DidDelete(path, info.IsDir()) })
+			}
+		}
+	}()
 	var err error
 	if ch.Recursive {
 		err = os.RemoveAll(path)
@@ -375,4 +389,93 @@ func (m *Model) lspResolved(msg lspResolved) tea.Cmd {
 		defer cancel()
 		return lspExecuted{c.Execute(ctx, *cmd)}
 	}
+}
+
+// eachClient runs fn for every running server.
+func (m *Model) eachClient(fn func(c *hlsp.Client)) {
+	for _, srv := range m.servers {
+		if srv.client != nil {
+			fn(srv.client)
+		}
+	}
+}
+
+type lspWillMove struct {
+	b        *buffer
+	from, to string
+	edits    []clientEdit
+	errs     []string
+}
+
+type clientEdit struct {
+	c  *hlsp.Client
+	we *hlsp.WorkspaceEdit
+}
+
+// move renames the shown buffer's file, as Helix's :move. Servers that
+// ask first get to edit other files (workspace/willRenameFiles), such as
+// imports; then the file is renamed and they hear about it.
+func (m *Model) move(arg string) tea.Cmd {
+	b := m.b
+	switch {
+	case arg == "":
+		m.fail(":move needs the new path")
+		return nil
+	case b.path == "":
+		m.fail("the buffer has no file yet; use :w <path>")
+		return nil
+	}
+	to, err := filepath.Abs(arg)
+	if err != nil {
+		m.fail(err.Error())
+		return nil
+	}
+	from, _ := filepath.Abs(b.path)
+	if _, err := os.Stat(to); err == nil {
+		m.fail(arg + " exists")
+		return nil
+	}
+	var clients []*hlsp.Client
+	m.eachClient(func(c *hlsp.Client) { clients = append(clients, c) })
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		msg := lspWillMove{b: b, from: from, to: to}
+		for _, c := range clients {
+			we, err := c.WillRename(ctx, from, to, false)
+			if err != nil {
+				msg.errs = append(msg.errs, err.Error())
+			} else if we != nil {
+				msg.edits = append(msg.edits, clientEdit{c, we})
+			}
+		}
+		return msg
+	}
+}
+
+func (m *Model) lspWillMove(msg lspWillMove) {
+	var problems []string
+	problems = append(problems, msg.errs...)
+	for _, e := range msg.edits {
+		if err := m.applyWorkspaceEdit(e.c, *e.we); err != nil {
+			problems = append(problems, err.Error())
+		}
+	}
+	if _, err := os.Stat(msg.from); err == nil {
+		if err := m.renameFile(msg.from, msg.to, hlsp.DocumentChange{}); err != nil {
+			m.fail("move: " + err.Error())
+			return
+		}
+	} else {
+		// Never written: only the name changes.
+		m.dropRecovery(msg.b)
+		m.detach(msg.b)
+		msg.b.path, msg.b.ed.Path, msg.b.lspChecked = msg.to, msg.to, false
+		msg.b.config = m.editorConfig(msg.to)
+	}
+	if len(problems) > 0 {
+		m.fail("moved, but: " + oneLine(strings.Join(problems, "; ")))
+		return
+	}
+	m.message = "moved to " + displayPath(msg.to)
 }

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -76,6 +77,8 @@ type fake struct {
 	// pulls counts diagnostic requests; diagSuffix ends their messages.
 	pulls      int
 	diagSuffix string
+	// fileOps records file operation messages.
+	fileOps []string
 	// saves records willSave, willSaveWaitUntil and didSave in order.
 	saves []string
 	// hintType is the type the hints of := show.
@@ -118,6 +121,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"semanticTokensProvider": map[string]any{"full": true,
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
 			"workspaceSymbolProvider":   true,
+			"workspace":                 map[string]any{"fileOperations": fileOps()},
 			"inlayHintProvider":         true,
 			"documentHighlightProvider": true,
 			"selectionRangeProvider":    true,
@@ -193,6 +197,31 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		err := f.conn.Call(ctx, "workspace/diagnostic/refresh", nil).Await(ctx, nil)
 		f.mu.Lock()
 		return nil, err
+	case "workspace/willRenameFiles": // renames the old base name in open documents
+		var p lsp.RenameFilesParams
+		json.Unmarshal(req.Params, &p)
+		f.fileOps = append(f.fileOps, "willRename "+filepath.Base(p.Files[0].OldURI)+" "+filepath.Base(p.Files[0].NewURI))
+		base := func(u string) string { return strings.TrimSuffix(filepath.Base(u), filepath.Ext(u)) }
+		old, nu := base(p.Files[0].OldURI), base(p.Files[0].NewURI)
+		changes := map[string][]lsp.TextEdit{}
+		for _, l := range f.occurrencesAll(old) {
+			changes[string(l.URI)] = append(changes[string(l.URI)], lsp.TextEdit{Range: l.Range, NewText: nu})
+		}
+		return map[string]any{"changes": changes}, nil
+	case "workspace/didRenameFiles", "workspace/didCreateFiles", "workspace/didDeleteFiles":
+		var p struct {
+			Files []map[string]string `json:"files"`
+		}
+		json.Unmarshal(req.Params, &p)
+		entry := strings.TrimPrefix(req.Method, "workspace/")
+		for _, k := range []string{"oldUri", "newUri", "uri"} {
+			if u, ok := p.Files[0][k]; ok {
+				entry += " " + filepath.Base(u)
+			}
+		}
+		f.fileOps = append(f.fileOps, entry)
+	case "fake/fileOps":
+		return f.fileOps, nil
 	case "fake/saves":
 		return f.saves, nil
 	case "textDocument/didSave":
@@ -821,4 +850,22 @@ func diagProvider() any {
 		return nil
 	}
 	return map[string]any{"interFileDependencies": true, "workspaceDiagnostics": false}
+}
+
+func fileOps() map[string]any {
+	fake := map[string]any{"filters": []map[string]any{{"scheme": "file", "pattern": map[string]any{"glob": "**/*.fake"}}}}
+	return map[string]any{"willRename": fake, "didRename": fake, "didCreate": fake, "didDelete": fake}
+}
+
+// occurrencesAll finds a word in every open document.
+func (f *fake) occurrencesAll(word string) []lsp.Location {
+	var out []lsp.Location
+	for u := range f.docs {
+		for _, l := range f.occurrences(u, word) {
+			if string(l.URI) == u {
+				out = append(out, l)
+			}
+		}
+	}
+	return out
 }

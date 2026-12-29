@@ -1014,3 +1014,49 @@ func TestPullDiagnostics(t *testing.T) {
 		t.Errorf("pulls %d after %d", pulls(), before)
 	}
 }
+
+func TestMoveFile(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "use util\n", "util.fake": "func util\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "util.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("both open", func() bool {
+		return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	c := m.bufs[0].docs[0].srv.client
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, " | ")
+	}
+
+	// :move asks the server first; its edits fix the other file.
+	d.press("g n : m o v e space " + strings.Join(strings.Split(filepath.Join(dir, "lib.fake"), ""), " ") + " enter")
+	d.until("moved", func() bool { return strings.HasPrefix(m.message, "moved to") })
+	if got := m.bufs[0].ed.Text().String(); got != "use lib\n" {
+		t.Errorf("the import: %q", got)
+	}
+	if m.b.path != filepath.Join(dir, "lib.fake") {
+		t.Errorf("the buffer follows: %q", m.b.path)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "util.fake")); err == nil {
+		t.Error("the old file is gone")
+	}
+	d.until("didRename", func() bool { return strings.Contains(ops(), "didRenameFiles util.fake lib.fake") })
+	if !strings.HasPrefix(ops(), "willRename util.fake lib.fake") {
+		t.Errorf("ops %q", ops())
+	}
+	// Moving onto an existing file is refused.
+	d.press(": m v space " + strings.Join(strings.Split(filepath.Join(dir, "a.fake"), ""), " ") + " enter")
+	if !strings.HasSuffix(m.message, "exists") {
+		t.Errorf("message %q", m.message)
+	}
+
+	// Writing a new file tells the server it was created.
+	d.press(": w space " + strings.Join(strings.Split(filepath.Join(dir, "new.fake"), ""), " ") + " enter")
+	d.until("didCreate", func() bool { return strings.Contains(ops(), "didCreateFiles new.fake") })
+}
