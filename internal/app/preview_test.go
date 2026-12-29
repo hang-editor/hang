@@ -1,0 +1,90 @@
+package app
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestPickerPreview(t *testing.T) {
+	var long strings.Builder
+	for i := range 100 {
+		long.WriteString("line ")
+		long.WriteString(strings.Repeat("x", i%7))
+		long.WriteString("\n")
+	}
+	dir := writeFiles(t, map[string]string{
+		"a.txt":          "alpha one\nalpha two\n",
+		"sub/b.txt":      "beta\n",
+		"sub/inner/c.go": "package c\n",
+		"bin.dat":        "ab\x00cd",
+		"long.txt":       long.String(),
+	})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 20)
+
+	// The explorer: folders list their entries, files their text.
+	d.press("space e")
+	d.until("the explorer", func() bool { return m.picker != nil && m.pickerKind == "explorer" })
+	sel := func(q string) {
+		t.Helper()
+		m.picker.SetQuery(q)
+	}
+	if f := frame(m); strings.Contains(f, "/T") && !strings.Contains(f, "…") {
+		t.Errorf("the long title is not cut:\n%s", f)
+	}
+	sel("sub/")
+	if f := frame(m); !strings.Contains(f, "inner/") || !strings.Contains(f, "b.txt") {
+		t.Errorf("folder preview:\n%s", f)
+	}
+	sel("bin")
+	if f := frame(m); !strings.Contains(f, "binary file") {
+		t.Errorf("binary preview:\n%s", f)
+	}
+	sel("a.txt")
+	if f := frame(m); !strings.Contains(f, "alpha two") {
+		t.Errorf("file preview:\n%s", f)
+	}
+	d.press("esc")
+
+	// A search result shows its line in the middle, marked.
+	d.press("space /")
+	for _, k := range "line xxxxx" {
+		if k == ' ' {
+			d.press("space")
+		} else {
+			d.press(string(k))
+		}
+	}
+	d.press("enter")
+	d.until("the results", func() bool { return m.picker != nil && m.pickerKind == "global_search" && m.picker.Len() > 1 && !m.picker.Loading })
+	it, _ := m.picker.Selected()
+	g := it.Value.(grepItem)
+	p := m.previewOf(g)
+	if p.line != g.line-1 {
+		t.Errorf("marked line %d, want %d", p.line, g.line-1)
+	}
+	if f := frame(m); !strings.Contains(f, "││ line xxxxx") {
+		t.Errorf("search preview:\n%s", f)
+	}
+	// Further down, the marked line is in the middle of the preview.
+	d.press("down down down down down down")
+	it, _ = m.picker.Selected()
+	g = it.Value.(grepItem)
+	lines := strings.Split(frame(m), "\n")
+	mid := lines[2+(m.height-4-3)/2+1] // box top, title, then half the rows
+	if want := "line " + strings.Repeat("x", (g.line-1)%7); !strings.Contains(mid[strings.LastIndex(mid, "││"):], want) {
+		t.Errorf("line %d not in the middle:\n%s", g.line, strings.Join(lines, "\n"))
+	}
+
+	// Narrow screens have no room for a preview.
+	sized(m, 60, 20)
+	if f := frame(m); strings.Contains(f, "long.txt") && strings.Count(f, "╭") > 1 {
+		t.Errorf("a preview at 60 columns:\n%s", f)
+	}
+}

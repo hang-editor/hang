@@ -89,10 +89,34 @@ func (m *Model) View() tea.View {
 	if row := m.promptCompletionRow(); row != "" && m.picker == nil {
 		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(row).X(0).Y(m.height-2).Z(1)).Render()
 	} else if m.picker != nil {
+		if m.previewsOf != m.picker {
+			m.previews, m.previewsOf = nil, m.picker
+		}
 		w, h := min(m.width-4, 100), min(m.height-4, 30)
+		var p *preview
+		if m.width >= minPreviewWidth {
+			if it, ok := m.picker.Selected(); ok {
+				p = m.previewOf(it.Value)
+			}
+		}
+		if p != nil { // the picker on the left, the preview on the right
+			h = m.height - 4
+			w = (m.width - 4) / 2
+		}
 		box, col := m.picker.View(w, h)
-		x, y := (m.width-lipgloss.Width(box))/2, (m.height-1-lipgloss.Height(box))/2
-		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)).Render()
+		bw := lipgloss.Width(box)
+		total := bw
+		var pv string
+		if p != nil {
+			pv = m.renderPreview(p, m.width-4-bw, lipgloss.Height(box))
+			total += lipgloss.Width(pv)
+		}
+		x, y := (m.width-total)/2, (m.height-1-lipgloss.Height(box))/2
+		layers := []*lipgloss.Layer{lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)}
+		if p != nil {
+			layers = append(layers, lipgloss.NewLayer(pv).X(x+bw).Y(y).Z(1))
+		}
+		content = lipgloss.NewCompositor(layers...).Render()
 		pickerCursor = tea.NewCursor(x+col, y+2)
 		pickerCursor.Shape = tea.CursorBar
 	} else if m.comp != nil && m.comp.b == m.b && cur != nil {

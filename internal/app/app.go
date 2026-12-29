@@ -72,6 +72,9 @@ type Model struct {
 	// filesRoot, when set, is the folder the next file picker lists;
 	// pickedRoot is the one the open file picker lists.
 	filesRoot, pickedRoot string
+	// previews are the files read for the previews of previewsOf.
+	previews   previewCache
+	previewsOf *picker.Picker
 	// asks are the servers' questions waiting for an answer, the shown one
 	// first.
 	asks []hlsp.Ask
