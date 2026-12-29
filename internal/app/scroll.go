@@ -48,6 +48,8 @@ func (m *Model) scrollView(name string, count int) {
 		}
 		w.top = max(line-rel, 0)
 		m.scroll() // the margin still holds
+	case "goto_window_top", "goto_window_center", "goto_window_bottom":
+		m.gotoWindow(name, count)
 	case "align_view_middle":
 		w := m.win
 		t := w.b.ed.Text()
@@ -109,4 +111,31 @@ func abs(n int) int {
 		return -n
 	}
 	return n
+}
+
+// gotoWindow puts the cursors at the start of the window's top (after the
+// margin and count-1 more lines), middle or bottom line, as Helix's
+// goto_window_*.
+func (m *Model) gotoWindow(name string, count int) {
+	w := m.win
+	ed := w.b.ed
+	t := ed.Text()
+	h := m.textHeight()
+	mg := m.margin(h)
+	last := min(h-1, t.LenLines()-1-w.top) // the last line shown, from the top
+	n := max(count, 1) - 1
+	var row int
+	switch name {
+	case "goto_window_top":
+		row = mg + n
+	case "goto_window_center":
+		row = last / 2
+	default:
+		row = max(last-(mg+n), 0)
+	}
+	row = min(max(row, mg), max(last-mg, 0))
+	pos := t.LineStart(min(w.top+row, t.LenLines()-1))
+	extend := ed.Mode().Name == "select"
+	ed.SetSelection(ed.Selection().Transform(func(r text.Range) text.Range { return r.PutCursor(t, pos, extend) }))
+	m.scroll()
 }

@@ -120,6 +120,9 @@ var (
 	AlignViewCenter    = scrollAction("align_view_center", "Align view center")
 	AlignViewBottom    = scrollAction("align_view_bottom", "Align view bottom")
 	AlignViewMiddle    = scrollAction("align_view_middle", "Align view middle")
+	GotoWindowTop      = scrollAction("goto_window_top", "Goto window top")
+	GotoWindowCenter   = scrollAction("goto_window_center", "Goto window center")
+	GotoWindowBottom   = scrollAction("goto_window_bottom", "Goto window bottom")
 )
 
 // LSPRequest asks the program to send a language server request about the

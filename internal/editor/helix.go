@@ -465,6 +465,11 @@ func HelixModes() []*Mode {
 	g.MustBind("r", GotoReference)
 	g.MustBind("n", GotoNextBuffer)
 	g.MustBind("p", GotoPreviousBuffer)
+	g.MustBind("|", GotoColumn)
+	g.MustBind("t", GotoWindowTop)
+	g.MustBind("c", GotoWindowCenter)
+	g.MustBind("b", GotoWindowBottom)
+	g.MustBind(".", GotoLastModification)
 	g.MustBind("k", MoveLineUp)
 	g.MustBind("j", MoveLineDown)
 	if err := normal.BindSubmap("g", g); err != nil {
@@ -500,6 +505,8 @@ func HelixModes() []*Mode {
 	prev.MustBind("t", GotoPrevClass)
 	prev.MustBind("G", GotoFirstChange)
 	prev.MustBind("space", AddNewlineAbove)
+	prev.MustBind("p", GotoPrevParagraph)
+	next.MustBind("p", GotoNextParagraph)
 	next.MustBind("space", AddNewlineBelow)
 	if err := normal.BindSubmap("]", next); err != nil {
 		panic(err)
@@ -610,6 +617,8 @@ func HelixModes() []*Mode {
 	normal.MustBind("%", SelectAll)
 	normal.MustBind("~", SwitchCase)
 	normal.MustBind("K", KeepSelections)
+	normal.MustBind("ctrl+a", Increment)
+	normal.MustBind("ctrl+x", Decrement)
 	normal.MustBind("alt+K", RemoveSelections)
 	for _, b := range []struct {
 		key string

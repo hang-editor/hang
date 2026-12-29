@@ -86,3 +86,37 @@ func TestAlignViewMiddle(t *testing.T) {
 		t.Errorf("left %d (was %d), want %d", m.win.left, left, 199-w/2)
 	}
 }
+
+func TestGotoWindow(t *testing.T) {
+	var b strings.Builder
+	for i := 0; i < 100; i++ {
+		fmt.Fprintf(&b, "line%02d\n", i)
+	}
+	m := sized(New("f.txt", b.String(), Options{}), 40, 12) // 10 rows, margin 3
+	line := func() int {
+		tx := m.b.ed.Text()
+		return tx.ByteToLine(m.b.ed.Selection().PrimaryRange().Cursor(tx))
+	}
+	for _, c := range []struct {
+		keys string
+		want int
+	}{
+		{"g t", 3}, {"2 g t", 4}, {"9 g t", 6}, {"g c", 4}, {"g b", 6}, {"2 g b", 5},
+	} {
+		press(m, c.keys)
+		if got := line(); got != c.want || m.win.top != 0 {
+			t.Errorf("%s: line %d top %d, want %d", c.keys, got, m.win.top, c.want)
+		}
+	}
+	// Relative to the view, wherever it is.
+	press(m, "ctrl+f ctrl+f g t")
+	if got := line(); got != m.win.top+3 || m.win.top == 0 {
+		t.Errorf("after paging: line %d top %d", got, m.win.top)
+	}
+	// Select mode extends.
+	press(m, "v g b")
+	r := m.b.ed.Selection().PrimaryRange()
+	if tx := m.b.ed.Text(); tx.ByteToLine(r.Anchor) != m.win.top+3 || tx.ByteToLine(r.Head) != m.win.top+6 {
+		t.Errorf("select g b: %+v", r)
+	}
+}

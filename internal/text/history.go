@@ -68,3 +68,27 @@ func (h *History) Redo() (changes ChangeSet, sel Selection, ok bool) {
 	r := h.revisions[next]
 	return r.changes, r.after, true
 }
+
+// LastEditPos is where the current revision changed the text, as Helix's
+// last_edit_pos: the end of the change that touches the primary selection
+// before it (or the first change), in the current text; false at the
+// root.
+func (h *History) LastEditPos() (int, bool) {
+	if h.current == 0 {
+		return 0, false
+	}
+	r := h.revisions[h.current]
+	edits := r.changes.Edits()
+	if len(edits) == 0 {
+		return 0, false
+	}
+	primary := r.before.PrimaryRange()
+	to := edits[0].To
+	for _, ed := range edits {
+		if (Range{Anchor: ed.From, Head: ed.To}).Overlaps(primary) {
+			to = ed.To
+			break
+		}
+	}
+	return r.changes.MapPos(to, After), true
+}

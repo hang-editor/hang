@@ -5347,5 +5347,257 @@
   "keys": "% s \\ w + enter ) alt+K f enter",
   "extents": "foo |bar| |baz|\n",
   "cursors": "foo ba^r ba^z\n"
+ },
+ {
+  "name": "goto column",
+  "text": "abcdef\n",
+  "keys": "4 g |",
+  "extents": "abc|d|ef\n",
+  "cursors": "abc^def\n"
+ },
+ {
+  "name": "goto column default",
+  "text": "abcdef\n",
+  "keys": "l l l g |",
+  "extents": "|a|bcdef\n",
+  "cursors": "^abcdef\n"
+ },
+ {
+  "name": "goto column past end",
+  "text": "abc\n",
+  "keys": "9 g |",
+  "extents": "abc|\n|",
+  "cursors": "abc^\n"
+ },
+ {
+  "name": "goto column select",
+  "text": "abcdef\n",
+  "keys": "v 5 g |",
+  "extents": "|abcde|f\n",
+  "cursors": "abcd^ef\n"
+ },
+ {
+  "name": "goto last modification",
+  "text": "one two three\nfour\n",
+  "keys": "w w d g g j g .",
+  "extents": "one |t|hree\nfour\n",
+  "cursors": "one ^three\nfour\n"
+ },
+ {
+  "name": "goto last modification insert",
+  "text": "one\ntwo\nthree\n",
+  "keys": "j j i x y esc g g g .",
+  "extents": "one\ntwo\nxy|t|hree\n",
+  "cursors": "one\ntwo\nxy^three\n"
+ },
+ {
+  "name": "goto last modification none",
+  "text": "one\ntwo\n",
+  "keys": "j g .",
+  "extents": "one\n|t|wo\n",
+  "cursors": "one\n^two\n"
+ },
+ {
+  "name": "goto last modification undo",
+  "text": "one\ntwo\nthree\n",
+  "keys": "j d j d u g g g .",
+  "extents": "one\n|w|o\nthree\n",
+  "cursors": "one\n^wo\nthree\n"
+ },
+ {
+  "name": "next paragraph",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "] p",
+  "extents": "|one\ntwo\n\n|three\nfour\n\n\nfive\n",
+  "cursors": "one\ntwo\n^\nthree\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "next paragraph twice",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "] p ] p",
+  "extents": "one\ntwo\n\n|three\nfour\n\n\n|five\n",
+  "cursors": "one\ntwo\n\nthree\nfour\n\n^\nfive\n"
+ },
+ {
+  "name": "next paragraph count",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "2 ] p",
+  "extents": "|one\ntwo\n\nthree\nfour\n\n\n|five\n",
+  "cursors": "one\ntwo\n\nthree\nfour\n\n^\nfive\n"
+ },
+ {
+  "name": "next paragraph from empty",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "j j ] p",
+  "extents": "one\ntwo\n\n|three\nfour\n\n\n|five\n",
+  "cursors": "one\ntwo\n\nthree\nfour\n\n^\nfive\n"
+ },
+ {
+  "name": "next paragraph end",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "4 ] p",
+  "extents": "|one\ntwo\n\nthree\nfour\n\n\nfive\n|",
+  "cursors": "one\ntwo\n\nthree\nfour\n\n\nfive^\n"
+ },
+ {
+  "name": "prev paragraph",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "g e [ p",
+  "extents": "one\ntwo\n\n|three\nfour\n\n\n|five\n",
+  "cursors": "one\ntwo\n\n^three\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "prev paragraph twice",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "g e [ p [ p",
+  "extents": "|one\ntwo\n\n|three\nfour\n\n\nfive\n",
+  "cursors": "^one\ntwo\n\nthree\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "prev paragraph from start of para",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "j j j [ p",
+  "extents": "|one\ntwo\n\n|three\nfour\n\n\nfive\n",
+  "cursors": "^one\ntwo\n\nthree\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "prev paragraph mid",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "j j j j l [ p",
+  "extents": "one\ntwo\n\n|three\nfo|ur\n\n\nfive\n",
+  "cursors": "one\ntwo\n\n^three\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "next paragraph select",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "v ] p",
+  "extents": "|one\ntwo\n\n|three\nfour\n\n\nfive\n",
+  "cursors": "one\ntwo\n^\nthree\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "prev paragraph select",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "g e v [ p",
+  "extents": "one\ntwo\n\n|three\nfour\n\n\nf|ive\n",
+  "cursors": "one\ntwo\n\n^three\nfour\n\n\nfive\n"
+ },
+ {
+  "name": "next paragraph line end",
+  "text": "a\n\nb\n",
+  "keys": "l ] p",
+  "extents": "a|\n\n|b\n",
+  "cursors": "a\n^\nb\n"
+ },
+ {
+  "name": "increment digit",
+  "text": "x 100 y\n",
+  "keys": "w w l ctrl+a",
+  "extents": "x 100 |y|\n",
+  "cursors": "x 100 ^y\n"
+ },
+ {
+  "name": "increment number",
+  "text": "x 100 y\n",
+  "keys": "w w b e ctrl+a",
+  "extents": "x |101| y\n",
+  "cursors": "x 10^1 y\n"
+ },
+ {
+  "name": "increment count",
+  "text": "x 99 y\n",
+  "keys": "w w b e 5 ctrl+a",
+  "extents": "x |104| y\n",
+  "cursors": "x 10^4 y\n"
+ },
+ {
+  "name": "decrement negative",
+  "text": "x 1 y\n",
+  "keys": "w w b e 3 ctrl+x",
+  "extents": "x 1| y|\n",
+  "cursors": "x 1 ^y\n"
+ },
+ {
+  "name": "decrement neg width",
+  "text": "x -5 y\n",
+  "keys": "f - v l 7 ctrl+a",
+  "extents": "|x -5| y\n",
+  "cursors": "x -^5 y\n"
+ },
+ {
+  "name": "increment zero padded",
+  "text": "x 009 y\n",
+  "keys": "w w b e ctrl+a",
+  "extents": "x |010| y\n",
+  "cursors": "x 01^0 y\n"
+ },
+ {
+  "name": "increment hex",
+  "text": "0xff\n",
+  "keys": "x _ ctrl+a",
+  "extents": "|0x100|\n",
+  "cursors": "0x10^0\n"
+ },
+ {
+  "name": "increment hex upper",
+  "text": "0xFE\n",
+  "keys": "x _ ctrl+a",
+  "extents": "|0xFF|\n",
+  "cursors": "0xF^F\n"
+ },
+ {
+  "name": "increment binary",
+  "text": "0b0111\n",
+  "keys": "x _ ctrl+a",
+  "extents": "|0b1000|\n",
+  "cursors": "0b100^0\n"
+ },
+ {
+  "name": "decrement octal floor",
+  "text": "0o1\n",
+  "keys": "x _ 5 ctrl+x",
+  "extents": "|0o0|\n",
+  "cursors": "0o^0\n"
+ },
+ {
+  "name": "increment separators",
+  "text": "1_000\n",
+  "keys": "x _ ctrl+a",
+  "extents": "|1_001|\n",
+  "cursors": "1_00^1\n"
+ },
+ {
+  "name": "increment separators grow",
+  "text": "9_999\n",
+  "keys": "x _ ctrl+a",
+  "extents": "|10_000|\n",
+  "cursors": "10_00^0\n"
+ },
+ {
+  "name": "increment not a number",
+  "text": "abc\n",
+  "keys": "x _ ctrl+a",
+  "extents": "|abc|\n",
+  "cursors": "ab^c\n"
+ },
+ {
+  "name": "increment multi",
+  "text": "1 2 3\n",
+  "keys": "% s [ 0 - 9 ] enter ctrl+a",
+  "extents": "|2| |3| |4|\n",
+  "cursors": "^2 ^3 ^4\n"
+ },
+ {
+  "name": "increment register",
+  "text": "1 1 1\n",
+  "keys": "% s [ 0 - 9 ] enter \" # ctrl+a",
+  "extents": "|2| |3| |4|\n",
+  "cursors": "^2 ^3 ^4\n"
+ },
+ {
+  "name": "increment select mode",
+  "text": "5\n",
+  "keys": "v ctrl+a",
+  "extents": "|6|\n",
+  "cursors": "^6\n"
  }
 ]

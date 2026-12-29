@@ -3827,5 +3827,185 @@
   "name": "remove selections primary",
   "text": "foo bar baz\n",
   "keys": "% s \\ w + enter ) alt+K f enter"
+ },
+ {
+  "name": "goto column",
+  "text": "abcdef\n",
+  "keys": "4 g |"
+ },
+ {
+  "name": "goto column default",
+  "text": "abcdef\n",
+  "keys": "l l l g |"
+ },
+ {
+  "name": "goto column past end",
+  "text": "abc\n",
+  "keys": "9 g |"
+ },
+ {
+  "name": "goto column select",
+  "text": "abcdef\n",
+  "keys": "v 5 g |"
+ },
+ {
+  "name": "goto last modification",
+  "text": "one two three\nfour\n",
+  "keys": "w w d g g j g ."
+ },
+ {
+  "name": "goto last modification insert",
+  "text": "one\ntwo\nthree\n",
+  "keys": "j j i x y esc g g g ."
+ },
+ {
+  "name": "goto last modification none",
+  "text": "one\ntwo\n",
+  "keys": "j g ."
+ },
+ {
+  "name": "goto last modification undo",
+  "text": "one\ntwo\nthree\n",
+  "keys": "j d j d u g g g ."
+ },
+ {
+  "name": "next paragraph",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "] p"
+ },
+ {
+  "name": "next paragraph twice",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "] p ] p"
+ },
+ {
+  "name": "next paragraph count",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "2 ] p"
+ },
+ {
+  "name": "next paragraph from empty",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "j j ] p"
+ },
+ {
+  "name": "next paragraph end",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "4 ] p"
+ },
+ {
+  "name": "prev paragraph",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "g e [ p"
+ },
+ {
+  "name": "prev paragraph twice",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "g e [ p [ p"
+ },
+ {
+  "name": "prev paragraph from start of para",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "j j j [ p"
+ },
+ {
+  "name": "prev paragraph mid",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "j j j j l [ p"
+ },
+ {
+  "name": "next paragraph select",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "v ] p"
+ },
+ {
+  "name": "prev paragraph select",
+  "text": "one\ntwo\n\nthree\nfour\n\n\nfive\n",
+  "keys": "g e v [ p"
+ },
+ {
+  "name": "next paragraph line end",
+  "text": "a\n\nb\n",
+  "keys": "l ] p"
+ },
+ {
+  "name": "increment digit",
+  "text": "x 100 y\n",
+  "keys": "w w l ctrl+a"
+ },
+ {
+  "name": "increment number",
+  "text": "x 100 y\n",
+  "keys": "w w b e ctrl+a"
+ },
+ {
+  "name": "increment count",
+  "text": "x 99 y\n",
+  "keys": "w w b e 5 ctrl+a"
+ },
+ {
+  "name": "decrement negative",
+  "text": "x 1 y\n",
+  "keys": "w w b e 3 ctrl+x"
+ },
+ {
+  "name": "decrement neg width",
+  "text": "x -5 y\n",
+  "keys": "f - v l 7 ctrl+a"
+ },
+ {
+  "name": "increment zero padded",
+  "text": "x 009 y\n",
+  "keys": "w w b e ctrl+a"
+ },
+ {
+  "name": "increment hex",
+  "text": "0xff\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "increment hex upper",
+  "text": "0xFE\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "increment binary",
+  "text": "0b0111\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "decrement octal floor",
+  "text": "0o1\n",
+  "keys": "x _ 5 ctrl+x"
+ },
+ {
+  "name": "increment separators",
+  "text": "1_000\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "increment separators grow",
+  "text": "9_999\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "increment not a number",
+  "text": "abc\n",
+  "keys": "x _ ctrl+a"
+ },
+ {
+  "name": "increment multi",
+  "text": "1 2 3\n",
+  "keys": "% s [ 0 - 9 ] enter ctrl+a"
+ },
+ {
+  "name": "increment register",
+  "text": "1 1 1\n",
+  "keys": "% s [ 0 - 9 ] enter \" # ctrl+a"
+ },
+ {
+  "name": "increment select mode",
+  "text": "5\n",
+  "keys": "v ctrl+a"
  }
 ]
