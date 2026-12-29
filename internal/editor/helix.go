@@ -573,6 +573,7 @@ func HelixModes() []*Mode {
 	space := keys.New("Space")
 	space.MustBind("k", Hover)
 	space.MustBind("h", SelectReferences)
+	space.MustBind("L", CodeLens)
 	space.MustBind("r", RenameSymbol)
 	space.MustBind("s", SymbolPicker)
 	space.MustBind("S", WorkspaceSymbolPicker)

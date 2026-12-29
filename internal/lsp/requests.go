@@ -48,6 +48,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.DocumentHighlightProvider != nil
 	case WillSaveWaitUntil:
 		return caps.TextDocumentSync != nil && caps.TextDocumentSync.WillSaveWaitUntil
+	case CodeLens:
+		return caps.CodeLensProvider != nil
 	case DocumentLink:
 		return caps.DocumentLinkProvider != nil
 	case DocumentDiagnostic:
@@ -372,4 +374,58 @@ func parseLink(raw json.RawMessage) (Link, error) {
 		return Link{}, err
 	}
 	return Link{Range: l.Range, Target: l.Target, raw: raw}, nil
+}
+
+// CodeLens asks for the commands shown above parts of a document, such as
+// "run test".
+const CodeLens = "textDocument/codeLens"
+
+// Lens is a command shown at a range; Command is nil until resolved.
+type Lens struct {
+	Range   lsp.Range
+	Command *Command
+	raw     json.RawMessage
+}
+
+// CodeLenses asks for a document's lenses.
+func (c *Client) CodeLenses(ctx context.Context, uri string) ([]Lens, error) {
+	if !c.Supports(CodeLens) {
+		return nil, ErrUnsupported
+	}
+	var raws []json.RawMessage
+	if err := c.Call(ctx, CodeLens, &lsp.CodeLensParams{TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}}, &raws); err != nil {
+		return nil, err
+	}
+	out := make([]Lens, 0, len(raws))
+	for _, raw := range raws {
+		l, err := parseLens(raw)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, nil
+}
+
+// ResolveLens fills in a lens's command, when the server can.
+func (c *Client) ResolveLens(ctx context.Context, l Lens) (Lens, error) {
+	if l.Command != nil || c.Caps.CodeLensProvider == nil || !c.Caps.CodeLensProvider.ResolveProvider {
+		return l, nil
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, "codeLens/resolve", l.raw, &raw); err != nil {
+		return l, err
+	}
+	return parseLens(raw)
+}
+
+func parseLens(raw json.RawMessage) (Lens, error) {
+	var l struct {
+		Range   lsp.Range `json:"range"`
+		Command *Command  `json:"command"`
+	}
+	if err := json.Unmarshal(raw, &l); err != nil {
+		return Lens{}, err
+	}
+	return Lens{Range: l.Range, Command: l.Command, raw: raw}, nil
 }

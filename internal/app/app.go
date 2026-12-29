@@ -125,6 +125,11 @@ type buffer struct {
 	hints      hints
 	hintsAsked int
 	hintsBusy  bool
+
+	// lenses are the code lenses; lensAsked is the version last asked for.
+	lenses    lenses
+	lensAsked int
+	lensBusy  bool
 	// outlineAsked and outlineBusy track document symbol requests, like
 	// semAsked and semBusy.
 	outlineAsked int
@@ -229,7 +234,8 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 	ed.Path = path
 	b := &buffer{ed: ed, path: path, saved: ed.Revision(), recovered: -1, config: m.editorConfig(path),
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
-		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1}
+		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1,
+		lenses: lenses{version: ed.Version()}, lensAsked: -1}
 	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
 	b.stamp = stampOf(path)
 	m.bufs = append(m.bufs, b)
@@ -296,7 +302,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncPull(), m.syncDiff(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncPull(), m.syncDiff(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -323,6 +329,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspCompleted(msg)
 	case lspWillMove:
 		m.lspWillMove(msg)
+	case lspLenses:
+		m.lspLenses(msg)
 	case lspFileTargets:
 		m.openTargets(msg.b, msg.targets)
 	case lspPulled:
@@ -446,6 +454,8 @@ func (m *Model) effects() tea.Cmd {
 				cmds = append(cmds, m.renameSymbol())
 			case "code_action":
 				cmds = append(cmds, m.codeActions())
+			case "code_lens":
+				cmds = append(cmds, m.runLens())
 			case "expand_selection":
 				cmds = append(cmds, m.expandSelection())
 			default:

@@ -465,6 +465,9 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 				break
 			}
 		}
+		if ls := win.b.lenses.on(start, max(end, start+1)); len(ls) > 0 && win.b.lenses.version == win.b.ed.Version() {
+			put(lensLabel(ls), &styleHint)
+		}
 		if end == t.Len() && line == t.LenLines()-1 && cursors[t.Len()] {
 			cell(t.Len(), " ", 1) // a cursor past the last character
 		}

@@ -99,6 +99,7 @@ var (
 	GotoImplementation = lspAction("goto_implementation", "implementation", "Goto implementation")
 	GotoReference      = lspAction("goto_reference", "references", "Goto references")
 	Hover              = lspAction("hover", "hover", "Show docs for item under cursor")
+	CodeLens           = lspAction("code_lens", "code_lens", "Run a code lens on the line")
 	SelectReferences   = lspAction("select_references_to_symbol_under_cursor", "select_references", "Select symbol references")
 )
 

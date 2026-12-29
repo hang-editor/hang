@@ -1168,3 +1168,47 @@ func TestGotoFile(t *testing.T) {
 		t.Errorf("at %d:%d", l, c)
 	}
 }
+
+func TestCodeLens(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "intro\nfunc one\nbody\nfunc two\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("lenses", func() bool { return len(m.b.lenses.list) == 4 })
+	if f := frame(m); !strings.Contains(f, "func one  run one | refs") || !strings.Contains(f, "func two  run two | refs") {
+		t.Errorf("frame:\n%s", f)
+	}
+	c := m.b.docs[0].srv.client
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, " | ")
+	}
+
+	// No lens on the line.
+	d.press("g g space L")
+	if m.message != "No code lenses on this line." {
+		t.Errorf("message %q", m.message)
+	}
+	// Two lenses: a choice; picking "run one" runs it.
+	d.press("j space L")
+	if m.picker == nil {
+		t.Fatal("no lens picker")
+	}
+	d.press("enter")
+	d.until("ran", func() bool { return ops() == "ran one" })
+
+	// Lenses follow edits, and the server is asked again.
+	d.press("g g O n e w esc")
+	d.until("moved lenses", func() bool {
+		f := frame(m)
+		return strings.Contains(f, "func one  run one") && m.b.lensAsked == m.b.ed.Version() && !m.b.lensBusy
+	})
+	if l := m.b.lenses.list[0]; m.b.ed.Text().Slice(l.at, l.at+8) != "func one" {
+		t.Errorf("lens at %d", l.at)
+	}
+}

@@ -184,6 +184,7 @@ func capabilities() lsp.ClientCapabilities {
 			DocumentHighlight:  &lsp.DocumentHighlightClientCapabilities{},
 			SelectionRange:     &lsp.SelectionRangeClientCapabilities{},
 			DocumentLink:       &lsp.DocumentLinkClientCapabilities{},
+			CodeLens:           &lsp.CodeLensClientCapabilities{},
 			Diagnostic:         &lsp.DiagnosticClientCapabilities{RelatedDocumentSupport: true},
 			Hover:              &lsp.HoverClientCapabilities{ContentFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText}},
 			Definition:         &lsp.DefinitionClientCapabilities{LinkSupport: true},
@@ -230,7 +231,8 @@ func capabilities() lsp.ClientCapabilities {
 			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{},
 			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true},
 			InlayHint:      &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true},
-			Diagnostics:    &lsp.DiagnosticWorkspaceClientCapabilities{RefreshSupport: true}},
+			Diagnostics:    &lsp.DiagnosticWorkspaceClientCapabilities{RefreshSupport: true},
+			CodeLens:       &lsp.CodeLensWorkspaceClientCapabilities{RefreshSupport: true}},
 	}
 }
 

@@ -81,6 +81,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			m.jumpTo(v.loc, v.enc)
 		case actionItem:
 			return m.runAction(v)
+		case lensItem:
+			return m.executeLens(v.l)
 		case string:
 			path := v
 			if m.opts.Root != "" {

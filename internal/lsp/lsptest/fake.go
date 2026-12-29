@@ -127,8 +127,9 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"selectionRangeProvider":    true,
 			"diagnosticProvider":        diagProvider(),
 			"documentLinkProvider":      map[string]any{"resolveProvider": true},
+			"codeLensProvider":          map[string]any{"resolveProvider": true},
 			"codeActionProvider":        map[string]any{"resolveProvider": true},
-			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile"}}},
+			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -278,6 +279,27 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			i = to
 		}
 		return links, nil
+	case "textDocument/codeLens": // "func x" lines get "run x" (resolved later) and "refs"
+		var p lsp.CodeLensParams
+		json.Unmarshal(req.Params, &p)
+		s := f.docs[string(p.TextDocument.URI)]
+		lenses := []map[string]any{}
+		off := 0
+		for _, line := range strings.SplitAfter(s, "\n") {
+			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "func "); ok {
+				name = strings.Fields(name + " ")[0]
+				rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(strings.TrimRight(line, "\n")))}
+				lenses = append(lenses, map[string]any{"range": rng, "data": name},
+					map[string]any{"range": rng, "command": map[string]any{"title": "refs", "command": ""}})
+			}
+			off += len(line)
+		}
+		return lenses, nil
+	case "codeLens/resolve":
+		var l map[string]any
+		json.Unmarshal(req.Params, &l)
+		l["command"] = map[string]any{"title": fmt.Sprintf("run %v", l["data"]), "command": "fake.run", "arguments": []any{l["data"]}}
+		return l, nil
 	case "documentLink/resolve":
 		var l map[string]any
 		json.Unmarshal(req.Params, &l)
@@ -459,6 +481,12 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	case "workspace/executeCommand":
 		var p lsp.ExecuteCommandParams
 		json.Unmarshal(req.Params, &p)
+		if p.Command == "fake.run" { // a code lens
+			var name string
+			json.Unmarshal(p.Arguments[0], &name)
+			f.fileOps = append(f.fileOps, "ran "+name)
+			return true, nil
+		}
 		var uri string
 		json.Unmarshal(p.Arguments[0], &uri)
 		made := strings.TrimSuffix(uri, ".fake") + "-made.fake"
