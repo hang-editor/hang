@@ -292,5 +292,9 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*l
 		virt = append(virt, editor.Virtual{At: int(^uint(0) >> 1), Text: lensLabel(ls)})
 		styles = append(styles, &styleHint)
 	}
+	if bl := m.blameLabel(w, line); bl != "" {
+		virt = append(virt, editor.Virtual{At: int(^uint(0) >> 1), Text: bl})
+		styles = append(styles, &styleHint)
+	}
 	return editor.LayoutLineWith(t, line, wrap, w.b.ed.TabWidth(), virt), styles
 }

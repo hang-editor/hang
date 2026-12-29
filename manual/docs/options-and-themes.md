@@ -22,6 +22,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `soft-wrap.enable` | `true` | wrap long lines at the window's edge; off scrolls sideways instead |
 | `cursor-blink` | `false` | let the terminal blink the cursor |
 | `mouse` | `true` | clicks, drags and the wheel; off leaves the mouse to the terminal |
+| `inline-blame` | `false` | show who last changed the cursor line, when and why, after it (from git) |
 | `lsp.display-inlay-hints` | `true` | show the language server's inlay hints |
 | `scrolloff` | `3` | lines kept between the cursor and the window's edge |
 | `text-width` | `80` | the width `:reflow` wraps at |

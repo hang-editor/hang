@@ -94,7 +94,9 @@ type Model struct {
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
 	// selection being made.
 	mouseOn bool
-	drag    *drag
+	// inlineBlame draws who last changed the cursor line after it.
+	inlineBlame bool
+	drag        *drag
 	// scrolloff and textWidth are the options of those names.
 	scrolloff, textWidth int
 	// farDiags are diagnostics for files no buffer shows, by URI.
@@ -147,6 +149,11 @@ type Model struct {
 type buffer struct {
 	ed   *editor.Editor
 	path string
+	// blame is git blame for blameVersion, by line; blaming while git
+	// runs, blameOff when the file is not in git.
+	blame             []blameLine
+	blameVersion      int
+	blaming, blameOff bool
 	// title names a buffer hang writes, such as the servers' log.
 	title string
 	// uri names a document a language server provides
@@ -410,7 +417,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.syncDocuments()
 	m.syncFocus()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncColors(), m.syncPull(), m.syncDiff(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -483,6 +490,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.replaceFound(msg)
 	case lspContent:
 		m.lspContent(msg)
+	case blamed:
+		m.blamedResult(msg)
 	case copilotSignIn:
 		return m.copilotSignedIn(msg)
 	case copilotDone:

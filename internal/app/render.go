@@ -561,6 +561,9 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		if ls := win.b.lenses.on(start, max(end, start+1)); len(ls) > 0 && win.b.lenses.version == win.b.ed.Version() {
 			put(lensLabel(ls), &styleHint)
 		}
+		if bl := m.blameLabel(win, line); bl != "" {
+			put(bl, &styleHint)
+		}
 	}
 	rows = append(rows, r.String())
 	return rows, curX, curY
