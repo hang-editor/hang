@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -274,6 +275,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runAction(v)
 		case lensItem:
 			return m.executeLens(v.l)
+		case runnableItem:
+			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:
 			m.answer(int(v))
 		case string:

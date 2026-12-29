@@ -115,6 +115,7 @@ var commandDocs = []commandGroup{
 		{[]string{"supertypes"}, "", "Pick a supertype of the type under the cursor."},
 		{[]string{"subtypes"}, "", "Pick a subtype of the type under the cursor."},
 		{[]string{"color-presentation"}, "", "Write the color under the cursor another way, chosen in a picker."},
+		{[]string{"runnables"}, "", "Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run."},
 	}},
 	{"Settings and config", []commandDoc{
 		{[]string{"set-option", "set"}, "name value", "Change an option."},

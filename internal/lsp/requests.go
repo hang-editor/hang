@@ -23,6 +23,8 @@ const (
 	Implementation = "textDocument/implementation"
 	References     = "textDocument/references"
 	Hover          = "textDocument/hover"
+	// Runnables is rust-analyzer's request for what can run at a place.
+	Runnables = "experimental/runnables"
 )
 
 // ErrUnsupported is returned for a request the server does not offer.
@@ -32,6 +34,9 @@ var ErrUnsupported = errors.New("not supported by the server")
 func (c *Client) Supports(method string) bool {
 	caps := c.Caps
 	switch method {
+	case Runnables:
+		ex, _ := caps.Experimental.(map[string]any)
+		return ex["runnables"] != nil
 	case Definition:
 		return caps.DefinitionProvider != nil
 	case Declaration:
@@ -555,4 +560,12 @@ func (c *Client) DiagnoseWorkspace(ctx context.Context, previous map[string]stri
 		out = append(out, r)
 	}
 	return out, nil
+}
+
+// RunnablesAt asks rust-analyzer what can run at pos (experimental/
+// runnables): each a Runnable of its LSP extensions, kept as sent.
+func (c *Client) RunnablesAt(ctx context.Context, uri string, pos lsp.Position) ([]json.RawMessage, error) {
+	var out []json.RawMessage
+	err := c.Call(ctx, Runnables, map[string]any{"textDocument": map[string]any{"uri": uri}, "position": pos}, &out)
+	return out, err
 }

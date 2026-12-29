@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
 
 // executeCommand carries out a lens's or code action's command: those in
@@ -91,4 +92,58 @@ func shellQuote(s string) string {
 		return s
 	}
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// runnableItem is a picker item of :runnables.
+type runnableItem struct{ raw json.RawMessage }
+
+type lspRunnables struct {
+	items []json.RawMessage
+	err   error
+}
+
+// runnables is :runnables: a picker of what rust-analyzer can run at the
+// cursor (experimental/runnables); the chosen one runs with :run.
+func (m *Model) runnables() tea.Cmd {
+	m.syncDocuments()
+	var d *document
+	for _, doc := range m.b.docs {
+		if doc.open && doc.srv.client != nil && doc.srv.client.Supports(hlsp.Runnables) {
+			d = doc
+			break
+		}
+	}
+	if d == nil {
+		m.fail("no language server offers runnables for " + m.b.name())
+		return nil
+	}
+	c, uri, t := d.srv.client, d.uri, m.b.ed.Text()
+	pos := hlsp.Position(t, m.b.ed.Selection().PrimaryRange().Cursor(t), c.Encoding)
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		items, err := c.RunnablesAt(ctx, uri, pos)
+		return lspRunnables{items, err}
+	}
+}
+
+func (m *Model) lspRunnables(msg lspRunnables) {
+	if msg.err != nil {
+		m.fail("runnables: " + oneLine(msg.err.Error()))
+		return
+	}
+	var items []picker.Item
+	for _, raw := range msg.items {
+		var r runnable
+		if json.Unmarshal(raw, &r) == nil && r.Label != "" {
+			items = append(items, picker.Item{Label: r.Label, Value: runnableItem{raw}})
+		}
+	}
+	if len(items) == 0 {
+		m.message = "Nothing to run here."
+		return
+	}
+	m.picker, m.pickerKind = picker.New("Runnables"), "runnables"
+	m.picker.Ordered = true // as the server lists them: nearest first
+	m.picker.SetItems(items)
 }

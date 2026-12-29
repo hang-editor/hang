@@ -125,6 +125,7 @@ set: see [Keys](/keys).
 | `:supertypes` |  | Pick a supertype of the type under the cursor. |
 | `:subtypes` |  | Pick a subtype of the type under the cursor. |
 | `:color-presentation` |  | Write the color under the cursor another way, chosen in a picker. |
+| `:runnables` |  | Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run. |
 
 ## Settings and config
 

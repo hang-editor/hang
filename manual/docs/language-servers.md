@@ -52,6 +52,9 @@ literals, and code lenses, dimmed after the lines they belong to.
 "▶ Run" and "▶ Run Test" lenses run with [`:run`](/editing): their cargo
 command, in the crate's folder, with its output in the pane below,
 where `:run` alone runs it again and `:run-stop` stops it.
+`:runnables` lists everything rust-analyzer can run at the cursor, the
+nearest first, such as the test under it, its module's tests and the
+crate's binaries; choosing one runs it the same way.
 
 ## Commands
 

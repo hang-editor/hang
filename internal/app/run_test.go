@@ -193,3 +193,36 @@ func TestOutputPaneInsertMode(t *testing.T) {
 		t.Error("esc should leave insert mode")
 	}
 }
+
+func TestRunnablesPicker(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "fn one\nfn two\n", "b.txt": "plain\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.txt")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_RUNNABLES="+dir)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 20)
+	d.until("the server", func() bool { return len(m.b.docs) > 0 && m.b.docs[0].open && m.b.docs[0].srv.client != nil })
+	d.press(": " + keysOfText("runnables") + " enter")
+	d.until("the picker", func() bool { return m.picker != nil && m.pickerKind == "runnables" })
+	if got := strings.Join(m.picker.Matches(), ","); got != "test one,test two" {
+		t.Errorf("runnables %q", got)
+	}
+	d.press("down enter")
+	d.until("the run to end", func() bool { return m.job != nil && m.job.cmd == nil })
+	if got := m.output.ed.Text().String(); !strings.Contains(got, "\ntest --package it's -- two --exact\n[done in") {
+		t.Errorf("output:\n%s", got)
+	}
+
+	// A buffer without such a server says so.
+	for _, b := range m.bufs {
+		if filepath.Base(b.path) == "b.txt" {
+			m.show(b)
+		}
+	}
+	d.press(": " + keysOfText("runnables") + " enter")
+	if !strings.Contains(m.message, "no language server offers runnables") {
+		t.Errorf("message %q", m.message)
+	}
+}

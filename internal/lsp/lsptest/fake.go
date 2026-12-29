@@ -151,6 +151,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"diagnosticProvider":               diagProvider(),
 			"documentLinkProvider":             map[string]any{"resolveProvider": true},
 			"codeLensProvider":                 map[string]any{"resolveProvider": true},
+			"experimental":                     f.experimental(),
 			"callHierarchyProvider":            true,
 			"linkedEditingRangeProvider":       true,
 			"colorProvider":                    true,
@@ -372,9 +373,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		for _, line := range strings.SplitAfter(s, "\n") {
 			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "fn "); ok && f.runSingle {
 				rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(strings.TrimRight(line, "\n")))}
-				runnable := map[string]any{"label": "test " + name, "kind": "cargo", "args": map[string]any{
-					"overrideCargo": "echo", "cwd": os.Getenv("HANG_FAKE_LSP_RUNNABLES"), "environment": map[string]string{"FAKE_RUN": "yes"},
-					"cargoArgs": []string{"test", "--package", "it's"}, "executableArgs": []string{name, "--exact"}}}
+				runnable := fakeRunnable(name)
 				lenses = append(lenses, map[string]any{"range": rng, "command": map[string]any{
 					"title": "▶ Run Test", "command": "rust-analyzer.runSingle", "arguments": []any{runnable}}})
 			}
@@ -538,6 +537,16 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			{Start: f.position(s, open+1), End: f.position(s, open+1+len(word))},
 			{Start: f.position(s, closing+2), End: f.position(s, closing+2+len(word))},
 		}, "wordPattern": "[a-z]+"}, nil
+	case "experimental/runnables": // every "fn x" of the document
+		var p lsp.TextDocumentPositionParams
+		json.Unmarshal(req.Params, &p)
+		out := []any{}
+		for _, line := range strings.Split(f.docs[string(p.TextDocument.URI)], "\n") {
+			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "fn "); ok {
+				out = append(out, fakeRunnable(name))
+			}
+		}
+		return out, nil
 	case "codeLens/resolve":
 		var l map[string]any
 		json.Unmarshal(req.Params, &l)
@@ -1374,4 +1383,21 @@ func tokenProvider() map[string]any {
 		p["full"] = map[string]any{"delta": true}
 	}
 	return p
+}
+
+// experimental are the fake's rust-analyzer extensions, with
+// HANG_FAKE_LSP_RUNNABLES set.
+func (f *fake) experimental() any {
+	if os.Getenv("HANG_FAKE_LSP_RUNNABLES") == "" {
+		return nil
+	}
+	return map[string]any{"runnables": map[string]any{"kinds": []string{"cargo", "shell"}}}
+}
+
+// fakeRunnable is a rust-analyzer Runnable for the test x, which echoes
+// its cargo command instead of running cargo.
+func fakeRunnable(name string) map[string]any {
+	return map[string]any{"label": "test " + name, "kind": "cargo", "args": map[string]any{
+		"overrideCargo": "echo", "cwd": os.Getenv("HANG_FAKE_LSP_RUNNABLES"), "environment": map[string]string{"FAKE_RUN": "yes"},
+		"cargoArgs": []string{"test", "--package", "it's"}, "executableArgs": []string{name, "--exact"}}}
 }
