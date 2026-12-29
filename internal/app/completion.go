@@ -24,20 +24,25 @@ const completionTriggerLen = 2
 
 // completion is the open completion menu.
 type completion struct {
-	b      *buffer
-	client *hlsp.Client
-	// version and base are the editor version and text the server
-	// answered for; its ranges are in base.
-	version int
-	base    text.Rope
+	b   *buffer
+	seq int // the request it answers; later answers to it are merged in
 	// start is where the completed word starts in the current text.
 	start      int
 	items      []hlsp.CompletionItem
-	shown      []int // indexes of matching items, best first
-	selected   int   // index into shown, -1 for none
+	srcs       []*compSource // where each item came from
+	shown      []int         // indexes of matching items, best first
+	selected   int           // index into shown, -1 for none
 	incomplete bool
 	// resolved marks the items the server filled in, by index.
 	resolved map[int]bool
+}
+
+// compSource is a server's answer an item of the menu came from: its
+// ranges are in base, the text of editor version version.
+type compSource struct {
+	client  *hlsp.Client
+	version int
+	base    text.Rope
 }
 
 // lspItem is a resolved completion item. accepted is set when the item
@@ -84,15 +89,25 @@ func isWordRune(r rune) bool {
 
 // complete asks for completions at the primary cursor. trigger is the
 // character that triggered it; manual is set for ctrl+x.
+//
+// The first server that completes is asked, and every server that offers
+// inline completions (such as GitHub Copilot's): their suggestions join
+// the same menu as they arrive.
 func (m *Model) complete(trigger string, manual bool) tea.Cmd {
-	var d *document
+	var regular *document
+	var inline []*document
 	for _, doc := range m.b.docs {
-		if doc.open && doc.srv.client != nil && doc.srv.client.Supports(hlsp.Completion) {
-			d = doc
-			break
+		if !doc.open || doc.srv.client == nil {
+			continue
+		}
+		if regular == nil && doc.srv.client.Supports(hlsp.Completion) {
+			regular = doc
+		}
+		if doc.srv.client.Supports(hlsp.InlineCompletion) {
+			inline = append(inline, doc)
 		}
 	}
-	if d == nil {
+	if regular == nil && len(inline) == 0 {
 		if manual {
 			m.fail("no language server offers completion for " + m.b.name())
 		}
@@ -100,17 +115,38 @@ func (m *Model) complete(trigger string, manual bool) tea.Cmd {
 	}
 	m.syncDocuments()
 	m.compSeq++
-	seq, b, c, uri := m.compSeq, m.b, d.srv.client, d.uri
+	seq, b := m.compSeq, m.b
 	t, version := b.ed.Text(), b.ed.Version()
 	cur := b.ed.Selection().PrimaryRange().Cursor(t)
-	pos := hlsp.Position(t, cur, c.Encoding)
 	start := wordStart(t, cur)
-	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
-		defer cancel()
-		res, err := c.Complete(ctx, uri, pos, trigger)
-		return lspCompleted{seq, b, c, version, t, start, manual, res, err}
+	tab, spaces := b.ed.TabWidth(), !strings.HasPrefix(b.ed.Indent(), "\t")
+	var cmds []tea.Cmd
+	if regular != nil {
+		c, uri := regular.srv.client, regular.uri
+		pos := hlsp.Position(t, cur, c.Encoding)
+		cmds = append(cmds, func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+			defer cancel()
+			res, err := c.Complete(ctx, uri, pos, trigger)
+			return lspCompleted{seq, b, c, version, t, start, manual, res, err}
+		})
 	}
+	for _, d := range inline {
+		c, uri, docVersion := d.srv.client, d.uri, d.version
+		pos := hlsp.Position(t, cur, c.Encoding)
+		cmds = append(cmds, func() tea.Msg {
+			ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+			defer cancel()
+			items, err := c.InlineComplete(ctx, uri, docVersion, pos, manual, tab, spaces)
+			// Inline answers do not report failures: the menu is
+			// the other servers' too.
+			if err != nil {
+				items = nil
+			}
+			return lspCompleted{seq, b, c, version, t, start, false, hlsp.Completions{Items: items}, nil}
+		})
+	}
+	return tea.Batch(cmds...)
 }
 
 func (m *Model) lspCompleted(msg lspCompleted) {
@@ -127,9 +163,29 @@ func (m *Model) lspCompleted(msg lspCompleted) {
 	if !ok {
 		return
 	}
-	comp := &completion{b: msg.b, client: msg.client, version: msg.version, base: msg.base,
-		start: cs.MapPos(msg.start, text.Before), items: msg.res.Items, incomplete: msg.res.Incomplete,
-		resolved: map[int]bool{}}
+	src := &compSource{client: msg.client, version: msg.version, base: msg.base}
+	srcs := make([]*compSource, len(msg.res.Items))
+	for i := range srcs {
+		srcs[i] = src
+	}
+	if c := m.comp; c != nil && c.seq == msg.seq { // another server's answer
+		selected := -1
+		if c.selected >= 0 {
+			selected = c.shown[c.selected]
+		}
+		c.items = append(c.items, msg.res.Items...)
+		c.srcs = append(c.srcs, srcs...)
+		c.incomplete = c.incomplete || msg.res.Incomplete
+		m.refilter()
+		if m.comp != nil && selected >= 0 { // keep what the user picked
+			if i := slices.Index(m.comp.shown, selected); i >= 0 {
+				m.comp.selected = i
+			}
+		}
+		return
+	}
+	comp := &completion{b: msg.b, seq: msg.seq, start: cs.MapPos(msg.start, text.Before),
+		items: msg.res.Items, srcs: srcs, incomplete: msg.res.Incomplete, resolved: map[int]bool{}}
 	m.comp = comp
 	m.refilter()
 	if m.comp == nil && msg.manual {
@@ -213,10 +269,16 @@ func (m *Model) completionKey(k string) bool {
 func (m *Model) acceptSelected() {
 	c := m.comp
 	i := c.shown[c.selected]
-	m.accept(c.items[i])
+	src := c.srcs[i]
+	m.accept(c.items[i], src)
 	m.comp = nil
-	if !c.resolved[i] && len(c.items[i].Additional) == 0 && c.client.CanResolve(c.items[i]) {
+	if !c.resolved[i] && len(c.items[i].Additional) == 0 && src.client.CanResolve(c.items[i]) {
 		m.compCmd = m.resolveItem(c, i, true)
+	}
+	// The item's command runs after it was inserted (for Copilot, that
+	// tells it the suggestion was taken).
+	if cmd := c.items[i].Command; cmd != nil && cmd.Command != "" {
+		m.compCmd = tea.Batch(m.compCmd, m.executeCommand(src.client, *cmd))
 	}
 }
 
@@ -262,17 +324,17 @@ func (m *Model) afterInsertKey(k string, before int) tea.Cmd {
 
 // accept inserts an item: its text edit or its text in place of the typed
 // word, at every cursor that typed the same, then its additional edits.
-func (m *Model) accept(it hlsp.CompletionItem) {
+func (m *Model) accept(it hlsp.CompletionItem, src *compSource) {
 	c := m.comp
 	ed := c.b.ed
 	t := ed.Text()
-	cs, ok := ed.ChangesSince(c.version)
+	cs, ok := ed.ChangesSince(src.version)
 	if !ok {
 		return
 	}
-	enc := c.client.Encoding
+	enc := src.client.Encoding
 	at := func(p lsp.Position, assoc text.Assoc) int {
-		return cs.MapPos(hlsp.Offset(c.base, p, enc), assoc)
+		return cs.MapPos(hlsp.Offset(src.base, p, enc), assoc)
 	}
 	cur := ed.Selection().PrimaryRange().Cursor(t)
 	from, to := c.start, cur
@@ -343,7 +405,7 @@ func (m *Model) resolveSelected() tea.Cmd {
 		return nil
 	}
 	i := c.shown[c.selected]
-	if c.resolved[i] || !c.client.CanResolve(c.items[i]) {
+	if c.resolved[i] || !c.srcs[i].client.CanResolve(c.items[i]) {
 		return nil
 	}
 	c.resolved[i] = true // asked; a failure is not asked again
@@ -351,7 +413,7 @@ func (m *Model) resolveSelected() tea.Cmd {
 }
 
 func (m *Model) resolveItem(c *completion, i int, accepted bool) tea.Cmd {
-	client, it := c.client, c.items[i]
+	client, it := c.srcs[i].client, c.items[i]
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 		defer cancel()
@@ -372,16 +434,16 @@ func (m *Model) lspItem(msg lspItem) {
 		return
 	}
 	// Inserted already: apply what the insertion did not have.
-	ed := c.b.ed
-	cs, ok := ed.ChangesSince(c.version)
+	ed, src := c.b.ed, c.srcs[msg.index]
+	cs, ok := ed.ChangesSince(src.version)
 	if !ok || len(msg.item.Additional) == 0 {
 		return
 	}
 	t := ed.Text()
 	var edits []text.Edit
 	for _, a := range msg.item.Additional {
-		from := cs.MapPos(hlsp.Offset(c.base, a.Range.Start, c.client.Encoding), text.Before)
-		to := cs.MapPos(hlsp.Offset(c.base, a.Range.End, c.client.Encoding), text.After)
+		from := cs.MapPos(hlsp.Offset(src.base, a.Range.Start, src.client.Encoding), text.Before)
+		to := cs.MapPos(hlsp.Offset(src.base, a.Range.End, src.client.Encoding), text.After)
 		if from > to || to > t.Len() || len(edits) > 0 && from < edits[len(edits)-1].To {
 			return // the text changed under the edits
 		}

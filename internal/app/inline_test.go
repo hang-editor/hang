@@ -1,0 +1,54 @@
+package app
+
+import (
+	"context"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
+)
+
+// Inline completions (as GitHub Copilot sends them) join the completion
+// menu as items like the others.
+func TestInlineCompletionsInMenu(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_INLINE=1")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 20)
+	d.until("the server", func() bool { return len(m.b.docs) > 0 && m.b.docs[0].open && m.b.docs[0].srv.client != nil })
+	d.press("i x space = space f o")
+	inlineAt := func() int {
+		if m.comp == nil {
+			return -1
+		}
+		return slices.IndexFunc(m.comp.shown, func(i int) bool { return m.comp.items[i].Inline })
+	}
+	d.until("the inline item", func() bool { return inlineAt() >= 0 })
+	it := m.comp.items[m.comp.shown[inlineAt()]]
+	if it.Label != "x = foinline_done() …" || it.Detail != "fake" {
+		t.Errorf("item %q, detail %q", it.Label, it.Detail)
+	}
+	if f := frame(m); !strings.Contains(f, "x = foinline_done() …") {
+		t.Errorf("menu:\n%s", f)
+	}
+	for m.comp.selected != inlineAt() {
+		d.press("tab")
+	}
+	d.press("enter")
+	if got := m.b.ed.Text().String(); got != "x = foinline_done()\n\tnext()\n" {
+		t.Errorf("text %q", got)
+	}
+	c := m.b.docs[0].srv.client
+	d.until("the accept command", func() bool {
+		var ops []string
+		c.Call(context.Background(), "fake/fileOps", nil, &ops)
+		return slices.Contains(ops, "accepted inline")
+	})
+}

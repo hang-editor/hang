@@ -152,6 +152,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentLinkProvider":             map[string]any{"resolveProvider": true},
 			"codeLensProvider":                 map[string]any{"resolveProvider": true},
 			"experimental":                     f.experimental(),
+			"inlineCompletionProvider":         os.Getenv("HANG_FAKE_LSP_INLINE") != "",
 			"callHierarchyProvider":            true,
 			"linkedEditingRangeProvider":       true,
 			"colorProvider":                    true,
@@ -537,6 +538,21 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			{Start: f.position(s, open+1), End: f.position(s, open+1+len(word))},
 			{Start: f.position(s, closing+2), End: f.position(s, closing+2+len(word))},
 		}, "wordPattern": "[a-z]+"}, nil
+	case "textDocument/inlineCompletion": // the line so far, then "inline_done()"
+		var p struct {
+			TextDocument struct {
+				URI     string `json:"uri"`
+				Version int32  `json:"version"`
+			} `json:"textDocument"`
+			Position lsp.Position `json:"position"`
+		}
+		json.Unmarshal(req.Params, &p)
+		s := f.docs[p.TextDocument.URI]
+		off := f.offset(s, p.Position)
+		start := strings.LastIndex(s[:off], "\n") + 1
+		rng := lsp.Range{Start: f.position(s, start), End: p.Position}
+		return map[string]any{"items": []any{map[string]any{"insertText": s[start:off] + "inline_done()\n\tnext()",
+			"range": rng, "command": map[string]any{"title": "accepted", "command": "fake.acceptInline", "arguments": []any{"id-1"}}}}}, nil
 	case "experimental/runnables": // every "fn x" of the document
 		var p lsp.TextDocumentPositionParams
 		json.Unmarshal(req.Params, &p)
@@ -799,6 +815,10 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 	case "workspace/executeCommand":
 		var p lsp.ExecuteCommandParams
 		json.Unmarshal(req.Params, &p)
+		if p.Command == "fake.acceptInline" { // an inline completion
+			f.fileOps = append(f.fileOps, "accepted inline")
+			return nil, nil
+		}
 		if p.Command == "fake.run" { // a code lens
 			var name string
 			json.Unmarshal(p.Arguments[0], &name)

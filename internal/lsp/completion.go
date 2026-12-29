@@ -34,6 +34,11 @@ type CompletionItem struct {
 	// Commit are the characters that accept the item when typed while it
 	// is selected, and are then typed after it.
 	Commit []string
+	// Command runs after the item was inserted.
+	Command *Command
+	// Inline marks an inline completion (textDocument/inlineCompletion),
+	// shown in the menu as the others.
+	Inline bool
 	// raw is the item as the server sent it, for completionItem/resolve.
 	raw json.RawMessage
 }
@@ -109,6 +114,7 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 		Documentation    json.RawMessage        `json:"documentation"`
 		Data             json.RawMessage        `json:"data"`
 		CommitCharacters *[]string              `json:"commitCharacters"`
+		Command          *Command               `json:"command"`
 	}
 	var list struct {
 		Incomplete bool              `json:"isIncomplete"`
@@ -157,7 +163,7 @@ func parseCompletions(raw json.RawMessage) (Completions, error) {
 	for n, it := range list.Items {
 		ci := CompletionItem{Label: it.Label, Kind: it.Kind, Detail: it.Detail, SortText: it.SortText,
 			FilterText: it.FilterText, Insert: it.Label, Additional: it.Additional, Deprecated: it.Deprecated,
-			raw: list.Raw[n]}
+			Command: it.Command, raw: list.Raw[n]}
 		if len(it.Documentation) > 0 && string(it.Documentation) != "null" {
 			ci.Doc = hoverContents(it.Documentation)
 		}
@@ -356,4 +362,85 @@ func (c *Client) ResolveCompletion(ctx context.Context, it CompletionItem) (Comp
 		it.Additional = r.Additional
 	}
 	return it, nil
+}
+
+// InlineComplete asks for inline completions (textDocument/
+// inlineCompletion, LSP 3.18) at a position of the document's version,
+// as GitHub Copilot's server answers them. They come back as completion
+// items: the first line is the label, the whole suggestion replaces the
+// item's range. manual is set when asked for, not while typing.
+func (c *Client) InlineComplete(ctx context.Context, uri string, version int32, pos lsp.Position, manual bool, tabSize int, spaces bool) ([]CompletionItem, error) {
+	if c.Caps.InlineCompletionProvider == nil {
+		return nil, ErrUnsupported
+	}
+	kind := 2 // automatic
+	if manual {
+		kind = 1 // invoked
+	}
+	params := map[string]any{
+		"textDocument":      map[string]any{"uri": uri, "version": version},
+		"position":          pos,
+		"context":           map[string]any{"triggerKind": kind},
+		"formattingOptions": map[string]any{"tabSize": tabSize, "insertSpaces": spaces},
+	}
+	var raw json.RawMessage
+	if err := c.Call(ctx, InlineCompletion, params, &raw); err != nil {
+		return nil, err
+	}
+	return parseInlineCompletions(raw, c.Config.Name)
+}
+
+// parseInlineCompletions reads InlineCompletionList | InlineCompletionItem[]
+// | null; insertText is a string or a snippet StringValue.
+func parseInlineCompletions(raw json.RawMessage, server string) ([]CompletionItem, error) {
+	s := strings.TrimSpace(string(raw))
+	if s == "" || s == "null" {
+		return nil, nil
+	}
+	type item struct {
+		InsertText json.RawMessage `json:"insertText"`
+		FilterText string          `json:"filterText"`
+		Range      *lsp.Range      `json:"range"`
+		Command    *Command        `json:"command"`
+	}
+	var list struct {
+		Items []item `json:"items"`
+	}
+	if strings.HasPrefix(s, "[") {
+		if err := json.Unmarshal(raw, &list.Items); err != nil {
+			return nil, err
+		}
+	} else if err := json.Unmarshal(raw, &list); err != nil {
+		return nil, err
+	}
+	var out []CompletionItem
+	for _, it := range list.Items {
+		var text string
+		snippet := false
+		if json.Unmarshal(it.InsertText, &text) != nil {
+			var sv struct {
+				Kind  string `json:"kind"`
+				Value string `json:"value"`
+			}
+			if json.Unmarshal(it.InsertText, &sv) != nil {
+				continue
+			}
+			text, snippet = sv.Value, sv.Kind == "snippet"
+		}
+		text = strings.ReplaceAll(text, "\r\n", "\n")
+		if strings.TrimSpace(text) == "" {
+			continue
+		}
+		label := strings.TrimSpace(text)
+		if first, _, more := strings.Cut(label, "\n"); more {
+			label = strings.TrimSpace(first) + " …"
+		}
+		filter := it.FilterText
+		if filter == "" {
+			filter = text
+		}
+		out = append(out, CompletionItem{Label: label, Detail: server, Kind: lsp.TextCompletion, SortText: "\uffff" + label,
+			FilterText: filter, Insert: text, Snippet: snippet, Edit: it.Range, Command: it.Command, Inline: true})
+	}
+	return out, nil
 }

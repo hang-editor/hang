@@ -25,6 +25,8 @@ const (
 	Hover          = "textDocument/hover"
 	// Runnables is rust-analyzer's request for what can run at a place.
 	Runnables = "experimental/runnables"
+	// InlineCompletion is LSP 3.18's, which GitHub Copilot answers.
+	InlineCompletion = "textDocument/inlineCompletion"
 )
 
 // ErrUnsupported is returned for a request the server does not offer.
@@ -34,6 +36,8 @@ var ErrUnsupported = errors.New("not supported by the server")
 func (c *Client) Supports(method string) bool {
 	caps := c.Caps
 	switch method {
+	case InlineCompletion:
+		return caps.InlineCompletionProvider != nil
 	case Runnables:
 		ex, _ := caps.Experimental.(map[string]any)
 		return ex["runnables"] != nil

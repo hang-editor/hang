@@ -236,7 +236,8 @@ func capabilities() lsp.ClientCapabilities {
 				DocumentationFormat:    []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},
 				ParameterInformation:   &lsp.ClientSignatureParameterInformationOptions{LabelOffsetSupport: true},
 				ActiveParameterSupport: true}},
-			RangeFormatting: &lsp.DocumentRangeFormattingClientCapabilities{RangesSupport: true},
+			RangeFormatting:  &lsp.DocumentRangeFormattingClientCapabilities{RangesSupport: true},
+			InlineCompletion: &lsp.InlineCompletionClientCapabilities{},
 			Completion: lsp.CompletionClientCapabilities{
 				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true,
 					DocumentationFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},
