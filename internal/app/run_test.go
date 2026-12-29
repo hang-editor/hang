@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -262,6 +263,41 @@ func TestWorkspaceCommands(t *testing.T) {
 	d.until("the command to run", func() bool { return hellos() == 1 })
 	d.press(": " + keysOfText("lsp-workspace-command fake.hello") + " enter")
 	d.until("it to run by name", func() bool { return hellos() == 2 })
+	// It says when it is done.
+	d.until("the end", func() bool { return strings.Contains(m.message, "fake.hello finished in ") })
+	if m.isError {
+		t.Errorf("fake.hello failed: %q", m.message)
+	}
+	// Arguments are JSON values or words; %{buffer_uri} is the file's.
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, "\n")
+	}
+	d.press(": " + keysOfText("lsp-workspace-command fake.withArgs") + " enter")
+	d.until("the argument error", func() bool { return strings.Contains(m.message, "got 0 JSON arguments") })
+	if !strings.Contains(m.message, "give them as JSON: :lsp-workspace-command fake.withArgs <arguments>") {
+		t.Errorf("no hint: %q", m.message)
+	}
+	d.press(": " + keysOfText(`lsp-workspace-command fake.withArgs {"URI": "%{buffer_uri}", "Tests": ["TestX"]} word 3 true`) + " enter")
+	uri := hlsp.URI(filepath.Join(dir, "a.fake"))
+	want := `args {"URI":"` + uri + `","Tests":["TestX"]} "word" 3 true`
+	for i := 0; i < 100 && !strings.Contains(ops(), want); i++ {
+		d.press("") // let the command finish
+		time.Sleep(20 * time.Millisecond)
+	}
+	if !strings.Contains(ops(), want) {
+		t.Fatalf("arguments:\n%s\nwant %s", ops(), want)
+	}
+	// A result shows in the status line, and whole in the popup.
+	d.until("the result", func() bool { return strings.Contains(m.message, "fake.withArgs finished in ") })
+	if !strings.Contains(m.message, `"passed":4`) || !strings.Contains(m.hover, "fake.withArgs:\n{\n  \"failed\": 0,\n  \"passed\": 4\n}") {
+		t.Errorf("result: %q, popup %q", m.message, m.hover)
+	}
+	d.press(": " + keysOfText(`lsp-workspace-command fake.withArgs {"open`) + " enter")
+	if !strings.Contains(m.message, "argument 1 is not JSON") {
+		t.Errorf("bad JSON: %q", m.message)
+	}
 	d.press(": " + keysOfText("lsp-workspace-command nope") + " enter")
 	if !strings.Contains(m.message, "offers nope") {
 		t.Errorf("unknown command: %q", m.message)

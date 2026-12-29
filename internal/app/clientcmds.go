@@ -1,11 +1,14 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -161,7 +164,16 @@ type workspaceCommand struct {
 // a picker of the commands the buffer's servers offer
 // (executeCommandProvider); with one, that command runs, without
 // arguments.
-func (m *Model) workspaceCommands(name string) tea.Cmd {
+func (m *Model) workspaceCommands(line string) tea.Cmd {
+	name, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+	var args []json.RawMessage
+	if rest != "" {
+		var err error
+		if args, err = commandArgs(rest, m.bufferURI()); err != nil {
+			m.fail(":lsp-workspace-command: " + err.Error())
+			return nil
+		}
+	}
 	var items []picker.Item
 	seen := map[*hlsp.Client]bool{}
 	for _, d := range m.b.docs {
@@ -173,7 +185,7 @@ func (m *Model) workspaceCommands(name string) tea.Cmd {
 		for _, cmd := range c.Commands() {
 			if name == cmd {
 				m.message = "Running " + cmd
-				return m.executeCommand(c, hlsp.Command{Command: cmd})
+				return m.runCommandWithArgs(c, hlsp.Command{Command: cmd, Arguments: args})
 			}
 			items = append(items, picker.Item{Label: cmd + "  " + c.Config.Name, Value: workspaceCommand{c, cmd}})
 		}
@@ -193,5 +205,110 @@ func (m *Model) workspaceCommands(name string) tea.Cmd {
 
 func (m *Model) runWorkspaceCommand(w workspaceCommand) tea.Cmd {
 	m.message = "Running " + w.name
-	return m.executeCommand(w.client, hlsp.Command{Command: w.name})
+	return m.runCommandWithArgs(w.client, hlsp.Command{Command: w.name})
+}
+
+// workspaceTimeout is how long a workspace command may run: some run
+// tests or build a project.
+const workspaceTimeout = 10 * time.Minute
+
+// workspaceDone is the end of a workspace command: what the server
+// answered, or why it failed.
+type workspaceDone struct {
+	name   string
+	result json.RawMessage
+	took   time.Duration
+	err    error
+}
+
+// runCommandWithArgs runs a workspace command and says when it is done;
+// when the server refuses it for its arguments, the error says how to
+// give them.
+func (m *Model) runCommandWithArgs(c *hlsp.Client, cmd hlsp.Command) tea.Cmd {
+	m.syncDocuments()
+	m.message = "Running " + cmd.Command + "…"
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), workspaceTimeout)
+		defer cancel()
+		start := time.Now()
+		res, err := c.ExecuteResult(ctx, cmd)
+		if err != nil && strings.Contains(strings.ToLower(err.Error()), "argument") {
+			err = fmt.Errorf("%w (give them as JSON: :lsp-workspace-command %s <arguments>, %%{buffer_uri} is the file's URI)", err, cmd.Command)
+		}
+		return workspaceDone{cmd.Command, res, time.Since(start), err}
+	}
+}
+
+// workspaceDone reports a finished workspace command: its result, if it
+// has one, in the status line, and whole in a popup when it is long.
+func (m *Model) workspaceDone(msg workspaceDone) {
+	if msg.err != nil {
+		m.fail(msg.name + ": " + oneLine(msg.err.Error()))
+		m.hover = msg.name + " failed:\n" + msg.err.Error()
+		return
+	}
+	took := msg.took.Round(100 * time.Millisecond)
+	res := strings.TrimSpace(string(msg.result))
+	switch res {
+	case "", "null", "{}", "[]", `""`, "true":
+		m.message = fmt.Sprintf("%s finished in %v", msg.name, took)
+		return
+	}
+	var s string
+	short := res
+	if json.Unmarshal(msg.result, &s) != nil { // not a string: JSON, compact in the status line
+		s = res
+		var buf bytes.Buffer
+		if json.Indent(&buf, msg.result, "", "  ") == nil {
+			s = buf.String()
+		}
+		buf.Reset()
+		if json.Compact(&buf, msg.result) == nil {
+			short = buf.String()
+		}
+	} else {
+		short = oneLine(s)
+	}
+	m.message = fmt.Sprintf("%s finished in %v: %s", msg.name, took, short)
+	if strings.Contains(s, "\n") || len(s) > 60 {
+		m.hover = msg.name + ":\n" + s
+	}
+}
+
+// bufferURI is the URI of the shown buffer's document.
+func (m *Model) bufferURI() string {
+	for _, d := range m.b.docs {
+		return d.uri
+	}
+	if m.b.path != "" {
+		return hlsp.URI(m.b.path)
+	}
+	return ""
+}
+
+// commandArgs reads the arguments of :lsp-workspace-command: JSON values
+// separated by spaces, where a bare word is a string, after replacing
+// %{buffer_uri} with uri.
+func commandArgs(s, uri string) ([]json.RawMessage, error) {
+	s = strings.ReplaceAll(s, "%{buffer_uri}", uri)
+	var args []json.RawMessage
+	for {
+		s = strings.TrimLeft(s, " \t")
+		if s == "" {
+			return args, nil
+		}
+		if strings.ContainsRune("{[\"-0123456789", rune(s[0])) || strings.HasPrefix(s, "true") || strings.HasPrefix(s, "false") || strings.HasPrefix(s, "null") {
+			dec := json.NewDecoder(strings.NewReader(s))
+			var v json.RawMessage
+			if err := dec.Decode(&v); err != nil {
+				return nil, fmt.Errorf("argument %d is not JSON: %v", len(args)+1, err)
+			}
+			args = append(args, v)
+			s = s[dec.InputOffset():]
+			continue
+		}
+		word, rest, _ := strings.Cut(s, " ")
+		v, _ := json.Marshal(word)
+		args, s = append(args, v), rest
+	}
 }

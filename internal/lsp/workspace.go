@@ -261,6 +261,13 @@ func (c *Client) Resolve(ctx context.Context, a Action) (Action, error) {
 // The arguments are always sent, [] for none: the protocol makes them
 // optional, but GitHub Copilot's server refuses a command without them.
 func (c *Client) Execute(ctx context.Context, cmd Command) error {
+	_, err := c.ExecuteResult(ctx, cmd)
+	return err
+}
+
+// ExecuteResult runs a command, as Execute, and returns what the server
+// answered: null for most commands.
+func (c *Client) ExecuteResult(ctx context.Context, cmd Command) (json.RawMessage, error) {
 	args := cmd.Arguments
 	if args == nil {
 		args = []json.RawMessage{}
@@ -270,7 +277,8 @@ func (c *Client) Execute(ctx context.Context, cmd Command) error {
 		Arguments []json.RawMessage `json:"arguments"`
 	}{cmd.Command, args}
 	var raw json.RawMessage
-	return c.Call(ctx, ExecuteCommand, params, &raw)
+	err := c.Call(ctx, ExecuteCommand, params, &raw)
+	return raw, err
 }
 
 // ClientCommands are the commands of lenses and code actions that hang

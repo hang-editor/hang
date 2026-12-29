@@ -118,7 +118,7 @@ set: see [Keys](/keys).
 | `:format` | `:fmt` | Format the buffer with its language server. |
 | `:lsp-info` |  | Show the buffer's servers and what they can do. |
 | `:lsp-log` |  | Show what the buffer's servers logged, and their errors, in a read-only buffer. |
-| `:lsp-workspace-command [name]` |  | Pick a command the buffer's servers offer for the whole workspace, or run one by name. |
+| `:lsp-workspace-command [name [arguments]]` |  | Pick a command the buffer's servers offer for the whole workspace, or run one by name, with JSON arguments (%{buffer_uri} is the file's URI). |
 | `:lsp-restart` |  | Restart the buffer's servers. |
 | `:lsp-stop [name]` |  | Stop the buffer's servers, or one of them. |
 | `:inlay-hints [on or off]` |  | Turn inlay hints on, off, or around. |

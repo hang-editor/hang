@@ -66,7 +66,18 @@ it again to bring it up to date.
 `:lsp-workspace-command` lists the commands the buffer's servers offer
 for the whole workspace, such as organizing imports or reloading the
 project, and runs the one you pick; `:lsp-workspace-command <name>` runs
-one directly.
+one directly. The status line says when it finished, with what the
+server answered (the whole answer in a popup when it is long).
+
+Some commands take arguments, such as gopls's `gopls.run_tests`. Give
+them after the name as JSON values, separated by spaces; a plain word is
+a string, and `%{buffer_uri}` is the file's URI:
+
+```
+:lsp-workspace-command gopls.run_tests {"URI": "%{buffer_uri}", "Tests": ["TestHello"]}
+```
+
+Without arguments such a command fails, and the error says so.
 
 `:runnables` lists everything rust-analyzer can run at the cursor, the
 nearest first, such as the test under it, its module's tests and the

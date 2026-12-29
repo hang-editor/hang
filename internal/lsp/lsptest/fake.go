@@ -163,7 +163,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentOnTypeFormattingProvider": map[string]any{"firstTriggerCharacter": ";", "moreTriggerCharacter": []string{"\n"}},
 			"typeHierarchyProvider":            map[string]any{},
 			"codeActionProvider":               map[string]any{"resolveProvider": true},
-			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run", "fake.hello"}}},
+			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run", "fake.hello", "fake.withArgs"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 		if os.Getenv("HANG_FAKE_LSP_COPILOT") != "" {
@@ -854,9 +854,20 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		if !strings.Contains(string(req.Params), `"arguments"`) { // as Copilot's server
 			return nil, fmt.Errorf("Schema validation failed: arguments is required")
 		}
+		if p.Command == "fake.withArgs" { // as gopls's commands, which take one
+			if len(p.Arguments) == 0 {
+				return nil, fmt.Errorf("DecodeArgs: expected 1 input arguments, got 0 JSON arguments")
+			}
+			var parts []string
+			for _, a := range p.Arguments {
+				parts = append(parts, string(a))
+			}
+			f.fileOps = append(f.fileOps, "args "+strings.Join(parts, " "))
+			return map[string]any{"passed": len(p.Arguments), "failed": 0}, nil
+		}
 		if p.Command == "fake.hello" { // a workspace command
 			f.fileOps = append(f.fileOps, "hello")
-			return nil, nil
+			return map[string]any{}, nil
 		}
 		if p.Command == "github.copilot.finishDeviceFlow" {
 			f.fileOps = append(f.fileOps, "finished sign-in")

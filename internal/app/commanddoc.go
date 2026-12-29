@@ -108,7 +108,7 @@ var commandDocs = []commandGroup{
 		{[]string{"format", "fmt"}, "", "Format the buffer with its language server."},
 		{[]string{"lsp-info"}, "", "Show the buffer's servers and what they can do."},
 		{[]string{"lsp-log"}, "", "Show what the buffer's servers logged, and their errors, in a read-only buffer."},
-		{[]string{"lsp-workspace-command"}, "[name]", "Pick a command the buffer's servers offer for the whole workspace, or run one by name."},
+		{[]string{"lsp-workspace-command"}, "[name [arguments]]", "Pick a command the buffer's servers offer for the whole workspace, or run one by name, with JSON arguments (%{buffer_uri} is the file's URI)."},
 		{[]string{"lsp-restart"}, "", "Restart the buffer's servers."},
 		{[]string{"lsp-stop"}, "[name]", "Stop the buffer's servers, or one of them."},
 		{[]string{"inlay-hints"}, "[on or off]", "Turn inlay hints on, off, or around."},

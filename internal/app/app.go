@@ -501,6 +501,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspActions(msg)
 	case lspResolved:
 		return m.lspResolved(msg)
+	case workspaceDone:
+		m.workspaceDone(msg)
 	case lspExecuted:
 		if msg.err != nil {
 			m.fail("command: " + oneLine(msg.err.Error()))
