@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -136,5 +137,70 @@ func TestFileTreeIgnored(t *testing.T) {
 	press(m, "I")
 	if got := names(); got != "build .gitignore a.log main.go" {
 		t.Errorf("with ignored files: %q", got)
+	}
+}
+
+func TestFileTreeFileOperations(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"src/main.go": "package main\n", "README": "hi\n"})
+	m, err := Open([]string{filepath.Join(dir, "src", "main.go")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 100, 14)
+	d := drive(t, m)
+	exists := func(rel string) bool { _, err := os.Stat(filepath.Join(dir, rel)); return err == nil }
+	selected := func() string { return m.tree.rows[m.tree.cursor].name }
+
+	d.press("space t") // main.go is selected
+	// a on a file adds next to it, and the new file opens.
+	d.press("a " + keysOfText("util.go") + " enter")
+	d.until("the new file", func() bool { return filepath.Base(m.b.path) == "util.go" })
+	if !exists("src/util.go") || m.tree.focused {
+		t.Fatalf("util.go: exists %v, focused %v", exists("src/util.go"), m.tree.focused)
+	}
+	// A folder, from the tree; the input shows in the tree's last row.
+	d.press("space t a " + keysOfText("pkg/"))
+	if !strings.Contains(frame(m), "New: pkg/") {
+		t.Errorf("no input row:\n%s", frame(m))
+	}
+	d.press("enter")
+	if !exists("src/pkg") || selected() != "pkg" {
+		t.Fatalf("pkg/: exists %v, selected %q", exists("src/pkg"), selected())
+	}
+	// Renaming the open util.go moves its buffer along.
+	d.press("k k") // util.go is below main.go, folders first: pkg, main.go, util.go
+	for selected() != "util.go" {
+		d.press("j")
+	}
+	util := m.bufferOf(filepath.Join(dir, "src", "util.go"))
+	d.press("r " + strings.Repeat("backspace ", 2) + keysOfText("txt") + " enter")
+	d.until("the rename", func() bool { return exists("src/util.txt") })
+	if util.path != filepath.Join(dir, "src", "util.txt") || selected() != "util.txt" {
+		t.Errorf("buffer %q, selected %q", util.path, selected())
+	}
+	// Renaming the folder moves the buffers of its files.
+	main := m.bufferOf(filepath.Join(dir, "src", "main.go"))
+	for selected() != "src" {
+		d.press("k")
+	}
+	d.press("r " + strings.Repeat("backspace ", 3) + keysOfText("lib") + " enter")
+	d.until("the folder rename", func() bool { return exists("lib/main.go") })
+	if main.path != filepath.Join(dir, "lib", "main.go") || util.path != filepath.Join(dir, "lib", "util.txt") {
+		t.Errorf("buffers %q, %q", main.path, util.path)
+	}
+	// d asks first: n keeps it, y deletes the folder and closes its buffers.
+	d.press("d n")
+	if !exists("lib") {
+		t.Fatal("n deleted the folder")
+	}
+	d.press("d y")
+	d.until("the deletion", func() bool { return !exists("lib") })
+	if m.bufferIndex(main) >= 0 || m.bufferIndex(util) >= 0 {
+		t.Error("the deleted files' buffers stay open")
+	}
+	// esc leaves the input without doing anything.
+	d.press("a " + keysOfText("x") + " esc")
+	if m.tree.input != nil || exists("x") {
+		t.Error("esc created x")
 	}
 }

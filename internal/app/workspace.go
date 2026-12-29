@@ -112,13 +112,24 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 	dir := info != nil && info.IsDir()
 	m.eachClient(func(c *hlsp.Client) { c.DidRename(from, to, dir) })
 	m.filesChanged(hlsp.FileChange{Path: from, Type: lsp.Deleted}, hlsp.FileChange{Path: to, Type: lsp.Created})
-	if b := m.bufferOf(from); b != nil {
+	moved := func(b *buffer, path string) {
 		m.dropRecovery(b)
 		m.detach(b)
-		b.path, b.ed.Path, b.lspChecked = to, to, false
-		b.config = m.editorConfig(to)
+		b.path, b.ed.Path, b.lspChecked = path, path, false
+		b.config = m.editorConfig(path)
 		configure(b)
-		b.stamp = stampOf(to)
+		b.stamp = stampOf(path)
+	}
+	if b := m.bufferOf(from); b != nil {
+		moved(b, to)
+	}
+	if dir { // the buffers of files in the folder move with it
+		for _, b := range m.bufs {
+			abs, _ := filepath.Abs(b.path)
+			if rest, ok := strings.CutPrefix(abs, from+string(filepath.Separator)); ok && b.path != "" {
+				moved(b, filepath.Join(to, rest))
+			}
+		}
 	}
 	return nil
 }

@@ -1,14 +1,19 @@
 package app
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"typefox.dev/lsp"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 )
 
 // treeWidth is the file tree's width, without its border.
@@ -28,6 +33,16 @@ type fileTree struct {
 	revealed string
 	// showIgnored lists what git ignores too (I).
 	showIgnored bool
+	// input is the name being typed for a, r or d, nil otherwise.
+	input *treeInput
+}
+
+// treeInput is the tree's last row while it asks for a name (a new entry,
+// a rename) or a confirmation (a deletion).
+type treeInput struct {
+	kind string // "add", "rename" or "delete"
+	text []rune
+	row  treeRow
 }
 
 type treeRow struct {
@@ -152,6 +167,9 @@ func (m *Model) syncTree() {
 // treeKey handles a key while the tree has the focus.
 func (m *Model) treeKey(k string) tea.Cmd {
 	t := m.tree
+	if t.input != nil {
+		return m.treeInputKey(k)
+	}
 	if t.space {
 		t.space = false
 		if k == "t" {
@@ -204,6 +222,19 @@ func (m *Model) treeKey(k string) tea.Cmd {
 				}
 			}
 		}
+	case "a", "r", "d":
+		in := &treeInput{kind: map[string]string{"a": "add", "r": "rename", "d": "delete"}[k]}
+		if row != nil {
+			in.row = *row
+		} else if k != "a" {
+			return nil
+		} else {
+			in.row = treeRow{path: t.root, dir: true}
+		}
+		if k == "r" {
+			in.text = []rune(row.name)
+		}
+		t.input = in
 	case "I":
 		t.showIgnored = !t.showIgnored
 		t.build()
@@ -258,6 +289,22 @@ func (m *Model) renderTree(height int) []string {
 	}
 	for len(out) < height {
 		out = append(out, strings.Repeat(" ", treeWidth))
+	}
+	if in := t.input; in != nil && height > 1 {
+		var label string
+		switch in.kind {
+		case "add":
+			label = " New: " + string(in.text) + "▏"
+		case "rename":
+			label = " Rename: " + string(in.text) + "▏"
+		case "delete":
+			label = " Delete " + in.row.name + "? y/n"
+		}
+		// The end of a long name shows, as in the prompt.
+		if r := []rune(label); len(r) > treeWidth {
+			label = "…" + string(r[len(r)-treeWidth+1:])
+		}
+		out[height-1] = styleStatus.Render(pad(label, treeWidth))
 	}
 	return out
 }
@@ -330,4 +377,158 @@ func gitIgnored(root string) map[string]bool {
 		}
 	}
 	return ignored
+}
+
+// treeInputKey edits the tree's input row; enter (or y, to delete) acts.
+func (m *Model) treeInputKey(k string) tea.Cmd {
+	t := m.tree
+	in := t.input
+	if in.kind == "delete" {
+		t.input = nil
+		if k == "y" {
+			return m.treeDelete(in.row)
+		}
+		return nil
+	}
+	switch k {
+	case "esc", "ctrl+c":
+		t.input = nil
+	case "backspace":
+		if len(in.text) > 0 {
+			in.text = in.text[:len(in.text)-1]
+		}
+	case "space":
+		in.text = append(in.text, ' ')
+	case "enter":
+		t.input = nil
+		name := strings.TrimSpace(string(in.text))
+		if name == "" {
+			return nil
+		}
+		if in.kind == "add" {
+			return m.treeAdd(in.row, name)
+		}
+		return m.treeRename(in.row, name)
+	default:
+		if r := []rune(k); len(r) == 1 {
+			in.text = append(in.text, r[0])
+		}
+	}
+	return nil
+}
+
+// treeSelect rebuilds the tree, opening the folders above path, and
+// selects it.
+func (t *fileTree) selectPath(path string) {
+	for dir := filepath.Dir(path); len(dir) > len(t.root); dir = filepath.Dir(dir) {
+		t.open[dir] = true
+	}
+	t.build()
+	for i, r := range t.rows {
+		if r.path == path {
+			t.cursor = i
+		}
+	}
+}
+
+// treeAdd creates name in the selected folder (or the selected file's):
+// a folder when it ends in /, else a file, which opens. Language servers
+// that ask are told first.
+func (m *Model) treeAdd(row treeRow, name string) tea.Cmd {
+	dir := row.path
+	if !row.dir {
+		dir = filepath.Dir(row.path)
+	}
+	path := filepath.Join(dir, filepath.FromSlash(name))
+	if _, err := os.Stat(path); err == nil {
+		m.fail(displayPath(path) + " exists")
+		return nil
+	}
+	if strings.HasSuffix(name, "/") {
+		if err := os.MkdirAll(path, 0o755); err != nil {
+			m.fail(err.Error())
+			return nil
+		}
+		m.tree.selectPath(path)
+		m.message = "created " + displayPath(path) + "/"
+		return nil
+	}
+	return m.willCreate([]string{path}, func() tea.Cmd {
+		if err := createFile(path, hlsp.DocumentChange{}); err != nil {
+			m.fail(err.Error())
+			return nil
+		}
+		m.eachClient(func(c *hlsp.Client) { c.DidCreate(path) })
+		m.filesChanged(hlsp.FileChange{Path: path, Type: lsp.Created})
+		if m.tree != nil {
+			m.tree.selectPath(path)
+		}
+		b, err := m.openFile(path)
+		if err != nil {
+			m.fail(err.Error())
+			return nil
+		}
+		m.show(b)
+		if m.tree != nil {
+			m.tree.focused = false
+		}
+		m.message = "created " + displayPath(path)
+		return nil
+	})
+}
+
+// treeRename renames the selected entry within its folder (name may move
+// it below); servers that ask update what refers to it first, and open
+// buffers follow.
+func (m *Model) treeRename(row treeRow, name string) tea.Cmd {
+	to := filepath.Join(filepath.Dir(row.path), filepath.FromSlash(name))
+	if to == row.path {
+		return nil
+	}
+	if _, err := os.Stat(to); err == nil {
+		m.fail(displayPath(to) + " exists")
+		return nil
+	}
+	return m.willFiles(func(ctx context.Context, c *hlsp.Client, from string) (*hlsp.WorkspaceEdit, error) {
+		return c.WillRename(ctx, from, to, row.dir)
+	}, []string{row.path}, func() tea.Cmd {
+		if err := m.renameFile(row.path, to, hlsp.DocumentChange{}); err != nil {
+			m.fail("rename: " + err.Error())
+			return nil
+		}
+		if m.tree != nil {
+			if m.tree.open[row.path] {
+				m.tree.open[to] = true
+			}
+			m.tree.selectPath(to)
+		}
+		m.message = "renamed to " + displayPath(to)
+		return nil
+	})
+}
+
+// treeDelete deletes the selected entry, a folder with what it holds, and
+// closes the buffers of what it deleted.
+func (m *Model) treeDelete(row treeRow) tea.Cmd {
+	return m.willFiles(func(ctx context.Context, c *hlsp.Client, p string) (*hlsp.WorkspaceEdit, error) {
+		return c.WillDelete(ctx, p, row.dir)
+	}, []string{row.path}, func() tea.Cmd {
+		if err := m.deleteFile(row.path, hlsp.DocumentChange{Recursive: row.dir}); err != nil {
+			m.fail("delete: " + err.Error())
+			return nil
+		}
+		if row.dir {
+			prefix := row.path + string(filepath.Separator)
+			for _, b := range slices.Clone(m.bufs) {
+				if abs, _ := filepath.Abs(b.path); b.path != "" && strings.HasPrefix(abs, prefix) {
+					m.on(b, func() { m.closeBuffer(true) })
+				}
+			}
+		}
+		if m.tree != nil {
+			m.tree.build()
+		}
+		m.message = "deleted " + displayPath(row.path)
+		return nil
+	})
 }

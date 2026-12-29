@@ -47,6 +47,18 @@ With the mouse, a click on a folder opens or closes it, a click on a
 file opens it, and the wheel moves through the tree. The tree leaves out
 what git ignores; `I` in the tree shows it too, or hides it again.
 
+The tree changes files too. The name to give shows in its last row:
+`enter` confirms, `esc` cancels.
+
+- `a` adds a file in the selected folder (or next to the selected
+  file) and opens it; a name ending in `/` makes a folder, and
+  `pkg/util.go` makes both.
+- `r` renames the selected file or folder. Open buffers follow, and
+  language servers that support it update what refers to it, such as
+  imports.
+- `d` deletes it, folders with what they hold, after you press `y`; the
+  buffers of deleted files close.
+
 ## Previews
 
 When the terminal is at least 72 columns wide, the selected item is
