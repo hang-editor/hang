@@ -42,6 +42,12 @@ func TestGopls(t *testing.T) {
 		case ev := <-events:
 			if d, ok := ev.(hlsp.Diagnostics); ok && len(d.Items) > 0 {
 				t.Logf("%s: %s", d.Items[0].Range, *d.Items[0].Message.String)
+				// gopls registers file watchers once initialized.
+				for _, name := range []string{"go.mod", "other.go"} {
+					if !c.Watches(hlsp.FileChange{Path: filepath.Join(dir, name), Type: lsp.Changed}) {
+						t.Errorf("gopls watches no %s", name)
+					}
+				}
 				if !c.Supports(hlsp.SemanticTokens) {
 					t.Log("gopls offers no semantic tokens")
 					return

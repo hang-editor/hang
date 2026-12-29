@@ -70,6 +70,9 @@ type Client struct {
 	Encoding lsp.PositionEncodingKind
 	// Caps are what the server offers.
 	Caps lsp.ServerCapabilities
+	// watchers are the file watchers the server registered, by id.
+	watchMu  sync.Mutex
+	watchers map[string][]watcher
 	// Sync is how the server wants document changes: none, full or
 	// incremental; OpenClose whether it wants didOpen and didClose.
 	Sync      lsp.TextDocumentSyncKind
@@ -219,6 +222,8 @@ func capabilities() lsp.ClientCapabilities {
 			WorkspaceEdit: &lsp.WorkspaceEditClientCapabilities{DocumentChanges: true,
 				ResourceOperations: []lsp.ResourceOperationKind{lsp.Create, lsp.Rename, lsp.Delete}},
 			ExecuteCommand: &lsp.ExecuteCommandClientCapabilities{},
+			DidChangeWatchedFiles: lsp.DidChangeWatchedFilesClientCapabilities{DynamicRegistration: true,
+				RelativePatternSupport: true},
 			FileOperations: &lsp.FileOperationClientCapabilities{DidCreate: true, WillCreate: true, DidRename: true,
 				WillRename: true, DidDelete: true, WillDelete: true},
 			Symbol:         &lsp.WorkspaceSymbolClientCapabilities{},

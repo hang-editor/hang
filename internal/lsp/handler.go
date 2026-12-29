@@ -85,10 +85,21 @@ func (h *handler) ShowDocument(ctx context.Context, p *lsp.ShowDocumentParams) (
 	}
 }
 
-func (h *handler) LogTrace(context.Context, *lsp.LogTraceParams) error                   { return nil }
-func (h *handler) RegisterCapability(context.Context, *lsp.RegistrationParams) error     { return nil }
-func (h *handler) UnregisterCapability(context.Context, *lsp.UnregistrationParams) error { return nil }
-func (h *handler) Event(context.Context, *any) error                                     { return nil }
+func (h *handler) LogTrace(context.Context, *lsp.LogTraceParams) error { return nil }
+func (h *handler) RegisterCapability(_ context.Context, p *lsp.RegistrationParams) error {
+	for _, r := range p.Registrations {
+		h.c.register(r)
+	}
+	return nil
+}
+
+func (h *handler) UnregisterCapability(_ context.Context, p *lsp.UnregistrationParams) error {
+	for _, u := range p.Unregisterations {
+		h.c.unregister(u.ID)
+	}
+	return nil
+}
+func (h *handler) Event(context.Context, *any) error { return nil }
 func (h *handler) WorkDoneProgressCreate(context.Context, *lsp.WorkDoneProgressCreateParams) error {
 	return nil
 }

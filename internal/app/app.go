@@ -20,6 +20,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/recovery"
 	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"typefox.dev/lsp"
 )
 
 // Model is the whole program state. Only Update changes it.
@@ -613,6 +614,9 @@ func (m *Model) write(args []string) bool {
 	if errors.Is(statErr, os.ErrNotExist) { // a new file
 		path, _ := filepath.Abs(m.b.path)
 		m.eachClient(func(c *hlsp.Client) { c.DidCreate(path) })
+		m.filesChanged(hlsp.FileChange{Path: path, Type: lsp.Created})
+	} else {
+		m.filesChanged(hlsp.FileChange{Path: m.b.path, Type: lsp.Changed})
 	}
 	m.b.saved = m.b.ed.Revision()
 	m.dropRecovery(m.b)

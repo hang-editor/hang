@@ -1060,3 +1060,53 @@ func TestMoveFile(t *testing.T) {
 	d.press(": w space " + strings.Join(strings.Split(filepath.Join(dir, "new.fake"), ""), " ") + " enter")
 	d.until("didCreate", func() bool { return strings.Contains(ops(), "didCreateFiles new.fake") })
 }
+
+func TestWatchedFiles(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one\n", "x.cfg": "k\n", "sub/y.cfg": "k\n", "notes.txt": "n\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	c := m.b.docs[0].srv.client
+	ops := func() []string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		var watched []string
+		for _, o := range out {
+			if strings.HasPrefix(o, "watched") {
+				watched = append(watched, o)
+			}
+		}
+		return watched
+	}
+	write := func(name string) {
+		t.Helper()
+		d.press(": w space " + strings.Join(strings.Split(filepath.Join(dir, name), ""), " ") + " enter")
+		d.until("written "+name, func() bool { return strings.HasPrefix(m.message, fmt.Sprintf("%q written", filepath.Base(name))) })
+		m.message = ""
+	}
+
+	// Nothing is sent before the server registers watchers.
+	write("a.fake")
+	if err := c.Call(context.Background(), "fake/watch", hlsp.URI(dir), nil); err != nil {
+		t.Fatal(err)
+	}
+	write("a.fake")    // changed: *.fake
+	write("b.fake")    // created: *.fake
+	write("x.cfg")     // changed: *.cfg below the folder
+	write("sub/y.cfg") // a bare relative pattern matches in subfolders
+	write("z.cfg")     // created: the *.cfg watcher wants changes only
+	write("notes.txt") // not watched
+	want := "watched Changed a.fake | watched Created b.fake | watched Changed x.cfg | watched Changed y.cfg"
+	d.until(want, func() bool { return strings.Join(ops(), " | ") == want })
+
+	c.Call(context.Background(), "fake/unwatch", nil, nil)
+	write("a.fake")
+	if got := strings.Join(ops(), " | "); got != want {
+		t.Errorf("after unregistering: %s", got)
+	}
+}

@@ -196,7 +196,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		f.mu.Unlock()
 		err := f.conn.Call(ctx, "workspace/diagnostic/refresh", nil).Await(ctx, nil)
 		f.mu.Lock()
-		return nil, err
+		return true, err
 	case "workspace/willRenameFiles": // renames the old base name in open documents
 		var p lsp.RenameFilesParams
 		json.Unmarshal(req.Params, &p)
@@ -220,6 +220,29 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			}
 		}
 		f.fileOps = append(f.fileOps, entry)
+	case "fake/watch": // registers *.fake everywhere and changes of *.cfg below the folder in params
+		var base string
+		json.Unmarshal(req.Params, &base)
+		reg := map[string]any{"registrations": []map[string]any{{"id": "w", "method": "workspace/didChangeWatchedFiles",
+			"registerOptions": map[string]any{"watchers": []map[string]any{
+				{"globPattern": "**/*.fake"},
+				{"globPattern": map[string]any{"baseUri": map[string]any{"uri": base, "name": "root"}, "pattern": "*.cfg"}, "kind": 2},
+			}}}}}
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "client/registerCapability", reg).Await(ctx, nil)
+		f.mu.Lock()
+		return true, err
+	case "fake/unwatch":
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "client/unregisterCapability", map[string]any{"unregisterations": []map[string]any{{"id": "w", "method": "workspace/didChangeWatchedFiles"}}}).Await(ctx, nil)
+		f.mu.Lock()
+		return true, err
+	case "workspace/didChangeWatchedFiles":
+		var p lsp.DidChangeWatchedFilesParams
+		json.Unmarshal(req.Params, &p)
+		for _, e := range p.Changes {
+			f.fileOps = append(f.fileOps, fmt.Sprintf("watched %v %s", e.Type, filepath.Base(string(e.URI))))
+		}
 	case "fake/fileOps":
 		return f.fileOps, nil
 	case "fake/saves":

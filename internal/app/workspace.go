@@ -38,6 +38,7 @@ func (m *Model) applyWorkspaceEdit(c *hlsp.Client, we hlsp.WorkspaceEdit) error 
 		case "create":
 			if err = createFile(path, ch); err == nil {
 				m.eachClient(func(c *hlsp.Client) { c.DidCreate(path) })
+				m.filesChanged(hlsp.FileChange{Path: path, Type: lsp.Created})
 			}
 		case "rename":
 			err = m.renameFile(path, hlsp.Path(ch.NewURI), ch)
@@ -110,6 +111,7 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 	}
 	dir := info != nil && info.IsDir()
 	m.eachClient(func(c *hlsp.Client) { c.DidRename(from, to, dir) })
+	m.filesChanged(hlsp.FileChange{Path: from, Type: lsp.Deleted}, hlsp.FileChange{Path: to, Type: lsp.Created})
 	if b := m.bufferOf(from); b != nil {
 		m.dropRecovery(b)
 		m.detach(b)
@@ -125,6 +127,7 @@ func (m *Model) deleteFile(path string, ch hlsp.DocumentChange) error {
 		if info != nil {
 			if _, gone := os.Stat(path); gone != nil {
 				m.eachClient(func(c *hlsp.Client) { c.DidDelete(path, info.IsDir()) })
+				m.filesChanged(hlsp.FileChange{Path: path, Type: lsp.Deleted})
 			}
 		}
 	}()
@@ -478,4 +481,14 @@ func (m *Model) lspWillMove(msg lspWillMove) {
 		return
 	}
 	m.message = "moved to " + displayPath(msg.to)
+}
+
+// filesChanged tells the servers that watch them about changes on disk.
+func (m *Model) filesChanged(changes ...hlsp.FileChange) {
+	for i := range changes {
+		if abs, err := filepath.Abs(changes[i].Path); err == nil {
+			changes[i].Path = abs
+		}
+	}
+	m.eachClient(func(c *hlsp.Client) { c.FilesChanged(changes...) })
 }
