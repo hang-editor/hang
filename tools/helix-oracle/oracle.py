@@ -18,7 +18,7 @@ CONFIG = ('[editor]\nauto-pairs = false\ninsert-final-newline = false\n'
           'auto-format = false\nauto-completion = false\n[editor.lsp]\nenable = false\n')
 NAMED = {'esc': '\x1b', 'enter': '\r', 'backspace': '\x7f', 'tab': '\t', 'space': ' ',
          'left': '\x1b[D', 'right': '\x1b[C', 'up': '\x1b[A', 'down': '\x1b[B',
-         'home': '\x1b[H', 'end': '\x1b[F'}
+         'home': '\x1b[H', 'end': '\x1b[F', 'delete': '\x1b[3~', 'shift+tab': '\x1b[Z'}
 
 
 def key_bytes(name):

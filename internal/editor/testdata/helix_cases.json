@@ -3637,5 +3637,195 @@
   "name": "change noyank linewise",
   "text": "one\ntwo\n",
   "keys": "x alt+c Z esc"
+ },
+ {
+  "name": "insert delete forward",
+  "text": "abc def\n",
+  "keys": "i delete"
+ },
+ {
+  "name": "insert delete forward append",
+  "text": "abc def\n",
+  "keys": "a delete"
+ },
+ {
+  "name": "insert ctrl+d count",
+  "text": "abcdef\n",
+  "keys": "w i ctrl+d ctrl+d"
+ },
+ {
+  "name": "insert delete forward at end",
+  "text": "ab",
+  "keys": "g l a delete"
+ },
+ {
+  "name": "insert delete forward last char",
+  "text": "ab\n",
+  "keys": "l a delete delete"
+ },
+ {
+  "name": "insert ctrl+w",
+  "text": "one two three\n",
+  "keys": "g l a ctrl+w"
+ },
+ {
+  "name": "insert ctrl+w twice",
+  "text": "one two three\n",
+  "keys": "g l a ctrl+w ctrl+w"
+ },
+ {
+  "name": "insert ctrl+w mid",
+  "text": "one two three\n",
+  "keys": "w w i ctrl+w"
+ },
+ {
+  "name": "insert alt+backspace",
+  "text": "foo.bar baz\n",
+  "keys": "g l a alt+backspace"
+ },
+ {
+  "name": "insert alt+d",
+  "text": "one two three\n",
+  "keys": "i alt+d"
+ },
+ {
+  "name": "insert alt+d append",
+  "text": "one two three\n",
+  "keys": "a alt+d"
+ },
+ {
+  "name": "insert alt+d mid",
+  "text": "one two three\n",
+  "keys": "w i alt+d"
+ },
+ {
+  "name": "insert ctrl+u",
+  "text": "    one two\n",
+  "keys": "g l a ctrl+u"
+ },
+ {
+  "name": "insert ctrl+u before indent",
+  "text": "    one two\n",
+  "keys": "g s i ctrl+u"
+ },
+ {
+  "name": "insert ctrl+u line start",
+  "text": "one\ntwo\n",
+  "keys": "j i ctrl+u"
+ },
+ {
+  "name": "insert ctrl+k",
+  "text": "one two\nthree\n",
+  "keys": "w i ctrl+k"
+ },
+ {
+  "name": "insert ctrl+k at end",
+  "text": "one two\nthree\n",
+  "keys": "g l a ctrl+k"
+ },
+ {
+  "name": "insert ctrl+h",
+  "text": "abc\n",
+  "keys": "l i ctrl+h"
+ },
+ {
+  "name": "insert ctrl+j",
+  "text": "abc def\n",
+  "keys": "w i ctrl+j"
+ },
+ {
+  "name": "insert shift+tab",
+  "text": "abc\n",
+  "keys": "l i shift+tab"
+ },
+ {
+  "name": "insert arrows",
+  "text": "abc\ndef\nghi\n",
+  "keys": "i right right down x left up y"
+ },
+ {
+  "name": "insert home end",
+  "text": "  abc\ndef\n",
+  "keys": "l l l i home x end y"
+ },
+ {
+  "name": "insert end newline",
+  "text": "abc\n",
+  "keys": "i end z"
+ },
+ {
+  "name": "insert multi cursor ctrl+w",
+  "text": "aa bb\ncc dd\n",
+  "keys": "C g l a ctrl+w"
+ },
+ {
+  "name": "insert ctrl+s checkpoint",
+  "text": "x\n",
+  "keys": "i a b ctrl+s c d esc u"
+ },
+ {
+  "name": "g j g k",
+  "text": "one\ntwo\nthree\n",
+  "keys": "l g j g j g k"
+ },
+ {
+  "name": "g j count",
+  "text": "one\ntwo\nthree\nfour\n",
+  "keys": "2 g j"
+ },
+ {
+  "name": "select g j",
+  "text": "one\ntwo\nthree\n",
+  "keys": "v g j"
+ },
+ {
+  "name": "add newline below",
+  "text": "one\ntwo\n",
+  "keys": "] space"
+ },
+ {
+  "name": "add newline above",
+  "text": "one\ntwo\n",
+  "keys": "j [ space"
+ },
+ {
+  "name": "add newline above first",
+  "text": "one\ntwo\n",
+  "keys": "[ space"
+ },
+ {
+  "name": "add newline count",
+  "text": "one\ntwo\n",
+  "keys": "2 ] space"
+ },
+ {
+  "name": "add newline multi line",
+  "text": "one\ntwo\nthree\n",
+  "keys": "x x ] space [ space"
+ },
+ {
+  "name": "add newline last line",
+  "text": "one\ntwo",
+  "keys": "j ] space"
+ },
+ {
+  "name": "keep selections",
+  "text": "foo bar baz qux\n",
+  "keys": "% s \\ w + enter K b a enter"
+ },
+ {
+  "name": "remove selections",
+  "text": "foo bar baz qux\n",
+  "keys": "% s \\ w + enter alt+K b a enter"
+ },
+ {
+  "name": "keep selections none",
+  "text": "foo bar\n",
+  "keys": "% s \\ w + enter K z enter"
+ },
+ {
+  "name": "remove selections primary",
+  "text": "foo bar baz\n",
+  "keys": "% s \\ w + enter ) alt+K f enter"
  }
 ]

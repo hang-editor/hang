@@ -465,6 +465,8 @@ func HelixModes() []*Mode {
 	g.MustBind("r", GotoReference)
 	g.MustBind("n", GotoNextBuffer)
 	g.MustBind("p", GotoPreviousBuffer)
+	g.MustBind("k", MoveLineUp)
+	g.MustBind("j", MoveLineDown)
 	if err := normal.BindSubmap("g", g); err != nil {
 		panic(err)
 	}
@@ -497,6 +499,8 @@ func HelixModes() []*Mode {
 	prev.MustBind("f", GotoPrevFunction)
 	prev.MustBind("t", GotoPrevClass)
 	prev.MustBind("G", GotoFirstChange)
+	prev.MustBind("space", AddNewlineAbove)
+	next.MustBind("space", AddNewlineBelow)
 	if err := normal.BindSubmap("]", next); err != nil {
 		panic(err)
 	}
@@ -605,6 +609,8 @@ func HelixModes() []*Mode {
 	normal.MustBind(",", KeepPrimarySelection)
 	normal.MustBind("%", SelectAll)
 	normal.MustBind("~", SwitchCase)
+	normal.MustBind("K", KeepSelections)
+	normal.MustBind("alt+K", RemoveSelections)
 	for _, b := range []struct {
 		key string
 		a   *Action
@@ -687,6 +693,22 @@ func HelixModes() []*Mode {
 	insert.MustBind("tab", InsertTab)
 	insert.MustBind("ctrl+r", InsertRegister)
 	insert.MustBind("ctrl+x", Completion)
+	for _, b := range []struct {
+		key string
+		c   keys.Command
+	}{
+		{"ctrl+s", CommitUndoCheckpoint},
+		{"ctrl+w", DeleteWordBackward}, {"alt+backspace", DeleteWordBackward},
+		{"alt+d", DeleteWordForward}, {"alt+delete", DeleteWordForward},
+		{"ctrl+u", KillToLineStart}, {"ctrl+k", KillToLineEnd},
+		{"ctrl+h", DeleteCharBackward}, {"shift+backspace", DeleteCharBackward},
+		{"ctrl+d", DeleteCharForward}, {"delete", DeleteCharForward},
+		{"ctrl+j", InsertNewline}, {"shift+tab", InsertTabUnit},
+		{"up", MoveLineUp}, {"down", MoveLineDown}, {"left", MoveCharLeft}, {"right", MoveCharRight},
+		{"home", GotoLineStart}, {"end", GotoLineEndNewline},
+	} {
+		insert.MustBind(b.key, b.c)
+	}
 	insert.MustBind("pgup", PageUp)
 	insert.MustBind("pgdown", PageDown)
 

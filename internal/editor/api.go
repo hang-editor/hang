@@ -169,6 +169,8 @@ func builtinCommands() []keys.Command {
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,
 		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
+		DeleteCharForward, DeleteWordBackward, DeleteWordForward, KillToLineStart, KillToLineEnd, InsertTabUnit,
+		CommitUndoCheckpoint, GotoLineEndNewline, AddNewlineAbove, AddNewlineBelow, KeepSelections, RemoveSelections,
 		JoinSelections, JoinSelectionsSpace, RemovePrimarySelection, AlignSelections, TrimSelections,
 		RotateSelectionsBackward, RotateSelectionsForward, RotateSelectionContentsBackward, RotateSelectionContentsForward,
 		EnsureSelectionsForward, MergeSelections, MergeConsecutiveSelections, ExtendToLineBounds, ShrinkToLineBounds,
