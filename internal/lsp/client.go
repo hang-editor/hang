@@ -254,10 +254,11 @@ func capabilities() lsp.ClientCapabilities {
 				WillRename: true, DidDelete: true, WillDelete: true},
 			Symbol: &lsp.WorkspaceSymbolClientCapabilities{
 				ResolveSupport: &lsp.ClientSymbolResolveOptions{Properties: []string{"location.range"}}},
-			SemanticTokens: &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true},
-			InlayHint:      &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true},
-			Diagnostics:    &lsp.DiagnosticWorkspaceClientCapabilities{RefreshSupport: true},
-			CodeLens:       &lsp.CodeLensWorkspaceClientCapabilities{RefreshSupport: true}},
+			SemanticTokens:      &lsp.SemanticTokensWorkspaceClientCapabilities{RefreshSupport: true},
+			InlayHint:           &lsp.InlayHintWorkspaceClientCapabilities{RefreshSupport: true},
+			TextDocumentContent: &lsp.TextDocumentContentClientCapabilities{},
+			Diagnostics:         &lsp.DiagnosticWorkspaceClientCapabilities{RefreshSupport: true},
+			CodeLens:            &lsp.CodeLensWorkspaceClientCapabilities{RefreshSupport: true}},
 	}
 }
 

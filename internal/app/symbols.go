@@ -206,10 +206,10 @@ func (m *Model) resolveSymbol(u unresolvedSymbol) tea.Cmd {
 	}
 }
 
-func (m *Model) lspResolvedSymbol(msg lspResolvedSymbol) {
+func (m *Model) lspResolvedSymbol(msg lspResolvedSymbol) tea.Cmd {
 	if msg.err != nil {
 		m.fail("symbol: " + oneLine(msg.err.Error()))
-		return
+		return nil
 	}
-	m.jumpTo(msg.loc, msg.enc)
+	return m.jumpTo(msg.loc, msg.enc)
 }

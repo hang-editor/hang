@@ -84,7 +84,7 @@ func (m *Model) lspRequest(name string) tea.Cmd {
 	}
 }
 
-func (m *Model) lspLocations(msg lspLocations) {
+func (m *Model) lspLocations(msg lspLocations) tea.Cmd {
 	req := requests[msg.name]
 	switch {
 	case msg.err != nil:
@@ -92,7 +92,7 @@ func (m *Model) lspLocations(msg lspLocations) {
 	case len(msg.locs) == 0:
 		m.message = fmt.Sprintf("No %s found.", req.what)
 	case len(msg.locs) == 1:
-		m.jumpTo(msg.locs[0], msg.client.Encoding)
+		return m.jumpTo(msg.locs[0], msg.client.Encoding)
 	default:
 		m.picker, m.pickerKind = picker.New(req.title), "locations"
 		m.picker.Ordered = true
@@ -103,6 +103,7 @@ func (m *Model) lspLocations(msg lspLocations) {
 		}
 		m.picker.SetItems(items)
 	}
+	return nil
 }
 
 // locationItem is a picker entry to jump to.
@@ -153,20 +154,29 @@ func (m *Model) bufferOf(path string) *buffer {
 
 // jumpTo opens a location's file in the focused window and puts the cursor
 // at the start of its range, as Helix does.
-func (m *Model) jumpTo(l hlsp.Location, enc lsp.PositionEncodingKind) {
+func (m *Model) jumpTo(l hlsp.Location, enc lsp.PositionEncodingKind) tea.Cmd {
 	path := hlsp.Path(l.URI)
-	if path == "" {
-		m.fail("cannot open " + l.URI)
-		return
-	}
-	b := m.bufferOf(path)
-	if b == nil {
-		var err error
-		if b, err = m.openFile(path); err != nil {
-			m.fail(err.Error())
-			return
+	var b *buffer
+	switch {
+	case path != "":
+		if b = m.bufferOf(path); b == nil {
+			var err error
+			if b, err = m.openFile(path); err != nil {
+				m.fail(err.Error())
+				return nil
+			}
+		}
+	default:
+		if b = m.bufferOfURI(l.URI); b == nil {
+			return m.fetchContent(l, enc)
 		}
 	}
+	m.showAt(b, l, enc)
+	return nil
+}
+
+// showAt shows b with the range of l selected, as a jump.
+func (m *Model) showAt(b *buffer, l hlsp.Location, enc lsp.PositionEncodingKind) {
 	if b == m.b {
 		m.b.ed.PushJump()
 	}

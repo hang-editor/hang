@@ -1757,3 +1757,46 @@ func TestColorPresentation(t *testing.T) {
 		t.Errorf("with the label: %q", txt())
 	}
 }
+
+func TestProvidedDocument(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "use external\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	c := m.b.docs[0].srv.client
+
+	// gd into a document the server provides: a buffer named by its URI.
+	d.press("w w g d")
+	d.until("the provided document", func() bool { return m.b.uri == "fake:lib/external" })
+	if got := m.b.ed.Text().String(); got != "// version 0\nfunc external\n" {
+		t.Errorf("text %q", got)
+	}
+	if r := m.b.ed.Selection().PrimaryRange(); r.From() != 18 || r.To() != 26 {
+		t.Errorf("selected %+v, want external on line 2", r)
+	}
+	if m.b.path != "" || m.b.name() != "fake:lib/external" {
+		t.Errorf("path %q name %q", m.b.path, m.b.name())
+	}
+	// :w refuses; a second gd reuses the buffer.
+	d.press(": w enter")
+	if !strings.Contains(m.message, "provides this document") {
+		t.Errorf("write: %q", m.message)
+	}
+	n := len(m.bufs)
+	d.press("ctrl+o g g w w g d")
+	d.until("back in it", func() bool { return m.b.uri == "fake:lib/external" })
+	if len(m.bufs) != n {
+		t.Errorf("%d buffers, want %d", len(m.bufs), n)
+	}
+	// The server says it changed: the unmodified buffer follows.
+	c.Call(context.Background(), "fake/contentRefresh", nil, nil)
+	d.until("refreshed", func() bool { return strings.HasPrefix(m.b.ed.Text().String(), "// version 1") })
+	if m.b.ed.Modified(m.b.saved) {
+		t.Error("a refresh is not a change of the user's")
+	}
+}

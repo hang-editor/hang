@@ -144,7 +144,8 @@ func (h *handler) SemanticTokensRefresh(context.Context) error {
 	h.c.send(Refresh{Client: h.c})
 	return nil
 }
-func (h *handler) TextDocumentContentRefresh(context.Context, *lsp.TextDocumentContentRefreshParams) error {
+func (h *handler) TextDocumentContentRefresh(_ context.Context, p *lsp.TextDocumentContentRefreshParams) error {
+	h.c.send(ContentRefresh{Client: h.c, URI: string(p.URI)})
 	return nil
 }
 

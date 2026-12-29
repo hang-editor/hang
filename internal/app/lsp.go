@@ -260,6 +260,8 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 			m.fail(ev.Client.Config.Name + ": " + err.Error())
 		}
 		ev.Reply <- err
+	case hlsp.ContentRefresh:
+		return tea.Batch(m.refreshContent(ev), m.listen())
 	case hlsp.Exited:
 		m.dropAsks(ev.Client)
 		if cmd := m.serverExited(ev); cmd != nil {

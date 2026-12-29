@@ -236,7 +236,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		case *buffer:
 			m.show(v)
 		case locationItem:
-			m.jumpTo(v.loc, v.enc)
+			return m.jumpTo(v.loc, v.enc)
 		case unresolvedSymbol:
 			return m.resolveSymbol(v)
 		case presentationItem:

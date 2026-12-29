@@ -135,8 +135,11 @@ type Model struct {
 
 // buffer is one open file, with what the view remembers of it.
 type buffer struct {
-	ed    *editor.Editor
-	path  string
+	ed   *editor.Editor
+	path string
+	// uri names a document a language server provides
+	// (workspace/textDocumentContent); such a buffer has no path.
+	uri   string
 	saved int // the editor revision last written to path
 	// stamp is what the file looked like when last read or written.
 	stamp stamp
@@ -405,7 +408,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case lspEvent:
 		return m.lspEvent(msg)
 	case lspLocations:
-		m.lspLocations(msg)
+		return m.lspLocations(msg)
 	case lspHover:
 		m.lspHover(msg)
 	case lspCompleted:
@@ -451,7 +454,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case lspPresentations:
 		m.lspPresentations(msg)
 	case lspResolvedSymbol:
-		m.lspResolvedSymbol(msg)
+		return m.lspResolvedSymbol(msg)
+	case lspContent:
+		m.lspContent(msg)
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:
@@ -759,6 +764,10 @@ func (m *Model) write(args []string) bool {
 		m.detach(m.b) // the servers of the new name take over
 		m.b.lspChecked = false
 	}
+	if m.b.path == "" && m.b.uri != "" {
+		m.fail("the language server provides this document; :w <path> writes a copy")
+		return false
+	}
 	if m.b.path == "" {
 		m.fail("no file name, use :w <path>")
 		return false
@@ -857,6 +866,9 @@ func (m *Model) checkUnsaved() bool {
 }
 
 func (b *buffer) name() string {
+	if b.uri != "" {
+		return b.uri
+	}
 	if b.path == "" {
 		return "[scratch]"
 	}

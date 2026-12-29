@@ -84,6 +84,9 @@ type fake struct {
 	wsPulls    int
 	answers    []string
 	diagSuffix string
+	// provided counts fake/contentRefresh calls, which change the
+	// documents of the fake: scheme.
+	provided int
 	// fileOps records file operation messages.
 	fileOps []string
 	// saves records willSave, willSaveWaitUntil and didSave in order.
@@ -127,8 +130,9 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentSymbolProvider":          true,
 			"semanticTokensProvider": map[string]any{"full": map[string]any{"delta": true},
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
-			"workspaceSymbolProvider":          map[string]any{"resolveProvider": true},
-			"workspace":                        map[string]any{"fileOperations": fileOps()},
+			"workspaceSymbolProvider": map[string]any{"resolveProvider": true},
+			"workspace": map[string]any{"fileOperations": fileOps(),
+				"textDocumentContent": map[string]any{"schemes": []string{"fake"}}},
 			"inlayHintProvider":                true,
 			"documentHighlightProvider":        true,
 			"selectionRangeProvider":           true,
@@ -555,6 +559,10 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.TextDocumentPositionParams
 		json.Unmarshal(req.Params, &p)
 		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		if word == "external" { // defined in a document only the server has
+			rng := lsp.Range{Start: lsp.Position{Line: 1, Character: 5}, End: lsp.Position{Line: 1, Character: 13}}
+			return []lsp.Location{{URI: "fake:lib/external", Range: rng}}, nil
+		}
 		locs := f.occurrences(string(p.TextDocument.URI), word)
 		if len(locs) == 0 {
 			return json.RawMessage("null"), nil
@@ -801,6 +809,19 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		}
 		json.Unmarshal(req.Params, &p)
 		f.fileOps = append(f.fileOps, "didChangeConfiguration "+string(p.Settings))
+	case "workspace/textDocumentContent":
+		var p lsp.TextDocumentContentParams
+		json.Unmarshal(req.Params, &p)
+		if !strings.HasPrefix(string(p.URI), "fake:") {
+			return nil, fmt.Errorf("not mine: %s", p.URI)
+		}
+		return lsp.TextDocumentContentResult{Text: fmt.Sprintf("// version %d\nfunc external\n", f.provided)}, nil
+	case "fake/contentRefresh": // changes the provided documents and says so
+		f.provided++
+		f.mu.Unlock()
+		err := f.conn.Call(ctx, "workspace/textDocumentContent/refresh", map[string]any{"uri": "fake:lib/external"}).Await(ctx, nil)
+		f.mu.Lock()
+		return true, err
 	case "textDocument/declaration":
 		return json.RawMessage("null"), nil
 	case "fake/text": // the fake's copy of a document, to compare
