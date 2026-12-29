@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -56,6 +57,20 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 			dir = filepath.Dir(m.b.path)
 		}
 		return m.filePicker(dir)
+	case "explorer":
+		root := m.opts.Root
+		if root == "" {
+			root, _ = os.Getwd()
+		}
+		return m.fileExplorer(root)
+	case "explorer_here":
+		dir := m.opts.Root
+		if m.b.path != "" {
+			dir = filepath.Dir(m.b.path)
+		} else if dir == "" {
+			dir, _ = os.Getwd()
+		}
+		return m.fileExplorer(dir)
 	case "jumps":
 		m.jumplistPicker()
 	case "global_search":
@@ -174,6 +189,16 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		item, _ := m.picker.Selected()
 		m.closePicker()
 		switch v := item.Value.(type) {
+		case explorerItem:
+			if v.dir {
+				return m.fileExplorer(v.path)
+			}
+			b, err := m.openFile(v.path)
+			if err != nil {
+				m.fail(err.Error())
+				return nil
+			}
+			m.show(b)
 		case grepItem:
 			_, err := m.openTarget(nil, fmt.Sprintf("%s:%d:%d", v.path, v.line, v.col), "")
 			if err != nil {
@@ -286,4 +311,50 @@ func (m *Model) filePicker(dir string) tea.Cmd {
 	m.filesRoot = dir
 	defer func() { m.filesRoot = "" }()
 	return m.openPicker("files")
+}
+
+// explorerItem is an entry of the file explorer.
+type explorerItem struct {
+	path string
+	dir  bool
+}
+
+// fileExplorer lists dir's entries, folders first, with .. on top, as
+// Helix's file_explorer; choosing a folder lists it instead.
+func (m *Model) fileExplorer(dir string) tea.Cmd {
+	dir, _ = filepath.Abs(dir)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		m.fail(err.Error())
+		return nil
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		di, dj := entries[i].IsDir(), entries[j].IsDir()
+		if di != dj {
+			return di
+		}
+		return entries[i].Name() < entries[j].Name()
+	})
+	var items []picker.Item
+	if parent := filepath.Dir(dir); parent != dir {
+		items = append(items, picker.Item{Label: "../", Value: explorerItem{parent, true}})
+	}
+	for _, e := range entries {
+		path := filepath.Join(dir, e.Name())
+		isDir := e.IsDir()
+		if e.Type()&os.ModeSymlink != 0 {
+			if info, err := os.Stat(path); err == nil {
+				isDir = info.IsDir()
+			}
+		}
+		label := e.Name()
+		if isDir {
+			label += "/"
+		}
+		items = append(items, picker.Item{Label: label, Value: explorerItem{path, isDir}})
+	}
+	m.picker, m.pickerKind = picker.New(displayPath(dir)), "explorer"
+	m.picker.Ordered = true
+	m.picker.SetItems(items)
+	return nil
 }

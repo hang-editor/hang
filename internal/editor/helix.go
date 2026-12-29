@@ -700,6 +700,8 @@ func HelixModes() []*Mode {
 	space.MustBind("f", FilePicker)
 	space.MustBind("b", BufferPicker)
 	space.MustBind("F", FilePickerInCurrentDirectory)
+	space.MustBind("e", FileExplorer)
+	space.MustBind("E", FileExplorerInCurrentBuffer)
 	space.MustBind("j", JumplistPicker)
 	space.MustBind("'", LastPicker)
 	space.MustBind("?", CommandPalette)
