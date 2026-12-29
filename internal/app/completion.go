@@ -250,7 +250,11 @@ func (m *Model) completionKey(k string) bool {
 			return false
 		}
 		m.acceptSelected()
-	case "esc", "ctrl+c":
+	case "esc":
+		// As Helix's: the menu closes and esc goes on to leave insert mode.
+		m.comp = nil
+		return false
+	case "ctrl+c":
 		m.comp = nil
 	default:
 		// A commit character of the picked item accepts it, and is then

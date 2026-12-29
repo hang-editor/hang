@@ -332,16 +332,13 @@ func TestCompletion(t *testing.T) {
 		t.Errorf("additional edit: %q", got)
 	}
 
-	// esc closes only the menu; a second leaves insert mode.
+	// esc closes the menu and leaves insert mode at once: Helix's popup
+	// ignores esc (ignore_escape_key), so insert mode's esc runs.
 	d.press("space a l")
 	d.until("the menu to close", func() bool { return m.comp != nil })
 	d.press("esc")
-	if m.comp != nil || !m.b.ed.Mode().Insert {
-		t.Error("esc closes the menu, stays in insert")
-	}
-	d.press("esc")
-	if m.b.ed.Mode().Insert {
-		t.Error("the second esc leaves insert mode")
+	if m.comp != nil || m.b.ed.Mode().Insert {
+		t.Error("esc closes the menu and leaves insert mode")
 	}
 }
 
@@ -698,7 +695,7 @@ func TestInlayHints(t *testing.T) {
 		t.Errorf("moved hint: %q", row(0))
 	}
 	d.until("hints after the edit", func() bool { return m.b.hints.version == m.b.ed.Version() && !m.b.hintsBusy })
-	d.press("esc esc") // the first closes the completion menu
+	d.press("esc")
 
 	// The server asks for new hints.
 	go m.b.docs[0].srv.client.Call(context.Background(), "fake/hintRefresh", nil, nil)
@@ -1877,10 +1874,20 @@ func TestCtrlSpaceCompletes(t *testing.T) {
 		t.Fatal("ctrl+space in normal mode should enter insert mode")
 	}
 	d.until("the menu from normal mode", func() bool { return m.comp != nil })
-	d.press("esc esc i")
-	if m.comp != nil {
-		t.Fatal("the menu should be closed")
+	// One esc closes the menu and leaves insert mode, as in Helix.
+	d.press("esc")
+	if m.comp != nil || m.b.ed.Mode().Insert {
+		t.Fatalf("after esc: menu %v, insert %v", m.comp != nil, m.b.ed.Mode().Insert)
 	}
+	// ctrl+c only closes it.
+	_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Mod: tea.ModCtrl})
+	d.run(cmd)
+	d.until("the menu again", func() bool { return m.comp != nil })
+	d.press("ctrl+c")
+	if m.comp != nil || !m.b.ed.Mode().Insert {
+		t.Fatalf("after ctrl+c: menu %v, insert %v", m.comp != nil, m.b.ed.Mode().Insert)
+	}
+	d.press("esc i")
 	_, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeySpace, Mod: tea.ModCtrl})
 	d.run(cmd)
 	d.until("the menu from insert mode", func() bool { return m.comp != nil })

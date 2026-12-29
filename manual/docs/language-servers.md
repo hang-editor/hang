@@ -44,7 +44,8 @@ written. To add, change or remove servers, see
 
 While you type, completion opens by itself; `ctrl+space` (or `ctrl+x`
 in insert mode) opens it by hand, and in normal mode starts inserting
-first. `tab` and `shift+tab` move in it, `enter` accepts. Signature help appears inside a call's
+first. `tab` and `shift+tab` move in it, `enter` accepts, `esc` closes it and
+leaves insert mode, `ctrl+c` only closes it. Signature help appears inside a call's
 parentheses.
 
 Also shown without asking: diagnostics, inlay hints (`:inlay-hints` or

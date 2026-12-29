@@ -47,8 +47,6 @@ Sleep 1.5s
 Type "c"
 Type "who"
 Sleep 1s
-# The first escape closes the completion menu, the second leaves insert mode.
-Escape
 Escape
 Sleep 1.5s
 
@@ -81,7 +79,6 @@ Sleep 800ms
 # gopls's snippet puts the cursor between the parentheses.
 Type `"Wave!"`
 Sleep 800ms
-Escape
 Escape
 Type "A"
 Type " }"
