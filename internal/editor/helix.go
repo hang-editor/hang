@@ -728,6 +728,8 @@ func HelixModes() []*Mode {
 	space.MustBind("b", BufferPicker)
 	space.MustBind("F", FilePickerInCurrentDirectory)
 	space.MustBind("e", FileExplorer)
+	// Not Helix's: the file tree beside the windows.
+	space.MustBind("t", FileTree)
 	space.MustBind("E", FileExplorerInCurrentBuffer)
 	space.MustBind("j", JumplistPicker)
 	space.MustBind("'", LastPicker)

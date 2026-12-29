@@ -101,7 +101,11 @@ func (m *Model) layout() {
 			y += ch
 		}
 	}
-	place(m.root, 0, 0, m.width, max(m.height-1, 2))
+	x := 0
+	if m.tree != nil && m.width > 2*treeWidth {
+		x = treeWidth + 1 // the tree and its border
+	}
+	place(m.root, x, 0, m.width-x, max(m.height-1, 2))
 }
 
 // focus makes w the window keys go to.

@@ -311,6 +311,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space b` | `buffer_picker` | Open buffer picker |
 | `space F` | `file_picker_in_current_buffer_directory` | Open file picker at current buffer's directory |
 | `space e` | `file_explorer` | Open file explorer in workspace root |
+| `space t` | `file_tree` | Show the file tree, focus it, or hide it |
 | `space E` | `file_explorer_in_current_buffer_directory` | Open file explorer at current buffer's directory |
 | `space j` | `jumplist_picker` | Open jumplist picker |
 | `space '` | `last_picker` | Open last picker |

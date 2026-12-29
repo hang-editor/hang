@@ -58,6 +58,8 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 			dir = filepath.Dir(m.b.path)
 		}
 		return m.filePicker(dir)
+	case "file_tree":
+		m.toggleTree()
 	case "explorer":
 		root := m.opts.Root
 		if root == "" {
@@ -374,31 +376,18 @@ type explorerItem struct {
 // Helix's file_explorer; choosing a folder lists it instead.
 func (m *Model) fileExplorer(dir string) tea.Cmd {
 	dir, _ = filepath.Abs(dir)
-	entries, err := os.ReadDir(dir)
+	entries, err := readDir(dir)
 	if err != nil {
 		m.fail(err.Error())
 		return nil
 	}
-	sort.SliceStable(entries, func(i, j int) bool {
-		di, dj := entries[i].IsDir(), entries[j].IsDir()
-		if di != dj {
-			return di
-		}
-		return entries[i].Name() < entries[j].Name()
-	})
 	var items []picker.Item
 	if parent := filepath.Dir(dir); parent != dir {
 		items = append(items, picker.Item{Label: "../", Value: explorerItem{parent, true}})
 	}
 	for _, e := range entries {
-		path := filepath.Join(dir, e.Name())
-		isDir := e.IsDir()
-		if e.Type()&os.ModeSymlink != 0 {
-			if info, err := os.Stat(path); err == nil {
-				isDir = info.IsDir()
-			}
-		}
-		label := e.Name()
+		path, isDir := e.path, e.dir
+		label := e.name
 		if isDir {
 			label += "/"
 		}

@@ -81,6 +81,12 @@ func (m *Model) View() tea.View {
 	}
 	m.layout()
 	lines, cur := m.renderNode(m.root)
+	if m.tree != nil && m.width > 2*treeWidth {
+		tree := m.renderTree(len(lines))
+		for i := range lines {
+			lines[i] = tree[i] + styleBorder.Render("│") + lines[i]
+		}
+	}
 	lines = append(lines, m.renderBottom())
 	base := strings.Join(lines, "\n")
 

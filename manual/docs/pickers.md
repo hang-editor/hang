@@ -34,6 +34,15 @@ The file picker lists the workspace's folders after its files, with a
 and `enter` opens the file explorer there. In the explorer, `enter` on a
 folder goes into it and `backspace`, with nothing typed, goes up.
 
+## The file tree
+
+`space t` shows the workspace as a tree on the left of the windows and
+moves the focus into it. `j` and `k` move, `l` opens a folder, `h`
+closes it or goes to the folder above, and `enter` opens a file and
+returns to it. `esc` goes back to the windows and keeps the tree; there,
+`space t` focuses the tree again, and in the tree `space t` (or `q`)
+hides it. The tree marks the file shown and opens the folders above it.
+
 ## Previews
 
 When the terminal is at least 72 columns wide, the selected item is

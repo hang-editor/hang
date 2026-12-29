@@ -67,6 +67,7 @@ var (
 	LastPicker                   = pickerAction("last_picker", "last", "Open last picker")
 	CommandPalette               = pickerAction("command_palette", "commands", "Open command palette")
 	FileExplorer                 = pickerAction("file_explorer", "explorer", "Open file explorer in workspace root")
+	FileTree                     = pickerAction("file_tree", "file_tree", "Show the file tree, focus it, or hide it")
 	FileExplorerInCurrentBuffer  = pickerAction("file_explorer_in_current_buffer_directory", "explorer_here", "Open file explorer at current buffer's directory")
 	GlobalSearch                 = pickerAction("global_search", "global_search", "Global search in workspace folder")
 	ChangedFilePicker            = pickerAction("changed_file_picker", "changed_files", "Open changed file picker")

@@ -96,7 +96,9 @@ type Model struct {
 	mouseOn bool
 	// inlineBlame draws who last changed the cursor line after it.
 	inlineBlame bool
-	drag        *drag
+	// tree is the file tree beside the windows, nil when hidden.
+	tree *fileTree
+	drag *drag
 	// scrolloff and textWidth are the options of those names.
 	scrolloff, textWidth int
 	// farDiags are diagnostics for files no buffer shows, by URI.
@@ -415,6 +417,7 @@ func (m *Model) Init() tea.Cmd {
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
 	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers())
@@ -560,6 +563,9 @@ func (m *Model) key(k string) tea.Cmd {
 	m.hover = ""
 	if m.picker != nil {
 		return m.pickerKey(k)
+	}
+	if m.tree != nil && m.tree.focused {
+		return m.treeKey(k)
 	}
 	if m.comp != nil && m.comp.b == m.b && m.b.ed.Mode().Insert && m.completionKey(k) {
 		m.mirror()
