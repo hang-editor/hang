@@ -1,0 +1,76 @@
+---
+title: "Key bindings"
+description: "Bind keys to built-in commands or to your own Zirric functions, and remove bindings."
+---
+
+# Key bindings
+
+A config adds bindings to hang's [default keys](/keys). There are
+three kinds:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		// keys → a built-in command, by the name the Keys page lists
+		hang.Command(hang.normal, "space w", "move_next_word_start"),
+		// keys → a Zirric function, with a help text for menus
+		hang.Binding(hang.normal, "space p", "Parenthesize selections", parens),
+		// keys → nothing
+		hang.Unbind(hang.normal, "Z"),
+	])
+}
+```
+
+- **Modes** are `hang.normal`, `hang.insert` and `hang.select`. A mode is
+  a string, so a plugin can bind keys in a mode of its own.
+- **Keys** are written as hang shows them: `a`, `A`, `ctrl+w`,
+  `alt+;`, `space`, `esc`, `tab`. A sequence separates keys with
+  spaces: `space g s`. Binding a sequence creates the menus on the way.
+- Later bindings win over earlier ones for the same keys.
+
+## Commands written in Zirric
+
+A `hang.Binding` runs a function that gets a `hang.Context` and returns
+a list of effects, which hang performs in order:
+
+```zirric
+// Wraps every selection in parentheses.
+fn parens(ctx: hang.Context) -> [hang.Effect] {
+	const changes = for span <- ctx.selections() {
+		hang.Change(hang.start(span), hang.end(span), "(" + ctx.text(span) + ")")
+	}
+	return [hang.Edit(changes)]
+}
+```
+
+What a command can read, in `hang.Context`:
+
+| Field | What it is |
+|---|---|
+| `selections()` | the selected spans, in document order |
+| `text(span)` | the text a span covers |
+| `mode` | the active mode |
+| `count` | the count typed before the keys, or 1 |
+| `register` | the register chosen with `"`, or `""` |
+| `path` | the file, or `""` for a scratch buffer |
+
+What it can ask for, as `hang.Effect`:
+
+| Effect | What it does |
+|---|---|
+| `hang.Edit(changes)` | replace parts of the document, all at once; selections move along |
+| `hang.Select(spans)` | replace the selections |
+| `hang.Notify(message)` | show a message in the status line |
+| `hang.Run(command)` | run a built-in command by name |
+
+Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
+transform)` is the common case: it replaces every selection's text with
+what `transform` makes of it.
+
+Counts, registers, `.` and macros work with your commands as with the
+built-in ones, and one call is one undo step.
+
+::: callout tip
+A command that fails or panics shows its error with the file and line,
+and hang carries on.
+:::

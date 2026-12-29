@@ -1,0 +1,64 @@
+---
+title: "Options and themes"
+description: "The settings hang has, and how to pick and change a theme."
+---
+
+# Options and themes
+
+## Options
+
+Change an option while you work with `:set name value`, read it with
+`:get name`, flip an on/off one with `:toggle name`. In the config, use
+the same names:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.setAll(config, ["scrolloff": 5, "mouse": false])
+}
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `soft-wrap.enable` | `false` | wrap long lines at the window's edge |
+| `cursor-blink` | `false` | let the terminal blink the cursor |
+| `mouse` | `true` | clicks, drags and the wheel; off leaves the mouse to the terminal |
+| `lsp.display-inlay-hints` | `true` | show the language server's inlay hints |
+| `scrolloff` | `3` | lines kept between the cursor and the window's edge |
+| `text-width` | `80` | the width `:reflow` wraps at |
+| `indent-style` | from the file | the buffer's indentation: `tabs` or a number of spaces; only `:set` changes it |
+
+An unknown option or a bad value in the config is a config error.
+
+## Themes
+
+hang has three themes: `tokyonight` (the default), `tokyonight-day`
+and `ansi`, which uses the terminal's own 16 colors. Switch with
+`:theme name`, start hang with `HANG_THEME=name`, or pick one in the
+config, where you can change its colors too:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	const themed = hang.theme(config, "tokyonight")
+	return hang.color(themed, "blue", "#7aa2f7")
+}
+```
+
+Colors are hex (`#7aa2f7`) or ANSI numbers (`"4"`). A theme with changed
+colors is called `config` in `:theme`. The config's theme wins over
+`HANG_THEME`.
+
+The roles you can color, with some of what they paint:
+
+| Role | Paints |
+|---|---|
+| `fg`, `fgDim` | text and the current line number; dimmer text |
+| `muted` | line numbers, popup borders, inlay hints |
+| `subtle`, `surface` | the status line of windows without focus |
+| `statusBg` | the status line |
+| `selection` | selections and the lines between windows |
+| `menuSelected` | the selected item of a menu |
+| `cursor`, `secondary`, `onAccent` | the primary cursor, the other cursors, text on them and on mode labels |
+| `blue`, `green`, `orange` | syntax; and the normal, insert and select mode labels |
+| `green`, `yellow`, `red` | syntax; and added, changed and deleted lines in the gutter |
+| `cyan`, `teal`, `sky`, `magenta`, `pink` | syntax (`pink` also jump labels) |
+| `info`, `hint` | info and hint diagnostics |

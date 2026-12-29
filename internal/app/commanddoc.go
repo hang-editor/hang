@@ -1,0 +1,173 @@
+package app
+
+import (
+	"fmt"
+	"strings"
+)
+
+// commandDoc documents a typable command under all its names, for the
+// manual's commands page (CommandsDoc). A test keeps the names in step
+// with typableCommands and commandAliases.
+type commandDoc struct {
+	names []string // the first is the main one
+	args  string
+	help  string
+}
+
+type commandGroup struct {
+	title    string
+	commands []commandDoc
+}
+
+var commandDocs = []commandGroup{
+	{"Files", []commandDoc{
+		{[]string{"write", "w"}, "[path]", "Write the buffer, to path if given (the buffer is then named after it)."},
+		{[]string{"write!", "w!"}, "[path]", "Write, creating missing folders."},
+		{[]string{"write-quit", "wq", "x"}, "[path]", "Write the buffer, then close the window."},
+		{[]string{"write-quit!", "wq!", "x!"}, "[path]", "Write, then close the window, even with other buffers unsaved."},
+		{[]string{"write-all", "wa"}, "", "Write every modified buffer."},
+		{[]string{"write-all!", "wa!"}, "", "Write every modified buffer, creating missing folders."},
+		{[]string{"write-quit-all", "wqa", "xa"}, "", "Write every modified buffer, then quit."},
+		{[]string{"write-quit-all!", "wqa!", "xa!"}, "", "Write every modified buffer, creating missing folders, then quit."},
+		{[]string{"update", "u"}, "", "Write the buffer only if it has unsaved changes."},
+		{[]string{"open", "o", "edit", "e"}, "path", "Open a file (a folder opens the file picker on it)."},
+		{[]string{"read", "r"}, "path", "Insert a file's contents at the selections."},
+		{[]string{"reload", "rl"}, "", "Read the buffer's file again, dropping unsaved changes."},
+		{[]string{"reload-all", "rla"}, "", "Read every buffer's file again."},
+		{[]string{"move", "mv"}, "path", "Rename the buffer's file; language servers update what refers to it."},
+		{[]string{"delete", "rm"}, "", "Delete the buffer's file and close the buffer."},
+		{[]string{"delete!", "rm!"}, "", "Delete the file even with unsaved changes."},
+		{[]string{"recover"}, "", "Take back the unsaved changes kept from a crash."},
+		{[]string{"recover-discard"}, "", "Drop the unsaved changes kept from a crash."},
+		{[]string{"change-current-directory", "cd"}, "path", "Change the working folder."},
+		{[]string{"show-directory", "pwd"}, "", "Show the working folder."},
+	}},
+	{"Buffers and windows", []commandDoc{
+		{[]string{"quit", "q"}, "", "Close the window; quit with the last one."},
+		{[]string{"quit!", "q!"}, "", "Close the window, dropping unsaved changes."},
+		{[]string{"quit-all", "qa"}, "", "Quit."},
+		{[]string{"quit-all!", "qa!"}, "", "Quit, dropping unsaved changes."},
+		{[]string{"cquit", "cq"}, "[code]", "Quit with an exit code (1 by default)."},
+		{[]string{"cquit!", "cq!"}, "[code]", "Quit with an exit code, dropping unsaved changes."},
+		{[]string{"new", "n"}, "", "Open a scratch buffer."},
+		{[]string{"vsplit", "vs"}, "[path]", "Split the window side by side, with a file if given."},
+		{[]string{"hsplit", "sp", "hs"}, "[path]", "Split the window one above the other, with a file if given."},
+		{[]string{"vsplit-new", "vnew"}, "", "A scratch buffer in a side-by-side split."},
+		{[]string{"hsplit-new", "hnew"}, "", "A scratch buffer in a split below."},
+		{[]string{"buffer-next", "bn", "bnext"}, "", "Show the next buffer."},
+		{[]string{"buffer-previous", "bp", "bprev"}, "", "Show the previous buffer."},
+		{[]string{"buffer-close", "bc", "bclose"}, "", "Close the buffer."},
+		{[]string{"buffer-close!", "bc!", "bclose!"}, "", "Close the buffer, dropping unsaved changes."},
+		{[]string{"buffer-close-others", "bco", "bcloseother"}, "", "Close every other buffer."},
+		{[]string{"buffer-close-others!", "bco!", "bcloseother!"}, "", "Close every other buffer, dropping unsaved changes."},
+		{[]string{"buffer-close-all", "bca", "bcloseall"}, "", "Close every buffer."},
+		{[]string{"buffer-close-all!", "bca!", "bcloseall!"}, "", "Close every buffer, dropping unsaved changes."},
+	}},
+	{"Editing", []commandDoc{
+		{[]string{"replace"}, "regex text", "Replace matches in the buffer, choosing them in a picker."},
+		{[]string{"replace-all"}, "regex text", "Replace matches in every workspace file, choosing them in a picker."},
+		{[]string{"sort"}, "", "Sort the selections' texts."},
+		{[]string{"reflow"}, "[width]", "Rewrap the selections at the text width."},
+		{[]string{"goto", "g"}, "line", "Go to a line."},
+		{[]string{"earlier", "ear"}, "[n]", "Undo n steps (time periods are not supported yet)."},
+		{[]string{"later", "lat"}, "[n]", "Redo n steps."},
+		{[]string{"line-ending"}, "[lf or crlf]", "Show or change the buffer's line ending."},
+		{[]string{"indent-style"}, "[tabs or 1-8]", "Show or change the buffer's indentation."},
+		{[]string{"encoding"}, "", "Show the buffer's encoding (always utf-8)."},
+		{[]string{"reset-diff-change", "diffget", "diffg"}, "", "Undo the changes since the last commit in the selections' hunks."},
+		{[]string{"character-info", "char"}, "", "Show the code points under the cursor."},
+	}},
+	{"Shell", []commandDoc{
+		{[]string{"pipe", "|"}, "command", "Replace the selections with what a shell command makes of them."},
+		{[]string{"pipe-to"}, "command", "Feed the selections to a shell command, ignoring what it prints."},
+		{[]string{"insert-output"}, "command", "Insert what a shell command prints before the selections."},
+		{[]string{"append-output"}, "command", "Insert what a shell command prints after the selections."},
+		{[]string{"run-shell-command", "sh", "!"}, "command", "Run a shell command and show what it prints."},
+	}},
+	{"Registers and clipboard", []commandDoc{
+		{[]string{"yank-join"}, "[separator]", "Yank the selections joined into one."},
+		{[]string{"clear-register"}, "[name]", "Empty a register, or every one."},
+		{[]string{"clipboard-yank"}, "", "Yank the primary selection to the clipboard."},
+		{[]string{"clipboard-yank-join"}, "[separator]", "Yank the selections, joined, to the clipboard."},
+		{[]string{"clipboard-paste-after"}, "", "Paste the clipboard after the selections."},
+		{[]string{"clipboard-paste-before"}, "", "Paste the clipboard before the selections."},
+		{[]string{"clipboard-paste-replace"}, "", "Replace the selections with the clipboard."},
+		{[]string{"primary-clipboard-yank"}, "", "Yank the primary selection to the primary selection clipboard."},
+		{[]string{"primary-clipboard-yank-join"}, "[separator]", "Yank the selections, joined, to the primary selection clipboard."},
+		{[]string{"primary-clipboard-paste-after"}, "", "Paste the primary selection clipboard after the selections."},
+		{[]string{"primary-clipboard-paste-before"}, "", "Paste the primary selection clipboard before the selections."},
+		{[]string{"primary-clipboard-paste-replace"}, "", "Replace the selections with the primary selection clipboard."},
+		{[]string{"show-clipboard-provider"}, "", "Show which program hang uses for the clipboard."},
+		{[]string{"yank-diagnostic"}, "[register]", "Yank the diagnostics under the selections, to the clipboard unless a register is given."},
+	}},
+	{"Language servers", []commandDoc{
+		{[]string{"format", "fmt"}, "", "Format the buffer with its language server."},
+		{[]string{"lsp-info"}, "", "Show the buffer's servers and what they can do."},
+		{[]string{"lsp-restart"}, "", "Restart the buffer's servers."},
+		{[]string{"lsp-stop"}, "[name]", "Stop the buffer's servers, or one of them."},
+		{[]string{"inlay-hints"}, "[on or off]", "Turn inlay hints on, off, or around."},
+		{[]string{"incoming-calls"}, "", "Pick a caller of the function under the cursor."},
+		{[]string{"outgoing-calls"}, "", "Pick a function the one under the cursor calls."},
+		{[]string{"supertypes"}, "", "Pick a supertype of the type under the cursor."},
+		{[]string{"subtypes"}, "", "Pick a subtype of the type under the cursor."},
+		{[]string{"color-presentation"}, "", "Write the color under the cursor another way, chosen in a picker."},
+	}},
+	{"Settings and config", []commandDoc{
+		{[]string{"set-option", "set"}, "name value", "Change an option."},
+		{[]string{"get-option", "get"}, "name", "Show an option."},
+		{[]string{"toggle-option", "toggle"}, "name", "Turn an on/off option around."},
+		{[]string{"theme"}, "name", "Switch the theme."},
+		{[]string{"set-language", "lang"}, "name", "Highlight the buffer as another language."},
+		{[]string{"config-open"}, "", "Open the config."},
+		{[]string{"config-reload"}, "", "Load the config again."},
+		{[]string{"config-error"}, "", "Show why the config did not load."},
+	}},
+	{"Other", []commandDoc{
+		{[]string{"echo"}, "text", "Show text in the status line."},
+		{[]string{"redraw"}, "", "Draw the screen again."},
+		{[]string{"noop"}, "", "Do nothing."},
+	}},
+}
+
+// CommandsDoc writes the typable commands as a docmd page.
+func CommandsDoc() string {
+	var b strings.Builder
+	b.WriteString(`---
+title: "Commands"
+description: "Every command you can type after a colon, with its names and arguments."
+---
+
+<!-- Generated from hang's command table by go run ./tools/docgen. Do not edit. -->
+
+# Commands
+
+` + "`:`" + ` opens the command line. ` + "`tab`" + ` completes command names, then what
+they take (files, options, themes, languages); ` + "`up`" + ` and ` + "`down`" + ` go through
+the history. ` + "`space ?`" + ` lists the commands keys run, which are a different
+set: see [Keys](/keys).
+`)
+	for _, g := range commandDocs {
+		fmt.Fprintf(&b, "\n## %s\n\n| Command | Also | What it does |\n|---|---|---|\n", g.title)
+		for _, c := range g.commands {
+			use := ":" + c.names[0]
+			if c.args != "" {
+				use += " " + c.args
+			}
+			var also []string
+			for _, n := range c.names[1:] {
+				also = append(also, code(":"+n))
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s |\n", code(use), strings.Join(also, " "), c.help)
+		}
+	}
+	return b.String()
+}
+
+// code writes s as inline code inside a Markdown table.
+func code(s string) string {
+	s = strings.ReplaceAll(s, "|", `\|`)
+	if strings.Contains(s, "`") {
+		return "`` " + s + " ``"
+	}
+	return "`" + s + "`"
+}

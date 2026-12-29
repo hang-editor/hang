@@ -1,0 +1,60 @@
+---
+title: "Language servers"
+description: "Which servers hang starts, what they give you, and the keys to use them."
+---
+
+# Language servers
+
+hang starts a language server for a file when one serves its type and
+is installed, once for each workspace root. The root is the nearest
+folder with one of the server's root markers.
+
+| Server | Files | Root markers |
+|---|---|---|
+| `gopls` | `.go`, `go.mod`, `go.work` | `go.work`, `go.mod`, `.git` |
+| `zirric lsp` | `.zirr` | `Cavefile`, `.git` |
+| `rust-analyzer` | `.rs` | `Cargo.toml`, `.git` |
+| `typescript-language-server --stdio` | `.ts` `.tsx` `.js` `.jsx` `.mjs` `.cjs` | `package.json`, `tsconfig.json`, `.git` |
+| `pyright-langserver --stdio` | `.py` | `pyproject.toml`, `setup.py`, `.git` |
+| `clangd` | `.c` `.h` `.cc` `.cpp` `.hpp` | `compile_commands.json`, `.clangd`, `.git` |
+
+`gopls`, `zirric` and `rust-analyzer` format the file before it is
+written. To add, change or remove servers, see
+[The config project](/configuration#language-servers).
+
+## What you get
+
+| Keys | What they do |
+|---|---|
+| `gd`, `gD`, `gy`, `gi` | go to definition, declaration, type definition, implementation |
+| `gr` | references |
+| `space k` | hover documentation |
+| `space r` | rename the symbol |
+| `space a` | code actions |
+| `space h` | select the symbol's references in this file |
+| `space s`, `space S` | document and workspace symbols |
+| `space d`, `space D` | diagnostics |
+| `space L` | code lenses |
+| `]d`, `[d` | next, previous diagnostic |
+| `=` | format the selections |
+| `alt+o`, `alt+i` | expand, shrink the selection by syntax |
+
+While you type, completion opens by itself; `tab` and `shift+tab` move
+in it, `enter` accepts. Signature help appears inside a call's
+parentheses.
+
+Also shown without asking: diagnostics, inlay hints (`:inlay-hints` or
+the `lsp.display-inlay-hints` option turn them off), semantic
+highlighting over the built-in colors, color swatches before color
+literals, and code lenses above the lines they belong to.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `:lsp-info` | the servers of the buffer and what they can do |
+| `:lsp-restart`, `:lsp-stop` | restart, stop the buffer's servers |
+| `:format` | format the whole buffer |
+| `:incoming-calls`, `:outgoing-calls` | the call hierarchy |
+| `:supertypes`, `:subtypes` | the type hierarchy |
+| `:color-presentation` | other ways to write the color under the cursor |

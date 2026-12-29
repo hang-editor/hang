@@ -1,0 +1,77 @@
+---
+title: "Editing"
+description: "Modes, movement, selections, multiple cursors, registers and the mouse."
+---
+
+# Editing
+
+hang edits as Helix does: **select, then act**. A selection is always
+there, even if it is a single character under the cursor, and commands
+act on every selection at once.
+
+## Modes
+
+| Mode | Enter with | What keys do |
+|---|---|---|
+| normal | `esc` | move, select and run commands |
+| insert | `i` `a` `I` `A` `o` `O` `c` | type text |
+| select | `v` | movements extend the selections |
+
+The status line shows the mode (`NOR`, `INS`, `SEL`).
+
+## Moving and selecting
+
+- `h` `j` `k` `l` move by characters and lines. With soft wrap on, `j`
+  and `k` move by screen rows.
+- `w` `b` `e` select words; `W` `B` `E` words separated by spaces only.
+- `f` `t` `F` `T` and a character select up to it.
+- `x` selects the line, again to add the next. `%` selects everything.
+- `gg`, `ge` go to the first and the last line; `5gg` to line 5.
+- `mi(` and `ma(` select inside or around brackets, quotes and other
+  pairs; `miw` and `mip` a word and a paragraph, `mif` and `mit` a
+  function and a type (from the language server's symbols).
+- `ctrl+o` and `ctrl+i` go back and forward through your jumps.
+
+## Many selections
+
+- `C` adds a cursor on the next line; `s` selects matches of a regex
+  inside the selections; `S` splits them by a regex.
+- `,` keeps only the primary selection; `alt+,` drops it.
+- `(` and `)` rotate which one is primary.
+- `&` aligns them; `_` trims their whitespace.
+
+## Changing text
+
+| Keys | What they do |
+|---|---|
+| `d`, `c` | delete, change |
+| `y`, `p`, `P`, `R` | yank, paste after, before, replace with what was yanked |
+| `>` `<` | indent, unindent |
+| `~` `` ` `` `` alt+` `` | switch, lower, upper case |
+| `J` | join lines |
+| `ctrl+a`, `ctrl+x` | increment, decrement numbers, dates and times |
+| `=` | format the selections with the language server |
+| `.` | repeat the last change |
+| `u` `U` | undo, redo |
+| `q`, `Q` | record a macro into a register, play it |
+
+`"` and a letter choose a register for the next yank, paste or macro.
+`space y` and `space p` use the system clipboard.
+
+## The mouse
+
+- Click to put the cursor there; the window under the pointer gets the
+  focus.
+- Drag to select.
+- `alt` and click to add a cursor.
+- The wheel scrolls the window under the pointer by three lines.
+
+`:set mouse false` gives the mouse back to the terminal, for its own
+copy and paste.
+
+## Windows and buffers
+
+`ctrl+w` starts the window menu: `v` and `s` split, `h` `j` `k` `l` move
+between windows, `q` closes one, `o` keeps only the current one.
+`:bn` and `:bp` switch buffers, `space b` picks one, and `:bc` closes
+it.

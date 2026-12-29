@@ -1,0 +1,65 @@
+{
+  "title": "hang",
+  "src": "docs",
+  "out": "site",
+  "navigation": [
+    {
+      "title": "Introduction",
+      "path": "/",
+      "icon": "home"
+    },
+    {
+      "title": "Getting started",
+      "path": "/getting-started",
+      "icon": "rocket"
+    },
+    {
+      "title": "Using hang",
+      "icon": "keyboard",
+      "children": [
+        {
+          "title": "Editing",
+          "path": "/editing"
+        },
+        {
+          "title": "Pickers and search",
+          "path": "/pickers"
+        },
+        {
+          "title": "Language servers",
+          "path": "/language-servers"
+        },
+        {
+          "title": "Commands",
+          "path": "/commands"
+        },
+        {
+          "title": "Keys",
+          "path": "/keys"
+        }
+      ]
+    },
+    {
+      "title": "Configuration",
+      "icon": "settings",
+      "children": [
+        {
+          "title": "The config project",
+          "path": "/configuration"
+        },
+        {
+          "title": "Options and themes",
+          "path": "/options-and-themes"
+        },
+        {
+          "title": "Key bindings",
+          "path": "/bindings"
+        },
+        {
+          "title": "Plugins",
+          "path": "/plugins"
+        }
+      ]
+    }
+  ]
+}

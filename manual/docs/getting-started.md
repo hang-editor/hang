@@ -1,0 +1,62 @@
+---
+title: "Getting started"
+description: "Build hang, open files and folders, and find your way around."
+---
+
+# Getting started
+
+## Build hang
+
+hang is written in Go and needs Go 1.26 or newer. It is built from source
+for now, next to the Zirric sources it compiles your config with:
+
+```bash
+git clone https://code.knabel.dev/zirric-lang/zirric
+git clone https://code.knabel.dev/zirric-lang/hang
+cd hang
+go build -o ~/.local/bin/hang ./cmd/hang
+```
+
+::: callout tip
+The language servers hang knows are started only when they are
+installed. See [Language servers](/language-servers) for the list.
+:::
+
+## Open files
+
+```bash
+hang main.go README.md   # edit files, each in its own buffer
+hang .                   # work in a folder: the file picker opens on it
+hang                     # an empty scratch buffer
+hang --help              # the usage, with the config folder
+```
+
+A missing file opens empty and is created when you write it.
+
+## The first minutes
+
+hang starts in **normal mode**. Keys move, select and act; they do not
+type.
+
+| Keys | What they do |
+|---|---|
+| `i`, `a` | insert before or after the selection |
+| `esc` | back to normal mode |
+| `h` `j` `k` `l` or arrows | move |
+| `w`, `b`, `e` | select the next word, the previous one, to the word's end |
+| `x` | select the line |
+| `d`, `c`, `y`, `p` | delete, change, yank (copy), paste |
+| `u`, `U` | undo, redo |
+| `space f` | open a file |
+| `space ?` | every command, searchable |
+| `:w`, `:q`, `:wq` | write, quit, both |
+
+Press `space` or `g` and wait: a menu shows what follows.
+
+## Nothing gets lost
+
+hang keeps a copy of unsaved changes in
+`~/.local/state/hang/recovery` (or `$XDG_STATE_HOME/hang/recovery`).
+After a crash, open the file again and use `:recover` or
+`:recover-discard`. Files changed on disk by another program are
+reloaded when the buffer has no unsaved changes.

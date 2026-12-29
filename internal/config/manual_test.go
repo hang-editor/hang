@@ -1,0 +1,74 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/go-git/go-billy/v5/memfs"
+
+	"code.knabel.dev/zirric-lang/hang/internal/lsp"
+)
+
+var zirricBlock = regexp.MustCompile("(?s)```zirric\n(.*?)```")
+
+// TestManualExamples loads every config the manual shows: each Zirric
+// block with a configure function, with the other definitions of its
+// page, and the plugin modules it declares as subfolders.
+func TestManualExamples(t *testing.T) {
+	pages, err := filepath.Glob("../../manual/docs/*.md")
+	if err != nil || len(pages) == 0 {
+		t.Fatalf("no pages: %v", err)
+	}
+	const header = "mod user.config\n\nimport hang\nimport strings\n\n"
+	checked := 0
+	for _, page := range pages {
+		data, err := os.ReadFile(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var configs, helpers []string
+		modules := map[string]string{}
+		for _, m := range zirricBlock.FindAllStringSubmatch(string(data), -1) {
+			block := m[1]
+			first, _, _ := strings.Cut(block, "\n")
+			switch {
+			case strings.HasSuffix(first, "._t"): // tests run with zirric test
+			case strings.HasPrefix(first, "mod user.config."):
+				mod := strings.TrimPrefix(first, "mod user.config.")
+				dir := filepath.Join(strings.Split(mod, ".")...)
+				modules[filepath.Join(dir, filepath.Base(dir)+".zirr")] = block
+			case first == "mod user.config":
+				configs = append(configs, block)
+			case strings.Contains(block, "fn configure("):
+				configs = append(configs, header+block)
+			default:
+				helpers = append(helpers, block)
+			}
+		}
+		for i, cfg := range configs {
+			if !strings.HasPrefix(cfg, header) || len(helpers) == 0 {
+				// a whole file stands alone
+			} else {
+				cfg += "\n" + strings.Join(helpers, "\n")
+			}
+			files := map[string]string{"Cavefile": cavefile, "config.zirr": cfg}
+			for path, mod := range modules {
+				files[path] = mod
+			}
+			h, _, err := Load(write(t, files), Options{RegistryFS: memfs.New(), Servers: lsp.Defaults()})
+			if h != nil {
+				h.Close()
+			}
+			if err != nil {
+				t.Errorf("%s, config %d: %v\n%s", filepath.Base(page), i+1, err, cfg)
+			}
+			checked++
+		}
+	}
+	if checked < 6 {
+		t.Errorf("only %d configs checked", checked)
+	}
+}

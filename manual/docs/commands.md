@@ -1,0 +1,144 @@
+---
+title: "Commands"
+description: "Every command you can type after a colon, with its names and arguments."
+---
+
+<!-- Generated from hang's command table by go run ./tools/docgen. Do not edit. -->
+
+# Commands
+
+`:` opens the command line. `tab` completes command names, then what
+they take (files, options, themes, languages); `up` and `down` go through
+the history. `space ?` lists the commands keys run, which are a different
+set: see [Keys](/keys).
+
+## Files
+
+| Command | Also | What it does |
+|---|---|---|
+| `:write [path]` | `:w` | Write the buffer, to path if given (the buffer is then named after it). |
+| `:write! [path]` | `:w!` | Write, creating missing folders. |
+| `:write-quit [path]` | `:wq` `:x` | Write the buffer, then close the window. |
+| `:write-quit! [path]` | `:wq!` `:x!` | Write, then close the window, even with other buffers unsaved. |
+| `:write-all` | `:wa` | Write every modified buffer. |
+| `:write-all!` | `:wa!` | Write every modified buffer, creating missing folders. |
+| `:write-quit-all` | `:wqa` `:xa` | Write every modified buffer, then quit. |
+| `:write-quit-all!` | `:wqa!` `:xa!` | Write every modified buffer, creating missing folders, then quit. |
+| `:update` | `:u` | Write the buffer only if it has unsaved changes. |
+| `:open path` | `:o` `:edit` `:e` | Open a file (a folder opens the file picker on it). |
+| `:read path` | `:r` | Insert a file's contents at the selections. |
+| `:reload` | `:rl` | Read the buffer's file again, dropping unsaved changes. |
+| `:reload-all` | `:rla` | Read every buffer's file again. |
+| `:move path` | `:mv` | Rename the buffer's file; language servers update what refers to it. |
+| `:delete` | `:rm` | Delete the buffer's file and close the buffer. |
+| `:delete!` | `:rm!` | Delete the file even with unsaved changes. |
+| `:recover` |  | Take back the unsaved changes kept from a crash. |
+| `:recover-discard` |  | Drop the unsaved changes kept from a crash. |
+| `:change-current-directory path` | `:cd` | Change the working folder. |
+| `:show-directory` | `:pwd` | Show the working folder. |
+
+## Buffers and windows
+
+| Command | Also | What it does |
+|---|---|---|
+| `:quit` | `:q` | Close the window; quit with the last one. |
+| `:quit!` | `:q!` | Close the window, dropping unsaved changes. |
+| `:quit-all` | `:qa` | Quit. |
+| `:quit-all!` | `:qa!` | Quit, dropping unsaved changes. |
+| `:cquit [code]` | `:cq` | Quit with an exit code (1 by default). |
+| `:cquit! [code]` | `:cq!` | Quit with an exit code, dropping unsaved changes. |
+| `:new` | `:n` | Open a scratch buffer. |
+| `:vsplit [path]` | `:vs` | Split the window side by side, with a file if given. |
+| `:hsplit [path]` | `:sp` `:hs` | Split the window one above the other, with a file if given. |
+| `:vsplit-new` | `:vnew` | A scratch buffer in a side-by-side split. |
+| `:hsplit-new` | `:hnew` | A scratch buffer in a split below. |
+| `:buffer-next` | `:bn` `:bnext` | Show the next buffer. |
+| `:buffer-previous` | `:bp` `:bprev` | Show the previous buffer. |
+| `:buffer-close` | `:bc` `:bclose` | Close the buffer. |
+| `:buffer-close!` | `:bc!` `:bclose!` | Close the buffer, dropping unsaved changes. |
+| `:buffer-close-others` | `:bco` `:bcloseother` | Close every other buffer. |
+| `:buffer-close-others!` | `:bco!` `:bcloseother!` | Close every other buffer, dropping unsaved changes. |
+| `:buffer-close-all` | `:bca` `:bcloseall` | Close every buffer. |
+| `:buffer-close-all!` | `:bca!` `:bcloseall!` | Close every buffer, dropping unsaved changes. |
+
+## Editing
+
+| Command | Also | What it does |
+|---|---|---|
+| `:replace regex text` |  | Replace matches in the buffer, choosing them in a picker. |
+| `:replace-all regex text` |  | Replace matches in every workspace file, choosing them in a picker. |
+| `:sort` |  | Sort the selections' texts. |
+| `:reflow [width]` |  | Rewrap the selections at the text width. |
+| `:goto line` | `:g` | Go to a line. |
+| `:earlier [n]` | `:ear` | Undo n steps (time periods are not supported yet). |
+| `:later [n]` | `:lat` | Redo n steps. |
+| `:line-ending [lf or crlf]` |  | Show or change the buffer's line ending. |
+| `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
+| `:encoding` |  | Show the buffer's encoding (always utf-8). |
+| `:reset-diff-change` | `:diffget` `:diffg` | Undo the changes since the last commit in the selections' hunks. |
+| `:character-info` | `:char` | Show the code points under the cursor. |
+
+## Shell
+
+| Command | Also | What it does |
+|---|---|---|
+| `:pipe command` | `:\|` | Replace the selections with what a shell command makes of them. |
+| `:pipe-to command` |  | Feed the selections to a shell command, ignoring what it prints. |
+| `:insert-output command` |  | Insert what a shell command prints before the selections. |
+| `:append-output command` |  | Insert what a shell command prints after the selections. |
+| `:run-shell-command command` | `:sh` `:!` | Run a shell command and show what it prints. |
+
+## Registers and clipboard
+
+| Command | Also | What it does |
+|---|---|---|
+| `:yank-join [separator]` |  | Yank the selections joined into one. |
+| `:clear-register [name]` |  | Empty a register, or every one. |
+| `:clipboard-yank` |  | Yank the primary selection to the clipboard. |
+| `:clipboard-yank-join [separator]` |  | Yank the selections, joined, to the clipboard. |
+| `:clipboard-paste-after` |  | Paste the clipboard after the selections. |
+| `:clipboard-paste-before` |  | Paste the clipboard before the selections. |
+| `:clipboard-paste-replace` |  | Replace the selections with the clipboard. |
+| `:primary-clipboard-yank` |  | Yank the primary selection to the primary selection clipboard. |
+| `:primary-clipboard-yank-join [separator]` |  | Yank the selections, joined, to the primary selection clipboard. |
+| `:primary-clipboard-paste-after` |  | Paste the primary selection clipboard after the selections. |
+| `:primary-clipboard-paste-before` |  | Paste the primary selection clipboard before the selections. |
+| `:primary-clipboard-paste-replace` |  | Replace the selections with the primary selection clipboard. |
+| `:show-clipboard-provider` |  | Show which program hang uses for the clipboard. |
+| `:yank-diagnostic [register]` |  | Yank the diagnostics under the selections, to the clipboard unless a register is given. |
+
+## Language servers
+
+| Command | Also | What it does |
+|---|---|---|
+| `:format` | `:fmt` | Format the buffer with its language server. |
+| `:lsp-info` |  | Show the buffer's servers and what they can do. |
+| `:lsp-restart` |  | Restart the buffer's servers. |
+| `:lsp-stop [name]` |  | Stop the buffer's servers, or one of them. |
+| `:inlay-hints [on or off]` |  | Turn inlay hints on, off, or around. |
+| `:incoming-calls` |  | Pick a caller of the function under the cursor. |
+| `:outgoing-calls` |  | Pick a function the one under the cursor calls. |
+| `:supertypes` |  | Pick a supertype of the type under the cursor. |
+| `:subtypes` |  | Pick a subtype of the type under the cursor. |
+| `:color-presentation` |  | Write the color under the cursor another way, chosen in a picker. |
+
+## Settings and config
+
+| Command | Also | What it does |
+|---|---|---|
+| `:set-option name value` | `:set` | Change an option. |
+| `:get-option name` | `:get` | Show an option. |
+| `:toggle-option name` | `:toggle` | Turn an on/off option around. |
+| `:theme name` |  | Switch the theme. |
+| `:set-language name` | `:lang` | Highlight the buffer as another language. |
+| `:config-open` |  | Open the config. |
+| `:config-reload` |  | Load the config again. |
+| `:config-error` |  | Show why the config did not load. |
+
+## Other
+
+| Command | Also | What it does |
+|---|---|---|
+| `:echo text` |  | Show text in the status line. |
+| `:redraw` |  | Draw the screen again. |
+| `:noop` |  | Do nothing. |

@@ -1,0 +1,107 @@
+---
+title: "The config project"
+description: "Where hang's configuration lives, what it looks like, and how to change language servers."
+---
+
+# The config project
+
+hang's configuration is a [Zirric](https://zirric.knabel.dev) project
+in `~/.config/hang` (or `$XDG_CONFIG_HOME/hang`). It is code, not a list
+of settings: you can name things, loop, write functions and test them
+with `zirric test`.
+
+## Create it
+
+```bash
+hang config init
+```
+
+This writes two files and refuses to overwrite an existing config.
+
+- `Cavefile` names the project and depends on the `hang` API, so that
+  `zirric test`, `zirric fmt` and the Zirric language server understand
+  your config. hang itself compiles the config with its own copy of the
+  API.
+- `config.zirr` is the config.
+
+## `configure`
+
+hang calls `configure` when it starts and on `:config-reload`. It gets
+hang's defaults and returns the config to use:
+
+```zirric
+mod user.config
+
+import hang
+import strings
+
+fn configure(config: hang.Config) -> hang.Config {
+	const themed = hang.theme(config, "tokyonight")
+	const tuned = hang.setAll(themed, ["scrolloff": 5, "soft-wrap.enable": true])
+	return hang.bindAll(tuned, [
+		hang.Command(hang.normal, "space w", "move_next_word_start"),
+		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
+	])
+}
+
+// Turns every selection to upper case.
+fn upper(ctx: hang.Context) -> [hang.Effect] {
+	return hang.replaceEach(ctx, strings.toUpper)
+}
+```
+
+A config is a value of `hang.Config`; each helper returns a changed copy:
+
+| Helper | What it does |
+|---|---|
+| `hang.theme(config, name)` | start from a built-in theme |
+| `hang.color(config, role, color)` | change one color of the theme |
+| `hang.set(config, name, value)` | set an option |
+| `hang.setAll(config, [name: value, …])` | set several options |
+| `hang.bind(config, binding)` | add a key binding |
+| `hang.bindAll(config, [binding, …])` | add several, in order |
+| `hang.serve(config, server)` | add a language server, or replace one of the same name |
+| `hang.unserve(config, name)` | remove a language server |
+
+See [Options and themes](/options-and-themes),
+[Key bindings](/bindings) and [Plugins](/plugins).
+
+## Language servers
+
+`config.servers` holds the built-in servers. Change one in place, add
+one with `hang.serve`, or drop one with `hang.unserve`:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	for server <- config.servers {
+		if server.name == "gopls" {
+			server.settings["staticcheck"] = true
+		}
+	}
+	const withLua = hang.serve(config, hang.LanguageServer(
+		"lua-language-server",      // name
+		["lua-language-server"],    // command
+		[".lua": "lua"],            // files and their language ids
+		[".luarc.json", ".git"],    // root markers
+		false,                      // format before writing
+		[:],                        // settings
+	))
+	return hang.unserve(withLua, "clangd")
+}
+```
+
+`settings` are sent when the server starts and whenever it asks for
+them. On `:config-reload`, running servers whose settings changed get
+the new ones; other changes apply to servers started afterwards
+(`:lsp-restart`).
+
+## When the config is wrong
+
+hang still starts, with its defaults, and says what went wrong in the
+status line. `:config-error` shows the whole message, `:config-open`
+opens the config, and `:config-reload` tries again.
+
+::: callout tip "Test your config"
+`zirric test` in the config folder runs the tests next to your config,
+such as a test that `upper` turns `"ab"` into `"AB"`.
+:::

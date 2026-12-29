@@ -1,0 +1,77 @@
+---
+title: "Pickers and search"
+description: "Find files, buffers, symbols and text; search and replace across the workspace."
+---
+
+# Pickers and search
+
+A picker is a list you narrow down by typing. Words match fuzzily and
+in any order; an upper-case letter makes the match case-sensitive.
+
+| Keys | Picker |
+|---|---|
+| `space f`, `space F` | files of the workspace, of the buffer's folder |
+| `space e`, `space E` | file explorer at the workspace root, at the buffer's folder |
+| `space b` | open buffers |
+| `space j` | jumps |
+| `space s`, `space S` | symbols of the document, of the workspace |
+| `space d`, `space D` | diagnostics of the document, of the workspace |
+| `space g` | files changed since the last commit |
+| `space /` | global search |
+| `space ?` | every command |
+| `space '` | the last picker again |
+
+In a picker, `up` and `down` (or `ctrl+p`, `ctrl+n`, `tab`) move, `enter`
+opens, `esc` closes and `ctrl+u` clears what you typed. The mouse wheel
+moves too.
+
+## Previews
+
+When the terminal is at least 72 columns wide, the selected item is
+previewed on the right: a file's text with its colors, a search result
+or symbol with its line marked in the middle, a folder's entries. Open
+buffers show their unsaved changes.
+
+## Search in a buffer
+
+`/` and `?` search forward and backward with a regular expression; `n`
+and `N` go to the next and previous match; `*` searches for the
+selection.
+
+## Global search
+
+`space /` searches every file of the workspace (the folder hang was
+started in, without what `.gitignore` leaves out). The pattern is a Go
+regular expression, case-insensitive unless it has an upper-case
+letter.
+
+## Replace
+
+```text
+:replace <regex> <replacement>       in the current buffer
+:replace-all <regex> <replacement>   in every file global search searches
+```
+
+The regex is the first word: write a space in it as `\s` or `\x20`.
+Everything after it is the replacement, spaces included; `$1` and
+`${name}` insert what a group matched.
+
+Both open the **Replace** picker, one line per match:
+`path:line  before → after`. Every match starts checked.
+
+| Keys | What they do |
+|---|---|
+| `tab` | check or uncheck the selected match, then go to the next |
+| `ctrl+a` | check or uncheck every match the typed text shows |
+| `enter` | replace the checked matches |
+| `esc` | replace nothing |
+
+In the global search picker, `alt+r` starts `:replace-all` with the
+search's pattern; type the replacement and press `enter`.
+
+::: callout tip "Nothing is written yet"
+Replacements change buffers, not files: files that were not open are
+opened. Each file's replacements undo with one `u`. `:wa` writes them
+all. A file that changed after the search is left alone, and hang names
+it.
+:::
