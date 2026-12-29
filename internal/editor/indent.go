@@ -97,6 +97,45 @@ func isHelixWhitespace(c rune) bool {
 // Indent returns the indent unit, such as "\t" or four spaces.
 func (e *Editor) Indent() string { return e.indent }
 
+// SetLineEnding sets the line break new lines get: "\n" or "\r\n"; ""
+// detects it from the text.
+func (e *Editor) SetLineEnding(nl string) {
+	if nl == "" {
+		nl = DetectLineEnding(e.text)
+	}
+	e.lineEnding = nl
+}
+
+// LineEnding is the line break new lines get.
+func (e *Editor) LineEnding() string {
+	if e.lineEnding == "" {
+		return "\n"
+	}
+	return e.lineEnding
+}
+
+// DetectLineEnding is the text's first line break, "\n" without one.
+func DetectLineEnding(t text.Rope) string {
+	if t.LenLines() > 1 {
+		if end := t.LineStart(1); end >= 2 && t.Slice(end-2, end) == "\r\n" {
+			return "\r\n"
+		}
+	}
+	return "\n"
+}
+
+// SetTabWidth sets how many columns apart tab stops are; n < 1 restores
+// the default.
+func (e *Editor) SetTabWidth(n int) { e.tabWidth = n }
+
+// TabWidth is how many columns apart tab stops are.
+func (e *Editor) TabWidth() int {
+	if e.tabWidth < 1 {
+		return DefaultTabWidth
+	}
+	return e.tabWidth
+}
+
 // SetIndent sets the indent unit; "" keeps the current one.
 func (e *Editor) SetIndent(unit string) {
 	if unit != "" {
@@ -107,7 +146,7 @@ func (e *Editor) SetIndent(unit string) {
 // indentWidth is the visual width of one indent unit.
 func (e *Editor) indentWidth() int {
 	if e.indent == "\t" {
-		return TabWidth
+		return e.TabWidth()
 	}
 	return len(e.indent)
 }
@@ -121,7 +160,7 @@ func (e *Editor) indentLevel(line string) int {
 		case ' ':
 			w++
 		case '\t':
-			w += TabWidth
+			w += e.TabWidth()
 		default:
 			return w / e.indentWidth()
 		}
@@ -170,7 +209,7 @@ var (
 				if ch == ' ' {
 					w++
 				} else if ch == '\t' {
-					w = (w/TabWidth + 1) * TabWidth
+					w = (w/e.TabWidth() + 1) * e.TabWidth()
 				} else {
 					break
 				}
@@ -222,7 +261,7 @@ func (e *Editor) deleteBackward(c Ctx) {
 		width := 0
 		for _, ch := range fragment {
 			if ch == '\t' {
-				width += TabWidth
+				width += e.TabWidth()
 			} else {
 				width++
 			}
@@ -255,13 +294,13 @@ func (e *Editor) insertNewline() {
 		before := t.Slice(start, pos)
 		trimmed := strings.TrimRightFunc(before, isSpaceRune)
 		if trimmed == "" {
-			edits = append(edits, text.Edit{From: start, To: start, Text: "\n"})
+			edits = append(edits, text.Edit{From: start, To: start, Text: e.LineEnding()})
 			continue
 		}
 		from := max(lastPos, min(start+len(trimmed), pos))
 		lastPos = pos
 		indent := strings.Repeat(e.indent, e.indentLevel(t.Slice(start, t.LineStart(line+1))))
-		edits = append(edits, text.Edit{From: from, To: pos, Text: "\n" + indent})
+		edits = append(edits, text.Edit{From: from, To: pos, Text: e.LineEnding() + indent})
 	}
 	e.Apply(text.NewChangeSet(t.Len(), edits), nil)
 }

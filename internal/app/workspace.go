@@ -117,6 +117,7 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 		m.detach(b)
 		b.path, b.ed.Path, b.lspChecked = to, to, false
 		b.config = m.editorConfig(to)
+		configure(b)
 		b.stamp = stampOf(to)
 	}
 	return nil
@@ -480,6 +481,7 @@ func (m *Model) lspWillMove(msg lspWillMove) {
 		m.detach(msg.b)
 		msg.b.path, msg.b.ed.Path, msg.b.lspChecked = msg.to, msg.to, false
 		msg.b.config = m.editorConfig(msg.to)
+		configure(msg.b)
 	}
 	if len(problems) > 0 {
 		m.fail("moved, but: " + oneLine(strings.Join(problems, "; ")))

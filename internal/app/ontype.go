@@ -7,7 +7,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 )
@@ -45,7 +44,7 @@ func (m *Model) formatOnType(k string, before int) tea.Cmd {
 	c, uri, v := d.srv.client, d.uri, b.ed.Version()
 	t := b.ed.Text()
 	pos := hlsp.Position(t, b.ed.Selection().PrimaryRange().Cursor(t), c.Encoding)
-	opts := hlsp.FormatOptions(b.ed.Indent(), editor.TabWidth)
+	opts := hlsp.FormatOptions(b.ed.Indent(), b.ed.TabWidth())
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 		defer cancel()

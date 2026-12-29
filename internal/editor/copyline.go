@@ -22,8 +22,8 @@ func (e *Editor) copySelectionOnLine(count int, down bool) {
 		} else if r.Anchor > 0 {
 			anchor = text.PrevGraphemeBoundary(t, r.Anchor)
 		}
-		hl, hc := t.ByteToLine(head), VisualColumn(t, head)
-		al, ac := t.ByteToLine(anchor), VisualColumn(t, anchor)
+		hl, hc := t.ByteToLine(head), VisualColumn(t, head, e.TabWidth())
+		al, ac := t.ByteToLine(anchor), VisualColumn(t, anchor, e.TabWidth())
 		height := max(hl, al) - min(hl, al) + 1
 		for sels, k := 0, 0; sels < count; k++ {
 			offset := (k + 1) * height
@@ -39,9 +39,9 @@ func (e *Editor) copySelectionOnLine(count int, down bool) {
 				}
 				ar, hr = al-offset, hl-offset
 			}
-			a := atVisualColumn(t, t.LineStart(ar), t.LineEnd(ar), ac)
-			h := atVisualColumn(t, t.LineStart(hr), t.LineEnd(hr), hc)
-			if VisualColumn(t, a) != ac || VisualColumn(t, h) != hc {
+			a := atVisualColumn(t, t.LineStart(ar), t.LineEnd(ar), ac, e.TabWidth())
+			h := atVisualColumn(t, t.LineStart(hr), t.LineEnd(hr), hc, e.TabWidth())
+			if VisualColumn(t, a, e.TabWidth()) != ac || VisualColumn(t, h, e.TabWidth()) != hc {
 				continue // too short
 			}
 			if i == e.sel.Primary {

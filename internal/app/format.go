@@ -41,7 +41,7 @@ func (m *Model) format(b *buffer, d *document, ranges []text.Range, then func() 
 	m.syncDocuments()
 	c, uri := d.srv.client, d.uri
 	t, version := b.ed.Text(), b.ed.Version()
-	opts := hlsp.FormatOptions(b.ed.Indent(), editor.TabWidth)
+	opts := hlsp.FormatOptions(b.ed.Indent(), b.ed.TabWidth())
 	var rngs []lsp.Range
 	for _, r := range ranges {
 		rngs = append(rngs, hlsp.Range(t, r.From(), r.To(), c.Encoding))

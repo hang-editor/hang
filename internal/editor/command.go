@@ -24,6 +24,8 @@ type MotionInput struct {
 	Extend bool
 	// Goal is the visual column of the last vertical move, or -1.
 	Goal int
+	// TabWidth is how many columns apart tab stops are.
+	TabWidth int
 }
 
 // Motion proposes a new range for each selection. Modes decide what to do
@@ -80,7 +82,7 @@ func (e *Editor) applyMotion(m *Motion, c Ctx) {
 	spans := make([]text.Range, 0, len(e.sel.Ranges))
 	ranges := make([]text.Range, len(e.sel.Ranges))
 	for i, r := range e.sel.Ranges {
-		in := MotionInput{Text: e.text, Range: r, Ctx: c, Extend: behavior == Extend, Goal: goals[i]}
+		in := MotionInput{Text: e.text, Range: r, Ctx: c, Extend: behavior == Extend, Goal: goals[i], TabWidth: e.TabWidth()}
 		var proposed text.Range
 		ok := true
 		if m.Vertical {

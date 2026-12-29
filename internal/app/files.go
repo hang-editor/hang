@@ -72,34 +72,60 @@ func (m *Model) editorConfig(path string) editorconfig.Properties {
 	return p
 }
 
+// configure applies the buffer's .editorconfig properties that the editor
+// keeps: the indent unit, the tab width and the line break.
+func configure(b *buffer) {
+	b.ed.SetIndent(b.config.IndentUnit(b.ed.Indent()))
+	n, _ := b.config.Int("tab_width")
+	b.ed.SetTabWidth(n)
+	b.ed.SetLineEnding(lineEnding(b.config))
+}
+
+// lineEnding is the line break end_of_line asks for, or "" (detect it).
+// "cr" alone is not supported.
+func lineEnding(p editorconfig.Properties) string {
+	switch p["end_of_line"] {
+	case "lf":
+		return "\n"
+	case "crlf":
+		return "\r\n"
+	}
+	return ""
+}
+
 // fixWhitespace applies trim_trailing_whitespace and insert_final_newline
 // to the buffer before it is saved, as one undoable change, so the buffer
 // and the file agree.
 func (m *Model) fixWhitespace(b *buffer) {
 	trim, _ := b.config.Bool("trim_trailing_whitespace")
 	final, _ := b.config.Bool("insert_final_newline")
-	if !trim && !final {
+	nl := lineEnding(b.config)
+	if !trim && !final && nl == "" {
 		return
 	}
 	t := b.ed.Text()
 	s := t.String()
 	var edits []text.Edit
-	if trim {
+	if trim || nl != "" {
 		pos := 0
 		for _, line := range strings.SplitAfter(s, "\n") {
 			body := strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
 			kept := strings.TrimRight(body, " \t")
-			if len(kept) < len(body) {
+			if trim && len(kept) < len(body) {
 				edits = append(edits, text.Edit{From: pos + len(kept), To: pos + len(body)})
+			}
+			// end_of_line: every line break becomes the one asked for.
+			if brk := line[len(body):]; nl != "" && brk != "" && brk != nl {
+				edits = append(edits, text.Edit{From: pos + len(body), To: pos + len(line), Text: nl})
 			}
 			pos += len(line)
 		}
 	}
 	if final && s != "" && !strings.HasSuffix(s, "\n") {
 		if len(edits) > 0 && edits[len(edits)-1].To == len(s) {
-			edits[len(edits)-1].Text = "\n"
+			edits[len(edits)-1].Text = b.ed.LineEnding()
 		} else {
-			edits = append(edits, text.Edit{From: len(s), To: len(s), Text: "\n"})
+			edits = append(edits, text.Edit{From: len(s), To: len(s), Text: b.ed.LineEnding()})
 		}
 	}
 	if len(edits) == 0 {

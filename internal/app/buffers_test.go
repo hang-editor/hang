@@ -214,3 +214,62 @@ func TestEditorConfig(t *testing.T) {
 		t.Errorf("undo takes the whitespace fixes back: %q", got)
 	}
 }
+
+func TestTabWidth(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		".editorconfig": "root = true\n[*.go]\nindent_style = tab\ntab_width = 8\n",
+		"a.go":          "\tx\nabcdefghijk\n",
+		"b.txt":         "\tx\n",
+	})
+	m, err := Open([]string{filepath.Join(dir, "a.go"), filepath.Join(dir, "b.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 30, 6)
+	if got := m.b.ed.TabWidth(); got != 8 {
+		t.Fatalf("tab width %d", got)
+	}
+	// The tab is drawn 8 wide, and the status line counts it so.
+	press(m, "l")
+	f := frame(m)
+	if !strings.Contains(f, "        █") || !strings.Contains(f, "1:9") {
+		t.Errorf("frame:\n%s", f)
+	}
+	// Moving down keeps the column the tab makes.
+	press(m, "j")
+	if got := m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()); got != 3+8 {
+		t.Errorf("cursor at %d", got)
+	}
+	// Files without the property keep 4.
+	if got := m.bufs[1].ed.TabWidth(); got != 4 {
+		t.Errorf("b.txt tab width %d", got)
+	}
+}
+
+func TestLineEndings(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		".editorconfig": "root = true\n[*.lf]\nend_of_line = lf\n[*.crlf]\nend_of_line = crlf\ninsert_final_newline = true\n",
+		"a.txt":         "one\r\ntwo\r\n",
+		"b.lf":          "one\r\ntwo\n",
+		"c.crlf":        "one\ntwo",
+	})
+	m, err := Open([]string{filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.lf"), filepath.Join(dir, "c.crlf")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 30, 6)
+	// Without the property, new lines take the file's line break.
+	press(m, "o x esc i enter esc")
+	if got := m.b.ed.Text().String(); got != "one\r\nx\r\n\r\ntwo\r\n" {
+		t.Errorf("a.txt: %q", got)
+	}
+	// end_of_line rewrites the line breaks on save, as one undo step.
+	press(m, "g n : w enter")
+	if data, _ := os.ReadFile(filepath.Join(dir, "b.lf")); string(data) != "one\ntwo\n" {
+		t.Errorf("b.lf saved %q", data)
+	}
+	press(m, "g n o x esc : w enter")
+	if data, _ := os.ReadFile(filepath.Join(dir, "c.crlf")); string(data) != "one\r\nx\r\ntwo\r\n" {
+		t.Errorf("c.crlf saved %q", data)
+	}
+}

@@ -60,6 +60,8 @@ type frame struct {
 
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
+	tabWidth   int    // columns between tab stops; 0 is DefaultTabWidth
+	lineEnding string // the line break new lines get; "" is "\n"
 	// Jumps is the jump list in use: the editor's own, or the one of the
 	// window showing it. Doc names this editor's document in jumps; the
 	// editor itself when nil.

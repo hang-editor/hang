@@ -245,11 +245,12 @@ func FindChar(t text.Rope, r text.Range, ch rune, count int, forward, inclusive 
 	return min(found+n, t.Len()), true
 }
 
-// TabWidth is the visual width of a tab stop.
-const TabWidth = 4
+// DefaultTabWidth is the visual width of a tab stop unless configured.
+const DefaultTabWidth = 4
 
-// VisualColumn returns the screen column of pos within its line.
-func VisualColumn(t text.Rope, pos int) int {
+// VisualColumn returns the screen column of pos within its line, with tab
+// stops tab columns apart.
+func VisualColumn(t text.Rope, pos, tab int) int {
 	line := t.ByteToLine(pos)
 	col := 0
 	s := t.Slice(t.LineStart(line), pos)
@@ -258,21 +259,21 @@ func VisualColumn(t text.Rope, pos int) int {
 		var cluster string
 		var width int
 		cluster, s, width, state = uniseg.FirstGraphemeClusterInString(s, state)
-		col += clusterWidth(cluster, width, col)
+		col += clusterWidth(cluster, width, col, tab)
 	}
 	return col
 }
 
-func clusterWidth(cluster string, width, col int) int {
+func clusterWidth(cluster string, width, col, tab int) int {
 	if cluster == "\t" {
-		return TabWidth - col%TabWidth
+		return TabStop(col, tab)
 	}
 	return max(width, 1)
 }
 
 // atVisualColumn returns the position in [start, end] whose grapheme covers
 // column col, or end if the line is shorter.
-func atVisualColumn(t text.Rope, start, end, col int) int {
+func atVisualColumn(t text.Rope, start, end, col, tab int) int {
 	s := t.Slice(start, end)
 	pos, c := start, 0
 	state := -1
@@ -280,7 +281,7 @@ func atVisualColumn(t text.Rope, start, end, col int) int {
 		var cluster string
 		var width int
 		cluster, s, width, state = uniseg.FirstGraphemeClusterInString(s, state)
-		w := clusterWidth(cluster, width, c)
+		w := clusterWidth(cluster, width, c, tab)
 		if c+w > col {
 			return pos
 		}
@@ -293,10 +294,10 @@ func atVisualColumn(t text.Rope, start, end, col int) int {
 // MoveVertically moves the cursor count lines up or down, keeping to the
 // goal column. goal is the column to aim for, or -1 to use the current one;
 // the column used is returned for the next vertical move.
-func MoveVertically(t text.Rope, r text.Range, count int, down, extend bool, goal int) (text.Range, int) {
+func MoveVertically(t text.Rope, r text.Range, count int, down, extend bool, goal, tab int) (text.Range, int) {
 	pos := r.Cursor(t)
 	line := t.ByteToLine(pos)
-	col := VisualColumn(t, pos)
+	col := VisualColumn(t, pos, tab)
 	if goal >= 0 {
 		col = goal
 	}
@@ -312,7 +313,7 @@ func MoveVertically(t text.Rope, r text.Range, count int, down, extend bool, goa
 		// The cursor may rest on the line break, but not beyond it.
 		end = text.PrevGraphemeBoundary(t, t.LineStart(target+1))
 	}
-	newPos := atVisualColumn(t, start, end, col)
+	newPos := atVisualColumn(t, start, end, col, tab)
 	if extend && t.LineStart(target) == t.Len() {
 		return r, col
 	}
@@ -334,4 +335,13 @@ func FirstNonWhitespace(t text.Rope, line int) (int, bool) {
 		pos += n
 	}
 	return 0, false
+}
+
+// TabStop is how wide a tab at column col is, with stops tab columns
+// apart (DefaultTabWidth for tab < 1).
+func TabStop(col, tab int) int {
+	if tab < 1 {
+		tab = DefaultTabWidth
+	}
+	return tab - col%tab
 }

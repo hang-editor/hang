@@ -448,7 +448,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			case g == "\n" || g == "\r\n":
 				g, w = " ", 1
 			case g == "\t":
-				w = editor.TabWidth - col%editor.TabWidth
+				w = editor.TabStop(col, win.b.ed.TabWidth())
 				g = strings.Repeat(" ", w)
 			default:
 				w = max(w, 1)
@@ -544,7 +544,7 @@ func (m *Model) renderStatus(w *window, focused bool) string {
 	if sel.Len() > 1 {
 		right += fmt.Sprintf("  %d/%d sels", sel.Primary+1, sel.Len())
 	}
-	right += fmt.Sprintf("  %d:%d ", line+1, editor.VisualColumn(t, pos)+1)
+	right += fmt.Sprintf("  %d:%d ", line+1, editor.VisualColumn(t, pos, w.b.ed.TabWidth())+1)
 
 	// A long name loses its start, so the file name and markers stay.
 	modeWidth := 0

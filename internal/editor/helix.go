@@ -19,11 +19,11 @@ var (
 	}}
 	MoveLineDown = &Motion{Name: "move_line_down", Help: "Move down", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
-			return MoveVertically(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal)
+			return MoveVertically(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth)
 		}}
 	MoveLineUp = &Motion{Name: "move_line_up", Help: "Move up", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
-			return MoveVertically(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal)
+			return MoveVertically(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth)
 		}}
 
 	MoveNextWordStart     = wordMotion("move_next_word_start", "Move to start of next word", NextWordStart, false)
@@ -127,7 +127,7 @@ var (
 		e.restoreCursor = true
 		last := e.sel.Ranges[len(e.sel.Ranges)-1]
 		if end := e.text.Len(); !last.IsEmpty() && last.To() == end {
-			e.Apply(text.NewChangeSet(end, []text.Edit{{From: end, To: end, Text: "\n"}}), nil)
+			e.Apply(text.NewChangeSet(end, []text.Edit{{From: end, To: end, Text: e.LineEnding()}}), nil)
 		}
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
@@ -311,12 +311,12 @@ func (e *Editor) open(c Ctx, below bool) {
 		var unit string
 		if next == 0 {
 			at = 0
-			unit = indent + "\n"
+			unit = indent + e.LineEnding()
 			cursorInLine = 0
 		} else {
 			at = t.LineEnd(next - 1)
-			unit = "\n" + indent
-			cursorInLine = 1
+			unit = e.LineEnding() + indent
+			cursorInLine = len(e.LineEnding())
 		}
 		ins := strings.Repeat(unit, c.Count)
 		for i := 0; i < c.Count; i++ {

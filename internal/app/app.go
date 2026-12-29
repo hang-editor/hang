@@ -256,7 +256,7 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
 		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1,
 		lenses: lenses{version: ed.Version()}, lensAsked: -1, swatches: hints{version: ed.Version()}, colorsAsked: -1}
-	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
+	configure(b)
 	b.stamp = stampOf(path)
 	m.bufs = append(m.bufs, b)
 	return b
@@ -691,6 +691,7 @@ func (m *Model) write(args []string) bool {
 		m.b.path = args[0]
 		m.b.ed.Path = m.b.path
 		m.b.config = m.editorConfig(m.b.path)
+		configure(m.b)
 		m.detach(m.b) // the servers of the new name take over
 		m.b.lspChecked = false
 	}
@@ -874,7 +875,7 @@ func (m *Model) scroll() {
 	}
 	w.top = max(0, min(w.top, t.LenLines()-1))
 
-	col := editor.VisualColumn(t, pos) + m.hintWidth(w.b, t.LineStart(line), pos)
+	col := editor.VisualColumn(t, pos, w.b.ed.TabWidth()) + m.hintWidth(w.b, t.LineStart(line), pos)
 	tw := max(w.w-gutterWidth(w.b), 1)
 	if col < w.left {
 		w.left = col
