@@ -47,7 +47,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			for true { const busy = 1 }
 			return []
 		}),
-	], config.servers, config.theme)
+	], config.servers, config.theme, config.options)
 }
 `
 
@@ -164,5 +164,53 @@ fn configure(config: hang.Config) -> hang.Config {
 	m = withPlugins(t, configDir(t, plugins), "x")
 	if m.theme != DefaultTheme {
 		t.Errorf("theme without colors: %q", m.theme)
+	}
+}
+
+func TestConfigOptions(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.set(hang.set(config, "soft-wrap.enable", true), "scrolloff", 5)
+}
+`), "x")
+	if m.isError {
+		t.Fatalf("config failed: %s", m.message)
+	}
+	if !m.softWrap || m.scrolloff != 5 {
+		t.Errorf("options not applied: softWrap %v scrolloff %d", m.softWrap, m.scrolloff)
+	}
+	m = withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.set(hang.set(config, "scrolloff", "many"), "nope", 1)
+}
+`), "x")
+	if !m.isError || !strings.Contains(m.message, "and 1 more") {
+		t.Errorf("bad options: %q (%v)", m.message, m.configErr)
+	}
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), "unknown option nope") || !strings.Contains(m.configErr.Error(), "scrolloff takes a number") {
+		t.Errorf("all errors kept: %v", m.configErr)
+	}
+}
+
+func TestOptionCommands(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{}), 40, 8)
+	cmdline(m, "set scrolloff 7")
+	cmdline(m, "get scrolloff")
+	if m.message != "7" || m.scrolloff != 7 {
+		t.Errorf("scrolloff: %q", m.message)
+	}
+	cmdline(m, "toggle scrolloff")
+	if !m.isError {
+		t.Error("toggling a number should fail")
+	}
+	cmdline(m, "set text-width 20")
+	cmdline(m, "get text-width")
+	if m.message != "20" {
+		t.Errorf("text-width: %q", m.message)
+	}
+	cmdline(m, "set indent-style 2")
+	cmdline(m, "get indent-style")
+	if m.message != "2 spaces" {
+		t.Errorf("indent-style: %q", m.message)
 	}
 }

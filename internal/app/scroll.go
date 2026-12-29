@@ -7,11 +7,9 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
-// scrollMargin is how many lines stay visible above and below the cursor
-// (Helix's scrolloff), less in small windows.
-const scrollMargin = 3
-
-func (m *Model) margin(h int) int { return min(scrollMargin, (h-1)/2) }
+// margin is how many rows stay visible above and below the cursor (the
+// scrolloff option), less in small windows.
+func (m *Model) margin(h int) int { return min(m.scrolloff, (h-1)/2) }
 
 // scrollView runs a view command, as Helix's commands of the same names.
 func (m *Model) scrollView(name string, count int) {

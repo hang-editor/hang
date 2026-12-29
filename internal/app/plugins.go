@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -46,6 +47,16 @@ func (m *Model) loadConfig() {
 	var errs []string
 	if err := m.configTheme(cfg.Theme); err != nil {
 		errs = append(errs, err.Error())
+	}
+	names := make([]string, 0, len(cfg.Options))
+	for name := range cfg.Options {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if err := m.setOption(name, cfg.Options[name]); err != nil {
+			errs = append(errs, "options: "+err.Error())
+		}
 	}
 	for _, b := range cfg.Bindings {
 		if err := bind(modes, b); err != nil {

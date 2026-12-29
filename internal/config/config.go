@@ -72,6 +72,8 @@ type Config struct {
 	// Theme is the built-in theme to start from ("" for the default) and
 	// the colors of its roles to change.
 	Theme Theme
+	// Options are settings by their :set names, as :set takes them.
+	Options map[string]string
 }
 
 // Theme is a config's hang.Theme.
@@ -155,7 +157,7 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers, "theme": theme})
+	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers, "theme": theme, "options": rt.Dict{}})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -258,6 +260,31 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 	theme := v.Lookup("theme")
 	if rt.TypeName(theme) != "Theme" {
 		return nil, fmt.Errorf("theme is a %s, not a hang.Theme", rt.TypeName(theme))
+	}
+	opts, ok := v.Lookup("options").(rt.Dict)
+	if !ok {
+		return nil, fmt.Errorf("options must be a dict")
+	}
+	for k, o := range opts {
+		ks, ok := k.(rt.String)
+		if !ok {
+			return nil, fmt.Errorf("option names must be strings")
+		}
+		var val string
+		switch o := o.(type) {
+		case rt.String:
+			val = string(o)
+		case rt.Bool:
+			val = strconv.FormatBool(bool(o))
+		case rt.Int:
+			val = strconv.FormatInt(int64(o), 10)
+		default:
+			return nil, fmt.Errorf("option %s is a %s, not a Bool, Int or String", ks, rt.TypeName(o))
+		}
+		if cfg.Options == nil {
+			cfg.Options = map[string]string{}
+		}
+		cfg.Options[string(ks)] = val
 	}
 	cfg.Theme.Name = str(theme.Lookup("name"))
 	colors, ok := theme.Lookup("colors").(rt.Dict)

@@ -83,6 +83,8 @@ type Model struct {
 	inlayHints bool
 	// softWrap wraps long lines at the window's width (soft-wrap.enable).
 	softWrap bool
+	// scrolloff and textWidth are the options of those names.
+	scrolloff, textWidth int
 	// farDiags are diagnostics for files no buffer shows, by URI.
 	farDiags map[string]farDiagnostics
 	// wsResults are the result ids of each server's workspace diagnostic
@@ -266,6 +268,7 @@ func newModel(opts Options) *Model {
 		shared.Clipboard = systemClipboard()
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
+		scrolloff: 3, textWidth: editor.DefaultTextWidth,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	m.setTheme(DefaultTheme)
 	if opts.Theme != "" && !m.setTheme(opts.Theme) {

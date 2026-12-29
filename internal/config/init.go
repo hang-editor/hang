@@ -64,6 +64,8 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Colors: a built-in theme ("tokyonight", "tokyonight-day", "ansi"),
 	// changed role by role with hang.color, as in
 	// hang.color(themed, "blue", "#7aa2f7").
+	// Options take their :set names, such as
+	// hang.set(themed, "soft-wrap.enable", true).
 	const themed = hang.theme(config, "tokyonight")
 	const withWords = hang.bind(themed, hang.Command("normal", "space w", "move_next_word_start"))
 	return hang.bind(withWords, hang.Binding("normal", "space u", "Uppercase selections", upper))

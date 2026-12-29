@@ -33,7 +33,7 @@ fn testReplaceEach() -> Result {
 
 @tests.Test()
 fn testBind() -> Result {
-	const config = hang.bind(hang.Config([], [], noTheme()), hang.Command("normal", "space w", "move_next_word_start"))
+	const config = hang.bind(hang.Config([], [], noTheme(), ["scrolloff": 1]), hang.Command("normal", "space w", "move_next_word_start"))
 	return assert.equal(1, len(config.bindings))
 }
 
@@ -43,8 +43,14 @@ fn noTheme() -> hang.Theme {
 
 @tests.Test()
 fn testThemeKeepsColors() -> Result {
-	const config = hang.theme(hang.color(hang.Config([], [], noTheme()), "blue", "4"), "ansi")
+	const config = hang.theme(hang.color(hang.Config([], [], noTheme(), ["scrolloff": 1]), "blue", "4"), "ansi")
 	return assert.equal(["ansi", "4", "#ffffff"], [config.theme.name, config.theme.colors["blue"], config.theme.colors["fg"]])
+}
+
+@tests.Test()
+fn testSet() -> Result {
+	const config = hang.set(hang.Config([], [], noTheme(), ["scrolloff": 1]), "soft-wrap.enable", true)
+	return assert.equal([true, 1], [config.options["soft-wrap.enable"], config.options["scrolloff"]])
 }
 
 fn server(name: String, command: String) -> hang.LanguageServer {
@@ -53,18 +59,18 @@ fn server(name: String, command: String) -> hang.LanguageServer {
 
 @tests.Test()
 fn testServeReplacesByName() -> Result {
-	const config = hang.serve(hang.serve(hang.Config([], [server("a", "one")], noTheme()), server("b", "two")), server("a", "three"))
+	const config = hang.serve(hang.serve(hang.Config([], [server("a", "one")], noTheme(), ["scrolloff": 1]), server("b", "two")), server("a", "three"))
 	return assert.equal(["b", "a"], for s <- config.servers { s.name })
 }
 
 @tests.Test()
 fn testServeKeepsTheNewCommand() -> Result {
-	const config = hang.serve(hang.Config([], [server("a", "one")], noTheme()), server("a", "three"))
+	const config = hang.serve(hang.Config([], [server("a", "one")], noTheme(), ["scrolloff": 1]), server("a", "three"))
 	return assert.equal(["three"], config.servers[0].command)
 }
 
 @tests.Test()
 fn testUnserve() -> Result {
-	const config = hang.unserve(hang.Config([], [server("a", "one"), server("b", "two")], noTheme()), "a")
+	const config = hang.unserve(hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1]), "a")
 	return assert.equal(["b"], for s <- config.servers { s.name })
 }

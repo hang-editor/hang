@@ -135,7 +135,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 	case "character-info":
 		m.characterInfo()
 	case "reflow":
-		width := editor.DefaultTextWidth
+		width := m.textWidth
 		if arg != "" {
 			n, err := strconv.Atoi(arg)
 			if err != nil || n < 0 {
@@ -491,26 +491,37 @@ func (m *Model) lineEndingCommand(arg string) {
 func (m *Model) indentStyleCommand(arg string) {
 	ed := m.b.ed
 	if arg == "" {
-		switch unit := ed.Indent(); {
-		case unit == "\t":
-			m.message = "tabs"
-		case len(unit) == 1:
-			m.message = "1 space"
-		default:
-			m.message = fmt.Sprintf("%d spaces", len(unit))
-		}
+		m.message = indentStyleName(ed.Indent())
 		return
 	}
+	if err := m.setIndentStyle(arg); err != nil {
+		m.fail(err.Error())
+	}
+}
+
+func indentStyleName(unit string) string {
+	switch {
+	case unit == "\t":
+		return "tabs"
+	case len(unit) == 1:
+		return "1 space"
+	}
+	return fmt.Sprintf("%d spaces", len(unit))
+}
+
+// setIndentStyle sets the indent unit from tabs (or 0) or a number of
+// spaces.
+func (m *Model) setIndentStyle(arg string) error {
 	if arg == "0" || strings.HasPrefix("tabs", strings.ToLower(arg)) {
-		ed.SetIndent("\t")
-		return
+		m.b.ed.SetIndent("\t")
+		return nil
 	}
 	n, err := strconv.Atoi(arg)
 	if err != nil || n < 1 || n > 16 {
-		m.fail("invalid indent style")
-		return
+		return fmt.Errorf("invalid indent style")
 	}
-	ed.SetIndent(strings.Repeat(" ", n))
+	m.b.ed.SetIndent(strings.Repeat(" ", n))
+	return nil
 }
 
 // resetDiffChange replaces the changes under the selections with the diff
@@ -599,48 +610,27 @@ func (m *Model) optionCommand(name string, args []string) {
 		return
 	}
 	key := args[0]
-	value := strings.Join(args[1:], " ")
-	bools := map[string]*bool{"lsp.display-inlay-hints": &m.inlayHints, "soft-wrap.enable": &m.softWrap}
+	o, ok := options[key]
+	if !ok {
+		m.fail("unknown option " + key + " (" + strings.Join(OptionNames(), ", ") + ")")
+		return
+	}
 	switch name {
 	case "get-option":
-		if p, ok := bools[key]; ok {
-			m.message = strconv.FormatBool(*p)
-			return
-		}
-		switch key {
-		case "text-width":
-			m.message = strconv.Itoa(editor.DefaultTextWidth)
-			return
-		case "indent-style":
-			m.indentStyleCommand("")
-			return
-		}
+		m.message = o.get(m)
 	case "toggle-option":
-		if p, ok := bools[key]; ok {
-			*p = !*p
-			m.message = strconv.FormatBool(*p)
-			m.optionChanged(key)
+		if !o.isBool {
+			m.fail(key + " is not a boolean")
 			return
 		}
+		if err := m.setOption(key, strconv.FormatBool(o.get(m) != "true")); err != nil {
+			m.fail(err.Error())
+			return
+		}
+		m.message = o.get(m)
 	case "set-option":
-		if p, ok := bools[key]; ok {
-			v, err := strconv.ParseBool(value)
-			if err != nil {
-				m.fail(key + " takes true or false")
-				return
-			}
-			*p = v
-			m.optionChanged(key)
-			return
-		}
-	}
-	m.fail("unknown option " + key)
-}
-
-func (m *Model) optionChanged(key string) {
-	if key == "lsp.display-inlay-hints" {
-		for _, b := range m.bufs {
-			b.hintsAsked = -1
+		if err := m.setOption(key, strings.Join(args[1:], " ")); err != nil {
+			m.fail(err.Error())
 		}
 	}
 }
