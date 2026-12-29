@@ -211,6 +211,7 @@ func capabilities() lsp.ClientCapabilities {
 			OnTypeFormatting:   &lsp.DocumentOnTypeFormattingClientCapabilities{},
 			ColorProvider:      &lsp.DocumentColorClientCapabilities{},
 			TypeHierarchy:      &lsp.TypeHierarchyClientCapabilities{},
+			Moniker:            &lsp.MonikerClientCapabilities{},
 			Diagnostic:         &lsp.DiagnosticClientCapabilities{RelatedDocumentSupport: true},
 			Hover:              &lsp.HoverClientCapabilities{ContentFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText}},
 			Definition:         &lsp.DefinitionClientCapabilities{LinkSupport: true},

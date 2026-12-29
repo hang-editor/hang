@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
@@ -117,5 +118,56 @@ func (m *Model) lspHierarchy(msg lspHierarchy) {
 			items[i] = picker.Item{Label: label, Value: locationItem{l, msg.client.Encoding}}
 		}
 		m.picker.SetItems(items)
+	}
+}
+
+type lspMonikers struct {
+	monikers []lsp.Moniker
+	err      error
+}
+
+// monikers asks for the monikers of the symbol at the cursor, which
+// identify it across projects (as in an LSIF index), and shows them.
+func (m *Model) monikers() tea.Cmd {
+	d := m.serverFor(hlsp.Moniker)
+	if d == nil {
+		m.fail("no language server offers monikers for " + m.b.name())
+		return nil
+	}
+	m.syncDocuments()
+	c, uri := d.srv.client, d.uri
+	t := m.b.ed.Text()
+	pos := hlsp.Position(t, m.b.ed.Selection().PrimaryRange().Cursor(t), c.Encoding)
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+		defer cancel()
+		ms, err := c.Monikers(ctx, uri, pos)
+		return lspMonikers{ms, err}
+	}
+}
+
+func (m *Model) lspMonikers(msg lspMonikers) {
+	switch {
+	case msg.err != nil:
+		m.fail("monikers: " + oneLine(msg.err.Error()))
+	case len(msg.monikers) == 0:
+		m.message = "No monikers here."
+	default:
+		var parts []string
+		for _, mk := range msg.monikers {
+			s := mk.Scheme + ":" + mk.Identifier
+			var about []string
+			if mk.Kind != nil {
+				about = append(about, string(*mk.Kind))
+			}
+			if mk.Unique != "" {
+				about = append(about, "unique in "+string(mk.Unique))
+			}
+			if len(about) > 0 {
+				s += " (" + strings.Join(about, ", ") + ")"
+			}
+			parts = append(parts, s)
+		}
+		m.message = strings.Join(parts, "; ")
 	}
 }

@@ -162,6 +162,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"colorProvider":                    true,
 			"documentOnTypeFormattingProvider": map[string]any{"firstTriggerCharacter": ";", "moreTriggerCharacter": []string{"\n"}},
 			"typeHierarchyProvider":            map[string]any{},
+			"monikerProvider":                  true,
 			"codeActionProvider":               map[string]any{"resolveProvider": true},
 			"executeCommandProvider":           map[string]any{"commands": []string{"fake.makeFile", "fake.run", "fake.hello", "fake.withArgs"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -669,6 +670,14 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			out = append(out, map[string]any{"range": lsp.Range{Start: f.position(s, from), End: f.position(s, to)}, "parent": line})
 		}
 		return out, nil
+	case "textDocument/moniker": // the word, exported from "fake"
+		var p lsp.TextDocumentPositionParams
+		json.Unmarshal(req.Params, &p)
+		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		if word == "" {
+			return []any{}, nil
+		}
+		return []map[string]any{{"scheme": "fake", "identifier": "pkg." + word, "unique": "project", "kind": "export"}}, nil
 	case "textDocument/documentHighlight": // the word's uses in this document
 		var p lsp.DocumentHighlightParams
 		json.Unmarshal(req.Params, &p)

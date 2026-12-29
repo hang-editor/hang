@@ -1895,3 +1895,21 @@ func TestCtrlSpaceCompletes(t *testing.T) {
 		t.Errorf("ctrl+space typed a space: %q", m.b.ed.Text().String())
 	}
 }
+
+func TestMonikers(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "func main\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 10)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	d.press("e e : " + keysOfText("lsp-moniker") + " enter")
+	want := "fake:pkg.main (export, unique in project)"
+	d.until("the moniker", func() bool { return m.message == want })
+	if !strings.Contains(frame(m), want) {
+		t.Errorf("not shown:\n%s", frame(m))
+	}
+}

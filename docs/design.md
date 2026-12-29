@@ -336,7 +336,7 @@ How hang stays responsive:
 | Semantic tokens | `textDocument/semanticTokens/full`, `full/delta`, `range`, `workspace/semanticTokens/refresh` | The main source of colors (section 8). Theme rules per token type and modifier. Range for the visible lines first, then delta updates. |
 | Inlay hints | `textDocument/inlayHint`, `inlayHint/resolve`, `workspace/inlayHint/refresh` | Virtual text with tooltips, clickable label parts and a toggle. |
 | Inline values | `textDocument/inlineValue`, `workspace/inlineValue/refresh` | Implemented with the protocol. Shown once DAP exists. |
-| Monikers | `textDocument/moniker` | `:lsp-moniker` and the plugin API. No dedicated UI. |
+| Monikers | `textDocument/moniker` | `:lsp-moniker` and the plugin API. No dedicated UI. **Built:** `:lsp-moniker` shows each moniker as `scheme:identifier (kind, unique in level)` in the message line; plugins can send the request with `hang.Request`. |
 | Virtual documents | `workspace/textDocumentContent`, `workspace/textDocumentContent/refresh` | Read-only buffers for URIs that aren't files, such as decompiled sources. |
 | Edits from the server | `workspace/applyEdit` | All document change forms, including create, rename and delete files, and change annotations that ask for confirmation. Applied as one undo step. |
 | Messages from the server | `window/showMessage`, `window/showMessageRequest`, `window/showDocument` | Notifications, a picker for the answer, opening a document or URL. |

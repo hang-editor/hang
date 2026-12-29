@@ -119,6 +119,7 @@ var commandDocs = []commandGroup{
 		{[]string{"incoming-calls"}, "", "Pick a caller of the function under the cursor."},
 		{[]string{"outgoing-calls"}, "", "Pick a function the one under the cursor calls."},
 		{[]string{"supertypes"}, "", "Pick a supertype of the type under the cursor."},
+		{[]string{"lsp-moniker"}, "", "Show the monikers of the symbol under the cursor: its names across projects, as \"scheme:identifier\"."},
 		{[]string{"subtypes"}, "", "Pick a subtype of the type under the cursor."},
 		{[]string{"color-presentation"}, "", "Write the color under the cursor another way, chosen in a picker."},
 		{[]string{"copilot-sign-in"}, "", "Sign in to GitHub Copilot: copies a code and opens GitHub to enter it."},

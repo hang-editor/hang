@@ -37,7 +37,7 @@ var typableCommands = map[string]argKind{
 
 	"format": argNone, "fmt": argNone, "q": argNone, "quit": argNone, "q!": argNone, "quit!": argNone,
 	"qa": argNone, "quit-all": argNone, "qa!": argNone, "quit-all!": argNone,
-	"incoming-calls": argNone, "outgoing-calls": argNone, "supertypes": argNone, "subtypes": argNone,
+	"incoming-calls": argNone, "outgoing-calls": argNone, "supertypes": argNone, "subtypes": argNone, "lsp-moniker": argNone,
 	"reload": argNone, "rl": argNone, "reload-all": argNone, "rla": argNone,
 	"lsp-restart": argNone, "lsp-info": argNone, "inlay-hints": argNone,
 	"recover": argNone, "recover-discard": argNone,

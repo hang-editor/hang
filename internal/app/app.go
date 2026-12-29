@@ -469,6 +469,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspLinked(msg)
 	case lspHierarchy:
 		m.lspHierarchy(msg)
+	case lspMonikers:
+		m.lspMonikers(msg)
 	case lspLenses:
 		m.lspLenses(msg)
 	case searchResults:
@@ -749,6 +751,8 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		return m.quit()
 	case "incoming-calls", "outgoing-calls", "supertypes", "subtypes":
 		return m.hierarchy(name)
+	case "lsp-moniker":
+		return m.monikers()
 	case "reload", "rl":
 		m.reloadCommand(false)
 	case "reload-all", "rla":

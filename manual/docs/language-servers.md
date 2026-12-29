@@ -93,4 +93,5 @@ crate's binaries; choosing one runs it the same way.
 | `:format` | format the whole buffer |
 | `:incoming-calls`, `:outgoing-calls` | the call hierarchy |
 | `:supertypes`, `:subtypes` | the type hierarchy |
+| `:lsp-moniker` | the symbol's monikers, its names across projects |
 | `:color-presentation` | other ways to write the color under the cursor |

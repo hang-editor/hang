@@ -130,6 +130,7 @@ with its name when it takes arguments.
 | `:incoming-calls` |  | Pick a caller of the function under the cursor. |
 | `:outgoing-calls` |  | Pick a function the one under the cursor calls. |
 | `:supertypes` |  | Pick a supertype of the type under the cursor. |
+| `:lsp-moniker` |  | Show the monikers of the symbol under the cursor: its names across projects, as "scheme:identifier". |
 | `:subtypes` |  | Pick a subtype of the type under the cursor. |
 | `:color-presentation` |  | Write the color under the cursor another way, chosen in a picker. |
 | `:copilot-sign-in` |  | Sign in to GitHub Copilot: copies a code and opens GitHub to enter it. |
