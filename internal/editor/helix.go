@@ -535,6 +535,8 @@ func HelixModes() []*Mode {
 		{[]string{"K"}, SwapViewUp},
 		{[]string{"L"}, SwapViewRight},
 		{[]string{"t", "ctrl+t"}, TransposeView},
+		{[]string{"f"}, GotoFileHSplit},
+		{[]string{"F"}, GotoFileVSplit},
 	} {
 		for _, k := range b.keys {
 			win.MustBind(k, b.a)
@@ -615,6 +617,7 @@ func HelixModes() []*Mode {
 	normal.MustBind("alt+u", Earlier)
 	normal.MustBind("ctrl+c", ToggleComments)
 	normal.MustBind("alt+.", RepeatLastMotion)
+	normal.MustBind("ctrl+z", SuspendAction)
 	normal.MustBind("|", ShellPipe)
 	normal.MustBind("alt+|", ShellPipeTo)
 	normal.MustBind("!", ShellInsertOutput)

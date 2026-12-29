@@ -15,11 +15,23 @@ type FileTarget struct {
 }
 
 // OpenFiles asks the program to open targets, as Helix's goto_file.
-type OpenFiles struct{ Targets []FileTarget }
+// Split is "", "hsplit" or "vsplit": each file opens in a new split.
+type OpenFiles struct {
+	Targets []FileTarget
+	Split   string
+}
 
 // GotoFile opens the file (or URL) each selection names: a one-character
 // selection names the path around it, a longer one its own text.
-var GotoFile = &Action{Name: "goto_file", Help: "Goto files/URLs in selections", Run: func(e *Editor, c Ctx) {
+var GotoFile = &Action{Name: "goto_file", Help: "Goto files/URLs in selections", Run: func(e *Editor, c Ctx) { e.gotoFile("") }}
+
+// GotoFileHSplit and GotoFileVSplit open them in splits.
+var (
+	GotoFileHSplit = &Action{Name: "goto_file_hsplit", Help: "Goto files in selections (hsplit)", Run: func(e *Editor, c Ctx) { e.gotoFile("hsplit") }}
+	GotoFileVSplit = &Action{Name: "goto_file_vsplit", Help: "Goto files in selections (vsplit)", Run: func(e *Editor, c Ctx) { e.gotoFile("vsplit") }}
+)
+
+func (e *Editor) gotoFile(split string) {
 	t := e.text
 	var targets []FileTarget
 	for _, r := range e.sel.Ranges {
@@ -38,8 +50,8 @@ var GotoFile = &Action{Name: "goto_file", Help: "Goto files/URLs in selections",
 		e.Fail("no file under the cursor")
 		return
 	}
-	e.Emit(OpenFiles{Targets: targets})
-}}
+	e.Emit(OpenFiles{Targets: targets, Split: split})
+}
 
 // pathAround returns the path-like word of line around byte offset at,
 // without punctuation that ends a sentence.

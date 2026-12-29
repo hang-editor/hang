@@ -19,11 +19,12 @@ import (
 type lspFileTargets struct {
 	b       *buffer
 	targets []string
+	split   string
 }
 
 // gotoFiles opens what g f found under the cursors. A document link of the
 // language server at a cursor wins over the text there.
-func (m *Model) gotoFiles(targets []editor.FileTarget) tea.Cmd {
+func (m *Model) gotoFiles(targets []editor.FileTarget, split string) tea.Cmd {
 	m.syncDocuments()
 	b := m.b
 	plain := make([]string, len(targets))
@@ -32,7 +33,7 @@ func (m *Model) gotoFiles(targets []editor.FileTarget) tea.Cmd {
 	}
 	d := m.serverFor(hlsp.DocumentLink)
 	if d == nil {
-		return m.openTargets(b, plain)
+		return m.openTargets(b, plain, split)
 	}
 	c, uri, t := d.srv.client, d.uri, b.ed.Text()
 	return func() tea.Msg {
@@ -51,15 +52,15 @@ func (m *Model) gotoFiles(targets []editor.FileTarget) tea.Cmd {
 				}
 			}
 		}
-		return lspFileTargets{b, out}
+		return lspFileTargets{b, out, split}
 	}
 }
 
 // openTargets opens each target; the last one is shown.
-func (m *Model) openTargets(from *buffer, targets []string) tea.Cmd {
+func (m *Model) openTargets(from *buffer, targets []string, split string) tea.Cmd {
 	var dir string
 	for _, s := range targets {
-		d, err := m.openTarget(from, s)
+		d, err := m.openTarget(from, s, split)
 		if err != nil {
 			m.fail(err.Error())
 			return nil
@@ -80,7 +81,7 @@ var lineSuffix = regexp.MustCompile(`^(.*?):(\d+)(?::(\d+))?:?$`)
 // openTarget opens a URL or a path, which may end in :line or :line:col
 // (as compilers print them) or, as a file URI, in #L<line> or #<line>,<col>.
 // A directory is not opened but returned, for the file picker.
-func (m *Model) openTarget(from *buffer, s string) (dir string, err error) {
+func (m *Model) openTarget(from *buffer, s, split string) (dir string, err error) {
 	if strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
 		open := m.opts.OpenExternal
 		if open == nil {
@@ -122,6 +123,9 @@ func (m *Model) openTarget(from *buffer, s string) (dir string, err error) {
 	b, err := m.openFile(path)
 	if err != nil {
 		return "", err
+	}
+	if split != "" {
+		m.split(split == "vsplit")
 	}
 	m.show(b)
 	if line > 0 {

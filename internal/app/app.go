@@ -394,7 +394,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case lspLenses:
 		m.lspLenses(msg)
 	case lspFileTargets:
-		return m.openTargets(msg.b, msg.targets)
+		return m.openTargets(msg.b, msg.targets, msg.split)
 	case lspWillFiles:
 		return m.lspWillFiles(msg)
 	case lspWorkspaceDiags:
@@ -509,9 +509,11 @@ func (m *Model) effects() tea.Cmd {
 		case editor.SwitchBuffer:
 			m.switchBuffer(eff.Delta)
 		case editor.OpenFiles:
-			cmds = append(cmds, m.gotoFiles(eff.Targets))
+			cmds = append(cmds, m.gotoFiles(eff.Targets, eff.Split))
 		case editor.WindowCommand:
 			m.windowCommand(eff.Name)
+		case editor.Suspend:
+			cmds = append(cmds, tea.Suspend)
 		case editor.Scroll:
 			m.scrollView(eff.Name, eff.Count)
 		case editor.LSPRequest:

@@ -168,3 +168,9 @@ var (
 	DiagnosticsPicker          = pickerAction("diagnostics_picker", "diagnostics", "Open diagnostic picker")
 	WorkspaceDiagnosticsPicker = pickerAction("workspace_diagnostics_picker", "workspace_diagnostics", "Open workspace diagnostic picker")
 )
+
+// Suspend asks the program to suspend itself, as ctrl+z in a shell.
+type Suspend struct{}
+
+// SuspendAction suspends the program, as Helix's suspend.
+var SuspendAction = &Action{Name: "suspend", Help: "Suspend and return to shell", Run: func(e *Editor, c Ctx) { e.Emit(Suspend{}) }}
