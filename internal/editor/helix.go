@@ -175,6 +175,8 @@ var (
 	PasteBefore = &Action{Name: "paste_before", Help: "Paste before selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteBefore, c.Count) }}
 	UndoAction  = &Action{Name: "undo", Help: "Undo change", Run: func(e *Editor, c Ctx) { e.Undo(c.Count) }}
 	RedoAction  = &Action{Name: "redo", Help: "Redo change", Run: func(e *Editor, c Ctx) { e.Redo(c.Count) }}
+	Earlier     = &Action{Name: "earlier", Help: "Move backward in history", Run: func(e *Editor, c Ctx) { e.Earlier(c.Count) }}
+	Later       = &Action{Name: "later", Help: "Move forward in history", Run: func(e *Editor, c Ctx) { e.Later(c.Count) }}
 
 	ExtendLineBelow = &Action{Name: "extend_line_below", Help: "Select current line, if already selected, extend to next line", Run: func(e *Editor, c Ctx) {
 		t := e.text
@@ -610,6 +612,8 @@ func HelixModes() []*Mode {
 	normal.MustBind("P", PasteBefore)
 	normal.MustBind("u", UndoAction)
 	normal.MustBind("U", RedoAction)
+	normal.MustBind("alt+u", Earlier)
+	normal.MustBind("alt+U", Later)
 	normal.MustBind("x", ExtendLineBelow)
 	normal.MustBind(";", CollapseSelection)
 	normal.MustBind("alt+;", FlipSelections)

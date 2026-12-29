@@ -92,3 +92,65 @@ func (h *History) LastEditPos() (int, bool) {
 	}
 	return r.changes.MapPos(to, After), true
 }
+
+// Step is one change on the way to another revision, with the selection
+// it restores.
+type Step struct {
+	Changes   ChangeSet
+	Selection Selection
+}
+
+// Earlier jumps back n revisions in creation order, across branches, as
+// Helix's earlier: the steps undo up to the common ancestor and redo down
+// to the target. ok is false at the root.
+func (h *History) Earlier(n int) ([]Step, bool) {
+	if h.current == 0 {
+		return nil, false
+	}
+	return h.jumpTo(max(h.current-n, 0)), true
+}
+
+// Later jumps forward n revisions in creation order, as Helix's later.
+func (h *History) Later(n int) ([]Step, bool) {
+	if h.current == len(h.revisions)-1 {
+		return nil, false
+	}
+	return h.jumpTo(min(h.current+n, len(h.revisions)-1)), true
+}
+
+func (h *History) jumpTo(to int) []Step {
+	parent := func(n int) int { return max(h.revisions[n].parent, 0) }
+	// The lowest common ancestor, as Helix finds it.
+	a, b := h.current, to
+	seenA, seenB := map[int]bool{}, map[int]bool{}
+	lca := 0
+	for {
+		seenA[a], seenB[b] = true, true
+		if seenA[b] {
+			lca = b
+			break
+		}
+		if seenB[a] {
+			lca = a
+			break
+		}
+		a, b = parent(a), parent(b)
+	}
+	var steps []Step
+	for n := h.current; n != lca; n = parent(n) {
+		r := h.revisions[n]
+		h.revisions[r.parent].lastChild = n
+		steps = append(steps, Step{r.inversion, r.before})
+	}
+	var down []int
+	for n := to; n != lca; n = parent(n) {
+		down = append(down, n)
+	}
+	for i := len(down) - 1; i >= 0; i-- {
+		r := h.revisions[down[i]]
+		h.revisions[r.parent].lastChild = down[i]
+		steps = append(steps, Step{r.changes, r.after})
+	}
+	h.current = to
+	return steps
+}

@@ -5599,5 +5599,89 @@
   "keys": "v ctrl+a",
   "extents": "|6|\n",
   "cursors": "^6\n"
+ },
+ {
+  "name": "earlier once",
+  "text": "one two three\n",
+  "keys": "d w d alt+u",
+  "extents": "|ne |two three\n",
+  "cursors": "ne^ two three\n"
+ },
+ {
+  "name": "earlier twice",
+  "text": "one two three\n",
+  "keys": "d w d alt+u alt+u",
+  "extents": "|o|ne two three\n",
+  "cursors": "^one two three\n"
+ },
+ {
+  "name": "earlier count",
+  "text": "one two three\n",
+  "keys": "d w d 2 alt+u",
+  "extents": "|o|ne two three\n",
+  "cursors": "^one two three\n"
+ },
+ {
+  "name": "earlier at root",
+  "text": "one\n",
+  "keys": "alt+u",
+  "extents": "|o|ne\n",
+  "cursors": "^one\n"
+ },
+ {
+  "name": "earlier across branch",
+  "text": "abc\n",
+  "keys": "d d u x d alt+u",
+  "extents": "|c|\n",
+  "cursors": "^c\n"
+ },
+ {
+  "name": "earlier across branch twice",
+  "text": "abc\n",
+  "keys": "d d u x d alt+u alt+u",
+  "extents": "|b|c\n",
+  "cursors": "^bc\n"
+ },
+ {
+  "name": "later after earlier",
+  "text": "one two three\n",
+  "keys": "d w d alt+u alt+u alt+U",
+  "extents": "|n|e two three\n",
+  "cursors": "^ne two three\n"
+ },
+ {
+  "name": "later across branch",
+  "text": "abc\n",
+  "keys": "d d u x d u u alt+U",
+  "extents": "|b|c\n",
+  "cursors": "^bc\n"
+ },
+ {
+  "name": "later across branch twice",
+  "text": "abc\n",
+  "keys": "d d u x d u u alt+U alt+U",
+  "extents": "|c|\n",
+  "cursors": "^c\n"
+ },
+ {
+  "name": "later at newest",
+  "text": "abc\n",
+  "keys": "d alt+U",
+  "extents": "|b|c\n",
+  "cursors": "^bc\n"
+ },
+ {
+  "name": "earlier then u",
+  "text": "abc\n",
+  "keys": "d d u x d alt+u u",
+  "extents": "|b|c\n",
+  "cursors": "^bc\n"
+ },
+ {
+  "name": "earlier insert",
+  "text": "abc\n",
+  "keys": "i x y esc a z esc alt+u",
+  "extents": "xy|ab|c\n",
+  "cursors": "xya^bc\n"
  }
 ]

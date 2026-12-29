@@ -262,6 +262,39 @@ func (e *Editor) Undo(count int) {
 	}
 }
 
+// Earlier jumps back count revisions in the order they were made,
+// across undo branches (Helix's earlier).
+func (e *Editor) Earlier(count int) { e.travel(count, true) }
+
+// Later jumps forward count revisions in the order they were made.
+func (e *Editor) Later(count int) { e.travel(count, false) }
+
+func (e *Editor) travel(count int, earlier bool) {
+	e.Commit()
+	for i := 0; i < max(count, 1); i++ {
+		var steps []text.Step
+		var ok bool
+		if earlier {
+			steps, ok = e.history.Earlier(1)
+		} else {
+			steps, ok = e.history.Later(1)
+		}
+		if !ok {
+			if earlier {
+				e.Message = "Already at oldest change"
+			} else {
+				e.Message = "Already at newest change"
+			}
+			return
+		}
+		for _, s := range steps {
+			e.text = s.Changes.Apply(e.text)
+			e.changed(s.Changes)
+			e.SetSelection(s.Selection)
+		}
+	}
+}
+
 // Redo steps forward count revisions.
 func (e *Editor) Redo(count int) {
 	e.Commit()
