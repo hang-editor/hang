@@ -214,3 +214,30 @@ func TestOptionCommands(t *testing.T) {
 		t.Errorf("indent-style: %q", m.message)
 	}
 }
+
+func TestExecuteBinding(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.execute(hang.normal, "space G", "set scrolloff 7"),
+		hang.execute(hang.normal, "space B", ":no-such-command"),
+	])
+}
+`), "one two")
+	if m.isError {
+		t.Fatalf("config failed: %s", m.message)
+	}
+	press(m, "space G")
+	if m.scrolloff != 7 || m.isError {
+		t.Errorf("scrolloff %d, message %q", m.scrolloff, m.message)
+	}
+	press(m, "space B")
+	if !m.isError || !strings.Contains(m.message, "no-such-command") {
+		t.Errorf("an unknown command: %q", m.message)
+	}
+	sized(m, 80, 40)
+	press(m, "esc space")
+	if !strings.Contains(frame(m), ":set scrolloff 7") {
+		t.Errorf("the space popup shows the line as help:\n%s", frame(m))
+	}
+}

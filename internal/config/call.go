@@ -36,6 +36,9 @@ type Notify struct{ Message string }
 // Run runs a built-in command by name.
 type Run struct{ Command string }
 
+// Execute runs a :-command line, such as "terminal lazygit".
+type Execute struct{ Line string }
+
 // Result is what a plugin call answered.
 type Result struct {
 	Effects []Effect
@@ -185,6 +188,8 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			out = append(out, Notify{Message: str(e.Lookup("message"))})
 		case "Run":
 			out = append(out, Run{Command: str(e.Lookup("command"))})
+		case "Execute":
+			out = append(out, Execute{Line: str(e.Lookup("line"))})
 		default:
 			return nil, fmt.Errorf("effect %d is a %s, not a hang.Effect", i, rt.TypeName(e))
 		}

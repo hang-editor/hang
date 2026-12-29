@@ -6,7 +6,7 @@ description: "Bind keys to built-in commands or to your own Zirric functions, an
 # Key bindings
 
 A config adds bindings to hang's [default keys](/keys). There are
-three kinds:
+four kinds:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
@@ -15,6 +15,8 @@ fn configure(config: hang.Config) -> hang.Config {
 		hang.Command(hang.normal, "space w", "move_next_word_start"),
 		// keys → a Zirric function, with a help text for menus
 		hang.Binding(hang.normal, "space p", "Parenthesize selections", parens),
+		// keys → a command line, as typed after `:`
+		hang.execute(hang.normal, "space G", "terminal lazygit"),
 		// keys → nothing
 		hang.Unbind(hang.normal, "Z"),
 	])
@@ -62,6 +64,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Select(spans)` | replace the selections |
 | `hang.Notify(message)` | show a message in the status line |
 | `hang.Run(command)` | run a built-in command by name |
+| `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
 
 Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
 transform)` is the common case: it replaces every selection's text with

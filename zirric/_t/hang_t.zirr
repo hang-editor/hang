@@ -37,6 +37,17 @@ fn testBind() -> Result {
 	return assert.equal(1, len(config.bindings))
 }
 
+@tests.Test()
+fn testExecute() -> Result {
+	const binding = hang.execute(hang.normal, "space G", "terminal lazygit")
+	switch binding {
+	case is hang.Binding:
+		return assert.equal([hang.Execute("terminal lazygit")], binding.run(fakeContext(["", ""])))
+	case _:
+		return assert.equal("a hang.Binding", "another bind")
+	}
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

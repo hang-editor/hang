@@ -125,8 +125,7 @@ func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd {
 	ch := host.Call(p, snap)
 	select {
 	case r := <-ch:
-		m.applyPlugin(r)
-		return nil
+		return m.applyPlugin(r)
 	case <-time.After(m.opts.PluginWait):
 		m.busy = p.Name
 		return func() tea.Msg { return pluginDone{result: <-ch, b: b, version: version, host: host} }
@@ -142,18 +141,20 @@ func (m *Model) pluginDone(d pluginDone) tea.Cmd {
 		m.fail("a slow plugin's answer was dropped: the text changed or another buffer is shown")
 		return nil
 	}
-	m.applyPlugin(d.result)
+	cmd := m.applyPlugin(d.result)
 	m.scroll()
-	return nil
+	return cmd
 }
 
 // applyPlugin performs a plugin's effects in order, stopping at the first
-// that fails. Its edits become one undo step.
-func (m *Model) applyPlugin(r config.Result) {
+// that fails. Its edits become one undo step. Commands that :-lines
+// started are returned.
+func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 	if r.Err != nil {
 		m.fail("plugin " + oneLine(r.Err.Error()))
-		return
+		return nil
 	}
+	var cmds []tea.Cmd
 	for _, eff := range r.Effects {
 		var err error
 		switch eff := eff.(type) {
@@ -170,6 +171,14 @@ func (m *Model) applyPlugin(r config.Result) {
 				break
 			}
 			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
+		case config.Execute:
+			if !m.b.ed.Mode().Insert {
+				m.b.ed.Commit() // the line may show another buffer
+			}
+			cmds = append(cmds, m.runCommand(strings.TrimPrefix(eff.Line, ":")))
+			if m.isError {
+				err = errors.New(m.message)
+			}
 		}
 		if err != nil {
 			m.fail("plugin: " + err.Error())
@@ -179,6 +188,7 @@ func (m *Model) applyPlugin(r config.Result) {
 	if !m.b.ed.Mode().Insert {
 		m.b.ed.Commit()
 	}
+	return tea.Batch(cmds...)
 }
 
 // oneLine shortens a message to its first line, for the status line.
