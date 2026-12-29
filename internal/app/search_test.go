@@ -101,3 +101,39 @@ func TestChangedFilePicker(t *testing.T) {
 		t.Errorf("opened %q", m.b.path)
 	}
 }
+
+func TestChangedFilePreviewShowsTheDiff(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"edit.txt": "one\ntwo\n", "gone.txt": "bye\n"})
+	git(t, dir, "init", "-q")
+	git(t, dir, "add", ".")
+	git(t, dir, "commit", "-q", "-m", "first")
+	os.WriteFile(filepath.Join(dir, "edit.txt"), []byte("one\nTWO\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "new.txt"), []byte("fresh\n"), 0o644)
+	os.Remove(filepath.Join(dir, "gone.txt"))
+	m, err := Open([]string{filepath.Join(dir, "edit.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	sized(m, 120, 24)
+	d.press("space g")
+	d.until("listed", func() bool { return m.picker != nil && !m.picker.Loading })
+	preview := func(name string) *preview {
+		m.picker.SetQuery(name)
+		it, _ := m.picker.Selected()
+		return m.previewOf(it.Value)
+	}
+	p := preview("edit")
+	if p == nil || !p.diff || strings.Join(p.lines, "|") != "@@ -1,2 +1,2 @@| one|-two|+TWO" {
+		t.Fatalf("edit.txt preview: %+v", p)
+	}
+	if f := frame(m); !strings.Contains(f, "+TWO") || !strings.Contains(f, "(changes)") {
+		t.Errorf("the diff is not drawn:\n%s", f)
+	}
+	if p := preview("new"); p == nil || p.diff || !strings.Contains(p.text.String(), "fresh") {
+		t.Errorf("an untracked file shows its text: %+v", p)
+	}
+	if p := preview("gone"); p == nil || !p.diff || !strings.Contains(strings.Join(p.lines, "|"), "-bye") {
+		t.Errorf("a deleted file shows what went: %+v", p)
+	}
+}

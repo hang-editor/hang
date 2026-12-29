@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -31,6 +32,8 @@ type preview struct {
 	line  int    // the line to show and mark, -1 for none
 	note  string // instead of text: a folder's entries, "binary", an error
 	lines []string
+	// diff colors lines by their first character, as a diff's.
+	diff bool
 }
 
 // previewCache keeps files read for previews by path; pickers drop it.
@@ -56,6 +59,9 @@ func (m *Model) previewOf(v any) *preview {
 		}
 		path, line = v.file.path, v.line
 	case changedItem:
+		if p := m.diffPreview(v.path); p != nil {
+			return p
+		}
 		if v.deleted {
 			return &preview{title: v.path, note: "deleted"}
 		}
@@ -191,7 +197,18 @@ func (m *Model) renderPreview(p *preview, width, height int) string {
 				out = out[:rows+1]
 				break
 			}
-			out = append(out, cutWidth(l, inner))
+			l = cutWidth(l, inner)
+			if p.diff {
+				switch {
+				case strings.HasPrefix(l, "+"):
+					l = styleAdded.Render(l)
+				case strings.HasPrefix(l, "-"):
+					l = styleDeleted.Render(l)
+				case strings.HasPrefix(l, "@@"):
+					l = stylePopupKey.Render(l)
+				}
+			}
+			out = append(out, l)
 		}
 	default:
 		n := p.text.LenLines()
@@ -268,4 +285,36 @@ func cutWidth(s string, width int) string {
 		w += rw
 	}
 	return s
+}
+
+// diffPreview is a changed file's diff against HEAD, staged and unstaged
+// changes alike, without git's file header; nil when git shows none (a
+// file it does not track). Read once per picker.
+func (m *Model) diffPreview(path string) *preview {
+	key := "diff:" + path
+	if p, ok := m.previews[key]; ok {
+		return p
+	}
+	if m.previews == nil {
+		m.previews = previewCache{}
+	}
+	var p *preview
+	out, err := exec.Command("git", "-C", filepath.Dir(path), "diff", "--no-color", "--no-ext-diff", "HEAD", "--", filepath.Base(path)).Output()
+	if err == nil && len(out) > 0 {
+		var lines []string
+		header := true
+		for _, l := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
+			if strings.HasPrefix(l, "@@") {
+				header = false
+			}
+			if !header {
+				lines = append(lines, strings.ReplaceAll(l, "\t", "    "))
+			}
+		}
+		if len(lines) > 0 {
+			p = &preview{title: displayPath(path) + " (changes)", lines: lines, line: -1, diff: true}
+		}
+	}
+	m.previews[key] = p
+	return p
 }
