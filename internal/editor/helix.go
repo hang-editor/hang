@@ -696,6 +696,13 @@ func HelixModes() []*Mode {
 	space.MustBind("a", CodeAction)
 	space.MustBind("f", FilePicker)
 	space.MustBind("b", BufferPicker)
+	space.MustBind("F", FilePickerInCurrentDirectory)
+	space.MustBind("j", JumplistPicker)
+	space.MustBind("'", LastPicker)
+	space.MustBind("?", CommandPalette)
+	if err := space.BindSubmap("w", win); err != nil {
+		panic(err)
+	}
 	space.MustBind("y", YankToClipboard)
 	space.MustBind("Y", YankMainSelectionToClipboard)
 	space.MustBind("p", PasteClipboardAfter)

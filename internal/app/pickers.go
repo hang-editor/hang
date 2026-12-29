@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -10,6 +11,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
 
@@ -47,10 +50,88 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 			items = append(items, picker.Item{Label: label, Value: b})
 		}
 		m.picker.SetItems(items)
+	case "files_here":
+		dir := m.opts.Root
+		if m.b.path != "" {
+			dir = filepath.Dir(m.b.path)
+		}
+		return m.filePicker(dir)
+	case "jumps":
+		m.jumplistPicker()
+	case "commands":
+		m.commandPalette()
+	case "last":
+		if m.lastPicker.p == nil {
+			m.fail("no last picker")
+			return nil
+		}
+		m.picker, m.pickerKind, m.pickedRoot = m.lastPicker.p, m.lastPicker.kind, m.lastPicker.root
 	default:
 		return m.lspPicker(kind)
 	}
 	return nil
+}
+
+type lastPicker struct {
+	p          *picker.Picker
+	kind, root string
+}
+
+// closePicker closes the picker, keeping it for space ' (but not a
+// server's question, which is answered once).
+func (m *Model) closePicker() {
+	if m.picker != nil && m.pickerKind != "ask" {
+		m.lastPicker = lastPicker{m.picker, m.pickerKind, m.pickedRoot}
+	}
+	m.picker = nil
+}
+
+// jumpItem is a jump of the window's jump list.
+type jumpItem struct{ j editor.Jump }
+
+// jumplistPicker lists the window's jumps, newest first, as Helix's
+// jumplist_picker.
+func (m *Model) jumplistPicker() {
+	m.picker, m.pickerKind = picker.New("Jumplist"), "jumps"
+	m.picker.Ordered = true
+	jumps := m.b.ed.Jumps.All()
+	items := make([]picker.Item, 0, len(jumps))
+	for i := len(jumps) - 1; i >= 0; i-- {
+		j := jumps[i]
+		b, _ := j.Doc.(*buffer)
+		if b == nil || m.bufferIndex(b) < 0 {
+			continue
+		}
+		t := b.ed.Text()
+		r := j.Sel.PrimaryRange()
+		pos := min(r.Cursor(t), t.Len())
+		line := t.ByteToLine(pos)
+		label := fmt.Sprintf("%s:%d  %s", b.name(), line+1, strings.TrimSpace(t.Slice(t.LineStart(line), t.LineEnd(line))))
+		items = append(items, picker.Item{Label: label, Value: jumpItem{j}})
+	}
+	m.picker.SetItems(items)
+}
+
+// commandItem is a command of the palette.
+type commandItem struct{ cmd keys.Command }
+
+// commandPalette lists every built-in command with its help, as Helix's
+// command_palette; choosing one runs it.
+func (m *Model) commandPalette() {
+	m.picker, m.pickerKind = picker.New("Commands"), "commands"
+	var items []picker.Item
+	for _, name := range editor.CommandNames() {
+		c, _ := editor.CommandByName(name)
+		help := ""
+		switch c := c.(type) {
+		case *editor.Motion:
+			help = c.Help
+		case *editor.Action:
+			help = c.Help
+		}
+		items = append(items, picker.Item{Label: name + "  " + help, Value: commandItem{c}})
+	}
+	m.picker.SetItems(items)
 }
 
 func (m *Model) filesListed(msg filesListed) {
@@ -79,11 +160,23 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		if m.pickerKind == "ask" {
 			m.answer(-1)
 		}
-		m.picker = nil
+		m.closePicker()
 	case picker.Choose:
 		item, _ := m.picker.Selected()
-		m.picker = nil
+		m.closePicker()
 		switch v := item.Value.(type) {
+		case jumpItem:
+			b, _ := v.j.Doc.(*buffer)
+			if b == nil || m.bufferIndex(b) < 0 {
+				m.fail("that buffer is closed")
+				return nil
+			}
+			m.b.ed.PushJump()
+			m.showOnly(b)
+			b.ed.RestoreJump(v.j)
+		case commandItem:
+			m.b.ed.Execute(v.cmd, editor.Ctx{})
+			return m.effects()
 		case *buffer:
 			m.show(v)
 		case locationItem:

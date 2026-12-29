@@ -62,6 +62,10 @@ var (
 	BufferPicker = &Action{Name: "buffer_picker", Help: "Open buffer picker", Run: func(e *Editor, c Ctx) {
 		e.Emit(OpenPicker{Kind: "buffers"})
 	}}
+	FilePickerInCurrentDirectory = pickerAction("file_picker_in_current_buffer_directory", "files_here", "Open file picker at current buffer's directory")
+	JumplistPicker               = pickerAction("jumplist_picker", "jumps", "Open jumplist picker")
+	LastPicker                   = pickerAction("last_picker", "last", "Open last picker")
+	CommandPalette               = pickerAction("command_palette", "commands", "Open command palette")
 )
 
 // WindowCommand asks the program to split, close or move between windows.

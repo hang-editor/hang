@@ -125,3 +125,6 @@ var (
 		e.PushJump()
 	}}
 )
+
+// All lists the jumps, oldest first.
+func (l *JumpList) All() []Jump { return append([]Jump(nil), l.jumps...) }

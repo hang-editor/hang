@@ -93,6 +93,8 @@ type Model struct {
 	// picker is open over the text, or nil.
 	picker     *picker.Picker
 	pickerKind string
+	// lastPicker is the picker closed last, which space ' reopens.
+	lastPicker lastPicker
 
 	width, height int
 
