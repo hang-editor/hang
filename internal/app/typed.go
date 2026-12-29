@@ -149,6 +149,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.resetDiffChange()
 	case "lsp-stop":
 		m.stopBufferServers(args)
+	case "color-presentation":
+		return m.colorPresentations(), true
 	case "config-open":
 		if m.opts.ConfigDir == "" {
 			m.fail("no config folder")

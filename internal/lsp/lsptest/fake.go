@@ -442,6 +442,15 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			}
 		}
 		return out, nil
+	case "textDocument/colorPresentation": // rgb(…) over the color, or #RRGGBB
+		var p lsp.ColorPresentationParams
+		json.Unmarshal(req.Params, &p)
+		ch := func(v float64) int { return int(v*255 + 0.5) }
+		rgb := fmt.Sprintf("rgb(%d, %d, %d)", ch(p.Color.Red), ch(p.Color.Green), ch(p.Color.Blue))
+		return []lsp.ColorPresentation{
+			{Label: rgb, TextEdit: &lsp.TextEdit{Range: p.Range, NewText: rgb}},
+			{Label: fmt.Sprintf("#%02X%02X%02X", ch(p.Color.Red), ch(p.Color.Green), ch(p.Color.Blue))},
+		}, nil
 	case "textDocument/documentColor": // #rrggbb
 		var p lsp.DocumentColorParams
 		json.Unmarshal(req.Params, &p)

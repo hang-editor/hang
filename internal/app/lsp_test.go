@@ -1718,3 +1718,42 @@ func TestWorkspaceSymbolResolve(t *testing.T) {
 		t.Errorf("not resolved: %q", got)
 	}
 }
+
+func TestColorPresentation(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "c = #ff8000\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	txt := func() string { return m.b.ed.Text().String() }
+
+	// Outside a color there is nothing to choose.
+	d.press(": " + keysOfText("color-presentation") + " enter")
+	d.until("the failure", func() bool { return strings.Contains(m.message, "no color at the cursor") })
+
+	d.press("f #")
+	d.press(": " + keysOfText("color-presentation") + " enter")
+	d.until("the picker", func() bool { return m.picker != nil && m.pickerKind == "color_presentations" && m.picker.Len() == 2 })
+	if got := m.picker.Matches(); got[0] != "rgb(255, 128, 0)" || got[1] != "#FF8000" {
+		t.Errorf("presentations %v", got)
+	}
+	d.press("enter")
+	if txt() != "c = rgb(255, 128, 0)\n" {
+		t.Errorf("with the edit: %q", txt())
+	}
+	d.press("u")
+	if txt() != "c = #ff8000\n" {
+		t.Errorf("one undo step: %q", txt())
+	}
+	// A presentation without an edit writes its label over the color.
+	d.press(": " + keysOfText("color-presentation") + " enter")
+	d.until("the picker again", func() bool { return m.picker != nil && m.picker.Len() == 2 })
+	d.press("down enter")
+	if txt() != "c = #FF8000\n" {
+		t.Errorf("with the label: %q", txt())
+	}
+}

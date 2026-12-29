@@ -463,6 +463,20 @@ func (c *Client) LinkedRanges(ctx context.Context, uri string, pos lsp.Position)
 // DocumentColor asks for the colors written in a document.
 const DocumentColor = "textDocument/documentColor"
 
+// ColorPresentation asks how a color could be written instead.
+const ColorPresentation = "textDocument/colorPresentation"
+
+// ColorPresentations lists the ways the color at info could be written.
+func (c *Client) ColorPresentations(ctx context.Context, uri string, info lsp.ColorInformation) ([]lsp.ColorPresentation, error) {
+	if !c.Supports(DocumentColor) {
+		return nil, ErrUnsupported
+	}
+	var out []lsp.ColorPresentation
+	err := c.Call(ctx, ColorPresentation, &lsp.ColorPresentationParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Color: info.Color, Range: info.Range}, &out)
+	return out, err
+}
+
 // Colors asks for a document's color literals.
 func (c *Client) Colors(ctx context.Context, uri string) ([]lsp.ColorInformation, error) {
 	if !c.Supports(DocumentColor) {
