@@ -11,6 +11,8 @@ selection. It speaks the Language Server Protocol out of the box, and its
 configuration and plugins are one [Zirric](https://zirric.knabel.dev)
 project.
 
+![hang opens a folder, edits every match at once, completes with gopls, runs the tests and shows the command palette](assets/demo.gif)
+
 - **Helix's keys.** Normal, insert and select mode, multiple cursors,
   `space` and `g` menus, text objects, registers and macros.
 - **Language servers.** Completion, hover, go to definition, references,
