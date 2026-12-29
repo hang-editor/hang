@@ -539,6 +539,49 @@ func HelixModes() []*Mode {
 	if err := normal.BindSubmap("ctrl+w", win); err != nil {
 		panic(err)
 	}
+	// Scrolling, and the view modes z and Z (which stays open).
+	for _, k := range []string{"ctrl+b", "pgup"} {
+		normal.MustBind(k, PageUp)
+	}
+	for _, k := range []string{"ctrl+f", "pgdown"} {
+		normal.MustBind(k, PageDown)
+	}
+	normal.MustBind("ctrl+u", PageCursorHalfUp)
+	normal.MustBind("ctrl+d", PageCursorHalfDown)
+	for _, sticky := range []bool{false, true} {
+		view := keys.New("View")
+		view.Sticky = sticky
+		for _, b := range []struct {
+			keys []string
+			a    *Action
+		}{
+			{[]string{"z", "c"}, AlignViewCenter},
+			{[]string{"t"}, AlignViewTop},
+			{[]string{"b"}, AlignViewBottom},
+			{[]string{"m"}, AlignViewMiddle},
+			{[]string{"k", "up"}, ScrollUp},
+			{[]string{"j", "down"}, ScrollDown},
+			{[]string{"ctrl+b", "pgup"}, PageUp},
+			{[]string{"ctrl+f", "pgdown"}, PageDown},
+			{[]string{"ctrl+u", "backspace"}, PageCursorHalfUp},
+			{[]string{"ctrl+d", "space"}, PageCursorHalfDown},
+			{[]string{"/"}, Search},
+			{[]string{"?"}, RSearch},
+			{[]string{"n"}, SearchNext},
+			{[]string{"N"}, SearchPrev},
+		} {
+			for _, k := range b.keys {
+				view.MustBind(k, b.a)
+			}
+		}
+		key := "z"
+		if sticky {
+			key = "Z"
+		}
+		if err := normal.BindSubmap(key, view); err != nil {
+			panic(err)
+		}
+	}
 	normal.MustBind(">", IndentLines)
 	normal.MustBind("<", UnindentLines)
 	normal.MustBind("=", FormatSelections)
@@ -619,6 +662,8 @@ func HelixModes() []*Mode {
 	insert.MustBind("tab", InsertTab)
 	insert.MustBind("ctrl+r", InsertRegister)
 	insert.MustBind("ctrl+x", Completion)
+	insert.MustBind("pgup", PageUp)
+	insert.MustBind("pgdown", PageDown)
 
 	return []*Mode{
 		{Name: "normal", Keys: normal, Motion: Select, Counts: true, RegisterKey: `"`},

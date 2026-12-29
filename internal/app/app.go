@@ -505,6 +505,8 @@ func (m *Model) effects() tea.Cmd {
 			cmds = append(cmds, m.gotoFiles(eff.Targets))
 		case editor.WindowCommand:
 			m.windowCommand(eff.Name)
+		case editor.Scroll:
+			m.scrollView(eff.Name, eff.Count)
 		case editor.LSPRequest:
 			switch eff.Name {
 			case "completion":
@@ -876,8 +878,7 @@ func (m *Model) scroll() {
 	t := w.b.ed.Text()
 	pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
-	const margin = 3
-	mg := min(margin, (h-1)/2)
+	mg := m.margin(h)
 	if line < w.top+mg {
 		w.top = max(line-mg, 0)
 	}

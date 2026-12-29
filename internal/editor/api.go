@@ -169,6 +169,8 @@ func builtinCommands() []keys.Command {
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,
 		VSplit, HSplit, RotateView, WClose, WOnly, JumpViewLeft, JumpViewDown, JumpViewUp, JumpViewRight,
+		PageUp, PageDown, HalfPageUp, HalfPageDown, PageCursorUp, PageCursorDown, PageCursorHalfUp, PageCursorHalfDown,
+		ScrollUp, ScrollDown, AlignViewTop, AlignViewCenter, AlignViewBottom, AlignViewMiddle,
 		SwapViewLeft, SwapViewDown, SwapViewUp, SwapViewRight, TransposeView, HSplitNew, VSplitNew,
 		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, SelectReferences, CodeLens, GotoFile, MatchBrackets, SelectTextobjectInner, SelectTextobjectAround, SurroundAdd, SurroundReplace, SurroundDelete, ExpandSelection, ShrinkSelection, GotoNextFunction, GotoPrevFunction, GotoNextClass, GotoPrevClass, Completion, FormatSelections, RenameSymbol, CodeAction,
 		SymbolPicker, WorkspaceSymbolPicker, DiagnosticsPicker, WorkspaceDiagnosticsPicker,

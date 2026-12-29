@@ -90,6 +90,38 @@ var (
 	VSplitNew     = windowAction("vsplit_new", "Vertical right split scratch buffer")
 )
 
+// Scroll asks the program to move the view of the focused window, which
+// only it knows the size of: page_up, page_down, half_page_up,
+// half_page_down, page_cursor_up, page_cursor_down, page_cursor_half_up,
+// page_cursor_half_down, scroll_up, scroll_down (Count lines),
+// align_view_top, align_view_center, align_view_bottom or
+// align_view_middle.
+type Scroll struct {
+	Name  string
+	Count int
+}
+
+func scrollAction(name, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(Scroll{name, c.Count}) }}
+}
+
+var (
+	PageUp             = scrollAction("page_up", "Move page up")
+	PageDown           = scrollAction("page_down", "Move page down")
+	HalfPageUp         = scrollAction("half_page_up", "Move half page up")
+	HalfPageDown       = scrollAction("half_page_down", "Move half page down")
+	PageCursorUp       = scrollAction("page_cursor_up", "Move page and cursor up")
+	PageCursorDown     = scrollAction("page_cursor_down", "Move page and cursor down")
+	PageCursorHalfUp   = scrollAction("page_cursor_half_up", "Move page and cursor half up")
+	PageCursorHalfDown = scrollAction("page_cursor_half_down", "Move page and cursor half down")
+	ScrollUp           = scrollAction("scroll_up", "Scroll view up")
+	ScrollDown         = scrollAction("scroll_down", "Scroll view down")
+	AlignViewTop       = scrollAction("align_view_top", "Align view top")
+	AlignViewCenter    = scrollAction("align_view_center", "Align view center")
+	AlignViewBottom    = scrollAction("align_view_bottom", "Align view bottom")
+	AlignViewMiddle    = scrollAction("align_view_middle", "Align view middle")
+)
+
 // LSPRequest asks the program to send a language server request about the
 // primary cursor: "definition", "declaration", "type_definition",
 // "implementation", "references" or "hover".

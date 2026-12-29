@@ -1,0 +1,112 @@
+package app
+
+import (
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// scrollMargin is how many lines stay visible above and below the cursor
+// (Helix's scrolloff), less in small windows.
+const scrollMargin = 3
+
+func (m *Model) margin(h int) int { return min(scrollMargin, (h-1)/2) }
+
+// scrollView runs a view command, as Helix's commands of the same names.
+func (m *Model) scrollView(name string, count int) {
+	h := m.textHeight()
+	switch name {
+	case "page_up":
+		m.scrollBy(-h, false)
+	case "page_down":
+		m.scrollBy(h, false)
+	case "half_page_up":
+		m.scrollBy(-h/2, false)
+	case "half_page_down":
+		m.scrollBy(h/2, false)
+	case "page_cursor_up":
+		m.scrollBy(-h, true)
+	case "page_cursor_down":
+		m.scrollBy(h, true)
+	case "page_cursor_half_up":
+		m.scrollBy(-h/2, true)
+	case "page_cursor_half_down":
+		m.scrollBy(h/2, true)
+	case "scroll_up":
+		m.scrollBy(-max(count, 1), false)
+	case "scroll_down":
+		m.scrollBy(max(count, 1), false)
+	case "align_view_top", "align_view_center", "align_view_bottom":
+		w := m.win
+		t := w.b.ed.Text()
+		line := t.ByteToLine(w.b.ed.Selection().PrimaryRange().Cursor(t))
+		rel := 0
+		switch name {
+		case "align_view_center":
+			rel = (h - 1) / 2
+		case "align_view_bottom":
+			rel = h - 1
+		}
+		w.top = max(line-rel, 0)
+		m.scroll() // the margin still holds
+	case "align_view_middle":
+		w := m.win
+		t := w.b.ed.Text()
+		pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
+		col := editor.VisualColumn(t, pos, w.b.ed.TabWidth()) + m.hintWidth(w.b, t.LineStart(t.ByteToLine(pos)), pos)
+		w.left = max(col-max(w.w-gutterWidth(w.b), 1)/2, 0)
+	}
+}
+
+// scrollBy moves the view n lines (up for n < 0). With cursor, every
+// selection moves along, keeping its column (extending in select mode);
+// without, only a primary cursor the view leaves is put at its edge,
+// inside the margin, as a point (or extended to there in select mode).
+func (m *Model) scrollBy(n int, cursor bool) {
+	w := m.win
+	ed := w.b.ed
+	t := ed.Text()
+	h := m.textHeight()
+	w.top = max(0, min(w.top+n, t.LenLines()-1))
+	extend := ed.Mode().Name == "select"
+	if cursor {
+		sel := ed.Selection()
+		ranges := make([]text.Range, len(sel.Ranges))
+		for i, r := range sel.Ranges {
+			ranges[i], _ = editor.MoveVertically(t, r, abs(n), n > 0, extend, -1, ed.TabWidth())
+		}
+		ed.SetSelection(text.Selection{Ranges: ranges, Primary: sel.Primary}.EnsureInvariants(t))
+		m.scroll()
+		return
+	}
+	mg := m.margin(h)
+	sel := ed.Selection()
+	r := sel.PrimaryRange()
+	cur := r.Cursor(t)
+	var head int
+	if n > 0 {
+		head = t.LineStart(min(w.top+mg, t.LenLines()-1))
+		if head <= cur {
+			return
+		}
+	} else {
+		head = t.LineStart(min(w.top+h-mg-1, t.LenLines()-1))
+		if head >= cur {
+			return
+		}
+	}
+	anchor := head
+	if extend {
+		anchor = r.Anchor
+	}
+	sel.Ranges = append([]text.Range(nil), sel.Ranges...)
+	sel.Ranges[sel.Primary] = text.Range{Anchor: anchor, Head: head}
+	ed.SetSelection(sel.EnsureInvariants(t))
+	m.scroll()
+}
+
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
+}
