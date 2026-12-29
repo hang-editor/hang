@@ -99,6 +99,7 @@ var (
 	GotoImplementation = lspAction("goto_implementation", "implementation", "Goto implementation")
 	GotoReference      = lspAction("goto_reference", "references", "Goto references")
 	Hover              = lspAction("hover", "hover", "Show docs for item under cursor")
+	SelectReferences   = lspAction("select_references_to_symbol_under_cursor", "select_references", "Select symbol references")
 )
 
 // Completion asks for the completion menu, as Helix's ctrl+x in insert

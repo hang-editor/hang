@@ -22,12 +22,13 @@ const requestTimeout = 10 * time.Second
 var requests = map[string]struct {
 	method, what, title string
 }{
-	"definition":      {hlsp.Definition, "definition", "Definitions"},
-	"declaration":     {hlsp.Declaration, "declaration", "Declarations"},
-	"type_definition": {hlsp.TypeDefinition, "type definition", "Type definitions"},
-	"implementation":  {hlsp.Implementation, "implementation", "Implementations"},
-	"references":      {hlsp.References, "reference", "References"},
-	"hover":           {hlsp.Hover, "hover", ""},
+	"definition":        {hlsp.Definition, "definition", "Definitions"},
+	"declaration":       {hlsp.Declaration, "declaration", "Declarations"},
+	"type_definition":   {hlsp.TypeDefinition, "type definition", "Type definitions"},
+	"implementation":    {hlsp.Implementation, "implementation", "Implementations"},
+	"references":        {hlsp.References, "reference", "References"},
+	"hover":             {hlsp.Hover, "hover", ""},
+	"select_references": {hlsp.DocumentHighlight, "highlights", ""},
 }
 
 type (
@@ -70,9 +71,13 @@ func (m *Model) lspRequest(name string) tea.Cmd {
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 		defer cancel()
-		if name == "hover" {
+		switch name {
+		case "hover":
 			s, err := c.HoverText(ctx, uri, pos)
 			return lspHover{b, version, s, err}
+		case "select_references":
+			rs, err := c.Highlights(ctx, uri, pos)
+			return lspHighlights{b, version, t, c.Encoding, rs, err}
 		}
 		locs, err := c.Locations(ctx, req.method, uri, pos)
 		return lspLocations{name, c, locs, err}
@@ -222,4 +227,42 @@ func renderHover(s string, width, height int) string {
 		w = max(w, lipgloss.Width(r))
 	}
 	return styleHover.Render(lipgloss.NewStyle().Width(w).Render(strings.Join(rows, "\n")))
+}
+
+type lspHighlights struct {
+	b       *buffer
+	version int
+	base    text.Rope
+	enc     lsp.PositionEncodingKind
+	ranges  []lsp.Range
+	err     error
+}
+
+// lspHighlights selects every use of the symbol, as Helix's
+// select_references_to_symbol_under_cursor: the use under the cursor is
+// the primary selection.
+func (m *Model) lspHighlights(msg lspHighlights) {
+	switch {
+	case msg.err != nil:
+		m.fail("highlights: " + oneLine(msg.err.Error()))
+		return
+	case msg.b != m.b || msg.version != m.b.ed.Version():
+		return // the text or the buffer changed meanwhile
+	case len(msg.ranges) == 0:
+		m.message = "No references found."
+		return
+	}
+	ed := msg.b.ed
+	t := ed.Text()
+	cur := ed.Selection().PrimaryRange().Cursor(t)
+	sel := text.Selection{}
+	for _, r := range msg.ranges {
+		from := hlsp.Offset(msg.base, r.Start, msg.enc)
+		to := hlsp.Offset(msg.base, r.End, msg.enc)
+		if from <= cur && cur < to {
+			sel.Primary = len(sel.Ranges)
+		}
+		sel.Ranges = append(sel.Ranges, text.Range{Anchor: from, Head: to})
+	}
+	ed.SetSelection(sel.EnsureInvariants(t))
 }

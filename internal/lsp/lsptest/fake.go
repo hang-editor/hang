@@ -110,10 +110,11 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"documentSymbolProvider":          true,
 			"semanticTokensProvider": map[string]any{"full": true,
 				"legend": map[string]any{"tokenTypes": []string{"keyword", "function", "variable"}, "tokenModifiers": []string{"static", "readonly"}}},
-			"workspaceSymbolProvider": true,
-			"inlayHintProvider":       true,
-			"codeActionProvider":      map[string]any{"resolveProvider": true},
-			"executeCommandProvider":  map[string]any{"commands": []string{"fake.makeFile"}}},
+			"workspaceSymbolProvider":   true,
+			"inlayHintProvider":         true,
+			"documentHighlightProvider": true,
+			"codeActionProvider":        map[string]any{"resolveProvider": true},
+			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
 	case "initialized":
 	case "textDocument/didOpen":
@@ -174,6 +175,18 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		json.Unmarshal(req.Params, &p)
 		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
 		return f.occurrences(string(p.TextDocument.URI), word), nil
+	case "textDocument/documentHighlight": // the word's uses in this document
+		var p lsp.DocumentHighlightParams
+		json.Unmarshal(req.Params, &p)
+		uri := string(p.TextDocument.URI)
+		word, _, _ := f.wordAt(uri, p.Position)
+		out := []map[string]any{}
+		for _, l := range f.occurrences(uri, word) {
+			if string(l.URI) == uri {
+				out = append(out, map[string]any{"range": l.Range, "kind": 1})
+			}
+		}
+		return out, nil
 	case "textDocument/completion":
 		var p lsp.CompletionParams
 		json.Unmarshal(req.Params, &p)

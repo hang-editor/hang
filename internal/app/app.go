@@ -309,6 +309,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspHover(msg)
 	case lspCompleted:
 		m.lspCompleted(msg)
+	case lspHighlights:
+		m.lspHighlights(msg)
 	case lspItem:
 		m.lspItem(msg)
 	case lspTokens:

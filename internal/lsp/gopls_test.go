@@ -56,6 +56,10 @@ func TestGopls(t *testing.T) {
 					t.Fatal(err)
 				}
 				t.Logf("inlay hints %+v", hints)
+				uses, err := c.Highlights(ctx, hlsp.URI(path), lsp.Position{Line: 4, Character: 16})
+				if err != nil || len(uses) != 2 {
+					t.Errorf("highlights of x: %v %v", uses, err)
+				}
 				if len(hints) < 2 {
 					t.Error("gopls should hint the type of x and the parameter n")
 				}

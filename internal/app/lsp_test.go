@@ -824,3 +824,35 @@ func TestSnippetTabstops(t *testing.T) {
 		t.Errorf("after the snippet: %q", line())
 	}
 }
+
+func TestSelectReferences(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one two one\n+ none one\n", "b.fake": "one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "b.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("both documents open", func() bool {
+		return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	d.press("w w w") // the second "one"
+	d.press("space h")
+	d.until("the uses selected", func() bool { return len(m.b.ed.Selection().Ranges) > 1 || m.message != "" })
+	sel := m.b.ed.Selection()
+	var got []string
+	for _, r := range sel.Ranges {
+		got = append(got, fmt.Sprintf("%d-%d", r.From(), r.To()))
+	}
+	// Whole words in this document only; "none" is not a use.
+	if strings.Join(got, " ") != "0-3 8-11 19-22" || sel.Primary != 1 {
+		t.Errorf("selected %v, primary %d", got, sel.Primary)
+	}
+
+	d.press(", j g h space h") // on the "+"
+	d.until("the message", func() bool { return m.message != "" })
+	if m.message != "No references found." {
+		t.Errorf("message %q", m.message)
+	}
+}

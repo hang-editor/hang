@@ -44,6 +44,8 @@ func (c *Client) Supports(method string) bool {
 		return caps.ReferencesProvider != nil
 	case Hover:
 		return caps.HoverProvider != nil
+	case DocumentHighlight:
+		return caps.DocumentHighlightProvider != nil
 	case Completion:
 		return caps.CompletionProvider != nil
 	case SemanticTokens:
@@ -183,4 +185,28 @@ func hoverContents(raw json.RawMessage) string {
 		}
 	}
 	return strings.Join(parts, "\n\n")
+}
+
+// DocumentHighlight asks for the uses of the symbol at a position in its
+// document.
+const DocumentHighlight = "textDocument/documentHighlight"
+
+// Highlights returns the ranges of the symbol's uses in the document.
+func (c *Client) Highlights(ctx context.Context, uri string, pos lsp.Position) ([]lsp.Range, error) {
+	if !c.Supports(DocumentHighlight) {
+		return nil, ErrUnsupported
+	}
+	var res []struct {
+		Range lsp.Range `json:"range"`
+	}
+	params := &lsp.DocumentHighlightParams{TextDocumentPositionParams: lsp.TextDocumentPositionParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Position: pos}}
+	if err := c.Call(ctx, DocumentHighlight, params, &res); err != nil {
+		return nil, err
+	}
+	out := make([]lsp.Range, len(res))
+	for i, h := range res {
+		out[i] = h.Range
+	}
+	return out, nil
 }
