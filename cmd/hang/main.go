@@ -4,6 +4,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -49,7 +50,7 @@ func run(args []string) error {
 			args = []string{"."}
 		}
 	}
-	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults()})
+	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults(), DiskPoll: time.Second})
 	if err != nil {
 		return err
 	}

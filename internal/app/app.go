@@ -106,6 +106,8 @@ type buffer struct {
 	ed    *editor.Editor
 	path  string
 	saved int // the editor revision last written to path
+	// stamp is what the file looked like when last read or written.
+	stamp stamp
 
 	// Highlighting: hl moves with every edit; lexed is the version last
 	// lexed, and lexing is true while a lexer runs.
@@ -171,6 +173,9 @@ type Options struct {
 	// PluginWait is how long a key press waits for a plugin before going on
 	// without it; the default is 50 ms.
 	PluginWait time.Duration
+	// DiskPoll is how often open files are checked for changes made
+	// elsewhere; zero never checks.
+	DiskPoll time.Duration
 }
 
 // Open loads files into a new model, showing the first. A missing file
@@ -226,6 +231,7 @@ func (m *Model) addBuffer(path, contents string) *buffer {
 		lexer: syntax.Lexer(path, contents), hl: syntax.Highlights{Version: ed.Version()}, lexed: -1,
 		sem: syntax.Highlights{Version: ed.Version()}, semAsked: -1, hints: hints{version: ed.Version()}, hintsAsked: -1, outlineAsked: -1}
 	ed.SetIndent(b.config.IndentUnit(ed.Indent()))
+	b.stamp = stampOf(path)
 	m.bufs = append(m.bufs, b)
 	return b
 }
@@ -284,7 +290,7 @@ func (m *Model) Init() tea.Cmd {
 		m.startPicker = false
 		pick = m.openPicker("files")
 	}
-	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.attachServers(), pick)
+	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.tickDisk(), m.attachServers(), pick)
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -355,6 +361,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		if msg.srv.client == nil && !m.quitting {
 			return m.startServer(msg.srv)
 		}
+	case diskTick:
+		return tea.Batch(m.checkDisk(), m.tickDisk())
+	case diskChecked:
+		m.diskChecked(msg)
 	case recoveryTick:
 		return tea.Batch(m.saveRecovery(), m.tickRecovery())
 	case recoveryWritten:
@@ -508,6 +518,10 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.dropRecovery(b) // the changes are thrown away on purpose
 		}
 		return m.quit()
+	case "reload", "rl":
+		m.reloadCommand(false)
+	case "reload-all", "rla":
+		m.reloadCommand(true)
 	case "move", "mv":
 		return m.move(strings.Join(args, " "))
 	case "lsp-restart":
@@ -619,6 +633,7 @@ func (m *Model) write(args []string) bool {
 		m.filesChanged(hlsp.FileChange{Path: m.b.path, Type: lsp.Changed})
 	}
 	m.b.saved = m.b.ed.Revision()
+	m.b.stamp = stampOf(m.b.path)
 	m.dropRecovery(m.b)
 	m.didSave(m.b)
 	m.b.baseState = baseUnknown

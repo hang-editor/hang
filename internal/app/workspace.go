@@ -117,6 +117,7 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 		m.detach(b)
 		b.path, b.ed.Path, b.lspChecked = to, to, false
 		b.config = m.editorConfig(to)
+		b.stamp = stampOf(to)
 	}
 	return nil
 }
