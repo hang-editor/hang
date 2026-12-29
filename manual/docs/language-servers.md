@@ -11,18 +11,22 @@ root. The root is the nearest folder with one of the server's root
 markers. Installed a server while hang runs? `:lsp-restart` restarts the
 buffer's servers and starts any that were installed since.
 
-| Server | Files | Root markers |
-|---|---|---|
-| `gopls` | `.go`, `go.mod`, `go.work` | `go.work`, `go.mod`, `.git` |
-| `zirric lsp` | `.zirr` | `Cavefile`, `.git` |
-| `lithia lsp stdio` | `.lithia` | `Potfile`, `.git` |
-| `rust-analyzer` | `.rs` | `Cargo.toml`, `.git` |
-| `typescript-language-server --stdio` | `.ts` `.tsx` `.js` `.jsx` `.mjs` `.cjs` | `package.json`, `tsconfig.json`, `.git` |
-| `pyright-langserver --stdio` | `.py` | `pyproject.toml`, `setup.py`, `.git` |
-| `clangd` | `.c` `.h` `.cc` `.cpp` `.hpp` | `compile_commands.json`, `.clangd`, `.git` |
-| `copilot-language-server --stdio` | every file but `.env` and `.envrc` | `.git` |
+<!-- built-in servers: written by go run ./tools/docgen -->
 
-`gopls`, `zirric` and `rust-analyzer` format the file before it is
+| Name | Runs | Files | Root markers | Formats on write |
+|---|---|---|---|---|
+| `gopls` | `gopls` | `.go`, `go.mod`, `go.work` | `go.work`, `go.mod`, `.git` | yes |
+| `zirric` | `zirric lsp` | `.zirr` | `Cavefile`, `.git` | yes |
+| `lithia` | `lithia lsp stdio` | `.lithia` | `Potfile`, `.git` |  |
+| `rust-analyzer` | `rust-analyzer` | `.rs` | `Cargo.toml`, `.git` | yes |
+| `typescript-language-server` | `typescript-language-server --stdio` | `.cjs`, `.js`, `.jsx`, `.mjs`, `.ts`, `.tsx` | `package.json`, `tsconfig.json`, `.git` |  |
+| `pyright` | `pyright-langserver --stdio` | `.py` | `pyproject.toml`, `setup.py`, `.git` |  |
+| `clangd` | `clangd` | `.c`, `.cc`, `.cpp`, `.h`, `.hpp` | `compile_commands.json`, `.clangd`, `.git` |  |
+| `copilot` | `copilot-language-server --stdio` | every file but `.env`, `.envrc` | `.git` |  |
+
+<!-- end of built-in servers -->
+
+Servers marked in the last column format the file before it is
 written. To add, change or remove servers, see
 [The config project](/configuration#language-servers).
 

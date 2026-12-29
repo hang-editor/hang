@@ -145,9 +145,8 @@ Copilot has a problem, the status line says so. `:copilot-sign-out`
 signs out.
 
 Naming a server that does not exist in `hang.settings` or
-`hang.autoFormat` is a config error. The built-in servers are `gopls`,
-`zirric`, `lithia`, `rust-analyzer`, `typescript-language-server`,
-`pyright`, `clangd` and `copilot`.
+`hang.autoFormat` is a config error. The built-in servers' names are in
+the first column of the table on [Language servers](/language-servers).
 
 `settings` are sent when the server starts and whenever it asks for
 them. On `:config-reload`, running servers whose settings changed get

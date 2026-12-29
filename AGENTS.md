@@ -21,7 +21,7 @@ and deliberate difference from Helix; read the parts you touch.
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
 | `zirric/` | The `hang` Zirric API package (`hang.zirr`, its version in `const version`). |
 | `manual/` | The user manual, a docmd site (`manual/docs/*.md`). |
-| `tools/docgen` | Writes the manual's keys and commands pages. |
+| `tools/docgen` | Writes the manual's keys and commands pages, and the built-in server table on its language servers page. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
 | `docs/demo.tape` | The VHS recording of the manual's and README's GIF. |
 | `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; language server features `zirric lsp` lacks. |
@@ -35,7 +35,7 @@ hang builds against the Zirric sources next to it (`replace ../zirric` in
 go build ./...
 go vet ./...
 go test -race -timeout 400s ./...          # the whole suite, before every commit
-go run ./tools/docgen                      # after changing keys or commands
+go run ./tools/docgen                      # after changing keys, commands or built-in servers
 (cd zirric && zirric test)                 # after changing hang.zirr
 (cd manual && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the manual
 ```
@@ -80,6 +80,9 @@ golden frames and generated pages fail elsewhere.
   undocumented.
 - A new `:` command also needs its argument kind in `typableCommands`
   (`internal/app/cmdline.go`).
+- A new built-in language server (`lsp.Defaults()`): `go run ./tools/docgen`
+  rewrites the table between the marker lines in
+  `manual/docs/language-servers.md`; a test fails when it is stale.
 - User-visible behaviour: the manual page it belongs to.
 - Design decisions, and every difference from Helix: `docs/design.md`.
   Finished TODO entries leave its TODO list.

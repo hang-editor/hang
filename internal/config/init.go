@@ -54,9 +54,9 @@ import strings
 // hang calls configure at startup and on :config-reload. It gets the
 // defaults and returns the config to use.
 fn configure(config: hang.Config) -> hang.Config {
-	// Built-in language servers run when they are installed: gopls,
-	// zirric, lithia, rust-analyzer, typescript-language-server, pyright,
-	// clangd and copilot. Change their settings with hang.settings, add servers
+	// Built-in language servers run when they are installed; the
+	// manual's language servers page lists them by name, and :lsp-info
+	// shows those of the current file. Change their settings with hang.settings, add servers
 	// with hang.serve (hang.global for every file) and keep one from
 	// running with hang.unserve. GitHub Copilot sends your code to GitHub;
 	// to keep hang from using it though it is installed, write

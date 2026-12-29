@@ -4,6 +4,7 @@
 package main
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"flag"
 	"fmt"
 	"os"
@@ -20,6 +21,18 @@ func main() {
 		"keys.md":     editor.KeymapDoc(editor.HelixModes()),
 		"commands.md": app.CommandsDoc(),
 	}
+	servers := filepath.Join(*dir, "language-servers.md")
+	page, err := os.ReadFile(servers)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "docgen:", err)
+		os.Exit(1)
+	}
+	table, ok := lsp.WithServerTable(string(page))
+	if !ok {
+		fmt.Fprintln(os.Stderr, "docgen: language-servers.md lacks the server table's marker lines")
+		os.Exit(1)
+	}
+	pages["language-servers.md"] = table
 	for name, page := range pages {
 		if err := os.WriteFile(filepath.Join(*dir, name), []byte(page), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, "docgen:", err)
