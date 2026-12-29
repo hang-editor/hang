@@ -24,6 +24,17 @@ This writes two files and refuses to overwrite an existing config.
   API.
 - `config.zirr` is the config.
 
+## Edit it
+
+```bash
+hang config edit
+```
+
+opens `config.zirr` with the config folder as the working folder, so
+`space f`, global search and the Zirric language server see the whole
+project. It creates the config first if there is none. Inside hang,
+`:config-open` opens it and `:config-reload` applies your changes.
+
 ## `configure`
 
 hang calls `configure` when it starts and on `:config-reload`. It gets

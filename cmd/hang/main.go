@@ -2,8 +2,10 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -24,7 +26,8 @@ func main() {
 const usage = `usage:
   hang [files...]      edit files
   hang <directory>     work in a directory, starting with its file picker
-  hang config init     create the config in %s`
+  hang config init     create the config in %[1]s
+  hang config edit     edit the config project in %[1]s, creating it if needed`
 
 func run(args []string) error {
 	if len(args) == 2 && args[0] == "config" && args[1] == "init" {
@@ -34,6 +37,16 @@ func run(args []string) error {
 		}
 		fmt.Println("created", dir)
 		return nil
+	}
+	if len(args) == 2 && args[0] == "config" && args[1] == "edit" {
+		path, created, err := configEdit(config.Dir())
+		if err != nil {
+			return err
+		}
+		if created {
+			fmt.Println("created", config.Dir())
+		}
+		args = []string{path}
 	}
 	for _, a := range args {
 		if a == "-h" || a == "--help" {
@@ -60,4 +73,23 @@ func run(args []string) error {
 		os.Exit(m.ExitCode()) // :cquit
 	}
 	return err
+}
+
+// configEdit prepares hang config edit: it creates the config project in
+// dir unless it has one, makes dir the working directory, so that the
+// pickers, search and the Zirric language server see the project, and
+// returns the config file to open.
+func configEdit(dir string) (path string, created bool, err error) {
+	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); errors.Is(err, os.ErrNotExist) {
+		if err := config.Init(dir); err != nil {
+			return "", false, err
+		}
+		created = true
+	} else if err != nil {
+		return "", false, err
+	}
+	if err := os.Chdir(dir); err != nil {
+		return "", created, err
+	}
+	return "config.zirr", created, nil
 }
