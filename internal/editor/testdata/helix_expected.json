@@ -6488,5 +6488,103 @@
   "keys": "% s . + enter ctrl+a",
   "extents": "|2021-11-25|\n|12:31|\n",
   "cursors": "2021-11-2^5\n12:3^1\n"
+ },
+ {
+  "name": "wrap j once",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 5 l j",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alp|h|a kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alp^ha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n"
+ },
+ {
+  "name": "wrap j twice",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 1 0 l j j",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma io|t|as be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma io^tas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n"
+ },
+ {
+  "name": "wrap j to next line",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext line here\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 3 0 l j j j j",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext line here\n||",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext line here\n^"
+ },
+ {
+  "name": "wrap k back",
+  "text": "first line\nzeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter j j j k",
+  "extents": "first line\nzeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta |a|lpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n",
+  "cursors": "first line\nzeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta ^alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n"
+ },
+ {
+  "name": "wrap k from below",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nlast\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter g e k",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta |g|amma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nlast\n",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta ^gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nlast\n"
+ },
+ {
+  "name": "wrap indent",
+  "text": "    kappa delta theta lambda iotas eta zeta theta kappa theta zeta epsilonic delta gamma mu delta be kappa epsilonic iotas theta zeta mu theta epsilonic kappa be be iotas eta gamma zeta gamma theta eta alpha lambda be iotas kappa zeta zeta mu zeta kappa theta kappa theta be be\nend\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 8 l j",
+  "extents": "    kappa delta theta lambda iotas eta zeta theta kappa theta zeta epsilonic delta gamma mu delta be kappa ep|s|ilonic iotas theta zeta mu theta epsilonic kappa be be iotas eta gamma zeta gamma theta eta alpha lambda be iotas kappa zeta zeta mu zeta kappa theta kappa theta be be\nend\n",
+  "cursors": "    kappa delta theta lambda iotas eta zeta theta kappa theta zeta epsilonic delta gamma mu delta be kappa ep^silonic iotas theta zeta mu theta epsilonic kappa be be iotas eta gamma zeta gamma theta eta alpha lambda be iotas kappa zeta zeta mu zeta kappa theta kappa theta be be\nend\n"
+ },
+ {
+  "name": "wrap indent k",
+  "text": "    kappa delta theta lambda iotas eta zeta theta kappa theta zeta epsilonic delta gamma mu delta be kappa epsilonic iotas theta zeta mu theta epsilonic kappa be be iotas eta gamma zeta gamma theta eta alpha lambda be iotas kappa zeta zeta mu zeta kappa theta kappa theta be be\nend\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 8 l j j k",
+  "extents": "    kappa delta theta lambda iotas eta zeta theta kappa theta zeta epsilonic delta gamma mu delta be kappa ep|s|ilonic iotas theta zeta mu theta epsilonic kappa be be iotas eta gamma zeta gamma theta eta alpha lambda be iotas kappa zeta zeta mu zeta kappa theta kappa theta be be\nend\n",
+  "cursors": "    kappa delta theta lambda iotas eta zeta theta kappa theta zeta epsilonic delta gamma mu delta be kappa ep^silonic iotas theta zeta mu theta epsilonic kappa be be iotas eta gamma zeta gamma theta eta alpha lambda be iotas kappa zeta zeta mu zeta kappa theta kappa theta be be\nend\n"
+ },
+ {
+  "name": "wrap long word",
+  "text": "short xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail\nend\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter j",
+  "extents": "short xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|x|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail\nend\n",
+  "cursors": "short xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx^xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail\nend\n"
+ },
+ {
+  "name": "wrap long word twice",
+  "text": "short xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail\nend\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 2 0 l j j",
+  "extents": "short xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail\nend|\n|",
+  "cursors": "short xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx tail\nend^\n"
+ },
+ {
+  "name": "wrap extend",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter v j j",
+  "extents": "|zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta g|amma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta ^gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n"
+ },
+ {
+  "name": "wrap count",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nzeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 3 j",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n|z|eta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n^zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\n"
+ },
+ {
+  "name": "wrap end of row",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nx\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter g l j",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nx|\n|",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nx^\n"
+ },
+ {
+  "name": "wrap tabs",
+  "text": "\tepsilonic theta mu lambda be alpha mu mu epsilonic lambda kappa lambda theta epsilonic mu eta lambda zeta alpha theta zeta gamma kappa be theta alpha delta epsilonic gamma mu delta eta eta theta be gamma theta eta iotas epsilonic gamma eta iotas epsilonic mu eta zeta lambda eta delta gamma be gamma gamma delta\nend\n",
+  "keys": ": s e t space s o f t - w r a p . e n a b l e space t r u e enter 4 l j",
+  "extents": "\tepsilonic theta mu lambda be alpha mu mu epsilonic lambda kappa lambda theta epsilonic mu eta lambda zeta a|l|pha theta zeta gamma kappa be theta alpha delta epsilonic gamma mu delta eta eta theta be gamma theta eta iotas epsilonic gamma eta iotas epsilonic mu eta zeta lambda eta delta gamma be gamma gamma delta\nend\n",
+  "cursors": "\tepsilonic theta mu lambda be alpha mu mu epsilonic lambda kappa lambda theta epsilonic mu eta lambda zeta a^lpha theta zeta gamma kappa be theta alpha delta epsilonic gamma mu delta eta eta theta be gamma theta eta iotas epsilonic gamma eta iotas epsilonic mu eta zeta lambda eta delta gamma be gamma gamma delta\nend\n"
+ },
+ {
+  "name": "wrap off j",
+  "text": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext\n",
+  "keys": "5 l j",
+  "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext|\n|",
+  "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext^\n"
  }
 ]

@@ -8,6 +8,8 @@ type window struct {
 	id        int
 	b         *buffer
 	top, left int // first visible line and column
+	// topRow is the first visible row of the top line, with soft wrap.
+	topRow int
 	// scrolls are top and left of the other buffers the window showed.
 	scrolls map[*buffer][2]int
 	// jumps is the window's jump list, across the buffers it shows.

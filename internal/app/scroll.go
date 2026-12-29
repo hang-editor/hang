@@ -139,3 +139,52 @@ func (m *Model) gotoWindow(name string, count int) {
 	ed.SetSelection(ed.Selection().Transform(func(r text.Range) text.Range { return r.PutCursor(t, pos, extend) }))
 	m.scroll()
 }
+
+// wrapWidth is the width a window soft-wraps its text at, 0 without.
+func (m *Model) wrapWidth(w *window) int {
+	if !m.softWrap {
+		return 0
+	}
+	return max(w.w-gutterWidth(w.b), 1)
+}
+
+// scrollWrapped keeps the cursor's row on screen with the scroll margin,
+// counting the rows of soft-wrapped lines.
+func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
+	t := w.b.ed.Text()
+	tab := w.b.ed.TabWidth()
+	w.left = 0
+	rows := func(l int) int { return editor.LayoutLine(t, l, wrap, tab).Rows() }
+	curRow := editor.LayoutLine(t, line, wrap, tab).RowOf(pos)
+	// above counts the rows from the window's top to the cursor's row.
+	above := func() int {
+		if line < w.top || (line == w.top && curRow < w.topRow) {
+			return -1
+		}
+		n := -w.topRow
+		for l := w.top; l < line; l++ {
+			n += rows(l)
+		}
+		return n + curRow
+	}
+	if a := above(); a < mg {
+		// Put the cursor's row mg rows below the top.
+		w.top, w.topRow = line, curRow
+		for k := 0; k < mg; k++ {
+			if w.topRow > 0 {
+				w.topRow--
+			} else if w.top > 0 {
+				w.top--
+				w.topRow = rows(w.top) - 1
+			}
+		}
+		return
+	}
+	for above() > h-mg-1 {
+		if w.topRow+1 < rows(w.top) {
+			w.topRow++
+		} else {
+			w.top, w.topRow = w.top+1, 0
+		}
+	}
+}

@@ -600,7 +600,7 @@ func (m *Model) optionCommand(name string, args []string) {
 	}
 	key := args[0]
 	value := strings.Join(args[1:], " ")
-	bools := map[string]*bool{"lsp.display-inlay-hints": &m.inlayHints}
+	bools := map[string]*bool{"lsp.display-inlay-hints": &m.inlayHints, "soft-wrap.enable": &m.softWrap}
 	switch name {
 	case "get-option":
 		if p, ok := bools[key]; ok {

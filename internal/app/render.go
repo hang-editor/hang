@@ -309,6 +309,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 	gw := gutterWidth(win.b)
 	textWidth := max(win.w-gw, 0)
 	height := max(win.h-1, 1)
+	wrap := m.wrapWidth(win)
 	var cur *tea.Cursor
 
 	marks := changeMarks(win.b.ed.Diff(), win.top, win.top+height)
@@ -323,160 +324,210 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		}
 	}
 	lines := make([]string, 0, height)
-	for y := 0; y < height; y++ {
-		line := win.top + y
-		var r row
+	skip := 0 // rows of the top line above the window
+	if wrap > 0 {
+		skip = win.topRow
+	}
+	for line := win.top; len(lines) < height; line++ {
 		if line >= t.LenLines() {
+			var r row
 			r.add(strings.Repeat(" ", gw-2)+"~", &styleGutter, gw-1)
 			lines = append(lines, r.String())
 			continue
 		}
-		gs := &styleGutter
-		if line == primaryLine {
-			gs = &styleGutterCurrent
-		}
-		start, end := t.LineStart(line), t.LineStart(line+1)
-		lineDiags, worst := diagnosticsIn(win.b.ed.Diagnostics(), start, max(end-1, start))
-		numWidth := gw - 1
-		if len(win.b.docs) > 0 {
-			numWidth--
-			if worst != 0 {
-				sign := severityStyle(worst)
-				r.add(severitySigns[worst], &sign, 1)
-			} else {
-				r.add(" ", gs, 1)
+		rows, cx, cy := m.renderLine(win, line, lineContext{
+			primary: primary, primaryLine: primaryLine, cursors: cursors, sel: sel,
+			gw: gw, textWidth: textWidth, wrap: wrap, marks: marks, labels: labels,
+		})
+		if cy >= skip && cx >= 0 {
+			if y := len(lines) + cy - skip; y < height {
+				cur = tea.NewCursor(cx, y)
 			}
 		}
-		r.add(fmt.Sprintf("%*d", numWidth, line+1), gs, numWidth)
-		switch mark, ok := marks[line]; {
-		case !ok:
-			r.add(" ", gs, 1)
-		case mark == diff.Added:
-			r.add("▍", &styleAdded, 1)
-		case mark == diff.Modified:
-			r.add("▍", &styleModified, 1)
-		default:
-			r.add("▔", &styleDeleted, 1)
-		}
-
-		ranges := rangesIn(sel, start, max(end, start+1))
-		spans, sem := win.b.hl.In(start, end), win.b.sem.In(start, end)
-		classAt := func(p int) syntax.Class {
-			// The server's classes win over the lexer's.
-			for len(sem) > 0 && sem[0].To <= p {
-				sem = sem[1:]
-			}
-			if len(sem) > 0 && sem[0].From <= p {
-				return sem[0].Class
-			}
-			for len(spans) > 0 && spans[0].To <= p {
-				spans = spans[1:]
-			}
-			if len(spans) > 0 && spans[0].From <= p {
-				return spans[0].Class
-			}
-			return syntax.None
-		}
-		s := t.Slice(start, end)
-		pos, col := start, 0
-		state := -1
-		to := end // the last line has no line break to draw hints before
-		if line < t.LenLines()-1 {
-			to = end - 1
-		}
-		lineHints := m.lineHints(win.b, start, to)
-		// draw puts a grapheme of width w at col, clipped to the window.
-		draw := func(g string, st *lipgloss.Style, w int) bool {
-			switch {
-			case col+w <= win.left:
-			case col < win.left: // a wide grapheme cut by the left edge
-				r.add(strings.Repeat(" ", col+w-win.left), st, col+w-win.left)
-			case col-win.left+w > textWidth:
-				return false
-			default:
-				r.add(g, st, w)
-			}
-			col += w
-			return true
-		}
-		// put draws text that is not part of the document.
-		put := func(s string, st *lipgloss.Style) bool {
-			state := -1
-			for len(s) > 0 {
-				var g string
-				var w int
-				g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
-				if !draw(g, st, max(w, 1)) {
-					return false
-				}
-			}
-			return true
-		}
-		cell := func(p int, g string, w int) bool {
-			layer := layerPlain
-			switch {
-			case p == primary:
-				layer = layerCursor
-			case cursors[p]:
-				layer = layerSecondary
-			case inRanges(ranges, p):
-				layer = layerSelection
-			}
-			st := &cellStyles[layer][classAt(p)]
-			if sev := severityAt(lineDiags, p); sev != 0 {
-				u := st.UnderlineStyle(lipgloss.UnderlineCurly).UnderlineColor(lipgloss.Color(severityColors[sev]))
-				st = &u
-			}
-			for len(lineHints) > 0 && lineHints[0].at <= p {
-				if !put(lineHints[0].label, hintStyle(lineHints[0])) {
-					return false
-				}
-				lineHints = lineHints[1:]
-			}
-			if p == primary {
-				cur = tea.NewCursor(gw+col-win.left, y)
-			}
-			if l, ok := labels[p]; ok {
-				return draw(l+strings.Repeat(" ", max(w-1, 0)), &styleJumpLabel, w)
-			}
-			return draw(g, st, w)
-		}
-		for len(s) > 0 {
-			var g string
-			var w int
-			g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
-			p := pos
-			pos += len(g)
-			switch {
-			case g == "\n" || g == "\r\n":
-				g, w = " ", 1
-			case g == "\t":
-				w = editor.TabStop(col, win.b.ed.TabWidth())
-				g = strings.Repeat(" ", w)
-			default:
-				w = max(w, 1)
-			}
-			if !cell(p, g, w) {
-				break
+		for _, r := range rows[min(skip, len(rows)):] {
+			if len(lines) < height {
+				lines = append(lines, r)
 			}
 		}
-		for _, h := range lineHints { // at the end of the text
-			if !put(h.label, hintStyle(h)) {
-				break
-			}
-		}
-		if ls := win.b.lenses.on(start, max(end, start+1)); len(ls) > 0 && win.b.lenses.version == win.b.ed.Version() {
-			put(lensLabel(ls), &styleHint)
-		}
-		if end == t.Len() && line == t.LenLines()-1 && cursors[t.Len()] {
-			cell(t.Len(), " ", 1) // a cursor past the last character
-		}
-		lines = append(lines, r.String())
+		skip = 0
 	}
 	if cur != nil && (cur.X < gw || cur.X >= win.w) {
 		cur = nil
 	}
 	return lines, cur
+}
+
+// lineContext is what renderLine needs of the window being drawn.
+type lineContext struct {
+	primary, primaryLine int
+	cursors              map[int]bool
+	sel                  text.Selection
+	gw, textWidth, wrap  int
+	marks                map[int]diff.Kind
+	labels               map[int]string
+}
+
+// renderLine draws a line of a window: one row, or with soft wrap one
+// per row of its layout. It returns where the primary cursor is in them,
+// or -1.
+func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string, curX, curY int) {
+	t := win.b.ed.Text()
+	curX, curY = -1, -1
+	gw, textWidth := c.gw, c.textWidth
+	left := win.left
+	if c.wrap > 0 {
+		left = 0
+	}
+	var r row
+	gs := &styleGutter
+	if line == c.primaryLine {
+		gs = &styleGutterCurrent
+	}
+	start, end := t.LineStart(line), t.LineStart(line+1)
+	lineDiags, worst := diagnosticsIn(win.b.ed.Diagnostics(), start, max(end-1, start))
+	numWidth := gw - 1
+	if len(win.b.docs) > 0 {
+		numWidth--
+		if worst != 0 {
+			sign := severityStyle(worst)
+			r.add(severitySigns[worst], &sign, 1)
+		} else {
+			r.add(" ", gs, 1)
+		}
+	}
+	r.add(fmt.Sprintf("%*d", numWidth, line+1), gs, numWidth)
+	switch mark, ok := c.marks[line]; {
+	case !ok:
+		r.add(" ", gs, 1)
+	case mark == diff.Added:
+		r.add("▍", &styleAdded, 1)
+	case mark == diff.Modified:
+		r.add("▍", &styleModified, 1)
+	default:
+		r.add("▔", &styleDeleted, 1)
+	}
+
+	ranges := rangesIn(c.sel, start, max(end, start+1))
+	spans, sem := win.b.hl.In(start, end), win.b.sem.In(start, end)
+	classAt := func(p int) syntax.Class {
+		// The server's classes win over the lexer's.
+		for len(sem) > 0 && sem[0].To <= p {
+			sem = sem[1:]
+		}
+		if len(sem) > 0 && sem[0].From <= p {
+			return sem[0].Class
+		}
+		for len(spans) > 0 && spans[0].To <= p {
+			spans = spans[1:]
+		}
+		if len(spans) > 0 && spans[0].From <= p {
+			return spans[0].Class
+		}
+		return syntax.None
+	}
+	col := 0
+	to := end // the last line has no line break to draw hints before
+	if line < t.LenLines()-1 {
+		to = end - 1
+	}
+	// Soft-wrapped rows have no room planned for inlay hints and lenses.
+	var lineHints []hint
+	if c.wrap == 0 {
+		lineHints = m.lineHints(win.b, start, to)
+	}
+	// draw puts a grapheme of width w at col, clipped to the window.
+	draw := func(g string, st *lipgloss.Style, w int) bool {
+		switch {
+		case col+w <= left:
+		case col < left: // a wide grapheme cut by the left edge
+			r.add(strings.Repeat(" ", col+w-left), st, col+w-left)
+		case col-left+w > textWidth:
+			return false
+		default:
+			r.add(g, st, w)
+		}
+		col += w
+		return true
+	}
+	// put draws text that is not part of the document.
+	put := func(s string, st *lipgloss.Style) bool {
+		state := -1
+		for len(s) > 0 {
+			var g string
+			var w int
+			g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+			if !draw(g, st, max(w, 1)) {
+				return false
+			}
+		}
+		return true
+	}
+	cell := func(p int, g string, w int) bool {
+		layer := layerPlain
+		switch {
+		case p == c.primary:
+			layer = layerCursor
+		case c.cursors[p]:
+			layer = layerSecondary
+		case inRanges(ranges, p):
+			layer = layerSelection
+		}
+		st := &cellStyles[layer][classAt(p)]
+		if sev := severityAt(lineDiags, p); sev != 0 {
+			u := st.UnderlineStyle(lipgloss.UnderlineCurly).UnderlineColor(lipgloss.Color(severityColors[sev]))
+			st = &u
+		}
+		for len(lineHints) > 0 && lineHints[0].at <= p {
+			if !put(lineHints[0].label, hintStyle(lineHints[0])) {
+				return false
+			}
+			lineHints = lineHints[1:]
+		}
+		if p == c.primary {
+			curX, curY = gw+col-left, len(rows)
+		}
+		if l, ok := c.labels[p]; ok {
+			return draw(l+strings.Repeat(" ", max(w-1, 0)), &styleJumpLabel, w)
+		}
+		return draw(g, st, w)
+	}
+
+	layout := editor.LayoutLine(t, line, c.wrap, win.b.ed.TabWidth())
+	lastLine := line == t.LenLines()-1
+	rowNo := 0
+	for _, g := range layout.Glyphs {
+		if g.Row != rowNo { // a continued row: blank gutter, indent, indicator
+			rows = append(rows, r.String())
+			r = row{}
+			rowNo = g.Row
+			r.add(strings.Repeat(" ", gw), gs, gw)
+			col = 0
+			ind := layout.Indicators[rowNo-1]
+			put(strings.Repeat(" ", ind), &stylePlain)
+			put(editor.WrapIndicator, &styleGutter)
+		}
+		if g.Len == 0 { // the end of the text
+			if lastLine && c.cursors[t.Len()] {
+				cell(t.Len(), " ", 1) // a cursor past the last character
+			}
+			continue
+		}
+		if !cell(g.Pos, g.Text, g.Width) && c.wrap == 0 {
+			break
+		}
+	}
+	for _, h := range lineHints { // at the end of the text
+		if !put(h.label, hintStyle(h)) {
+			break
+		}
+	}
+	if c.wrap == 0 {
+		if ls := win.b.lenses.on(start, max(end, start+1)); len(ls) > 0 && win.b.lenses.version == win.b.ed.Version() {
+			put(lensLabel(ls), &styleHint)
+		}
+	}
+	rows = append(rows, r.String())
+	return rows, curX, curY
 }
 
 // severityAt is the worst severity of the diagnostics covering p.

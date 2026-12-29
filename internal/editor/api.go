@@ -151,7 +151,7 @@ var commandsByName = func() map[string]keys.Command {
 
 func builtinCommands() []keys.Command {
 	return []keys.Command{
-		MoveCharLeft, MoveCharRight, MoveLineDown, MoveLineUp,
+		MoveCharLeft, MoveCharRight, MoveLineDown, MoveLineUp, MoveVisualLineDown, MoveVisualLineUp,
 		MoveNextWordStart, MovePrevWordStart, MoveNextWordEnd,
 		MoveNextLongWordStart, MovePrevLongWordStart, MoveNextLongWordEnd,
 		FindTillChar, FindNextChar, TillPrevChar, FindPrevChar,

@@ -26,6 +26,8 @@ type MotionInput struct {
 	Goal int
 	// TabWidth is how many columns apart tab stops are.
 	TabWidth int
+	// WrapWidth is the width the text is soft-wrapped at, 0 without.
+	WrapWidth int
 }
 
 // Motion proposes a new range for each selection. Modes decide what to do
@@ -95,7 +97,7 @@ func (e *Editor) applyMotionAs(m *Motion, c Ctx, behavior MotionBehavior) {
 	spans := make([]text.Range, 0, len(e.sel.Ranges))
 	ranges := make([]text.Range, len(e.sel.Ranges))
 	for i, r := range e.sel.Ranges {
-		in := MotionInput{Text: e.text, Range: r, Ctx: c, Extend: behavior == Extend, Goal: goals[i], TabWidth: e.TabWidth()}
+		in := MotionInput{Text: e.text, Range: r, Ctx: c, Extend: behavior == Extend, Goal: goals[i], TabWidth: e.TabWidth(), WrapWidth: e.wrapWidth}
 		var proposed text.Range
 		ok := true
 		if m.Vertical {

@@ -101,6 +101,14 @@ func runCommandLines(e *Editor) {
 			continue
 		}
 		f := strings.Fields(cl.Line)
+		// Helix's text area in the oracle's 120 columns, beside its gutter.
+		if len(f) == 3 && f[0] == "set" && f[1] == "soft-wrap.enable" {
+			if f[2] == "true" {
+				e.SetSoftWrap(113)
+			} else {
+				e.SetSoftWrap(0)
+			}
+		}
 		if len(f) > 0 && f[0] == "reflow" {
 			w := DefaultTextWidth
 			if len(f) > 1 {

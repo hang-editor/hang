@@ -81,6 +81,8 @@ type Model struct {
 	// inlayHints shows the language servers' inlay hints; :inlay-hints
 	// turns them on and off.
 	inlayHints bool
+	// softWrap wraps long lines at the window's width (soft-wrap.enable).
+	softWrap bool
 	// farDiags are diagnostics for files no buffer shows, by URI.
 	farDiags map[string]farDiagnostics
 	// wsResults are the result ids of each server's workspace diagnostic
@@ -510,6 +512,7 @@ func (m *Model) key(k string) tea.Cmd {
 	before, wasInsert := m.b.ed.Version(), m.b.ed.Mode().Insert
 	edited, win := m.b, m.win
 	m.b.ed.SetViewport(win.top, win.top+m.textHeight()-1)
+	m.b.ed.SetSoftWrap(m.wrapWidth(win))
 	m.b.ed.HandleKey(k)
 	if edited.ed.Version() != before && win.modified[0] != edited {
 		win.modified = [2]*buffer{edited, win.modified[0]}
@@ -920,6 +923,11 @@ func (m *Model) scroll() {
 	pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
 	mg := m.margin(h)
+	if wrap := m.wrapWidth(w); wrap > 0 {
+		m.scrollWrapped(w, line, pos, h, mg, wrap)
+		return
+	}
+	w.topRow = 0
 	if line < w.top+mg {
 		w.top = max(line-mg, 0)
 	}

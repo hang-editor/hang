@@ -435,10 +435,10 @@ func HelixModes() []*Mode {
 		k.MustBind("left", MoveCharLeft)
 		k.MustBind("l", MoveCharRight)
 		k.MustBind("right", MoveCharRight)
-		k.MustBind("j", MoveLineDown)
-		k.MustBind("down", MoveLineDown)
-		k.MustBind("k", MoveLineUp)
-		k.MustBind("up", MoveLineUp)
+		k.MustBind("j", MoveVisualLineDown)
+		k.MustBind("down", MoveVisualLineDown)
+		k.MustBind("k", MoveVisualLineUp)
+		k.MustBind("up", MoveVisualLineUp)
 		k.MustBind("w", MoveNextWordStart)
 		k.MustBind("b", MovePrevWordStart)
 		k.MustBind("e", MoveNextWordEnd)
@@ -744,7 +744,7 @@ func HelixModes() []*Mode {
 		{"ctrl+h", DeleteCharBackward}, {"shift+backspace", DeleteCharBackward},
 		{"ctrl+d", DeleteCharForward}, {"delete", DeleteCharForward},
 		{"ctrl+j", InsertNewline}, {"shift+tab", InsertTabUnit},
-		{"up", MoveLineUp}, {"down", MoveLineDown}, {"left", MoveCharLeft}, {"right", MoveCharRight},
+		{"up", MoveVisualLineUp}, {"down", MoveVisualLineDown}, {"left", MoveCharLeft}, {"right", MoveCharRight},
 		{"home", GotoLineStart}, {"end", GotoLineEndNewline},
 	} {
 		insert.MustBind(b.key, b.c)

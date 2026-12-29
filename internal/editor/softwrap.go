@@ -1,0 +1,251 @@
+package editor
+
+import (
+	"github.com/rivo/uniseg"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
+
+// WrapIndicator starts every continued row, as Helix's soft-wrap
+// wrap-indicator.
+const WrapIndicator = "↪ "
+
+// Glyph is a grapheme of a laid out line: its bytes in the text (Len 0
+// for the end of the text), the row of the line it is on and its column.
+type Glyph struct {
+	Pos, Len, Row, Col, Width int
+	Text                      string // tabs and line breaks as spaces
+}
+
+// Layout is a line as soft wrap shows it: its glyphs in order, and for
+// every row after the first the column of its wrap indicator.
+type Layout struct {
+	Glyphs     []Glyph
+	Indicators []int // Indicators[i] is the indicator column of row i+1
+}
+
+// Rows counts the layout's rows.
+func (l Layout) Rows() int { return len(l.Indicators) + 1 }
+
+// RowStart is the column where text starts on row (after its indicator).
+func (l Layout) RowStart(row int) int {
+	if row == 0 {
+		return 0
+	}
+	return l.Indicators[row-1] + uniseg.StringWidth(WrapIndicator)
+}
+
+// LayoutLine lays out a line of t, soft-wrapped at width columns when
+// width > 0, as Helix's DocumentFormatter: words move to the next row
+// whole unless longer than max-wrap (20 columns, at most a quarter of the
+// width); continued rows keep the line's indent up to max-indent-retain
+// (40 columns, at most two fifths of the width) and start with
+// WrapIndicator. The line break, and the end of the text on the last
+// line, take a column, so the cursor always has a place.
+func LayoutLine(t text.Rope, line, width, tab int) Layout {
+	start, end := t.LineStart(line), t.Len()
+	if line < t.LenLines()-1 {
+		end = t.LineStart(line + 1)
+	}
+	type gr struct {
+		pos, n, w int
+		s         string
+		space, nl bool
+	}
+	var gs []gr
+	s, pos, state := t.Slice(start, end), start, -1
+	for len(s) > 0 {
+		var g string
+		var w int
+		g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+		nl := g == "\n" || g == "\r\n"
+		gs = append(gs, gr{pos, len(g), max(w, 1), g, nl || g == " " || g == "\t", nl})
+		pos += len(g)
+	}
+	if end == t.Len() && (len(gs) == 0 || !gs[len(gs)-1].nl) {
+		gs = append(gs, gr{t.Len(), 0, 1, " ", true, true}) // the end of the text
+	}
+	widthOf := func(g gr, col int) (int, string) {
+		switch {
+		case g.s == "\t":
+			w := TabStop(col, tab)
+			return w, spaces(w)
+		case g.nl:
+			return 1, " "
+		}
+		return g.w, g.s
+	}
+
+	var out Layout
+	if width <= 0 {
+		col := 0
+		for _, g := range gs {
+			w, txt := widthOf(g, col)
+			out.Glyphs = append(out.Glyphs, Glyph{g.pos, g.n, 0, col, w, txt})
+			col += w
+		}
+		return out
+	}
+	maxWrap := min(20, width/4)
+	maxIndent := min(40, width*2/5)
+	indicator := uniseg.StringWidth(WrapIndicator)
+	row, vcol, indent := 0, 0, -1
+	var word []Glyph
+	i := 0
+	for i < len(gs) {
+		word = word[:0]
+		ww := 0
+		for {
+			c := vcol + ww
+			if c >= width {
+				if ww > maxWrap {
+					if c > width && len(word) > 0 { // the last grapheme overflows: it starts the next word
+						i--
+						ww -= word[len(word)-1].Width
+						word = word[:len(word)-1]
+					}
+					break
+				}
+				carry := 0
+				if indent < 0 {
+					indent = 0
+				} else if indent <= maxIndent {
+					carry = indent
+				}
+				row++
+				out.Indicators = append(out.Indicators, carry)
+				vcol, ww = carry, indicator
+				for k := range word {
+					w, txt := widthOf(gs[i-len(word)+k], vcol+ww)
+					word[k].Row, word[k].Col, word[k].Width, word[k].Text = row, vcol+ww, w, txt
+					ww += w
+				}
+				c = vcol + ww
+			}
+			if i >= len(gs) {
+				break
+			}
+			g := gs[i]
+			i++
+			if !g.space && indent < 0 {
+				indent = vcol
+			}
+			w, txt := widthOf(g, c)
+			word = append(word, Glyph{g.pos, g.n, row, c, w, txt})
+			ww += w
+			if g.space {
+				break
+			}
+		}
+		out.Glyphs = append(out.Glyphs, word...)
+		vcol += ww
+	}
+	return out
+}
+
+func spaces(n int) string {
+	b := make([]byte, n)
+	for i := range b {
+		b[i] = ' '
+	}
+	return string(b)
+}
+
+// visualRowCol finds pos in a layout: its row and column.
+func (l Layout) visualRowCol(pos int) (int, int) {
+	for _, g := range l.Glyphs {
+		if pos < g.Pos+max(g.Len, 1) {
+			return g.Row, g.Col
+		}
+	}
+	if n := len(l.Glyphs); n > 0 {
+		g := l.Glyphs[n-1]
+		return g.Row, g.Col
+	}
+	return 0, 0
+}
+
+// posAt is the position at column col of row, as Helix's
+// char_idx_at_visual_offset: the grapheme covering col, the row's last
+// one if the row is shorter, the row's first if col is in its indent.
+func (l Layout) posAt(row, col int) int {
+	last := -1
+	for _, g := range l.Glyphs {
+		if g.Row != row {
+			if g.Row > row {
+				break
+			}
+			continue
+		}
+		if last < 0 && col < g.Col {
+			return g.Pos
+		}
+		last = g.Pos
+		if col < g.Col+g.Width {
+			return g.Pos
+		}
+	}
+	return max(last, 0)
+}
+
+// RowOf is the row of a layout pos is on.
+func (l Layout) RowOf(pos int) int { r, _ := l.visualRowCol(pos); return r }
+
+// MoveVisually moves a range count rows down or up, as Helix's
+// move_visual_line_down/up: rows of soft-wrapped lines count, and the
+// goal is the column within a row. Without wrapping (width 0) it is
+// MoveVertically.
+func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal, tab, width int) (text.Range, int) {
+	if width <= 0 {
+		return MoveVertically(t, r, count, down, extend, goal, tab)
+	}
+	pos := r.Cursor(t)
+	line := t.ByteToLine(pos)
+	l := LayoutLine(t, line, width, tab)
+	row, col := l.visualRowCol(pos)
+	if goal >= 0 {
+		col = goal
+	}
+	for ; count > 0; count-- {
+		if down {
+			if row+1 < l.Rows() {
+				row++
+			} else if line+1 < t.LenLines() {
+				line++
+				l, row = LayoutLine(t, line, width, tab), 0
+			} else {
+				break
+			}
+		} else {
+			if row > 0 {
+				row--
+			} else if line > 0 {
+				line--
+				l = LayoutLine(t, line, width, tab)
+				row = l.Rows() - 1
+			} else {
+				break
+			}
+		}
+	}
+	newPos := l.posAt(row, col)
+	if extend && t.LineStart(line) == t.Len() {
+		return r, col
+	}
+	return r.PutCursor(t, newPos, extend), col
+}
+
+var (
+	MoveVisualLineDown = &Motion{Name: "move_visual_line_down", Help: "Move down", Vertical: true, Linewise: true,
+		VerticalMove: func(in MotionInput) (text.Range, int) {
+			return MoveVisually(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth, in.WrapWidth)
+		}}
+	MoveVisualLineUp = &Motion{Name: "move_visual_line_up", Help: "Move up", Vertical: true, Linewise: true,
+		VerticalMove: func(in MotionInput) (text.Range, int) {
+			return MoveVisually(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth, in.WrapWidth)
+		}}
+)
+
+// SetSoftWrap sets the width the text is soft-wrapped at, for the visual
+// line motions; 0 turns it off.
+func (e *Editor) SetSoftWrap(width int) { e.wrapWidth = width }
