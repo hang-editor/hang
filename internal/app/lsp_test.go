@@ -1212,3 +1212,75 @@ func TestCodeLens(t *testing.T) {
 		t.Errorf("lens at %d", l.at)
 	}
 }
+
+func TestHierarchy(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"a.fake": "func main\n  helper()\n  other()\nfunc helper\n  other()\nfunc other\n  done\n",
+		"t.fake": "type Base\ntype Mid: Base\ntype Leaf: Mid\n",
+	})
+	m, err := Open([]string{filepath.Join(dir, "a.fake"), filepath.Join(dir, "t.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 14)
+	d.until("open", func() bool {
+		return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open && len(m.bufs[1].docs) == 1 && m.bufs[1].docs[0].open
+	})
+	labels := func() []string {
+		if m.picker == nil {
+			return []string{"message: " + m.message}
+		}
+		var out []string
+		for _, label := range m.picker.Matches() {
+			f := strings.Fields(label)
+			out = append(out, f[0]+"@"+filepath.Base(f[len(f)-1]))
+		}
+		return out
+	}
+	command := func(c string) {
+		t.Helper()
+		m.picker, m.message = nil, ""
+		d.press(": " + strings.Join(strings.Split(c, ""), " ") + " enter")
+		d.until(c, func() bool { return m.picker != nil || m.message != "" })
+	}
+
+	// Callers of other: main and helper, at their calls.
+	d.press("/ ^ f u n c space o enter ;")
+	command("incoming-calls")
+	if m.picker == nil {
+		t.Fatalf("no picker: %q", m.message)
+	}
+	if got := strings.Join(labels(), " "); got != "main@a.fake:3:3 helper@a.fake:5:3" && got != "helper@a.fake:5:3 main@a.fake:3:3" {
+		t.Errorf("incoming %s", got)
+	}
+	// What main calls, at their names; choosing one jumps there.
+	d.press("esc g g e e")
+	command("outgoing-calls")
+	if got := strings.Join(labels(), " "); got != "helper@a.fake:4:6 other@a.fake:6:6" {
+		t.Errorf("outgoing %s", got)
+	}
+	d.press("enter")
+	if l := m.b.ed.Text().ByteToLine(m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text())); l != 3 {
+		t.Errorf("jumped to line %d", l+1)
+	}
+	// other calls nothing.
+	d.press("6 g g e e")
+	command("outgoing-calls")
+	if m.message != "No outgoing calls of other." {
+		t.Errorf("message %q", m.message)
+	}
+
+	// Types.
+	d.press("g n g g j e e")
+	command("supertypes")
+	if got := strings.Join(labels(), " "); got != "Base@t.fake:1:6" {
+		t.Errorf("supertypes %s", got)
+	}
+	d.press("esc")
+	command("subtypes")
+	if got := strings.Join(labels(), " "); got != "Leaf@t.fake:3:6" {
+		t.Errorf("subtypes %s", got)
+	}
+}

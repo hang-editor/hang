@@ -71,6 +71,22 @@ func TestGopls(t *testing.T) {
 					t.Errorf("selection ranges: %v %v", chains, err)
 				}
 				t.Logf("selection ranges around x: %v", chains)
+				// F is called by G; G calls F and itself.
+				items, err := c.PrepareCalls(ctx, hlsp.URI(path), lsp.Position{Line: 2, Character: 5})
+				if err != nil || len(items) != 1 || items[0].Name != "F" {
+					t.Fatalf("prepare calls: %+v %v", items, err)
+				}
+				in, err := c.IncomingCalls(ctx, items[0])
+				if err != nil || len(in) != 1 || in[0].Item.Name != "G" || len(in[0].Ranges) != 1 {
+					t.Errorf("incoming calls of F: %+v %v", in, err)
+				}
+				gs, _ := c.PrepareCalls(ctx, hlsp.URI(path), lsp.Position{Line: 4, Character: 5})
+				if len(gs) == 1 {
+					out, err := c.OutgoingCalls(ctx, gs[0])
+					if err != nil || len(out) != 2 {
+						t.Errorf("outgoing calls of G: %+v %v", out, err)
+					}
+				}
 				syms, err := c.DocumentSymbols(ctx, hlsp.URI(path))
 				if err != nil || len(syms) != 2 || syms[1].Range.Start.Character != 0 || syms[1].Range.End.Character != 32 {
 					t.Errorf("symbols with whole ranges: %+v %v", syms, err)

@@ -329,6 +329,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspCompleted(msg)
 	case lspWillMove:
 		m.lspWillMove(msg)
+	case lspHierarchy:
+		m.lspHierarchy(msg)
 	case lspLenses:
 		m.lspLenses(msg)
 	case lspFileTargets:
@@ -532,6 +534,8 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.dropRecovery(b) // the changes are thrown away on purpose
 		}
 		return m.quit()
+	case "incoming-calls", "outgoing-calls", "supertypes", "subtypes":
+		return m.hierarchy(name)
 	case "reload", "rl":
 		m.reloadCommand(false)
 	case "reload-all", "rla":

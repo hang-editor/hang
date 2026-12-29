@@ -128,6 +128,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"diagnosticProvider":        diagProvider(),
 			"documentLinkProvider":      map[string]any{"resolveProvider": true},
 			"codeLensProvider":          map[string]any{"resolveProvider": true},
+			"callHierarchyProvider":     true,
+			"typeHierarchyProvider":     map[string]any{},
 			"codeActionProvider":        map[string]any{"resolveProvider": true},
 			"executeCommandProvider":    map[string]any{"commands": []string{"fake.makeFile", "fake.run"}}},
 			"serverInfo": map[string]any{"name": "fake"}}, nil
@@ -295,6 +297,85 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			off += len(line)
 		}
 		return lenses, nil
+	case "textDocument/prepareCallHierarchy", "textDocument/prepareTypeHierarchy":
+		var p lsp.TextDocumentPositionParams
+		json.Unmarshal(req.Params, &p)
+		word, _, _ := f.wordAt(string(p.TextDocument.URI), p.Position)
+		prefix := "func "
+		if strings.HasSuffix(req.Method, "TypeHierarchy") {
+			prefix = "type "
+		}
+		if it := f.defined(prefix, word); it != nil {
+			return []any{it}, nil
+		}
+		return []any{}, nil
+	case "callHierarchy/incomingCalls": // callers of x are the funcs whose bodies have x(
+		var p struct{ Item struct{ Name string } }
+		json.Unmarshal(req.Params, &p)
+		calls := []any{}
+		for _, l := range f.occurrencesAll(p.Item.Name + "(") {
+			uri := string(l.URI)
+			s := f.docs[uri]
+			at := f.offset(s, l.Range.Start)
+			start := strings.LastIndex(s[:at], "func ")
+			if start < 0 {
+				continue
+			}
+			caller := strings.Fields(s[start+5:])[0]
+			calls = append(calls, map[string]any{"from": f.defined("func ", caller), "fromRanges": []lsp.Range{l.Range}})
+		}
+		return calls, nil
+	case "callHierarchy/outgoingCalls": // the x( in the body of a func
+		var p struct{ Item struct{ Name string } }
+		json.Unmarshal(req.Params, &p)
+		calls := []any{}
+		for uri, s := range f.docs {
+			i := strings.Index(s, "func "+p.Item.Name+"\n")
+			if i < 0 {
+				continue
+			}
+			body := s[i+len("func "+p.Item.Name):]
+			if j := strings.Index(body, "func "); j >= 0 {
+				body = body[:j]
+			}
+			base := len(s) - len(s[i+len("func "+p.Item.Name):])
+			for k := 0; ; {
+				j := strings.IndexByte(body[k:], '(')
+				if j < 0 {
+					break
+				}
+				end := k + j
+				from := end
+				for from > 0 && isWord(body[from-1]) {
+					from--
+				}
+				if it := f.defined("func ", body[from:end]); it != nil {
+					calls = append(calls, map[string]any{"to": it, "fromRanges": []lsp.Range{{Start: f.position(s, base+from), End: f.position(s, base+end)}}})
+				}
+				k = end + 1
+			}
+			_ = uri
+		}
+		return calls, nil
+	case "typeHierarchy/supertypes", "typeHierarchy/subtypes": // "type a: b" makes b a supertype of a
+		var p struct{ Item struct{ Name string } }
+		json.Unmarshal(req.Params, &p)
+		out := []any{}
+		for _, s := range f.docs {
+			for _, line := range strings.Split(s, "\n") {
+				sub, super, ok := strings.Cut(strings.TrimPrefix(line, "type "), ":")
+				if !strings.HasPrefix(line, "type ") || !ok {
+					continue
+				}
+				sub, super = strings.TrimSpace(sub), strings.TrimSpace(super)
+				if req.Method == "typeHierarchy/supertypes" && sub == p.Item.Name {
+					out = append(out, f.defined("type ", super))
+				} else if req.Method == "typeHierarchy/subtypes" && super == p.Item.Name {
+					out = append(out, f.defined("type ", sub))
+				}
+			}
+		}
+		return out, nil
 	case "codeLens/resolve":
 		var l map[string]any
 		json.Unmarshal(req.Params, &l)
@@ -957,6 +1038,42 @@ func (f *fake) occurrencesAll(word string) []lsp.Location {
 				out = append(out, l)
 			}
 		}
+	}
+	return out
+}
+
+// defined finds the line "<prefix><name>" in the open documents and returns
+// a hierarchy item for it, or nil.
+func (f *fake) defined(prefix, name string) map[string]any {
+	if name == "" {
+		return nil
+	}
+	for uri, s := range f.docs {
+		for off, line := range lineOffsets(s) {
+			rest, ok := strings.CutPrefix(line, prefix)
+			if !ok || (rest != name && !strings.HasPrefix(rest, name+":") && !strings.HasPrefix(rest, name+" ")) {
+				continue
+			}
+			from := off + len(prefix)
+			rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(line))}
+			sel := lsp.Range{Start: f.position(s, from), End: f.position(s, from+len(name))}
+			kind := lsp.Function
+			if prefix == "type " {
+				kind = lsp.Class
+			}
+			return map[string]any{"name": name, "kind": kind, "detail": strings.TrimSpace(prefix), "uri": uri, "range": rng, "selectionRange": sel}
+		}
+	}
+	return nil
+}
+
+// lineOffsets maps the offset of each line to its text.
+func lineOffsets(s string) map[int]string {
+	out := map[int]string{}
+	off := 0
+	for _, line := range strings.SplitAfter(s, "\n") {
+		out[off] = strings.TrimSuffix(line, "\n")
+		off += len(line)
 	}
 	return out
 }

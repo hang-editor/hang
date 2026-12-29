@@ -48,6 +48,10 @@ func (c *Client) Supports(method string) bool {
 		return caps.DocumentHighlightProvider != nil
 	case WillSaveWaitUntil:
 		return caps.TextDocumentSync != nil && caps.TextDocumentSync.WillSaveWaitUntil
+	case PrepareCallHierarchy:
+		return caps.CallHierarchyProvider != nil
+	case PrepareTypeHierarchy:
+		return caps.TypeHierarchyProvider != nil
 	case CodeLens:
 		return caps.CodeLensProvider != nil
 	case DocumentLink:
