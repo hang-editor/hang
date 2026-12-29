@@ -79,7 +79,7 @@ func (e *Editor) symbolObject(r text.Range, kind string, around bool) text.Range
 // symbolJump is Helix's goto_next_function and friends: it selects the
 // count-th symbol of kind starting after (or before) the selection.
 func symbolJump(name, help, kind string, forward bool) *Action {
-	return &Action{Name: name, Help: help, Jump: true, Run: func(e *Editor, c Ctx) {
+	return &Action{Name: name, Help: help, Jump: true, Repeatable: true, Run: func(e *Editor, c Ctx) {
 		t := e.text
 		spans := e.Symbols()
 		extend := e.Mode().Name == "select"

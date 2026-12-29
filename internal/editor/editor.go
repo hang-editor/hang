@@ -77,6 +77,8 @@ type Editor struct {
 
 	// indent is the indent unit, such as "\t" or four spaces.
 	indent string
+	// lastMotion repeats the last repeatable motion (alt+.).
+	lastMotion func(e *Editor)
 	// comments are the language's comment tokens.
 	comments CommentTokens
 
@@ -412,7 +414,20 @@ func (e *Editor) run(cmd keys.Command, c Ctx) {
 func (e *Editor) runAction(a *Action, c Ctx) {
 	e.goals = nil
 	a.Run(e, c)
+	if a.Repeatable {
+		e.lastMotion = func(e *Editor) { e.goals = nil; a.Run(e, c) }
+	}
 }
+
+// RepeatLastMotion repeats the last repeatable motion count times.
+var RepeatLastMotion = &Action{Name: "repeat_last_motion", Help: "Repeat last motion", Run: func(e *Editor, c Ctx) {
+	if m := e.lastMotion; m != nil {
+		for i := 0; i < max(c.Count, 1); i++ {
+			m(e)
+		}
+		e.lastMotion = m
+	}
+}}
 
 // InsertText types s at the cursor of every range, as Helix's insert_char
 // does: the selection is collapsed to cursors first, then s goes at each.

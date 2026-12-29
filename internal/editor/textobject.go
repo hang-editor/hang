@@ -462,7 +462,7 @@ func isASCIIAlnum(c rune) bool {
 // textObject returns the action of Helix's select_textobject_inner or
 // select_textobject_around.
 func textObject(name, help string, around bool) *Action {
-	return &Action{Name: name, Help: help, Arg: true, Run: func(e *Editor, c Ctx) {
+	return &Action{Name: name, Help: help, Arg: true, Repeatable: true, Run: func(e *Editor, c Ctx) {
 		ch := []rune(c.Arg)[0]
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {

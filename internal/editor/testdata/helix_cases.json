@@ -4287,5 +4287,100 @@
   "name": "keep pipe primary",
   "text": "a b c\n",
   "keys": "% s \\ w enter ) $ g r e p space - q space a enter"
+ },
+ {
+  "name": "repeat find",
+  "text": "a,b,c,d,e\n",
+  "keys": "f , alt+."
+ },
+ {
+  "name": "repeat find count",
+  "text": "a,b,c,d,e\n",
+  "keys": "f , 2 alt+."
+ },
+ {
+  "name": "repeat find with count",
+  "text": "a,b,c,d,e,f,g\n",
+  "keys": "2 f , alt+."
+ },
+ {
+  "name": "repeat till",
+  "text": "a,b,c,d\n",
+  "keys": "t , alt+. alt+."
+ },
+ {
+  "name": "repeat find back",
+  "text": "a,b,c,d\n",
+  "keys": "g l F , alt+."
+ },
+ {
+  "name": "repeat till back",
+  "text": "a,b,c,d\n",
+  "keys": "g l T , alt+."
+ },
+ {
+  "name": "repeat find select",
+  "text": "a,b,c,d\n",
+  "keys": "v f , alt+."
+ },
+ {
+  "name": "repeat find then select mode",
+  "text": "a,b,c,d\n",
+  "keys": "f , v alt+."
+ },
+ {
+  "name": "repeat find select then normal",
+  "text": "a,b,c,d\n",
+  "keys": "v f , esc alt+."
+ },
+ {
+  "name": "repeat nothing",
+  "text": "abc\n",
+  "keys": "alt+."
+ },
+ {
+  "name": "repeat paragraph",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "] p alt+."
+ },
+ {
+  "name": "repeat paragraph back",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "g e [ p alt+."
+ },
+ {
+  "name": "repeat paragraph count",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "] p 2 alt+."
+ },
+ {
+  "name": "repeat paragraph mode change",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "] p v alt+."
+ },
+ {
+  "name": "repeat textobject",
+  "text": "f(a(b)c)\n",
+  "keys": "f b m i ( alt+."
+ },
+ {
+  "name": "repeat textobject around",
+  "text": "x (a (b) c) y\n",
+  "keys": "f b m a ( alt+."
+ },
+ {
+  "name": "repeat after other motion",
+  "text": "a,b,c,d\n",
+  "keys": "f , w alt+."
+ },
+ {
+  "name": "repeat after edit",
+  "text": "a,b,c,d\n",
+  "keys": "f , d alt+."
+ },
+ {
+  "name": "repeat word not recorded",
+  "text": "aa bb cc dd\n",
+  "keys": "w alt+."
  }
 ]

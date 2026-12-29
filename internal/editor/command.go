@@ -37,6 +37,8 @@ type Motion struct {
 	Jump bool
 	// Arg makes the motion wait for one more key, as f and t do.
 	Arg bool
+	// Repeatable motions are what alt+. repeats, as Helix's apply_motion.
+	Repeatable bool
 	// Inclusive motions end on their target grapheme rather than before it,
 	// which decides what operators act on and where a caret rests.
 	Inclusive bool
@@ -60,12 +62,23 @@ type Action struct {
 	Jump bool
 	// Arg makes the action wait for one more key, as r does.
 	Arg bool
-	Run func(e *Editor, c Ctx)
+	// Repeatable actions move the selection; alt+. repeats the last one.
+	Repeatable bool
+	Run        func(e *Editor, c Ctx)
 }
 
 func (e *Editor) applyMotion(m *Motion, c Ctx) {
+	e.applyMotionAs(m, c, e.stack[len(e.stack)-1].mode.Motion)
+}
+
+// applyMotionAs applies m with the given behavior. Repeatable motions in
+// Select or Extend behavior are recorded for alt+., keeping the behavior,
+// as Helix's find_char keeps its extend.
+func (e *Editor) applyMotionAs(m *Motion, c Ctx, behavior MotionBehavior) {
 	f := e.stack[len(e.stack)-1]
-	behavior := f.mode.Motion
+	if m.Repeatable && (behavior == Select || behavior == Extend) {
+		e.lastMotion = func(e *Editor) { e.applyMotionAs(m, c, behavior) }
+	}
 	if behavior == Operate && f.opCtx.HasCount {
 		// "2 d 3 w" moves six words.
 		c.Count *= f.opCtx.Count

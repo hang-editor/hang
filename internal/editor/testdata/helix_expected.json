@@ -5991,5 +5991,138 @@
   "keys": "% s \\ w enter ) $ g r e p space - q space a enter",
   "extents": "|a| b c\n",
   "cursors": "^a b c\n"
+ },
+ {
+  "name": "repeat find",
+  "text": "a,b,c,d,e\n",
+  "keys": "f , alt+.",
+  "extents": "a|,b,|c,d,e\n",
+  "cursors": "a,b^,c,d,e\n"
+ },
+ {
+  "name": "repeat find count",
+  "text": "a,b,c,d,e\n",
+  "keys": "f , 2 alt+.",
+  "extents": "a,b|,c,|d,e\n",
+  "cursors": "a,b,c^,d,e\n"
+ },
+ {
+  "name": "repeat find with count",
+  "text": "a,b,c,d,e,f,g\n",
+  "keys": "2 f , alt+.",
+  "extents": "a,b|,c,d,|e,f,g\n",
+  "cursors": "a,b,c,d^,e,f,g\n"
+ },
+ {
+  "name": "repeat till",
+  "text": "a,b,c,d\n",
+  "keys": "t , alt+. alt+.",
+  "extents": "a,|b,c|,d\n",
+  "cursors": "a,b,^c,d\n"
+ },
+ {
+  "name": "repeat find back",
+  "text": "a,b,c,d\n",
+  "keys": "g l F , alt+.",
+  "extents": "a,b|,c,|d\n",
+  "cursors": "a,b^,c,d\n"
+ },
+ {
+  "name": "repeat till back",
+  "text": "a,b,c,d\n",
+  "keys": "g l T , alt+.",
+  "extents": "a,|b,c|,d\n",
+  "cursors": "a,^b,c,d\n"
+ },
+ {
+  "name": "repeat find select",
+  "text": "a,b,c,d\n",
+  "keys": "v f , alt+.",
+  "extents": "|a,b,|c,d\n",
+  "cursors": "a,b^,c,d\n"
+ },
+ {
+  "name": "repeat find then select mode",
+  "text": "a,b,c,d\n",
+  "keys": "f , v alt+.",
+  "extents": "a|,b,|c,d\n",
+  "cursors": "a,b^,c,d\n"
+ },
+ {
+  "name": "repeat find select then normal",
+  "text": "a,b,c,d\n",
+  "keys": "v f , esc alt+.",
+  "extents": "|a,b,|c,d\n",
+  "cursors": "a,b^,c,d\n"
+ },
+ {
+  "name": "repeat nothing",
+  "text": "abc\n",
+  "keys": "alt+.",
+  "extents": "|a|bc\n",
+  "cursors": "^abc\n"
+ },
+ {
+  "name": "repeat paragraph",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "] p alt+.",
+  "extents": "one\ntwo\n\n|three\nfour\n\n|five\nsix\n\nseven\n",
+  "cursors": "one\ntwo\n\nthree\nfour\n^\nfive\nsix\n\nseven\n"
+ },
+ {
+  "name": "repeat paragraph back",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "g e [ p alt+.",
+  "extents": "one\ntwo\n\n|three\nfour\n\n|five\nsix\n\nseven\n",
+  "cursors": "one\ntwo\n\n^three\nfour\n\nfive\nsix\n\nseven\n"
+ },
+ {
+  "name": "repeat paragraph count",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "] p 2 alt+.",
+  "extents": "one\ntwo\n\nthree\nfour\n\n|five\nsix\n\n|seven\n",
+  "cursors": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n^\nseven\n"
+ },
+ {
+  "name": "repeat paragraph mode change",
+  "text": "one\ntwo\n\nthree\nfour\n\nfive\nsix\n\nseven\n",
+  "keys": "] p v alt+.",
+  "extents": "|one\ntwo\n\nthree\nfour\n\n|five\nsix\n\nseven\n",
+  "cursors": "one\ntwo\n\nthree\nfour\n^\nfive\nsix\n\nseven\n"
+ },
+ {
+  "name": "repeat textobject",
+  "text": "f(a(b)c)\n",
+  "keys": "f b m i ( alt+.",
+  "extents": "f(a(|b|)c)\n",
+  "cursors": "f(a(^b)c)\n"
+ },
+ {
+  "name": "repeat textobject around",
+  "text": "x (a (b) c) y\n",
+  "keys": "f b m a ( alt+.",
+  "extents": "x (a |(b)| c) y\n",
+  "cursors": "x (a (b^) c) y\n"
+ },
+ {
+  "name": "repeat after other motion",
+  "text": "a,b,c,d\n",
+  "keys": "f , w alt+.",
+  "extents": "a,|b,|c,d\n",
+  "cursors": "a,b^,c,d\n"
+ },
+ {
+  "name": "repeat after edit",
+  "text": "a,b,c,d\n",
+  "keys": "f , d alt+.",
+  "extents": "|b,|c,d\n",
+  "cursors": "b^,c,d\n"
+ },
+ {
+  "name": "repeat word not recorded",
+  "text": "aa bb cc dd\n",
+  "keys": "w alt+.",
+  "extents": "|aa |bb cc dd\n",
+  "cursors": "aa^ bb cc dd\n"
  }
 ]

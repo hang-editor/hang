@@ -24,10 +24,10 @@ var (
 		extend := e.Mode().Name == "select"
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range { return r.PutCursor(e.text, pos, extend) }))
 	}}
-	GotoNextParagraph = &Action{Name: "goto_next_paragraph", Help: "Goto next paragraph", Run: func(e *Editor, c Ctx) {
+	GotoNextParagraph = &Action{Name: "goto_next_paragraph", Help: "Goto next paragraph", Repeatable: true, Run: func(e *Editor, c Ctx) {
 		e.paragraph(c, true)
 	}}
-	GotoPrevParagraph = &Action{Name: "goto_prev_paragraph", Help: "Goto previous paragraph", Run: func(e *Editor, c Ctx) {
+	GotoPrevParagraph = &Action{Name: "goto_prev_paragraph", Help: "Goto previous paragraph", Repeatable: true, Run: func(e *Editor, c Ctx) {
 		e.paragraph(c, false)
 	}}
 	Increment = &Action{Name: "increment", Help: "Increment item under cursor", Run: func(e *Editor, c Ctx) { e.increment(c, 1) }}

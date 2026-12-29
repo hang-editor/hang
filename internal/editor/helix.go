@@ -82,7 +82,7 @@ func wordMotion(name, help string, target WordTarget, inclusive bool) *Motion {
 }
 
 func findMotion(name, help string, forward, inclusive bool) *Motion {
-	return &Motion{Name: name, Help: help, Arg: true, Inclusive: forward, Move: func(in MotionInput) (text.Range, bool) {
+	return &Motion{Name: name, Help: help, Arg: true, Inclusive: forward, Repeatable: true, Move: func(in MotionInput) (text.Range, bool) {
 		ch := []rune(in.Ctx.Arg)[0]
 		pos, ok := FindChar(in.Text, in.Range, ch, in.Ctx.Count, forward, inclusive)
 		if !ok {
@@ -614,6 +614,7 @@ func HelixModes() []*Mode {
 	normal.MustBind("U", RedoAction)
 	normal.MustBind("alt+u", Earlier)
 	normal.MustBind("ctrl+c", ToggleComments)
+	normal.MustBind("alt+.", RepeatLastMotion)
 	normal.MustBind("|", ShellPipe)
 	normal.MustBind("alt+|", ShellPipeTo)
 	normal.MustBind("!", ShellInsertOutput)
