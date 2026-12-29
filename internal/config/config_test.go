@@ -285,3 +285,37 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("empty command: %v", err)
 	}
 }
+
+func TestServerHelpers(t *testing.T) {
+	defaults := []lsp.ServerConfig{
+		{Name: "gopls", Command: []string{"gopls"}, Files: map[string]string{".go": "go"}, RootMarkers: []string{"go.mod"},
+			AutoFormat: true, Settings: map[string]any{"semanticTokens": true}, Env: []string{"X=1"}},
+	}
+	h, cfg, err := Load(write(t, withConfig(`
+fn configure(config: hang.Config) -> hang.Config {
+	const tuned = hang.autoFormat(hang.settings(config, "gopls", ["staticcheck": true]), "gopls", false)
+	return hang.serve(tuned, hang.server("lua", ["lua-language-server"], [".lua": "lua"]))
+}
+`)), Options{RegistryFS: memfs.New(), Servers: defaults})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	g, l := cfg.Servers[0], cfg.Servers[1]
+	if g.AutoFormat || g.Settings["staticcheck"] != true || g.Settings["semanticTokens"] != true || len(g.Env) != 1 || g.RootMarkers[0] != "go.mod" {
+		t.Errorf("gopls: %+v", g)
+	}
+	if l.Name != "lua" || l.AutoFormat || len(l.Settings) != 0 || strings.Join(l.RootMarkers, ",") != ".git" || l.Files[".lua"] != "lua" {
+		t.Errorf("lua: %+v", l)
+	}
+
+	// Naming no server is a config error that says which.
+	_, _, err = Load(write(t, withConfig(`
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.settings(config, "gpls", ["staticcheck": true])
+}
+`)), Options{RegistryFS: memfs.New(), Servers: defaults})
+	if err == nil || !strings.Contains(err.Error(), "no language server is named gpls") {
+		t.Errorf("unknown server: %v", err)
+	}
+}

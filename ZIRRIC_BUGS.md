@@ -37,3 +37,47 @@ relative path (`@cave.Local("../../../code/hang/zirric")`) works.
 
 The cave reference only says `@cave.Local(path)` takes "the dependency
 from a path on disk", so the docs do not settle which is meant.
+
+## An assignment in an `if` inside a for-expression is reported as missing runtime bindings
+
+**Found:** 2026-12-29, while adding `settings` and `autoFormat` to the
+hang API.
+
+`demo.zirr` in a package `demo`, with any test module that imports it:
+
+```zirric
+mod demo
+
+fn mark(xs: [Int]) -> [Int] {
+	var found = false
+	const ys = for x <- xs {
+		if x > 1 {
+			found = true
+			x
+		} else {
+			x
+		}
+	}
+	return ys
+}
+```
+
+`zirric test` fails with an error about the standard library, not about
+this code:
+
+```text
+Error: reflect/packages/packages.zirr:17:1: extern fn has no binding: nothing in the runtime provides _moduleNamed
+```
+
+Running it again can name another extern of the same file instead
+(`_mainPackageName`, `_mainPackageModule`, `_cavefile`).
+
+**Expected:** a compile error at `found = true`, as Zirric gives when the
+assignment is directly in the for-expression's body:
+
+```text
+Error: module demo of this package does not compile: demo/demo.zirr:6:9: unexpected "=": expected an expression
+```
+
+**Actual:** the error points into `reflect/packages`, so nothing leads to
+the line at fault. It took bisecting the module to find it.

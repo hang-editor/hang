@@ -68,27 +68,42 @@ See [Options and themes](/options-and-themes),
 
 ## Language servers
 
-`config.servers` holds the built-in servers. Change one in place, add
-one with `hang.serve`, or drop one with `hang.unserve`:
+`config.servers` holds the built-in servers. Change their settings with
+`hang.settings`, turn formatting before writing on or off with
+`hang.autoFormat`, add a server with `hang.serve`, and drop one with
+`hang.unserve`:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	for server <- config.servers {
-		if server.name == "gopls" {
-			server.settings["staticcheck"] = true
-		}
-	}
-	const withLua = hang.serve(config, hang.LanguageServer(
+	const tuned = hang.settings(config, "gopls", ["staticcheck": true])
+	const noFormat = hang.autoFormat(tuned, "rust-analyzer", false)
+	const withLua = hang.serve(noFormat, hang.server("lua-language-server", ["lua-language-server"], [".lua": "lua"]))
+	return hang.unserve(withLua, "clangd")
+}
+```
+
+`hang.server` takes the name, the command and the files a server is
+for, each with its language id. It treats the folder holding `.git` as
+the workspace root, does not format before writing, and sends no
+settings. For other root markers, build the whole server:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.serve(config, hang.LanguageServer(
 		"lua-language-server",      // name
 		["lua-language-server"],    // command
 		[".lua": "lua"],            // files and their language ids
 		[".luarc.json", ".git"],    // root markers
-		false,                      // format before writing
-		[:],                        // settings
+		true,                       // format before writing
+		["Lua.hint.enable": true],  // settings
 	))
-	return hang.unserve(withLua, "clangd")
 }
 ```
+
+Naming a server that does not exist in `hang.settings` or
+`hang.autoFormat` is a config error. The built-in servers are `gopls`,
+`zirric`, `rust-analyzer`, `typescript-language-server`, `pyright` and
+`clangd`.
 
 `settings` are sent when the server starts and whenever it asks for
 them. On `:config-reload`, running servers whose settings changed get

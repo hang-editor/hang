@@ -93,3 +93,22 @@ fn testSetAll() -> Result {
 	const config = hang.setAll(hang.Config([], [], noTheme(), ["scrolloff": 1]), ["scrolloff": 5, "cursor-blink": true])
 	return assert.equal([5, true], [config.options["scrolloff"], config.options["cursor-blink"]])
 }
+
+@tests.Test()
+fn testServerDefaults() -> Result {
+	const s = hang.server("lua", ["lua-language-server"], [".lua": "lua"])
+	return assert.equal([[".git"], false, 0], [s.rootMarkers, s.autoFormat, len(s.settings.keys())])
+}
+
+@tests.Test()
+fn testSettingsMerge() -> Result {
+	const config = hang.settings(hang.Config([], [server("a", "a"), server("b", "b")], noTheme(), [:]), "b", ["c": 2])
+	const b = config.servers[1]
+	return assert.equal([1, 2, 1], [b.settings["a"], b.settings["c"], len(config.servers[0].settings.keys())])
+}
+
+@tests.Test()
+fn testAutoFormat() -> Result {
+	const config = hang.autoFormat(hang.Config([], [server("a", "a")], noTheme(), [:]), "a", true)
+	return assert.equal(true, config.servers[0].autoFormat)
+}

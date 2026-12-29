@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.6.0"
+const version = "0.7.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -181,6 +181,51 @@ fn serve(config: Config, server: LanguageServer) -> Config {
 		if s.name == server.name { continue } else { s }
 	}
 	return Config(config.bindings, append(others, server), config.theme, config.options)
+}
+
+// A language server with the usual defaults: the folder holding .git is
+// the workspace root, documents are not formatted before writing, and no
+// settings are sent. Change them with autoFormat and settings, or build a
+// LanguageServer for other root markers.
+fn server(name: String, command: [String], files: Dict) -> LanguageServer {
+	return LanguageServer(name, command, files, [".git"], false, [:])
+}
+
+// Merges values into the settings of the language server of a name, as
+// settings(config, "gopls", ["staticcheck": true]). Naming no server is a
+// mistake in the config, and hang shows it as one.
+fn settings(config: Config, name: String, values: Dict) -> Config {
+	return _change(config, name, fn(s) {
+		var merged = [:]
+		for k <- s.settings.keys() {
+			merged[k] = s.settings[k]
+		}
+		for k <- values.keys() {
+			merged[k] = values[k]
+		}
+		return LanguageServer(s.name, s.command, s.files, s.rootMarkers, s.autoFormat, merged)
+	})
+}
+
+// Turns formatting before writing on or off for the language server of a
+// name.
+fn autoFormat(config: Config, name: String, enabled: Bool) -> Config {
+	return _change(config, name, fn(s) {
+		return LanguageServer(s.name, s.command, s.files, s.rootMarkers, enabled, s.settings)
+	})
+}
+
+fn _change(config: Config, name: String, change: fn(LanguageServer) -> LanguageServer) -> Config {
+	const named = for s <- config.servers {
+		if s.name == name { s } else { continue }
+	}
+	if len(named) == 0 {
+		panic("no language server is named " + name)
+	}
+	const servers = for s <- config.servers {
+		if s.name == name { change(s) } else { s }
+	}
+	return Config(config.bindings, servers, config.theme, config.options)
 }
 
 // Removes the language server of a name.
