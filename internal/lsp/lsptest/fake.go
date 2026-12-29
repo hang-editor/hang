@@ -122,7 +122,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			"completionProvider":              map[string]any{"triggerCharacters": []string{"."}, "resolveProvider": true},
 			"documentFormattingProvider":      true,
 			"signatureHelpProvider":           map[string]any{"triggerCharacters": []string{"("}, "retriggerCharacters": []string{","}},
-			"documentRangeFormattingProvider": true,
+			"documentRangeFormattingProvider": map[string]any{"rangesSupport": true},
 			"renameProvider":                  map[string]any{"prepareProvider": true},
 			"documentSymbolProvider":          true,
 			"semanticTokensProvider": map[string]any{"full": map[string]any{"delta": true},
@@ -767,6 +767,21 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.DocumentRangeFormattingParams
 		json.Unmarshal(req.Params, &p)
 		return f.format(string(p.TextDocument.URI), &p.Range, p.Options), nil
+	case "textDocument/rangesFormatting": // each range as rangeFormatting would
+		var p lsp.DocumentRangesFormattingParams
+		json.Unmarshal(req.Params, &p)
+		f.fileOps = append(f.fileOps, fmt.Sprintf("rangesFormatting %d", len(p.Ranges)))
+		var all []lsp.TextEdit
+		for i := range p.Ranges {
+			all = append(all, f.format(string(p.TextDocument.URI), &p.Ranges[i], p.Options)...)
+		}
+		return all, nil
+	case "workspace/didChangeConfiguration":
+		var p struct {
+			Settings json.RawMessage `json:"settings"`
+		}
+		json.Unmarshal(req.Params, &p)
+		f.fileOps = append(f.fileOps, "didChangeConfiguration "+string(p.Settings))
 	case "textDocument/declaration":
 		return json.RawMessage("null"), nil
 	case "fake/text": // the fake's copy of a document, to compare

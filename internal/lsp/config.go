@@ -9,6 +9,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"typefox.dev/lsp"
 )
 
 // ServerConfig says how to run a language server and which files it serves.
@@ -149,4 +151,21 @@ func Defaults() []ServerConfig {
 			Files:       map[string]string{".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".hpp": "cpp"},
 			RootMarkers: []string{"compile_commands.json", ".clangd", ".git"}},
 	}
+}
+
+// DidChangeConfiguration is sent when a server's settings change.
+const DidChangeConfiguration = "workspace/didChangeConfiguration"
+
+// UpdateSettings replaces the server's settings and tells it, with the
+// whole settings as the notification's payload (as most clients do; a
+// server that pulls asks workspace/configuration again).
+func (c *Client) UpdateSettings(settings map[string]any) {
+	c.settingsMu.Lock()
+	c.Config.Settings = settings
+	c.settingsMu.Unlock()
+	var payload any = settings
+	if payload == nil || len(settings) == 0 {
+		payload = map[string]any{}
+	}
+	c.notify(DidChangeConfiguration, &lsp.DidChangeConfigurationParams{Settings: payload})
 }

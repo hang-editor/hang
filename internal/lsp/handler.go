@@ -60,6 +60,8 @@ func (h *handler) WorkspaceFolders(context.Context) ([]lsp.WorkspaceFolder, erro
 
 func (h *handler) Configuration(_ context.Context, p *lsp.ParamConfiguration) ([]lsp.LSPAny, error) {
 	out := make([]lsp.LSPAny, len(p.Items))
+	h.c.settingsMu.Lock()
+	defer h.c.settingsMu.Unlock()
 	for i, it := range p.Items {
 		out[i] = h.c.Config.Section(it.Section)
 	}

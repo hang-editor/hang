@@ -85,6 +85,9 @@ func (c *Client) Supports(method string) bool {
 		return caps.DocumentFormattingProvider != nil
 	case RangeFormatting:
 		return caps.DocumentRangeFormattingProvider != nil
+	case RangesFormatting:
+		p := caps.DocumentRangeFormattingProvider
+		return p != nil && p.RangesSupport
 	}
 	return false
 }

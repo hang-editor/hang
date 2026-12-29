@@ -10,9 +10,30 @@ import (
 
 // Formatting requests.
 const (
-	Formatting      = "textDocument/formatting"
-	RangeFormatting = "textDocument/rangeFormatting"
+	Formatting       = "textDocument/formatting"
+	RangeFormatting  = "textDocument/rangeFormatting"
+	RangesFormatting = "textDocument/rangesFormatting"
 )
+
+// FormatRanges asks for the edits that format several ranges at once
+// (LSP 3.18), for servers that support it.
+func (c *Client) FormatRanges(ctx context.Context, uri string, rngs []lsp.Range, opts lsp.FormattingOptions) ([]lsp.TextEdit, error) {
+	if !c.Supports(RangesFormatting) {
+		return nil, ErrUnsupported
+	}
+	var raw json.RawMessage
+	err := c.Call(ctx, RangesFormatting, &lsp.DocumentRangesFormattingParams{
+		TextDocument: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Ranges: rngs, Options: opts}, &raw)
+	if err != nil {
+		return nil, err
+	}
+	var edits []lsp.TextEdit
+	if s := strings.TrimSpace(string(raw)); s == "" || s == "null" {
+		return nil, nil
+	}
+	err = json.Unmarshal(raw, &edits)
+	return edits, err
+}
 
 // FormatOptions says how the document is indented.
 func FormatOptions(indent string, tabWidth int) lsp.FormattingOptions {

@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -23,6 +24,7 @@ func (m *Model) loadConfig() {
 		for _, b := range m.bufs {
 			b.ed.SetModes(modes, "normal")
 		}
+		m.pushSettings()
 	}()
 
 	m.host.Close()
@@ -186,4 +188,20 @@ func oneLine(s string) string {
 		return first + " …"
 	}
 	return first
+}
+
+// pushSettings gives running servers the settings the config now has for
+// them, with workspace/didChangeConfiguration, when they changed.
+func (m *Model) pushSettings() {
+	for _, srv := range m.servers {
+		for _, cfg := range m.serverConfigs {
+			if cfg.Name != srv.cfg.Name || reflect.DeepEqual(cfg.Settings, srv.cfg.Settings) {
+				continue
+			}
+			srv.cfg.Settings = cfg.Settings
+			if srv.client != nil {
+				srv.client.UpdateSettings(cfg.Settings)
+			}
+		}
+	}
 }

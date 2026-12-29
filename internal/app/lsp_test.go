@@ -1614,3 +1614,73 @@ func TestServerQuestions(t *testing.T) {
 		t.Error("the picker stays open")
 	}
 }
+
+func TestRangesFormatting(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "one   two\nthree\nfour  five\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	c := m.b.docs[0].srv.client
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, " | ")
+	}
+	// Two selections go to the server in one rangesFormatting request.
+	d.press("x C =")
+	d.until("formatted", func() bool { return strings.HasPrefix(m.b.ed.Text().String(), "one two\nthree") })
+	if got := ops(); !strings.Contains(got, "rangesFormatting 2") {
+		t.Errorf("requests: %q", got)
+	}
+}
+
+func TestSettingsPushedOnReload(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "x\n"})
+	cfgDir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	for s <- config.servers {
+		s.settings["level"] = 1
+	}
+	return config
+}
+`)
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")},
+		ConfigDir: cfgDir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.host.Close() })
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	c := m.b.docs[0].srv.client
+	ops := func() string {
+		var out []string
+		c.Call(context.Background(), "fake/fileOps", nil, &out)
+		return strings.Join(out, " | ")
+	}
+	// Reloading the same config sends nothing.
+	d.press(": c o n f i g - r e l o a d enter")
+	if got := ops(); strings.Contains(got, "didChangeConfiguration") {
+		t.Errorf("unchanged settings were sent: %q", got)
+	}
+	os.WriteFile(filepath.Join(cfgDir, "config.zirr"), []byte("mod user.config\n\nimport hang\nimport strings\n\n"+`
+fn configure(config: hang.Config) -> hang.Config {
+	for s <- config.servers {
+		s.settings["level"] = 2
+	}
+	return config
+}
+`), 0o644)
+	d.press(": c o n f i g - r e l o a d enter")
+	d.until("the new settings sent", func() bool { return strings.Contains(ops(), `didChangeConfiguration {"level":2}`) })
+	if got := c.Config.Section("level"); got != float64(2) && got != int64(2) && got != 2 {
+		t.Errorf("workspace/configuration would answer %v (%T)", got, got)
+	}
+}

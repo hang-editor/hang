@@ -75,7 +75,10 @@ type (
 // Client is one running language server.
 type Client struct {
 	Config ServerConfig
-	Root   string
+	// settingsMu guards Config.Settings, which UpdateSettings replaces
+	// while the server may ask for them.
+	settingsMu sync.Mutex
+	Root       string
 	// Encoding is the position encoding the server chose.
 	Encoding lsp.PositionEncodingKind
 	// Caps are what the server offers.
@@ -229,7 +232,7 @@ func capabilities() lsp.ClientCapabilities {
 				DocumentationFormat:    []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},
 				ParameterInformation:   &lsp.ClientSignatureParameterInformationOptions{LabelOffsetSupport: true},
 				ActiveParameterSupport: true}},
-			RangeFormatting: &lsp.DocumentRangeFormattingClientCapabilities{},
+			RangeFormatting: &lsp.DocumentRangeFormattingClientCapabilities{RangesSupport: true},
 			Completion: lsp.CompletionClientCapabilities{
 				CompletionItem: lsp.ClientCompletionItemOptions{SnippetSupport: true,
 					DocumentationFormat: []lsp.MarkupKind{lsp.Markdown, lsp.PlainText},

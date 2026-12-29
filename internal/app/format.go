@@ -53,6 +53,10 @@ func (m *Model) format(b *buffer, d *document, ranges []text.Range, then func() 
 			edits, err := c.Format(ctx, uri, nil, opts)
 			return lspFormatted{b, version, c.Encoding, edits, err, then}
 		}
+		if len(rngs) > 1 && c.Supports(hlsp.RangesFormatting) {
+			edits, err := c.FormatRanges(ctx, uri, rngs, opts)
+			return lspFormatted{b, version, c.Encoding, edits, err, then}
+		}
 		var all []lsp.TextEdit
 		for i := range rngs {
 			edits, err := c.Format(ctx, uri, &rngs[i], opts)
