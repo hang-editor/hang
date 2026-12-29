@@ -137,6 +137,12 @@ terminal follows its window's size.
 While a terminal has the keys, every key goes to the program, `ctrl+w`
 and `esc` too. `ctrl+\` gives the keys back to hang: `ctrl+w` moves to
 another window, and `i`, `a` or `enter` type into the terminal again.
+Once `ctrl+\` gave the keys back, `k`, `j`, `ctrl+u`, `ctrl+d`,
+`ctrl+b`, `ctrl+f` and the page keys scroll back through what the
+program printed, and `g` returns to the live screen; the status line
+says how far back you are. The mouse wheel scrolls back too. Typing
+into the terminal again shows the live screen.
+
 When the program ends, the status line says how, and the screen stays
 until you close the buffer (`:buffer-close`), which also ends a program
 still running.

@@ -120,6 +120,12 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		default:
 			return nil
 		}
+		if t := w.b.term; t != nil { // back through its history
+			if !t.emu.IsAltScreen() {
+				t.scroll(-n)
+			}
+			return nil
+		}
 		// The window under the pointer scrolls; the focus stays.
 		focused := m.win
 		if w != focused {

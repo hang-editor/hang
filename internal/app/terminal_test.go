@@ -5,6 +5,8 @@ package app
 import (
 	"strings"
 	"testing"
+
+	tea "charm.land/bubbletea/v2"
 )
 
 func TestTerminal(t *testing.T) {
@@ -23,7 +25,7 @@ func TestTerminal(t *testing.T) {
 	if !strings.Contains(m.b.name(), "[terminal] printf") {
 		t.Errorf("name %q", m.b.name())
 	}
-	d.until("ready", func() bool { return strings.Contains(frame(m), "ready") })
+	d.until("ready", func() bool { return showsRow(m, "ready") })
 	// Keys go to cat, which echoes the line back after the terminal's echo.
 	d.press(keysOfText("hello hang") + " enter")
 	d.until("the echo", func() bool { return strings.Count(frame(m), "hello hang") == 2 })
@@ -66,4 +68,55 @@ func TestTerminalClose(t *testing.T) {
 	term := m.b.term
 	d.press(`ctrl+\ : ` + keysOfText("buffer-close") + " enter")
 	d.until("the program to end", func() bool { return term.done })
+}
+
+func TestTerminalScrollback(t *testing.T) {
+	m, err := Open(nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 60, 20)
+	d := drive(t, m)
+	d.press(": " + keysOfText("terminal seq 1 100; echo end; cat") + " enter")
+	term := m.b.term
+	shows := func(line string) bool { return showsRow(m, line) }
+	d.until("the output", func() bool { return shows("end") })
+	if shows("50") {
+		t.Fatal("line 50 shows before scrolling")
+	}
+	// While the terminal has the keys, k goes to the program.
+	d.press("k")
+	if term.emu.ScrollOffset() != 0 {
+		t.Fatal("k scrolled while typing")
+	}
+	d.press(`backspace ctrl+\ ctrl+b ctrl+b ctrl+b ctrl+b ctrl+b`)
+	if term.emu.ScrollOffset() == 0 || !strings.Contains(m.b.name(), "lines back") {
+		t.Fatalf("offset %d, name %q", term.emu.ScrollOffset(), m.b.name())
+	}
+	d.until("an early line", func() bool { return shows("60") || shows("50") || shows("70") })
+	d.press("g")
+	if term.emu.ScrollOffset() != 0 || !shows("end") {
+		t.Errorf("g returns to the live screen: offset %d", term.emu.ScrollOffset())
+	}
+	// The wheel scrolls back too, and typing returns.
+	m.Update(tea.MouseWheelMsg{X: 2, Y: m.win.y + 2, Button: tea.MouseWheelUp})
+	if term.emu.ScrollOffset() != wheelLines {
+		t.Errorf("wheel: offset %d", term.emu.ScrollOffset())
+	}
+	d.press("i x")
+	if term.emu.ScrollOffset() != 0 || !term.typing {
+		t.Errorf("typing keeps the view back: offset %d", term.emu.ScrollOffset())
+	}
+}
+
+// showsRow reports whether a row of the screen is line, spaces and the
+// cursor aside.
+func showsRow(m *Model, line string) bool {
+	for _, r := range strings.Split(frame(m), "\n") {
+		if strings.TrimSpace(strings.Trim(r, "█")) == line {
+			return true
+		}
+	}
+	return false
 }

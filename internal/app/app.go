@@ -587,10 +587,16 @@ func (m *Model) key(k string) tea.Cmd {
 	if m.tree != nil && m.tree.focused {
 		return m.treeKey(k)
 	}
-	if t := m.b.term; t != nil && !t.done && (k == "i" || k == "a" || k == "enter") {
+	if t := m.b.term; t != nil {
 		if _, _, open := m.b.ed.Prompt(); !open {
-			t.typing = true
-			return nil
+			if !t.done && (k == "i" || k == "a" || k == "enter") {
+				t.typing = true
+				t.emu.SetScrollOffset(0)
+				return nil
+			}
+			if len(m.b.ed.PendingKeys()) == 0 && m.terminalViewKey(k) {
+				return nil
+			}
 		}
 	}
 	if m.comp != nil && m.comp.b == m.b && m.b.ed.Mode().Insert && m.completionKey(k) {
@@ -955,6 +961,9 @@ func (m *Model) checkUnsaved() bool {
 
 func (b *buffer) name() string {
 	if b.term != nil {
+		if n := b.term.emu.ScrollOffset(); n > 0 {
+			return fmt.Sprintf("[terminal] %s (%d lines back)", b.term.command, n)
+		}
 		return "[terminal] " + b.term.command
 	}
 	if b.run != "" {

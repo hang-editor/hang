@@ -125,6 +125,7 @@ func (m *Model) terminalKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.message = "Keys go to hang; i, a or enter type into the terminal again"
 		return nil
 	}
+	t.emu.SetScrollOffset(0) // typing shows the live screen
 	t.emu.SendKey(uv.KeyPressEvent{Code: msg.Code, Text: msg.Text, Mod: msg.Mod, ShiftedCode: msg.ShiftedCode, BaseCode: msg.BaseCode})
 	return nil
 }
@@ -141,7 +142,14 @@ func (m *Model) renderTerminal(win *window) ([]string, *tea.Cursor) {
 			t.proc.resize(t.w, t.h)
 		}
 	}
-	rows := strings.Split(t.emu.Render(), "\n")
+	var rows []string
+	if t.emu.ScrollOffset() > 0 { // the view of the scrollback
+		view := uv.NewScreenBuffer(t.w, t.h)
+		t.emu.Draw(view, view.Bounds())
+		rows = strings.Split(view.Render(), "\n")
+	} else {
+		rows = strings.Split(t.emu.Render(), "\n")
+	}
 	lines := make([]string, height)
 	for i := range lines {
 		if i < len(rows) {
@@ -150,10 +158,42 @@ func (m *Model) renderTerminal(win *window) ([]string, *tea.Cursor) {
 			lines[i] = strings.Repeat(" ", win.w)
 		}
 	}
-	if !t.typing || t.emu.CursorHidden() {
+	if !t.typing || t.emu.CursorHidden() || t.emu.ScrollOffset() > 0 {
 		return lines, nil
 	}
 	pos := t.emu.CursorPosition()
 	cur := tea.NewCursor(pos.X, pos.Y)
 	return lines, cur
+}
+
+// scrollTerminal moves a terminal's view n lines back into its scrollback
+// (forward for negative n).
+func (t *terminal) scroll(n int) {
+	t.emu.SetScrollOffset(min(max(t.emu.ScrollOffset()+n, 0), t.emu.ScrollbackLen()))
+}
+
+// terminalViewKey scrolls a terminal that does not have the keys; false
+// for keys it leaves to hang.
+func (m *Model) terminalViewKey(k string) bool {
+	t := m.b.term
+	half := max(t.h/2, 1)
+	switch k {
+	case "k", "up":
+		t.scroll(1)
+	case "j", "down":
+		t.scroll(-1)
+	case "ctrl+u":
+		t.scroll(half)
+	case "ctrl+d":
+		t.scroll(-half)
+	case "ctrl+b", "pgup":
+		t.scroll(t.h)
+	case "ctrl+f", "pgdown":
+		t.scroll(-t.h)
+	case "g", "end", "G":
+		t.emu.SetScrollOffset(0)
+	default:
+		return false
+	}
+	return true
 }
