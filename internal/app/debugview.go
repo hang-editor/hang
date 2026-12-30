@@ -115,6 +115,7 @@ func (m *Model) chooseFrame(v frameItem) tea.Cmd {
 		m.fail(err.Error())
 		return nil
 	}
+	m.focusSourceWindow(b)
 	m.b.ed.PushJump()
 	m.show(b)
 	goToLine(b, v.f.Line, v.f.Column)

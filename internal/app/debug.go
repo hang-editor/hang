@@ -35,6 +35,11 @@ type Debugger struct {
 	// run one test, {test} being its name; without them the debugger
 	// cannot run single tests.
 	TestLaunch map[string]any
+	// Check, when set, is a command that fails when the debugger is not
+	// installed, for debuggers that are a package of an interpreter
+	// (debugpy); Missing then says how to install it.
+	Check   []string
+	Missing string
 }
 
 // DefaultDebuggers are the debuggers hang knows, used when installed:
@@ -44,6 +49,12 @@ func DefaultDebuggers() []Debugger {
 		{Config: dap.Config{Name: "dlv", Command: []string{"dlv", "dap"}, PortArg: "-l 127.0.0.1:{}"},
 			Files: []string{".go"}, Launch: map[string]any{"mode": "debug", "program": "{dir}"},
 			TestLaunch: map[string]any{"mode": "test", "program": "{dir}", "args": []any{"-test.run", "^{test}$"}}},
+		{Config: dap.Config{Name: "debugpy", Command: []string{"python3", "-m", "debugpy.adapter"}},
+			Files: []string{".py"},
+			// The program in a terminal of hang's, so it can read input.
+			Launch:     map[string]any{"program": "{file}", "cwd": "{dir}", "console": "integratedTerminal"},
+			TestLaunch: map[string]any{"module": "pytest", "args": []any{"{file}", "-k", "{test}"}, "cwd": "{dir}", "console": "integratedTerminal"},
+			Check:      []string{"python3", "-c", "import debugpy"}, Missing: "python3 -m pip install debugpy"},
 		{Config: dap.Config{Name: "lldb-dap", Command: []string{"lldb-dap"}},
 			Files:  []string{".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".zig", ".swift"},
 			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true},
@@ -344,6 +355,11 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 	m.debugStarting = starting // quitting while it starts stops it
 	return func() tea.Msg {
 		defer cancel()
+		if len(d.Check) > 0 {
+			if err := exec.CommandContext(ctx, d.Check[0], d.Check[1:]...).Run(); err != nil {
+				return debugStarted{err: fmt.Errorf("%s is not installed (%s)", d.Name, d.Missing)}
+			}
+		}
 		c, err := dap.Start(d.Config)
 		if err != nil {
 			return debugStarted{err: err}
@@ -515,6 +531,15 @@ func (m *Model) debugTerminalShown(msg debugTerminalStarted) tea.Cmd {
 		msg.t.stop()
 		return nil
 	}
+	if msg.s.stopped {
+		// Stopped already: the terminal opens without taking the keys
+		// from the stopped line.
+		prev := m.win
+		cmd := m.showTerminal(msg.t)
+		msg.t.typing = false
+		m.focus(prev)
+		return tea.Batch(cmd, debugListen(msg.s))
+	}
 	m.message = "the program runs in a terminal; ctrl+\\ gives the keys back to hang"
 	return tea.Batch(m.showTerminal(msg.t), debugListen(msg.s))
 }
@@ -653,6 +678,7 @@ func (m *Model) debugStopped(msg debugStopped) tea.Cmd {
 		m.fail(err.Error())
 		return nil
 	}
+	m.focusSourceWindow(b)
 	m.show(b)
 	goToLine(b, f.Line, f.Column)
 	m.scroll()
@@ -857,5 +883,27 @@ func (m *Model) debugExceptions(arg string) tea.Cmd {
 	return func() tea.Msg {
 		defer cancel()
 		return debugDone{"exceptions", wait()}
+	}
+}
+
+// focusSourceWindow moves the focus off a terminal or pane before a stop
+// shows source b: to a window showing b, else to one showing a file, so
+// the program's terminal and output stay in sight.
+func (m *Model) focusSourceWindow(b *buffer) {
+	if m.b.term == nil && !m.b.panel {
+		return
+	}
+	var other *window
+	for _, w := range m.windows() {
+		if w.b == b {
+			m.focus(w)
+			return
+		}
+		if other == nil && w.b.term == nil && !w.b.panel {
+			other = w
+		}
+	}
+	if other != nil {
+		m.focus(other)
 	}
 }

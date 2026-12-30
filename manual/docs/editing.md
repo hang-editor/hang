@@ -199,12 +199,16 @@ Terminals need macOS, Linux or another Unix for now.
 ## Debugging
 
 hang drives debug adapters, the programs that speak the Debug Adapter
-Protocol. Two are built in and used when installed:
+Protocol. Three are built in and used when installed:
 
 - **Go:** [Delve](https://github.com/go-delve/delve) (`dlv`) builds and
   debugs the package of the shown file. On macOS, debugging needs
   Developer Mode (`sudo DevToolsSecurity -enable`) or approving the
   system's prompt the first time.
+- **Python:** [debugpy](https://github.com/microsoft/debugpy)
+  (`python3 -m pip install debugpy`) runs the shown file in a terminal
+  split, so it can read what you type; `space G T` runs one test with
+  pytest.
 - **C, C++, Rust, Zig and Swift:** `lldb-dap`, which debugs a built
   program: `:debug-start target/debug/app`.
 
@@ -222,7 +226,7 @@ Helix:
 | `space G v` | the variables where it stopped, as a tree: `right` or `enter` opens a structured value |
 | `space G f` | the stack: choosing a frame shows its line, and `space G v` then lists its variables |
 | `space G s` | the threads: choosing one shows where it is, and the steps, continue and `space G f` then act on it |
-| `space G T` | debug the test function around the cursor (`:debug-test Name` names one), with Delve for Go; needs the language server's symbols to find the test |
+| `space G T` | debug the test function around the cursor (`:debug-test Name` names one), with Delve for Go and pytest for Python; needs the language server's symbols to find the test |
 | `space G B` | the breakpoints of the open files, with their conditions, messages and hit counts: choosing one goes to its line |
 | `space G e` | evaluate the selected text in that frame (`:debug-eval [expression]`) |
 | `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |

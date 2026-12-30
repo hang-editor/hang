@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -519,17 +520,33 @@ func TestDebugRunInTerminal(t *testing.T) {
 	d := drive(t, m)
 	sized(m, 70, 14)
 	d.press("space G l")
-	d.until("the program in a terminal", func() bool { return m.b.term != nil })
+	d.until("the program in a terminal", func() bool {
+		return slices.ContainsFunc(m.windows(), func(w *window) bool { return w.b.term != nil })
+	})
 	want := "in " + filepath.Base(dir) + ": set by the adapter"
 	d.until("its output", func() bool { return strings.Contains(frame(m), want) })
 	// The adapter heard the process id.
 	d.until("the answer", func() bool {
 		return m.debug != nil && strings.Contains(m.debug.output.String(), "running in a terminal as process ")
 	})
+	// The stop shows the program's file in another window: the terminal
+	// stays in sight.
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine >= 0 })
+	terminals := 0
+	for _, w := range m.windows() {
+		if w.b.term != nil {
+			terminals++
+		}
+	}
+	if terminals != 1 || m.b.term != nil || !strings.HasSuffix(m.b.path, "main.prog") {
+		t.Errorf("after the stop: %d terminal windows, focused on %q:\n%s", terminals, m.b.path, frame(m))
+	}
 	// Ending the session leaves the terminal to the user; quitting stops it.
 	cmdline(m, "debug-stop")
-	if m.b.term == nil || m.b.term.done {
-		t.Error("the terminal ended with the session")
+	for _, b := range m.bufs {
+		if b.term != nil && b.term.done {
+			t.Error("the terminal ended with the session")
+		}
 	}
 }
 
@@ -655,5 +672,44 @@ fn configure(config: hang.Config) -> hang.Config {
 	m := withPlugins(t, dir, "")
 	if !m.isError || !strings.Contains(m.message, "DebugTests needs a debugger's name") {
 		t.Errorf("message %q", m.message)
+	}
+}
+
+func TestDebuggerInstallCheck(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
+	missing := fakeDebugger()
+	missing.Name, missing.Check, missing.Missing = "pkg", []string{"sh", "-c", "exit 1"}, "install pkg"
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{missing}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 70, 12)
+	d.press("space G l")
+	d.until("the check failed", func() bool { return m.debugStarting == nil && m.isError })
+	if m.message != "debug: pkg is not installed (install pkg)" || m.debug != nil {
+		t.Errorf("message %q", m.message)
+	}
+	// A check that passes starts the debugger.
+	m.opts.Debuggers[0].Check = []string{"sh", "-c", "exit 0"}
+	d.press("space G l")
+	d.until("started", func() bool {
+		return m.debugStarting == nil && !m.isError && strings.HasPrefix(m.message, "debugging with") || m.debug != nil
+	})
+}
+
+func TestDefaultDebuggersServeEachKindOnce(t *testing.T) {
+	seen := map[string]string{}
+	for _, d := range DefaultDebuggers() {
+		for _, f := range d.Files {
+			if o, ok := seen[f]; ok {
+				t.Errorf("%s debugged by %s and %s", f, o, d.Name)
+			}
+			seen[f] = d.Name
+		}
+	}
+	if seen[".py"] != "debugpy" {
+		t.Errorf(".py: %q", seen[".py"])
 	}
 }
