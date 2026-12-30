@@ -195,7 +195,10 @@ func Defaults() []ServerConfig {
 				"assignVariableTypes": true, "compositeLiteralFields": true, "compositeLiteralTypes": true, "constantValues": true,
 				"functionTypeParameters": true, "parameterNames": true, "rangeVariableTypes": true}}},
 		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric", "Cavefile": "zirric"},
-			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true},
+			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true,
+			// "⚙ Debug test" and "⚙ Debug tests" lenses, which hang's
+			// zirric debugger carries out (zirric.debugTest).
+			Settings: map[string]any{"debugLenses": true}},
 		{Name: "lithia", Command: []string{"lithia", "lsp", "stdio"}, Files: map[string]string{".lithia": "lithia"},
 			RootMarkers: []string{"Potfile", ".git"}},
 		{Name: "rust-analyzer", Command: []string{"rust-analyzer"}, Files: map[string]string{".rs": "rust"},

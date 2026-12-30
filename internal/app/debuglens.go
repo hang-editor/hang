@@ -16,43 +16,136 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// cargoBuilt is the answer of building a runnable for the debugger.
-type cargoBuilt struct {
-	d       Debugger
-	program string
-	args    []string
-	dir     string
-	env     []string
-	err     error
+// lensDebuggers are the lens and code action commands that debug, by
+// name: hang carries them out with its own debugger of a kind of file
+// instead of asking the server, as rust-analyzer's VS Code extension and
+// zirric's do.
+var lensDebuggers = map[string]lensDebugger{
+	"rust-analyzer.debugSingle": {file: "main.rs", prepare: prepareCargo},
+	"zirric.debugTest":          {file: "lens.zirr", prepare: prepareZirricTest},
 }
 
-// debugRunnable is rust-analyzer's debugSingle: it builds the runnable's
-// test or program with cargo (--no-run, so nothing runs yet) and debugs
-// what it built with the debugger of Rust files, as rust-analyzer's VS
-// Code extension does.
-func (m *Model) debugRunnable(args []json.RawMessage) tea.Cmd {
-	var r runnable
-	if len(args) == 0 || json.Unmarshal(args[0], &r) != nil {
-		m.fail("rust-analyzer.debugSingle: no runnable")
-		return nil
-	}
-	if r.Kind == "shell" {
-		m.fail("rust-analyzer.debugSingle: hang debugs cargo runnables only")
-		return nil
-	}
+// lensDebugger is how hang carries out a command that debugs: with the
+// debugger of file's kind, launched as prepare reads the arguments.
+type lensDebugger struct {
+	file    string
+	prepare func(args []json.RawMessage) (lensLaunch, error)
+}
+
+// lensLaunch is what a debugging command debugs.
+type lensLaunch struct {
+	// launch are launch arguments put over the debugger's own, or in
+	// their place when replace is set; program fills their {file}; dir,
+	// when set, is where the adapter runs.
+	launch       map[string]any
+	replace      bool
+	program, dir string
+	// build, when set, makes the program first, off the update loop,
+	// as cargo builds a test: it returns the launch in place of this
+	// one. label names what is built.
+	build func(ctx context.Context) (lensLaunch, error)
+	label string
+}
+
+// lensBuilt is the answer of a debugging command's build.
+type lensBuilt struct {
+	d      Debugger
+	launch lensLaunch
+	err    error
+}
+
+// debugLens carries out a command that debugs.
+func (m *Model) debugLens(name string, ld lensDebugger, args []json.RawMessage) tea.Cmd {
 	if m.debug != nil || m.debugStarting != nil {
 		m.fail("a debug session is running; :debug-stop ends it")
 		return nil
 	}
-	d, ok := m.debuggerFor("main.rs")
+	ll, err := ld.prepare(args)
+	if err != nil {
+		m.fail(name + ": " + err.Error())
+		return nil
+	}
+	ext := filepath.Ext(ld.file)
+	d, ok := m.debuggerFor(ld.file)
 	if !ok {
-		m.fail("no debugger for .rs files")
+		m.fail("no debugger for " + ext + " files")
 		return nil
 	}
 	d, ok = d.installed()
 	if !ok {
-		m.fail(d.Command[0] + " is not installed; it debugs Rust programs")
+		m.fail(d.Command[0] + " is not installed; it debugs " + ext + " files")
 		return nil
+	}
+	if ll.build == nil {
+		return m.launchLens(d, ll)
+	}
+	m.message = "building " + ll.label + " for the debugger…"
+	ctx, cancel := context.WithTimeout(context.Background(), debugLaunchWait)
+	return func() tea.Msg {
+		defer cancel()
+		built, err := ll.build(ctx)
+		return lensBuilt{d, built, err}
+	}
+}
+
+func (m *Model) lensBuiltShown(msg lensBuilt) tea.Cmd {
+	if msg.err != nil {
+		m.fail(msg.err.Error())
+		return nil
+	}
+	if m.debug != nil || m.debugStarting != nil {
+		m.fail("a debug session started while building; :debug-stop ends it")
+		return nil
+	}
+	return m.launchLens(msg.d, msg.launch)
+}
+
+// launchLens launches d as a debugging command asks.
+func (m *Model) launchLens(d Debugger, ll lensLaunch) tea.Cmd {
+	launch := map[string]any{}
+	if !ll.replace {
+		for k, v := range d.Launch {
+			launch[k] = v
+		}
+	}
+	for k, v := range ll.launch {
+		launch[k] = v
+	}
+	d.Launch = launch
+	if ll.dir != "" {
+		d.Dir = ll.dir
+	}
+	return m.launchDebug(d, ll.program)
+}
+
+// prepareZirricTest reads zirric.debugTest's argument, {test, cwd}: the
+// test's full name, or a test module's, run in the project's folder.
+func prepareZirricTest(args []json.RawMessage) (lensLaunch, error) {
+	var a struct {
+		Test string `json:"test"`
+		Cwd  string `json:"cwd"`
+	}
+	if len(args) == 0 || json.Unmarshal(args[0], &a) != nil || a.Test == "" {
+		return lensLaunch{}, errors.New("no test to debug")
+	}
+	launch := map[string]any{"test": a.Test}
+	if a.Cwd != "" {
+		launch["cwd"] = a.Cwd
+	}
+	return lensLaunch{launch: launch, replace: true, dir: a.Cwd}, nil
+}
+
+// prepareCargo reads rust-analyzer's debugSingle: it builds the
+// runnable's test or program with cargo (--no-run, so nothing runs yet)
+// and debugs what it built, with the runnable's arguments, folder and
+// environment.
+func prepareCargo(args []json.RawMessage) (lensLaunch, error) {
+	var r runnable
+	if len(args) == 0 || json.Unmarshal(args[0], &r) != nil {
+		return lensLaunch{}, errors.New("no runnable")
+	}
+	if r.Kind == "shell" {
+		return lensLaunch{}, errors.New("hang debugs cargo runnables only")
 	}
 	cargo := r.Args.OverrideCargo
 	if cargo == "" {
@@ -74,24 +167,39 @@ func (m *Model) debugRunnable(args []json.RawMessage) tea.Cmd {
 		env = append(env, k+"="+v)
 	}
 	slices.Sort(env)
-	m.message = "building " + r.Label + " for the debugger…"
-	ctx, cancel := context.WithTimeout(context.Background(), debugLaunchWait)
-	return func() tea.Msg {
-		defer cancel()
+	build := func(ctx context.Context) (lensLaunch, error) {
 		cmd := exec.CommandContext(ctx, cargo, cargoArgs...)
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), env...)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
 		out, err := cmd.Output()
-		built := cargoBuilt{d: d, args: r.Args.ExecutableArgs, dir: dir, env: env}
 		if err != nil {
-			built.err = fmt.Errorf("cargo failed: %s", lastLine(stderr.String(), err))
-			return built
+			return lensLaunch{}, fmt.Errorf("cargo failed: %s", lastLine(stderr.String(), err))
 		}
-		built.program, built.err = cargoExecutable(out)
-		return built
+		program, err := cargoExecutable(out)
+		if err != nil {
+			return lensLaunch{}, err
+		}
+		launch := map[string]any{"args": toAny(r.Args.ExecutableArgs)}
+		if dir != "" {
+			launch["cwd"] = dir
+		}
+		if len(env) > 0 {
+			launch["env"] = toAny(env)
+		}
+		return lensLaunch{launch: launch, program: program}, nil
 	}
+	return lensLaunch{build: build, label: r.Label}, nil
+}
+
+// toAny makes strings a JSON array of a launch request.
+func toAny(ss []string) []any {
+	out := make([]any, len(ss))
+	for i, s := range ss {
+		out[i] = s
+	}
+	return out
 }
 
 // cargoExecutable finds the one executable cargo built in its JSON
@@ -130,38 +238,4 @@ func lastLine(s string, err error) string {
 		return l
 	}
 	return err.Error()
-}
-
-// cargoBuiltShown launches the debugger on what cargo built.
-func (m *Model) cargoBuiltShown(msg cargoBuilt) tea.Cmd {
-	if msg.err != nil {
-		m.fail(msg.err.Error())
-		return nil
-	}
-	if m.debug != nil || m.debugStarting != nil {
-		m.fail("a debug session started while building; :debug-stop ends it")
-		return nil
-	}
-	d := msg.d
-	launch := map[string]any{}
-	for k, v := range d.Launch {
-		launch[k] = v
-	}
-	args := make([]any, len(msg.args))
-	for i, a := range msg.args {
-		args[i] = a
-	}
-	launch["args"] = args
-	if msg.dir != "" {
-		launch["cwd"] = msg.dir
-	}
-	if len(msg.env) > 0 {
-		env := make([]any, len(msg.env))
-		for i, e := range msg.env {
-			env[i] = e
-		}
-		launch["env"] = env
-	}
-	d.Launch = launch
-	return m.launchDebug(d, msg.program)
 }

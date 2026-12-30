@@ -172,6 +172,9 @@ func (f *fake) handle(req *dap.Message) bool {
 	case "launch":
 		program, _ := args["program"].(string)
 		data, err := os.ReadFile(program)
+		if _, isTest := args["test"].(string); isTest && program == "" {
+			data, err = nil, nil // a test runner, as zirric dap's, finds the program itself
+		}
 		if err != nil {
 			f.reply(req, nil, "cannot read the program: "+err.Error())
 			return true
@@ -183,7 +186,13 @@ func (f *fake) handle(req *dap.Message) bool {
 		f.stopOnEntry, _ = args["stopOnEntry"].(bool)
 		f.reply(req, nil, "")
 		if test, ok := args["test"].(string); ok {
-			f.event("output", dap.OutputEvent{Category: "console", Output: "testing " + test + "\n"})
+			out := "testing " + test
+			for _, k := range []string{"file", "cwd"} {
+				if v, ok := args[k].(string); ok {
+					out += " " + k + " " + v
+				}
+			}
+			f.event("output", dap.OutputEvent{Category: "console", Output: out + "\n"})
 		}
 		// The program's arguments, folder and environment, as lldb-dap takes them.
 		if argv, ok := args["args"].([]any); ok {

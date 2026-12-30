@@ -230,7 +230,7 @@ the new ones; other changes apply to servers started afterwards
 
 ## Debuggers
 
-hang has Delve (`dlv`), debugpy, `lldb-dap` and js-debug built in (see
+hang has Delve (`dlv`), debugpy, `zirric dap`, `lldb-dap` and js-debug built in (see
 [Debugging](/editing#debugging)). A debugger is a program speaking the
 Debug Adapter Protocol; add one with `hang.debugger`, bound like a key:
 

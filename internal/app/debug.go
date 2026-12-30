@@ -75,6 +75,11 @@ func DefaultDebuggers() []Debugger {
 			Launch:     map[string]any{"program": "{file}", "cwd": "{dir}", "console": "integratedTerminal"},
 			TestLaunch: map[string]any{"module": "pytest", "args": []any{"{file}", "-k", "{test}"}, "cwd": "{dir}", "console": "integratedTerminal"},
 			Check:      []string{"python3", "-c", "import debugpy"}, Missing: "python3 -m pip install debugpy"},
+		// zirric dap (v0.2.2 on) finds the project from the file; a test
+		// is its short name with its file.
+		{Config: dap.Config{Name: "zirric", Command: []string{"zirric", "dap"}},
+			Files: []string{".zirr"}, Launch: map[string]any{"program": "{file}"},
+			TestLaunch: map[string]any{"test": "{test}", "file": "{file}"}},
 		{Config: dap.Config{Name: "lldb-dap", Command: []string{"lldb-dap"}},
 			Files:  []string{".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".zig", ".swift"},
 			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true, Fallback: lldbFallback()},

@@ -17,6 +17,7 @@ import (
 	"github.com/hang-editor/hang/internal/dap"
 	"github.com/hang-editor/hang/internal/dap/daptest"
 	"github.com/hang-editor/hang/internal/editor"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
@@ -929,4 +930,57 @@ func TestDebugChildSession(t *testing.T) {
 		}
 		m.Close()
 	}
+}
+
+// zirricFake is the built-in zirric debugger's launch arguments with the
+// fake adapter's command.
+func zirricFake(t *testing.T) Debugger {
+	for _, d := range DefaultDebuggers() {
+		if d.Name == "zirric" {
+			d.Config = daptest.Config()
+			return d
+		}
+	}
+	t.Fatal("no zirric debugger built in")
+	return Debugger{}
+}
+
+func TestZirricDebugLens(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"calc/_t/calc_t.zirr": "mod proj.calc._t\n"})
+	path := filepath.Join(dir, "calc/_t/calc_t.zirr")
+	m, err := Open([]string{path}, Options{Debuggers: []Debugger{zirricFake(t)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 80, 20)
+	debugText := func() string {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" {
+				return b.ed.Text().String()
+			}
+		}
+		return ""
+	}
+
+	// Without a test, nothing starts.
+	d.run(m.executeCommand(nil, hlsp.Command{Command: "zirric.debugTest", Arguments: []json.RawMessage{json.RawMessage(`{}`)}}))
+	if !strings.Contains(m.message, "zirric.debugTest: no test to debug") {
+		t.Errorf("message %q", m.message)
+	}
+
+	// The lens's test module, run in the project's folder; hang carries
+	// it out (a nil client would fail if it went to the server).
+	arg, _ := json.Marshal(map[string]string{"test": "proj.calc._t", "cwd": dir})
+	d.run(m.executeCommand(nil, hlsp.Command{Command: "zirric.debugTest", Arguments: []json.RawMessage{arg}}))
+	d.until("the launch", func() bool { return strings.Contains(debugText(), "testing proj.calc._t cwd "+dir+"\n") })
+	if m.lastDebug == nil || m.lastDebug.d.Dir != dir || m.lastDebug.d.Launch["program"] != nil {
+		t.Errorf("debugged %+v", m.lastDebug)
+	}
+	d.until("the end", func() bool { return m.debug == nil && m.debugStarting == nil })
+
+	// :debug-test sends the test's short name with its file.
+	d.press(": " + keysOfText("debug-test testAdds") + " enter")
+	d.until("the test", func() bool { return strings.Contains(debugText(), "testing testAdds file "+path+"\n") })
 }

@@ -28,11 +28,12 @@ func (m *Model) executeCommand(c *hlsp.Client, cmd hlsp.Command) tea.Cmd {
 // runServerCommand is executeCommand; a quiet command, as a completion's,
 // does not say when it finished.
 func (m *Model) runServerCommand(c *hlsp.Client, cmd hlsp.Command, quiet bool) tea.Cmd {
+	if ld, ok := lensDebuggers[cmd.Command]; ok {
+		return m.debugLens(cmd.Command, ld, cmd.Arguments)
+	}
 	switch cmd.Command {
 	case "rust-analyzer.runSingle":
 		return m.runRunnable(cmd.Arguments)
-	case "rust-analyzer.debugSingle":
-		return m.debugRunnable(cmd.Arguments)
 	case "rust-analyzer.showReferences", "editor.action.showReferences":
 		locs, err := hlsp.ShowReferences(cmd.Arguments)
 		return m.lspLocations(lspLocations{name: "references", client: c, locs: locs, err: err})
