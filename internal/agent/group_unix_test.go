@@ -4,8 +4,9 @@ package agent
 
 import (
 	"os/exec"
-	"syscall"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 // The agent leads a session of its own, without hang's terminal: in a
@@ -21,7 +22,7 @@ func TestAgentLeadsItsOwnSession(t *testing.T) {
 		killProcessGroup(cmd)
 		_ = cmd.Wait()
 	}()
-	sid, err := syscall.Getsid(cmd.Process.Pid)
+	sid, err := unix.Getsid(cmd.Process.Pid)
 	if err != nil {
 		t.Fatal(err)
 	}
