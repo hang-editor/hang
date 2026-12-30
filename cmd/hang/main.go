@@ -26,6 +26,7 @@ func main() {
 const usage = `usage:
   hang [files...]      edit files
   hang <directory>     work in a directory, starting with its file picker
+  hang --tutor         learn hang's keys in a short course
   hang config init     create the config in %[1]s
   hang config edit     edit the config project in %[1]s, creating it if needed`
 
@@ -48,9 +49,15 @@ func run(args []string) error {
 		}
 		args = []string{path}
 	}
-	for _, a := range args {
+	tutor := false
+	for i, a := range args {
 		if a == "-h" || a == "--help" {
 			return fmt.Errorf(usage, config.Dir())
+		}
+		if a == "--tutor" {
+			tutor = true
+			args = append(args[:i:i], args[i+1:]...)
+			break
 		}
 	}
 	// Like Helix, a lone directory becomes the working directory, and the
@@ -68,6 +75,9 @@ func run(args []string) error {
 		return err
 	}
 	defer m.Close()
+	if tutor {
+		m.Tutor()
+	}
 	_, err = tea.NewProgram(m).Run()
 	if err == nil && m.ExitCode() != 0 {
 		os.Exit(m.ExitCode()) // :cquit

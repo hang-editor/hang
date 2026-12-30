@@ -124,6 +124,7 @@ with its name when it takes arguments.
 |---|---|---|
 | `:format` | `:fmt` | Format the buffer with its language server. |
 | `:lsp-info` |  | Show the buffer's servers and what they can do. |
+| `:tutor` |  | Open the tutor: a short course in hang's keys, done in place. |
 | `:log-open` |  | Show the status line's messages so far, errors marked, in a read-only buffer. |
 | `:lsp-log` |  | Show what the buffer's servers logged, and their errors, in a read-only buffer. |
 | `:lsp-workspace-command [name [arguments]]` |  | Pick a command the buffer's servers offer for the whole workspace, or run one by name, with JSON arguments (%{buffer_uri} is the file's URI). |

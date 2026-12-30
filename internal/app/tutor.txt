@@ -1,0 +1,135 @@
+hang tutor
+==========
+
+Welcome to hang. This tutor is an ordinary buffer: do each exercise in
+place, and nothing is saved. Read it with j (down) and k (up).
+
+hang is modal. In NORMAL mode (NOR in the status line) keys move and
+select; in INSERT mode (INS) they type. esc always brings you back to
+normal mode.
+
+hang selects first and acts second: a movement selects text, and a
+command like d (delete) or c (change) acts on the selection.
+
+Each exercise is the line below its instructions. Go to its first
+character (j moves down, g h goes to the start of the line), then type
+the keys given. u undoes a mistake.
+
+
+1  Moving
+---------
+
+  h  left     j  down     k  up     l  right
+
+w, b and e move by words: w to the next word's start, b back to the
+previous one, e to the end of a word. Each selects the word it passed.
+g g goes to the top, g e to the last line.
+
+
+2  Deleting a character
+-----------------------
+
+d deletes what is selected. With nothing else selected, that is the
+character under the cursor. Remove the extra h: l d
+
+Thhe cow jumped over the moon.
+
+
+3  Typing
+---------
+
+i types before the selection, a after it; esc ends typing. w w
+selects "cow " with its space; add the missing word after it: w w a,
+type "jumped " and press esc.
+
+The cow over the moon.
+
+Add the missing full stop: g l goes to the line's end, a types after
+it. g l a . esc
+
+The cow jumped over the moon
+
+
+4  Words
+--------
+
+w selects a word and the space after it, so d after it deletes a
+word. Remove the second "cow": w w d
+
+The cow cow jumped over the moon.
+
+m i w selects the word under the cursor, and c changes what is
+selected: it deletes it and starts typing. f s goes to the next "s".
+Change "sun" to "moon": f s m i w c, type moon, esc.
+
+The cow jumped over the sun.
+
+
+5  Lines
+--------
+
+x selects the whole line, and again the next one too. On the line
+"delete me", press x d.
+
+delete me
+
+
+6  Undo
+-------
+
+u undoes the last change, U redoes it. Try it on what you changed
+above.
+
+
+7  Copy and paste
+-----------------
+
+y copies the selection, p pastes it after the selection, P before.
+Double the first word: w y p
+
+Copy me
+
+
+8  Searching
+------------
+
+/ searches forward and selects what it finds; n goes to the next
+match, N back. Delete the second "moon": / moon enter n d
+
+the moon and the moon
+
+
+9  Many selections
+------------------
+
+% selects everything. s splits the selection by a pattern, leaving
+one selection for each match, and every command then works on all of
+them. On this line, change every cow to a dog: % s cow enter c dog esc
+
+cow cow cow
+
+, keeps only the main selection again. C adds a cursor on the line
+below; alt+, drops the main one.
+
+
+10  Menus and commands
+----------------------
+
+space opens a menu of everyday commands; wait a moment after pressing
+it and hang lists what comes next. space f picks a file, space / searches
+all files, space ? lists every command.
+
+: starts a command line, with tab completion:
+
+  :w          save            :q   quit (:q! without saving)
+  :log-open   every message the status line showed so far
+
+ctrl+w v splits the window, ctrl+w q closes a split.
+
+
+11  Next
+--------
+
+hang is configured with Zirric: hang config edit opens your config,
+and the manual explains keys, options, language servers and plugins.
+:q! leaves this tutor without saving.

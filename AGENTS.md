@@ -84,6 +84,8 @@ golden frames and generated pages fail elsewhere.
   rewrites the table between the marker lines in
   `manual/docs/language-servers.md`; a test fails when it is stale.
 - User-visible behaviour: the manual page it belongs to.
+- A changed default key the tutor teaches: `internal/app/tutor.txt`;
+  `TestTutorExercises` does its exercises with the keys it gives.
 - Design decisions, and every difference from Helix: `docs/design.md`.
   Finished TODO entries leave its TODO list.
 - Zirric configs in the manual are loaded by a test, so they must work.

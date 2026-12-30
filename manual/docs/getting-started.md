@@ -28,6 +28,7 @@ installed. See [Language servers](/language-servers) for the list.
 hang main.go README.md   # edit files, each in its own buffer
 hang .                   # work in a folder: the file picker opens on it
 hang                     # an empty scratch buffer
+hang --tutor             # a short course in hang's keys
 hang --help              # the usage, with the config folder
 ```
 
@@ -52,6 +53,9 @@ type.
 | `:w`, `:q`, `:wq` | write, quit, both |
 
 Press `space` or `g` and wait: a menu shows what follows.
+
+`hang --tutor`, or `:tutor` at any time, opens a short course with
+exercises to do in place; it is never saved.
 
 ## Nothing gets lost
 
