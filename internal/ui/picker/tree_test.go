@@ -97,3 +97,17 @@ func TestTreeLazyChildren(t *testing.T) {
 		t.Errorf("view:\n%s", v)
 	}
 }
+
+func TestTreeOpenTop(t *testing.T) {
+	p := New("variables")
+	p.Tree, p.OpenTop = true, true
+	p.SetItems([]Item{
+		{Label: "Server", Depth: 0},
+		{Label: "Start", Depth: 1},
+		{Label: "inner", Depth: 2},
+		{Label: "Globals", Depth: 0, Lazy: true},
+	})
+	if got := strings.Join(p.Matches(), " "); got != "Server Start Globals" {
+		t.Errorf("the top level opened: %s", got)
+	}
+}

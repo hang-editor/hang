@@ -87,3 +87,58 @@ func TestDebugStartWithoutADebugger(t *testing.T) {
 		t.Errorf("stop without a session: %q", m.message)
 	}
 }
+
+func TestDebugVariablesAndFrames(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\nd\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 14)
+	d.press("space G v")
+	if !strings.Contains(m.message, "no debug session") {
+		t.Errorf("variables without a session: %q", m.message)
+	}
+	d.press("2 j space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 2 })
+
+	// The variables of where it stopped, as a tree.
+	d.press("space G v")
+	d.until("variables", func() bool { return m.picker != nil && m.pickerKind == "debug_variables" })
+	f := frame(m)
+	for _, want := range []string{"Locals", "line: int = 3", "program: Program = {...}"} {
+		if !strings.Contains(f, want) {
+			t.Errorf("no %q in\n%s", want, f)
+		}
+	}
+	// Opening the structured one fetches its children.
+	d.press("down down enter")
+	d.until("children", func() bool { return strings.Contains(frame(m), `name: string = "main.prog"`) })
+	if m.picker == nil {
+		t.Fatal("opening a variable closed the tree")
+	}
+	d.press("esc")
+
+	// The caller's frame: its line is shown and its variables listed.
+	d.press("space G f")
+	d.until("frames", func() bool { return m.picker != nil && m.pickerKind == "debug_frames" })
+	f = frame(m)
+	if !strings.Contains(f, "▶ main  ") || !strings.Contains(f, "start  ") {
+		t.Errorf("frames:\n%s", f)
+	}
+	d.press("down enter")
+	if l, _ := cursorLineCol(m); l != 0 || !strings.Contains(m.message, "frame start") {
+		t.Errorf("after choosing the caller: line %d, %q", l, m.message)
+	}
+	d.press("space G v")
+	d.until("the caller's variables", func() bool {
+		return m.picker != nil && m.pickerKind == "debug_variables" && strings.Contains(frame(m), "line: int = 1")
+	})
+	d.press("esc")
+
+	// Running, there is nothing to inspect.
+	d.press("space G c")
+	d.until("ended", func() bool { return m.debug == nil })
+}

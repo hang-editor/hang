@@ -152,6 +152,10 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.debugStart(arg), true
 	case "debug-continue", "debug-next", "debug-step-in", "debug-step-out", "debug-pause":
 		return m.debugControl(name), true
+	case "debug-variables":
+		return m.debugVariablesPicker(), true
+	case "debug-frames":
+		return m.debugFramesPicker(), true
 	case "debug-stop":
 		m.debugStop()
 	case "session-restore":

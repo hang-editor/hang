@@ -78,7 +78,7 @@ func session(t *testing.T, cfg dap.Config) {
 	}
 	next(t, c, "stopped")
 	frames, err := c.StackTrace(ctx, 1)
-	if err != nil || len(frames) != 1 || frames[0].Line != 3 || frames[0].Source.Path != program {
+	if err != nil || len(frames) != 2 || frames[0].Line != 3 || frames[0].Source.Path != program {
 		t.Fatalf("frames %v, %v", frames, err)
 	}
 	scopes, err := c.Scopes(ctx, frames[0].ID)
@@ -86,14 +86,14 @@ func session(t *testing.T, cfg dap.Config) {
 		t.Fatalf("scopes %v, %v", scopes, err)
 	}
 	vars, err := c.Variables(ctx, scopes[0].VariablesReference)
-	if err != nil || len(vars) != 1 || vars[0].Value != "3" {
+	if err != nil || len(vars) != 2 || vars[0].Value != "3" {
 		t.Fatalf("variables %v, %v", vars, err)
 	}
 	if err := c.Next(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	next(t, c, "stopped")
-	if frames, _ := c.StackTrace(ctx, 1); len(frames) != 1 || frames[0].Line != 4 {
+	if frames, _ := c.StackTrace(ctx, 1); len(frames) != 2 || frames[0].Line != 4 {
 		t.Errorf("after next: %v", frames)
 	}
 	if got, err := c.Evaluate(ctx, "x+1", 1); err != nil || got != "evaluated x+1" {

@@ -82,4 +82,6 @@ var (
 	DapStepIn    = commandAction("dap_step_in", "debug-step-in", "Step in")
 	DapStepOut   = commandAction("dap_step_out", "debug-step-out", "Step out")
 	DapTerminate = commandAction("dap_terminate", "debug-stop", "End debug session")
+	DapVariables = commandAction("dap_variables", "debug-variables", "List variables")
+	DapFrames    = commandAction("dap_switch_stack_frame", "debug-frames", "Switch stack frame")
 )

@@ -57,6 +57,9 @@ type Picker struct {
 	// children show once it is opened with right, and left closes it or
 	// goes to its parent. A query searches every item, as a list.
 	Tree bool
+	// OpenTop opens the top level of a Tree picker when the items are
+	// set, showing the second.
+	OpenTop bool
 
 	open    []bool // by item, in a Tree picker
 	checks  []bool
@@ -77,6 +80,11 @@ func New(title string) *Picker {
 func (p *Picker) SetItems(items []Item) {
 	p.items = items
 	p.open = make([]bool, len(items))
+	if p.OpenTop {
+		for i, it := range items {
+			p.open[i] = it.Depth == 0 && !it.Lazy
+		}
+	}
 	p.checks = make([]bool, len(items))
 	for i := range p.checks {
 		p.checks[i] = true

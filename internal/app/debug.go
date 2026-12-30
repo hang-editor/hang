@@ -61,7 +61,10 @@ type debugSession struct {
 	stopped  bool
 	stopPath string
 	stopLine int
-	output   strings.Builder
+	// frame is the frame :debug-variables shows: where the program
+	// stopped, or one :debug-frames chose.
+	frame  int
+	output strings.Builder
 	// sent are the breakpoint lines the adapter has, by file.
 	sent map[string][]int
 }
@@ -420,6 +423,7 @@ func (m *Model) debugStopped(msg debugStopped) {
 	goToLine(b, f.Line, f.Column)
 	m.scroll()
 	s.stopPath, s.stopLine = f.Source.Path, f.Line-1
+	s.frame = f.ID
 	m.message = fmt.Sprintf("stopped (%s) in %s at line %d", msg.reason, f.Name, f.Line)
 }
 

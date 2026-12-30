@@ -236,6 +236,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			if h, ok := it.Value.(*hierarchyNode); ok {
 				return m.expandHierarchy(h)
 			}
+			if v, ok := it.Value.(*variableNode); ok {
+				return expandVariable(v)
+			}
 		}
 	case picker.Stay:
 		return tea.Batch(m.workspaceSymbolQuery(), m.globalSearchQuery())
@@ -252,6 +255,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return nil
 		}
 		item, _ := m.picker.Selected()
+		last, kind := m.picker, m.pickerKind
 		m.closePicker()
 		if h, ok := item.Value.(*hierarchyNode); ok {
 			item.Value = h.loc
@@ -321,6 +325,14 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.executeLens(v.l)
 		case workspaceCommand:
 			return m.runWorkspaceCommand(v)
+		case frameItem:
+			m.chooseFrame(v)
+		case *variableNode:
+			// Choosing a variable opens or closes it; the tree stays.
+			m.picker, m.pickerKind = last, kind
+			if m.picker.Key("right") == picker.Expand {
+				return expandVariable(v)
+			}
 		case runnableItem:
 			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:

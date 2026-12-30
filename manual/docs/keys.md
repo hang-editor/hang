@@ -358,6 +358,8 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space G i` | `dap_step_in` | Step in |
 | `space G o` | `dap_step_out` | Step out |
 | `space G t` | `dap_terminate` | End debug session |
+| `space G v` | `dap_variables` | List variables |
+| `space G f` | `dap_switch_stack_frame` | Switch stack frame |
 
 ### Normal `space w`
 

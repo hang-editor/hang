@@ -206,6 +206,8 @@ in Helix:
 | `space G c` | continue to the next breakpoint |
 | `space G n`, `i`, `o` | step to the next line, into a call, out of the function |
 | `space G h` | pause the running program |
+| `space G v` | the variables where it stopped, as a tree: `right` or `enter` opens a structured value |
+| `space G f` | the stack: choosing a frame shows its line, and `space G v` then lists its variables |
 | `space G t` | end the session |
 
 Where the program stops, hang opens the file at that line and marks it

@@ -4,9 +4,10 @@
 //
 // Its program is a file whose lines run one after another: launch loads
 // it (stopping on the first line with stopOnEntry), continue runs to the
-// next line with a breakpoint or to the end, next goes one line on. Each
-// stop has one frame, on the current line, whose only variable is that
-// line's number.
+// next line with a breakpoint or to the end, next goes one line on. A
+// stop has the frame "main" on the current line and, past the first line,
+// the caller "start" on the first. A frame's locals are its line number
+// and the program, whose one child is its file name.
 package daptest
 
 import (
@@ -16,6 +17,7 @@ import (
 	"io"
 	"net"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -151,15 +153,25 @@ func (f *fake) handle(req *dap.Message) bool {
 	case "threads":
 		f.reply(req, map[string]any{"threads": []dap.Thread{{ID: 1, Name: "main"}}}, "")
 	case "stackTrace":
-		frames := []dap.StackFrame{}
-		if f.line > 0 {
-			frames = append(frames, dap.StackFrame{ID: 1, Name: "main", Source: &dap.Source{Path: f.program}, Line: f.line, Column: 1})
-		}
+		frames := f.frames()
 		f.reply(req, map[string]any{"stackFrames": frames, "totalFrames": len(frames)}, "")
 	case "scopes":
-		f.reply(req, map[string]any{"scopes": []dap.Scope{{Name: "Locals", VariablesReference: 1}}}, "")
+		id, _ := args["frameId"].(float64)
+		f.reply(req, map[string]any{"scopes": []dap.Scope{{Name: "Locals", VariablesReference: int(id) * 10}}}, "")
 	case "variables":
-		f.reply(req, map[string]any{"variables": []dap.Variable{{Name: "line", Value: fmt.Sprint(f.line), Type: "int"}}}, "")
+		ref, _ := args["variablesReference"].(float64)
+		vars := []dap.Variable{}
+		if ref == 1000 {
+			vars = append(vars, dap.Variable{Name: "name", Value: fmt.Sprintf("%q", filepath.Base(f.program)), Type: "string"})
+		} else {
+			for _, fr := range f.frames() {
+				if fr.ID*10 == int(ref) {
+					vars = append(vars, dap.Variable{Name: "line", Value: fmt.Sprint(fr.Line), Type: "int"},
+						dap.Variable{Name: "program", Value: "{...}", Type: "Program", VariablesReference: 1000})
+				}
+			}
+		}
+		f.reply(req, map[string]any{"variables": vars}, "")
 	case "evaluate":
 		expr, _ := args["expression"].(string)
 		f.reply(req, map[string]any{"result": "evaluated " + expr, "variablesReference": 0}, "")
@@ -186,6 +198,18 @@ func (f *fake) handle(req *dap.Message) bool {
 }
 
 // run goes on from line to the next breakpoint, or to the end.
+// frames are the stack where the program is.
+func (f *fake) frames() []dap.StackFrame {
+	frames := []dap.StackFrame{}
+	if f.line > 0 {
+		frames = append(frames, dap.StackFrame{ID: 1, Name: "main", Source: &dap.Source{Path: f.program}, Line: f.line, Column: 1})
+	}
+	if f.line > 1 {
+		frames = append(frames, dap.StackFrame{ID: 2, Name: "start", Source: &dap.Source{Path: f.program}, Line: 1, Column: 1})
+	}
+	return frames
+}
+
 func (f *fake) run(from int) {
 	for l := from; l <= f.lines; l++ {
 		if slices.Contains(f.breakpoints[f.program], l) {

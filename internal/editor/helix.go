@@ -754,6 +754,8 @@ func HelixModes() []*Mode {
 	debug.MustBind("i", DapStepIn)
 	debug.MustBind("o", DapStepOut)
 	debug.MustBind("t", DapTerminate)
+	debug.MustBind("v", DapVariables)
+	debug.MustBind("f", DapFrames)
 	if err := space.BindSubmap("G", debug); err != nil {
 		panic(err)
 	}
