@@ -1,6 +1,6 @@
 package editor
 
-import "code.knabel.dev/zirric-lang/hang/internal/text"
+import "github.com/hang-editor/hang/internal/text"
 
 // siblingAction is Helix's select_next_sibling and select_prev_sibling,
 // without a syntax tree. A selection in a comma list (arguments,

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/keys"
 )
 
 // KeymapDoc writes the keys of modes as a docmd page: a table per mode,

@@ -8,8 +8,8 @@ import (
 	"github.com/rivo/uniseg"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // hint is an inlay hint at a byte offset, its label padded as the server

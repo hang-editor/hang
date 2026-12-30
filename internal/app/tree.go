@@ -13,7 +13,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // treeWidth is the file tree's width, without its border.

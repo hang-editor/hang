@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // FileTarget is something to open: the path or URL under a cursor or a

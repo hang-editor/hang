@@ -3,7 +3,7 @@ package editor
 import (
 	"slices"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Helix's expand_selection and shrink_selection. Without a syntax tree,

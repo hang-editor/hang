@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // rowsOf renders a layout as text rows, virtual text in brackets.

@@ -13,10 +13,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/app"
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/recovery"
+	"github.com/hang-editor/hang/internal/app"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/recovery"
 )
 
 func main() {

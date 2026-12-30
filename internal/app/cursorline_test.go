@@ -1,7 +1,7 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/config"
+	"github.com/hang-editor/hang/internal/config"
 	"strings"
 	"testing"
 )

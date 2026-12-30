@@ -3,7 +3,7 @@ package editor
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // commentObject selects the comment around the cursor, by the language's

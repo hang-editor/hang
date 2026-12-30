@@ -12,9 +12,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/text"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // searchRegexp compiles a search pattern as global_search does: by line

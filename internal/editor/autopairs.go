@@ -4,7 +4,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // autoPairs are the pairs typing completes, as Helix's default: an

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"sort"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Version counts changes to the text, including undo and redo. A result

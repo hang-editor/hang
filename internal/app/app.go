@@ -17,14 +17,14 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/alecthomas/chroma/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/editorconfig"
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/recovery"
-	"code.knabel.dev/zirric-lang/hang/internal/shell"
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/editorconfig"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/recovery"
+	"github.com/hang-editor/hang/internal/shell"
+	"github.com/hang-editor/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/ui/picker"
 	"typefox.dev/lsp"
 )
 

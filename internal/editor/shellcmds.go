@@ -3,7 +3,7 @@ package editor
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // ShellFunc runs cmd in the shell, with input on stdin when it is not

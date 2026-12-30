@@ -17,9 +17,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/dap"
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/dap"
+	"github.com/hang-editor/hang/internal/editor"
 )
 
 // Debugger is a debug adapter and how to launch a program with it.

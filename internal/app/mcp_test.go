@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // mcpSocket is a socket path short enough for macOS, whose limit is

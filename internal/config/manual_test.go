@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-git/go-billy/v5/memfs"
 
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp"
 )
 
 var zirricBlock = regexp.MustCompile("(?s)```zirric\n(.*?)```")

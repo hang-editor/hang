@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // margin is how many rows stay visible above and below the cursor (the

@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/dap"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/dap"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // frameItem is a stack frame in the :debug-frames picker.

@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/syntax"
 )
 
 // run performs a command the way Bubble Tea would, feeding its messages

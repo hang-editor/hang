@@ -4,14 +4,14 @@
 package editor
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
+	"github.com/hang-editor/hang/internal/diff"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // MotionBehavior is what a mode does with the range a motion proposes.

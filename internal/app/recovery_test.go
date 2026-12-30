@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/recovery"
+	"github.com/hang-editor/hang/internal/recovery"
 )
 
 func TestRecovery(t *testing.T) {

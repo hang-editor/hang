@@ -8,10 +8,10 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // Theme is the palette every style is made from: hex colors or ANSI

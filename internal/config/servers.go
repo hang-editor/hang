@@ -7,7 +7,7 @@ import (
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
 
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp"
 )
 
 // serverValues turns server configs into hang.LanguageServer values, the

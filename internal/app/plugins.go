@@ -1,10 +1,10 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 	"context"
 	"errors"
 	"fmt"
+	"github.com/hang-editor/hang/internal/ui/picker"
 	"io"
 	"net/http"
 	"os/exec"
@@ -16,10 +16,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/dap"
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/dap"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // loadConfig (re)loads the Zirric config and rebuilds the keymaps from the

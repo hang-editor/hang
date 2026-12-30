@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Insert mode commands and other Helix commands ported from helix-term.

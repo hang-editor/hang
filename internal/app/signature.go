@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // signature is the signature help shown above the cursor in insert mode.

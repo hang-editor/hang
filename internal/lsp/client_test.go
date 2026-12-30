@@ -10,9 +10,9 @@ import (
 
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp/lsptest"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 func TestMain(m *testing.M) {

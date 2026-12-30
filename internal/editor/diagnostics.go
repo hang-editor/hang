@@ -3,7 +3,7 @@ package editor
 import (
 	"sort"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Severity of a diagnostic, as in LSP: 1 is the most severe.

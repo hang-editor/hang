@@ -3,7 +3,7 @@ package editor
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // DefaultIndent is the indent unit when the text does not show one.

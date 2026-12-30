@@ -1,9 +1,9 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
 	"flag"
+	"github.com/hang-editor/hang/internal/dap/daptest"
+	"github.com/hang-editor/hang/internal/lsp/lsptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,8 +12,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/keys"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

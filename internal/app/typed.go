@@ -14,9 +14,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // commandAliases are Helix's other names for commands runCommand knows.

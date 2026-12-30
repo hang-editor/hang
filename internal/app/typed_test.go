@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/diff"
 )
 
 func TestTypedCommands(t *testing.T) {

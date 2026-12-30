@@ -3,7 +3,7 @@ package editor
 import (
 	"github.com/rivo/uniseg"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // WrapIndicator starts every continued row, as Helix's soft-wrap

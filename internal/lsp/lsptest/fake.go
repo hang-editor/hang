@@ -20,7 +20,7 @@ import (
 	"golang.org/x/exp/jsonrpc2"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 const envVar = "HANG_FAKE_LSP"

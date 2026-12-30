@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // newFiles are the files a write would create: b's (under args[0] when

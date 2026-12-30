@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // didYouMean is " (did you mean x?)" for the name closest to a mistyped

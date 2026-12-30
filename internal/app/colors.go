@@ -10,9 +10,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // swatch is what is drawn before a color the server found.

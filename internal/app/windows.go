@@ -3,7 +3,7 @@ package app
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/editor"
 )
 
 // window shows a buffer. Its id names its view in the buffer's editor, so

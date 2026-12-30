@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/diff"
 )
 
 // The diff base of a buffer goes from unknown to loading to known; a save

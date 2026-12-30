@@ -6,7 +6,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/syntax"
 )
 
 var (

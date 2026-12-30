@@ -3,8 +3,8 @@ package editor
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // The Vim test preset proves the engine runs operator-then-motion with the

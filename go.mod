@@ -1,4 +1,4 @@
-module code.knabel.dev/zirric-lang/hang
+module github.com/hang-editor/hang
 
 go 1.26.0
 

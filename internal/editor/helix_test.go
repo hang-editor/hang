@@ -1,16 +1,16 @@
 package editor
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
-	"code.knabel.dev/zirric-lang/hang/internal/shell"
 	"encoding/json"
+	"github.com/hang-editor/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/shell"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // helixCase is one key sequence and what Helix 25.07.1 made of it, recorded

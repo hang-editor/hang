@@ -10,7 +10,7 @@ import (
 
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // TestGopls runs against a real gopls when HANG_TEST_GOPLS is set.

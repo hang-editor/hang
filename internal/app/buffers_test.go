@@ -1,7 +1,7 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/diff"
 	"os"
 	"os/exec"
 	"path/filepath"

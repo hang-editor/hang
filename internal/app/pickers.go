@@ -13,9 +13,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // maxFiles caps how many files the file picker lists.

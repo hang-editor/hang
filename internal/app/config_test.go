@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-git/go-billy/v5/memfs"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/config"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 const testCavefile = "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n"

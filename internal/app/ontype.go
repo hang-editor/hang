@@ -7,8 +7,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/keys"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 type lspOnType struct {

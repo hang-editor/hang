@@ -6,7 +6,7 @@ import (
 
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Snapshot is the editor state a plugin call reads. It is a copy: the

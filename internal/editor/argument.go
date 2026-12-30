@@ -3,7 +3,7 @@ package editor
 import (
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // argumentObject selects the argument around the cursor in the innermost

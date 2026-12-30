@@ -12,9 +12,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 const requestTimeout = 10 * time.Second

@@ -1,9 +1,9 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"context"
 	"fmt"
+	"github.com/hang-editor/hang/internal/keys"
 	"slices"
 	"sort"
 	"strings"
@@ -13,9 +13,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // completionTriggerLen is how long a word must be before the menu opens

@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	hangapi "code.knabel.dev/zirric-lang/hang"
+	hangapi "github.com/hang-editor/hang"
 )
 
 // Init creates a config in dir: a Cavefile that lists the hang API, and a

@@ -1,6 +1,6 @@
 package editor
 
-import "code.knabel.dev/zirric-lang/hang/internal/text"
+import "github.com/hang-editor/hang/internal/text"
 
 // copySelectionOnLine adds a copy of each range count lines below (or
 // above) it, at the same columns, skipping lines too short to hold it, as

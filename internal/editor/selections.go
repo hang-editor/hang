@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Selection commands of Helix that change which text is selected, or

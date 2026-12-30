@@ -3,7 +3,7 @@ package editor
 import (
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/keys"
 )
 
 // prompt is a line of input a command asked for, such as a search pattern.

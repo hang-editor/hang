@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/recovery"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/recovery"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // recoveryInterval is how often unsaved buffers are copied.

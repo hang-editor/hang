@@ -3,8 +3,8 @@ package app
 import (
 	"slices"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"fmt"
+	"github.com/hang-editor/hang/internal/editor"
 	"path/filepath"
 	"strings"
 	"testing"

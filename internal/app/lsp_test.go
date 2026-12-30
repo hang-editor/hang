@@ -1,11 +1,11 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
 	"context"
 	"fmt"
 	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/syntax"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,10 +15,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/editor"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp/lsptest"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // driver runs commands the way Bubble Tea does, each on its own goroutine,

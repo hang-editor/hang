@@ -3,8 +3,8 @@ package app
 import (
 	"unicode/utf8"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // snippet is an inserted snippet whose tabstops tab and shift+tab visit

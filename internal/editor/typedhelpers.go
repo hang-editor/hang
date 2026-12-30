@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // SortSelections sorts the selections' texts and puts them back in

@@ -1,7 +1,7 @@
 package editor
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Ctx is what a key press brings to a command.

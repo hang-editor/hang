@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Special registers, as in Helix.

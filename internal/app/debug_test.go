@@ -13,11 +13,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/go-git/go-billy/v5/memfs"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/dap"
-	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/dap"
+	"github.com/hang-editor/hang/internal/dap/daptest"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 func fakeDebugger() Debugger {

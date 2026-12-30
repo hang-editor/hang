@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"code.knabel.dev/zirric-lang/hang/internal/dap"
-	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
+	"github.com/hang-editor/hang/internal/dap"
+	"github.com/hang-editor/hang/internal/dap/daptest"
 )
 
 func TestMain(m *testing.M) {

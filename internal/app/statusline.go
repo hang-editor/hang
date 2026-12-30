@@ -10,7 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/editor"
 )
 
 // statusElements are what the statusline options can list, as Helix's

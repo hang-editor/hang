@@ -8,9 +8,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // lspFormatted carries a server's formatting edits; then runs after they

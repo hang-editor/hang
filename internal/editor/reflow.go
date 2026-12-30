@@ -6,7 +6,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // DefaultTextWidth is the width :reflow wraps at without an argument, as

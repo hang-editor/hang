@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/syntax"
 )
 
 // argKind is what a typable command's arguments are, for completion.

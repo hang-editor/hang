@@ -13,8 +13,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/shell"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/shell"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // runJob is a shell command :run started; its output streams into the

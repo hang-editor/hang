@@ -3,8 +3,8 @@ package app
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // lexed carries a lexer's result for a buffer back to Update.

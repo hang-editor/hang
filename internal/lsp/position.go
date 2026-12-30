@@ -5,7 +5,7 @@ import (
 
 	"typefox.dev/lsp"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Position converts a byte offset into a position in the encoding the

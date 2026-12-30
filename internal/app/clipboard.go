@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/editor"
 )
 
 // commandClipboard uses the platform's clipboard tools, as Helix does.

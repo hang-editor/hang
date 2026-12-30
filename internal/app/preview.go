@@ -12,9 +12,9 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/rivo/uniseg"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // minPreviewWidth is the screen width from which pickers show a preview

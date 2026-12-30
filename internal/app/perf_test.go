@@ -9,8 +9,8 @@ import (
 
 	"github.com/go-git/go-billy/v5/memfs"
 
-	"code.knabel.dev/zirric-lang/hang/internal/config"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/lsp"
 )
 
 // largeGo is a Go file of n lines.

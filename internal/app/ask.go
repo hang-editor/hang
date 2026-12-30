@@ -1,8 +1,8 @@
 package app
 
 import (
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // askChoice is an action of a server's question.

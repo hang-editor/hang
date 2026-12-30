@@ -1,6 +1,6 @@
 package editor
 
-import "code.knabel.dev/zirric-lang/hang/internal/text"
+import "github.com/hang-editor/hang/internal/text"
 
 // Views: a buffer shown in several windows has a selection for each. The
 // program names views with ids; the active view's selection is the

@@ -17,9 +17,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/mcp"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/mcp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // mcpServer is hang's MCP server: agents connect to its socket (through

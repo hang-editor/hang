@@ -4,14 +4,14 @@
 package main
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"flag"
 	"fmt"
+	"github.com/hang-editor/hang/internal/lsp"
 	"os"
 	"path/filepath"
 
-	"code.knabel.dev/zirric-lang/hang/internal/app"
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/app"
+	"github.com/hang-editor/hang/internal/editor"
 )
 
 func main() {

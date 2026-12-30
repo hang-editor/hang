@@ -7,8 +7,8 @@ import (
 	"sort"
 	"time"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // maxPositions is how many files' cursor positions are kept.

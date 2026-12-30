@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sort"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Helix's surround commands: m s, m r and m d.

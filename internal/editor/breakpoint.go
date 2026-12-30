@@ -3,7 +3,7 @@ package editor
 import (
 	"slices"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Breakpoint is a breakpoint of a document: its line (from 0), and when

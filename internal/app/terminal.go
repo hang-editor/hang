@@ -9,8 +9,8 @@ import (
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
 
-	"code.knabel.dev/zirric-lang/hang/internal/shell"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/shell"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // terminal is a program running in a pseudo-terminal, shown in a window

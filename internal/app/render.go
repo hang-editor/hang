@@ -1,8 +1,8 @@
 package app
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
+	"github.com/hang-editor/hang/internal/diff"
 	"image/color"
 	"path/filepath"
 	"strconv"
@@ -14,10 +14,10 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
 
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/syntax"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/syntax"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // The built-in theme. Themes become configurable with the Zirric config.

@@ -30,7 +30,7 @@ import (
 	"slices"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/dap"
+	"github.com/hang-editor/hang/internal/dap"
 )
 
 const envVar = "HANG_FAKE_DAP"

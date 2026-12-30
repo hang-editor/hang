@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // SearchRegister holds the last search pattern.

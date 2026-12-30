@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/diff"
 )
 
 // staged is the result of :stage-hunk.

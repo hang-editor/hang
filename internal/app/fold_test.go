@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp/lsptest"
 )
 
 func TestFoldsInTheWindow(t *testing.T) {

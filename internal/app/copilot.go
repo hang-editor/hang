@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // signInTimeout is how long :copilot-sign-in waits for the user to finish

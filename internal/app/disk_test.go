@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp/lsptest"
 )
 
 func TestDiffering(t *testing.T) {

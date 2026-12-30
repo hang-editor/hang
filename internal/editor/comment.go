@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // BlockComment is a pair of block comment tokens, like /* and */.

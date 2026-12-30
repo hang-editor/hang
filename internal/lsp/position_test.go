@@ -10,7 +10,7 @@ import (
 
 	"typefox.dev/lsp"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 func TestPositions(t *testing.T) {

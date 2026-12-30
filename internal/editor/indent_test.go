@@ -3,7 +3,7 @@ package editor
 import (
 	"testing"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 func TestDetectIndent(t *testing.T) {

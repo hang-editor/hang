@@ -22,14 +22,14 @@ import (
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry"
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/hang-editor/hang/internal/lsp"
 
-	hangapi "code.knabel.dev/zirric-lang/hang"
+	hangapi "github.com/hang-editor/hang"
 )
 
 // ErrNoConfig means the config folder has no Cavefile: hang runs with its

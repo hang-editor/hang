@@ -3,7 +3,7 @@ package editor
 import (
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // SymbolSpan is a function or type from the language server, for the

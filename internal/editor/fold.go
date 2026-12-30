@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Fold is a closed fold: lines hidden behind the line before them, the

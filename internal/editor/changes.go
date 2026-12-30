@@ -1,8 +1,8 @@
 package editor
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/diff"
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // SetDiff sets the changes against the version on disk or in git, which the

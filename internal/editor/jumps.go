@@ -1,6 +1,6 @@
 package editor
 
-import "code.knabel.dev/zirric-lang/hang/internal/text"
+import "github.com/hang-editor/hang/internal/text"
 
 // Jump is a place to come back to: a document and a selection in it, as of
 // one of its versions.

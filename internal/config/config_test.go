@@ -1,10 +1,10 @@
 package config
 
 import (
-	"code.knabel.dev/zirric-lang/hang/internal/editor"
-	"code.knabel.dev/zirric-lang/hang/internal/keys"
-	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"fmt"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/keys"
+	"github.com/hang-editor/hang/internal/lsp"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -14,7 +14,7 @@ import (
 
 	"github.com/go-git/go-billy/v5/memfs"
 
-	"code.knabel.dev/zirric-lang/hang/internal/text"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // write creates a config folder from file contents.
