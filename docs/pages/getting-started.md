@@ -9,7 +9,7 @@ description: "Build hang, open files and folders, and find your way around."
 
 Download hang for macOS, Linux, Windows or FreeBSD from the
 [releases](https://github.com/hang-editor/hang/releases) and put `hang`
-on your `PATH`. Or build it with Go 1.26 or newer:
+on your `PATH`. Or build it with Go 1.27 or newer:
 
 ```bash
 go install github.com/hang-editor/hang/cmd/hang@latest
