@@ -152,3 +152,32 @@ Reading the field instead (`b.value`) reports `Box has no member
 "value"`, which points away from the cause. Error messages that print a
 value (`errWrongType`) crash the same way, so a plugin with this mistake
 reports only "nil pointer dereference".
+
+## `zirric lsp` reports no progress on the client's token
+
+**Found:** 2026-12-30, while running Zirric tests from hang's lenses,
+with Zirric v0.2.2 (and the development build).
+
+Initialize with `"window": {"workDoneProgress": true}`, then:
+
+```json
+{"id": 2, "method": "workspace/executeCommand", "params": {
+  "command": "zirric.test", "arguments": [["proj.calc._t"]],
+  "workDoneToken": "tok1"}}
+```
+
+**Expected:** `$/progress` notifications on `tok1`: "Running tests",
+reports as the tests run, and an end with the summary, as
+`runTests` in `pkg/langsrv/test_runs.go` means to send.
+
+**Actual:** the answer (`null`), the TAP output as log messages, and
+`window/showMessage` "Tests: 1 passed.", but no `$/progress` at all.
+
+**Cause:** `glsp`'s `protocol.IntegerOrString` (the `ProgressToken`)
+implements `UnmarshalJSON` on a value receiver
+(`func (self IntegerOrString) UnmarshalJSON`), so decoding sets the
+field of a copy: the token arrives with a nil `Value`, and
+`progress.notify` returns early for a nil token. Every command that
+takes the client's token (`zirric.install`, `zirric.test`, tasks)
+reports nothing. Reading `workDoneToken` from the raw parameters, or
+creating a token as when the client sends none, would avoid it.

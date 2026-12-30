@@ -256,6 +256,7 @@ func (m *Model) detach(b *buffer) {
 
 func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 	m.listening = false
+	var late tea.Cmd // a finished command's wait for its result
 	switch ev := msg.ev.(type) {
 	case hlsp.Diagnostics:
 		m.diagnostics(ev)
@@ -276,7 +277,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		if srv := m.serverOf(ev.Client); srv != nil {
 			srv.updateProgress(ev)
 		}
-		m.commandProgress(ev)
+		late = m.commandProgress(ev)
 	case hlsp.Ask:
 		m.ask(ev)
 	case hlsp.ShowDocument:
@@ -307,7 +308,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 			return tea.Batch(cmd, m.listen())
 		}
 	}
-	return m.listen()
+	return tea.Batch(late, m.listen())
 }
 
 func (m *Model) serverOf(c *hlsp.Client) *server {

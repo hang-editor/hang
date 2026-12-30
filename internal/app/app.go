@@ -41,6 +41,9 @@ type Model struct {
 	// the progress tokens of their work; commandSeq numbers the tokens.
 	commandRuns map[string]*commandRun
 	commandSeq  int
+	// lateRuns are commands that finished without a result, which
+	// take what their server says next as one, for commandLate.
+	lateRuns []*commandRun
 	// agents are those :agent can start: the built-in ones, as the config
 	// changed them.
 	agents []agent.Config
@@ -765,7 +768,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case lspExecuted:
 		return m.commandExecuted(msg)
 	case commandSettled:
-		m.commandSettledMsg(msg)
+		return m.commandSettledMsg(msg)
+	case commandLateEnded:
+		m.commandLateEndedMsg(msg)
 	case lspSignature:
 		m.lspSignature(msg)
 	case lspFormatted:

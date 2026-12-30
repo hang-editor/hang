@@ -1241,6 +1241,14 @@ func TestCodeLens(t *testing.T) {
 		t.Errorf("message %q, hover %q, runs %v", m.message, m.hover, m.commandRuns)
 	}
 	m.hover = ""
+	// A result told after the command finished, as zirric lsp's.
+	d.run(m.executeCommand(c, hlsp.Command{Title: "run four", Command: "fake.run", Arguments: []json.RawMessage{json.RawMessage(`"four"`)}}))
+	d.until("the late result", func() bool {
+		return strings.HasPrefix(m.message, "run four finished in ") && strings.HasSuffix(m.message, ": Tests: 3 passed.")
+	})
+	if m.isError {
+		t.Errorf("message %q", m.message)
+	}
 	d.press("k k")
 
 	// Lenses follow edits, and the server is asked again.

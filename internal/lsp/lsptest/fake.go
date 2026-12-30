@@ -927,6 +927,13 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 				WorkDoneToken string `json:"workDoneToken"`
 			}
 			json.Unmarshal(req.Params, &t)
+			if name == "four" { // zirric lsp's tests: no progress, the result after the answer
+				go func() {
+					time.Sleep(300 * time.Millisecond)
+					f.conn.Notify(context.Background(), "window/showMessage", map[string]any{"type": 3, "message": "Tests: 3 passed."})
+				}()
+				return json.RawMessage("null"), nil
+			}
 			if t.WorkDoneToken != "" {
 				progress := func(v map[string]any) {
 					f.conn.Notify(context.Background(), "$/progress", map[string]any{"token": t.WorkDoneToken, "value": v})

@@ -124,7 +124,9 @@ meanwhile, else the last thing its work reported, such as
 that fail, the status line says so as an error, and what the server
 said, as the tests' output, opens in a popup. Commands that
 go on after the server answered, as gopls's tests do, finish when that
-work ends; until then the status line shows its progress.
+work ends; until then the status line shows its progress. A result the
+server tells just after, as `zirric lsp`'s test summary, is added to the
+line.
 
 When a server misbehaves, `:lsp-log` shows what the buffer's servers
 logged, their errors and whether they run, in a read-only buffer; run

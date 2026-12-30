@@ -85,18 +85,41 @@ type commandRun struct {
 	failed        bool
 	// err is the server's error answer: the command failed.
 	err error
+	// took is how long it ran, once finished.
+	took time.Duration
 }
 
 // commandSaid keeps what a server tells the user while its commands run
 // as their result.
 func (m *Model) commandSaid(ev hlsp.Message) {
+	if ev.Type > lsp.Info {
+		return
+	}
+	said := func(r *commandRun) {
+		// The first line says it; the rest, as a test run's output, is
+		// shown when the command failed.
+		r.saidAll = strings.TrimSpace(ev.Text)
+		r.said, _, _ = strings.Cut(r.saidAll, "\n")
+		r.failed = ev.Type == lsp.Error
+	}
+	running := false
 	for _, r := range m.commandRuns {
-		if r.client == ev.Client && ev.Type <= lsp.Info {
-			// The first line says it; the rest, as a test run's output,
-			// is shown when the command failed.
-			r.saidAll = strings.TrimSpace(ev.Text)
-			r.said, _, _ = strings.Cut(r.saidAll, "\n")
-			r.failed = ev.Type == lsp.Error
+		if r.client == ev.Client {
+			said(r)
+			running = true
+		}
+	}
+	if running {
+		return
+	}
+	// A command that finished without a result takes what its server
+	// says shortly after, as zirric lsp's test summary: the newest one.
+	for i := len(m.lateRuns) - 1; i >= 0; i-- {
+		if r := m.lateRuns[i]; r.client == ev.Client {
+			m.lateRuns = slices.Delete(m.lateRuns, i, i+1)
+			said(r)
+			m.sayFinished(r)
+			return
 		}
 	}
 }
@@ -108,6 +131,14 @@ var commandSettle = 200 * time.Millisecond
 
 // commandSettled is a command's answer, commandSettle later.
 type commandSettled struct{ run *commandRun }
+
+// commandLate is how long a command that finished without a result
+// takes what its server says as one: a server may answer and finish its
+// work before it tells the result.
+var commandLate = 2 * time.Second
+
+// commandLateEnded ends a finished command's wait for its result.
+type commandLateEnded struct{ run *commandRun }
 
 // commandExecuted is the server's answer to a command.
 func (m *Model) commandExecuted(msg lspExecuted) tea.Cmd {
@@ -124,21 +155,22 @@ func (m *Model) commandExecuted(msg lspExecuted) tea.Cmd {
 
 // commandSettledMsg finishes a command whose work did not begin, or
 // ended.
-func (m *Model) commandSettledMsg(msg commandSettled) {
+func (m *Model) commandSettledMsg(msg commandSettled) tea.Cmd {
 	if !msg.run.finished && msg.run.working == 0 {
-		m.finishCommand(msg.run)
+		return m.finishCommand(msg.run)
 	}
+	return nil
 }
 
 // commandProgress follows the work a server reports for the commands it
 // runs, and says when one finished.
-func (m *Model) commandProgress(ev hlsp.Progress) {
+func (m *Model) commandProgress(ev hlsp.Progress) tea.Cmd {
 	// Only the work on the command's own token is its: work a server
 	// begins on its own token meanwhile, such as loading packages, may
 	// end before the command's work begins.
 	run := m.commandRuns[ev.Token]
 	if run == nil {
-		return
+		return nil
 	}
 	say := func(msg string) {
 		msg = lastOutputLine(msg) // a report may be a test run's whole output
@@ -163,20 +195,38 @@ func (m *Model) commandProgress(ev hlsp.Progress) {
 			run.working--
 		}
 		if run.working == 0 && run.answered {
-			m.finishCommand(run)
+			return m.finishCommand(run)
 		}
 	}
+	return nil
 }
 
 // finishCommand says a command finished, and how long it took, with the
-// last its work said, as a test run's result.
-func (m *Model) finishCommand(run *commandRun) {
+// last its work said, as a test run's result. Without a result, it waits
+// commandLate for one.
+func (m *Model) finishCommand(run *commandRun) tea.Cmd {
 	run.finished = true
 	m.dropCommandRun(run)
 	if run.quiet {
-		return
+		return nil
 	}
-	took := time.Since(run.start).Round(100 * time.Millisecond)
+	run.took = time.Since(run.start).Round(100 * time.Millisecond)
+	m.sayFinished(run)
+	if run.said != "" || run.err != nil || run.failed {
+		return nil
+	}
+	m.lateRuns = append(m.lateRuns, run)
+	return tea.Tick(commandLate, func(time.Time) tea.Msg { return commandLateEnded{run} })
+}
+
+// commandLateEndedMsg stops waiting for a finished command's result.
+func (m *Model) commandLateEndedMsg(msg commandLateEnded) {
+	m.lateRuns = slices.DeleteFunc(m.lateRuns, func(r *commandRun) bool { return r == msg.run })
+}
+
+// sayFinished says a command finished, how long it took and its result.
+func (m *Model) sayFinished(run *commandRun) {
+	took := run.took
 	line := fmt.Sprintf("%s finished in %v", run.name, took)
 	if run.err != nil {
 		line = fmt.Sprintf("%s failed after %v", run.name, took)
@@ -190,7 +240,7 @@ func (m *Model) finishCommand(run *commandRun) {
 		line += ": " + run.last
 	}
 	if run.err == nil && !run.failed {
-		m.message = oneLine(line)
+		m.message, m.isError = oneLine(line), false
 		return
 	}
 	m.fail(oneLine(line))
