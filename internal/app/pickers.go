@@ -354,6 +354,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:
 			m.answer(int(v))
+		case agentPastItem:
+			m.closePicker()
+			return m.loadAgentSession(agent.Past(v))
 		case agentCommandItem:
 			m.closePicker()
 			m.b.ed.Execute(editor.CommandMode, editor.Ctx{})

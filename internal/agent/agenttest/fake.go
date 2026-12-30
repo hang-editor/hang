@@ -57,6 +57,8 @@ type fake struct {
 func (f *fake) Initialize(ctx context.Context, p acp.InitializeRequest) (acp.InitializeResponse, error) {
 	r := acp.InitializeResponse{ProtocolVersion: acp.ProtocolVersionNumber, AgentInfo: &acp.Implementation{Name: "fake-agent", Version: "1.0"}}
 	r.AgentCapabilities.PromptCapabilities.EmbeddedContext = true
+	r.AgentCapabilities.LoadSession = true
+	r.AgentCapabilities.SessionCapabilities.List = &acp.SessionListCapabilities{}
 	if os.Getenv(signedOut) != "" {
 		desc := "run fake login"
 		r.AuthMethods = []acp.AuthMethod{
@@ -231,7 +233,27 @@ func (f *fake) DeleteSession(ctx context.Context, p acp.DeleteSessionRequest) (a
 	return acp.DeleteSessionResponse{}, nil
 }
 func (f *fake) ListSessions(ctx context.Context, p acp.ListSessionsRequest) (acp.ListSessionsResponse, error) {
-	return acp.ListSessionsResponse{}, nil
+	// Two earlier sessions, the older first, and the one open now.
+	older, newer := "Older work", "Fixing the parser"
+	t1, t2 := "2026-12-01T10:00:00Z", "2026-12-20T10:00:00Z"
+	return acp.ListSessionsResponse{Sessions: []acp.SessionInfo{
+		{SessionId: "old1", Cwd: *p.Cwd, Title: &older, UpdatedAt: &t1},
+		{SessionId: "s1", Cwd: *p.Cwd},
+		{SessionId: "old2", Cwd: *p.Cwd, Title: &newer, UpdatedAt: &t2},
+	}}, nil
+}
+
+// LoadSession tells an earlier session's conversation again.
+func (f *fake) LoadSession(ctx context.Context, p acp.LoadSessionRequest) (acp.LoadSessionResponse, error) {
+	if p.SessionId != "old1" && p.SessionId != "old2" {
+		return acp.LoadSessionResponse{}, acp.NewInvalidParams(map[string]any{"sessionId": p.SessionId})
+	}
+	say := func(u acp.SessionUpdate) {
+		_ = f.conn.SessionUpdate(ctx, acp.SessionNotification{SessionId: p.SessionId, Update: u})
+	}
+	say(acp.UpdateUserMessageText("why does the parser fail?"))
+	say(acp.UpdateAgentMessageText("It skips the last token."))
+	return acp.LoadSessionResponse{}, nil
 }
 func (f *fake) ResumeSession(ctx context.Context, p acp.ResumeSessionRequest) (acp.ResumeSessionResponse, error) {
 	return acp.ResumeSessionResponse{}, nil

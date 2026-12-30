@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	acp "github.com/coder/acp-go-sdk"
 )
@@ -110,6 +111,8 @@ type Event interface{ event() }
 type Text struct {
 	Text    string
 	Thought bool
+	// User marks what the user said, as a loaded session tells it again.
+	User bool
 }
 
 // ToolCall is a tool call starting or changing: Title and Kind are set
@@ -209,6 +212,79 @@ type Session struct {
 	commands []Command
 	// mcp are the MCP servers each session is given.
 	mcp []MCPServer
+	// canLoad and canList are whether the agent loads earlier sessions
+	// and lists them.
+	canLoad, canList bool
+}
+
+// Past is an earlier session of the agent's, in the same folder.
+type Past struct {
+	ID, Title string
+	// Updated is when it last changed, if the agent says.
+	Updated time.Time
+}
+
+// Past lists the agent's earlier sessions in the session's folder,
+// the newest first.
+func (s *Session) Past(ctx context.Context) ([]Past, error) {
+	if !s.canList || !s.canLoad {
+		return nil, fmt.Errorf("%s does not offer its earlier sessions", s.Agent)
+	}
+	var out []Past
+	var cursor *string
+	for page := 0; page < 10; page++ {
+		res, err := s.conn.ListSessions(ctx, acp.ListSessionsRequest{Cwd: &s.dir, Cursor: cursor})
+		if err != nil {
+			return nil, fmt.Errorf("%s did not list its sessions: %w", s.Agent, err)
+		}
+		for _, si := range res.Sessions {
+			if string(si.SessionId) == string(s.id) {
+				continue // this one
+			}
+			p := Past{ID: string(si.SessionId)}
+			if si.Title != nil {
+				p.Title = *si.Title
+			}
+			if si.UpdatedAt != nil {
+				p.Updated, _ = time.Parse(time.RFC3339, *si.UpdatedAt)
+			}
+			out = append(out, p)
+		}
+		if res.NextCursor == nil || *res.NextCursor == "" {
+			break
+		}
+		cursor = res.NextCursor
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Updated.After(out[j].Updated) })
+	return out, nil
+}
+
+// Loaded ends Load's events: the conversation told again comes before
+// it. Err says why the session was not loaded.
+type Loaded struct{ Err error }
+
+func (Loaded) event() {}
+
+// Load continues an earlier session in place of this one: the agent
+// tells its conversation again, as events, then Loaded comes; the error
+// is Loaded's.
+func (s *Session) Load(ctx context.Context, id string) error {
+	err := s.load(ctx, id)
+	s.events <- Loaded{err}
+	return err
+}
+
+func (s *Session) load(ctx context.Context, id string) error {
+	if !s.canLoad {
+		return fmt.Errorf("%s does not load earlier sessions", s.Agent)
+	}
+	res, err := s.conn.LoadSession(ctx, acp.LoadSessionRequest{SessionId: acp.SessionId(id), Cwd: s.dir, McpServers: s.mcpServers()})
+	if err != nil {
+		return fmt.Errorf("%s did not load the session: %w", s.Agent, err)
+	}
+	s.id = acp.SessionId(id)
+	s.setModes(res.Modes)
+	return nil
 }
 
 // Commands are the slash commands the agent offers now: agents send them
@@ -335,6 +411,8 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 		return nil, s.failed("starting", err)
 	}
 	s.embedded = init.AgentCapabilities.PromptCapabilities.EmbeddedContext
+	s.canLoad = init.AgentCapabilities.LoadSession
+	s.canList = init.AgentCapabilities.SessionCapabilities.List != nil
 	if i := init.AgentInfo; i != nil && i.Name != "" {
 		s.Agent = strings.TrimSpace(i.Name + " " + i.Version)
 	}
@@ -364,7 +442,13 @@ func (s *Session) open(ctx context.Context) error {
 		return err
 	}
 	s.id = sess.SessionId
-	if ms := sess.Modes; ms != nil {
+	s.setModes(sess.Modes)
+	return nil
+}
+
+// setModes takes the session's modes, if the agent offers any.
+func (s *Session) setModes(ms *acp.SessionModeState) {
+	if ms != nil {
 		s.mu.Lock()
 		s.modes, s.mode = nil, string(ms.CurrentModeId)
 		for _, m := range ms.AvailableModes {
@@ -376,7 +460,6 @@ func (s *Session) open(ctx context.Context) error {
 		}
 		s.mu.Unlock()
 	}
-	return nil
 }
 
 // SignInNeeded is Start's error when the agent wants a sign-in first.
@@ -598,6 +681,10 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 	case u.AgentMessageChunk != nil:
 		if t := u.AgentMessageChunk.Content.Text; t != nil {
 			c.s.events <- Text{Text: t.Text}
+		}
+	case u.UserMessageChunk != nil:
+		if t := u.UserMessageChunk.Content.Text; t != nil {
+			c.s.events <- Text{Text: t.Text, User: true}
 		}
 	case u.AgentThoughtChunk != nil:
 		if t := u.AgentThoughtChunk.Content.Text; t != nil {

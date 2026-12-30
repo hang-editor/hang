@@ -54,6 +54,8 @@ type agentState struct {
 	// started is when each tool call started; ticking, whether a tick
 	// to show the time of the running one is on its way.
 	started map[string]time.Time
+	// loading is the title of the earlier session being loaded.
+	loading string
 	ticking bool
 	// msgs carries the session's events and the agent's requests for
 	// files and permissions to the update loop; done closes when the
@@ -411,6 +413,14 @@ func (m *Model) agentMsgOf(msg tea.Msg) tea.Cmd {
 func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 	switch e := e.(type) {
 	case agent.Text:
+		if e.User { // a loaded session telling its conversation again
+			s := e.Text
+			if st.last != "you" {
+				s = "\n› " + s
+			}
+			m.agentAppend(st, s, "you")
+			return nil
+		}
 		kind := "agent"
 		if e.Thought {
 			kind = "thought"
@@ -472,6 +482,17 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 		case !done && e.Title != old.Title:
 			m.agentToolLine(st, e.ID, "⚙ "+e.Title)
 		}
+	case agent.Loaded:
+		st.working = false
+		title := st.loading
+		st.loading = ""
+		if e.Err != nil {
+			m.agentAppend(st, "\n✗ "+e.Err.Error()+"\n", "")
+			m.fail(e.Err.Error())
+			return nil
+		}
+		m.agentAppend(st, "\n\n", "")
+		m.message = st.sess.Agent + " continues " + title
 	case agent.ModeChanged:
 		modes, _ := st.sess.Modes()
 		m.agentAppend(st, "\nMode: "+modeName(modes, e.ID)+"\n", "")
@@ -1186,4 +1207,89 @@ func (m *Model) agentCommands() tea.Cmd {
 	}
 	m.picker.SetItems(items)
 	return nil
+}
+
+// agentPastItem is an earlier session in :agent-sessions' picker.
+type agentPastItem agent.Past
+
+// agentPastListed carries the agent's earlier sessions, or why not.
+type agentPastListed struct {
+	st   *agentState
+	past []agent.Past
+	err  error
+}
+
+// agentSessions lists the agent's earlier sessions in this folder, to
+// continue one.
+func (m *Model) agentSessions() tea.Cmd {
+	st := m.agent
+	if st == nil || st.sess == nil || st.starting {
+		m.fail("no agent is running; :agent starts it")
+		return nil
+	}
+	sess := st.sess
+	m.message = "Asking " + sess.Agent + " for its sessions…"
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		past, err := sess.Past(ctx)
+		return agentPastListed{st, past, err}
+	}
+}
+
+func (m *Model) agentPastListedMsg(msg agentPastListed) {
+	st := msg.st
+	if st != m.agent {
+		return
+	}
+	if msg.err != nil {
+		m.fail(msg.err.Error())
+		return
+	}
+	if len(msg.past) == 0 {
+		m.message = st.sess.Agent + " has no earlier sessions in this folder"
+		return
+	}
+	m.message = ""
+	m.picker, m.pickerKind = picker.New(st.sess.Agent+" sessions"), "agent_sessions"
+	m.picker.Ordered = true
+	items := make([]picker.Item, len(msg.past))
+	for i, p := range msg.past {
+		label := p.Title
+		if label == "" {
+			label = p.ID
+		}
+		if !p.Updated.IsZero() {
+			label = p.Updated.Local().Format("Jan 2 15:04") + "  " + label
+		}
+		items[i] = picker.Item{Label: label, Value: agentPastItem(p)}
+	}
+	m.picker.SetItems(items)
+}
+
+// loadAgentSession continues an earlier session in the pane: the agent
+// tells its conversation again below what is there.
+func (m *Model) loadAgentSession(p agent.Past) tea.Cmd {
+	st := m.agent
+	if st == nil || st.sess == nil {
+		return nil
+	}
+	if st.working {
+		m.fail(st.sess.Agent + " is working; :agent-cancel stops it, then load the session")
+		return nil
+	}
+	title := p.Title
+	if title == "" {
+		title = p.ID
+	}
+	st.working, st.loading = true, title
+	m.agentAppend(st, "\n── "+title+" ──\n", "")
+	m.message = "Loading " + title + "…"
+	sess := st.sess
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		_ = sess.Load(ctx, p.ID) // the end comes as agent.Loaded
+		return nil
+	}
 }

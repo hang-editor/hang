@@ -482,3 +482,36 @@ func TestAgentGetsHangAsMCPServer(t *testing.T) {
 		t.Errorf("transcript:\n%s", pane())
 	}
 }
+
+func TestAgentSessions(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	cmdline(m, "agent-sessions")
+	if !strings.Contains(m.message, "no agent is running") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent") + " enter")
+	d.until("the agent", func() bool { return m.agent != nil && m.agent.sess != nil })
+
+	// space i h lists the earlier sessions, the newest first, without
+	// the open one.
+	d.press("space i h")
+	d.until("the sessions", func() bool { return m.picker != nil && m.pickerKind == "agent_sessions" })
+	got := strings.Join(m.picker.Matches(), "|")
+	if m.picker.Len() != 2 || !strings.Contains(got, "Fixing the parser") || strings.Index(got, "Fixing") > strings.Index(got, "Older work") {
+		t.Fatalf("picker %q", got)
+	}
+	d.press("enter")
+	d.until("the conversation", func() bool { return strings.Contains(pane(), "It skips the last token.") && !m.agent.working })
+	if !strings.Contains(pane(), "── Fixing the parser ──\n\n› why does the parser fail?\nIt skips the last token.") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+	if !strings.Contains(m.message, "continues Fixing the parser") {
+		t.Errorf("message %q", m.message)
+	}
+	// Prompts go on in it.
+	d.press(": " + keysOfText("agent and now?") + " enter")
+	d.until("the answer", func() bool { return strings.Contains(pane(), "You said: and now?") })
+}

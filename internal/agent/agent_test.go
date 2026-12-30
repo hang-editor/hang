@@ -255,3 +255,33 @@ func TestStartFails(t *testing.T) {
 		t.Errorf("err %v", err)
 	}
 }
+
+func TestPastSessions(t *testing.T) {
+	s, err := agent.Start(context.Background(), agenttest.Config(), t.TempDir(), &host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	past, err := s.Past(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(past) != 2 || past[0].ID != "old2" || past[0].Title != "Fixing the parser" || past[1].ID != "old1" || past[0].Updated.IsZero() {
+		t.Fatalf("past %+v", past)
+	}
+	if err := s.Load(context.Background(), "nope"); err == nil {
+		t.Error("an unknown session loaded")
+	}
+	if err := s.Load(context.Background(), "old2"); err != nil {
+		t.Fatal(err)
+	}
+	// The conversation came again, what the user said marked.
+	var user, reply bool
+	for len(s.Events()) > 0 || !(user && reply) {
+		e := <-s.Events()
+		if tx, ok := e.(agent.Text); ok {
+			user = user || tx.User && tx.Text == "why does the parser fail?"
+			reply = reply || !tx.User && tx.Text == "It skips the last token."
+		}
+	}
+}
