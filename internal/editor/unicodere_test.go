@@ -50,3 +50,15 @@ func TestHasUpper(t *testing.T) {
 		}
 	}
 }
+
+// * searches for an accented word too, which \b around it would never
+// match, as Go's \b sees only ASCII letters.
+func TestSearchSelectionAccentedWord(t *testing.T) {
+	e := NewHelix("été x été\n")
+	for _, k := range []string{"e", "*", "n"} {
+		e.HandleKey(k)
+	}
+	if got := e.Selection().PrimaryRange(); got.From() != len("été x ") {
+		t.Errorf("* n: %v, register %q, %q", got, e.Register(SearchRegister), e.Message)
+	}
+}

@@ -269,6 +269,12 @@ func isWordEnd(t text.Rope, pos int) bool {
 	return n == 0 || !text.IsWordChar(c)
 }
 
+// asciiWord reports whether r is a letter, digit or _ of ASCII, a word
+// character for Go's \b.
+func asciiWord(r rune, _ int) bool {
+	return r < 0x80 && (r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r))
+}
+
 func searchSelection(wordBounds bool) func(e *Editor, c Ctx) {
 	return func(e *Editor, c Ctx) {
 		t := e.text
@@ -276,10 +282,12 @@ func searchSelection(wordBounds bool) func(e *Editor, c Ctx) {
 		var parts []string
 		for _, r := range e.sel.Ranges {
 			p := regexp.QuoteMeta(r.Fragment(t))
-			if wordBounds && isWordStart(t, r.From()) {
+			// Go's \b sees only ASCII letters: beside another one it would
+			// never match, so the word is searched without it.
+			if wordBounds && isWordStart(t, r.From()) && asciiWord(t.RuneAt(r.From())) {
 				p = `\b` + p
 			}
-			if wordBounds && isWordEnd(t, r.To()) {
+			if wordBounds && isWordEnd(t, r.To()) && asciiWord(t.RuneBefore(r.To())) {
 				p += `\b`
 			}
 			if !seen[p] {
