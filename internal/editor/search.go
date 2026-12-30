@@ -22,7 +22,7 @@ func compileSearch(pattern string) (*regexp.Regexp, error) {
 	if !strings.ContainsFunc(pattern, unicode.IsUpper) {
 		flags = "(?mi)"
 	}
-	return regexp.Compile(flags + pattern)
+	return regexp.Compile(flags + UnicodePattern(pattern))
 }
 
 // Go's regexp cannot start a search at an offset while still seeing the

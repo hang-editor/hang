@@ -1,0 +1,41 @@
+package editor
+
+import (
+	"regexp"
+	"testing"
+)
+
+func TestUnicodePattern(t *testing.T) {
+	for _, c := range []struct{ pattern, text, want string }{
+		{`\w+`, "été 1", "été"},
+		{`\d+`, "x ٣٤ y", "٣٤"},
+		{`a\sb`, "a\u00a0b", "a\u00a0b"},
+		{`[\w-]+`, "--ä-b ", "--ä-b"},
+		{`\W+`, "ä, b", ", "},
+		{`\\w`, `x\w`, `\w`},
+		{`[]\w]+`, "]ä", "]ä"},
+		{`[^\s]+`, "  äb ", "äb"},
+		{`[[:alpha:]\d]+`, "ab12", "ab12"},
+		{`\S+`, " é ", "é"},
+	} {
+		re, err := regexp.Compile(UnicodePattern(c.pattern))
+		if err != nil {
+			t.Errorf("%q: %v", c.pattern, err)
+			continue
+		}
+		if got := re.FindString(c.text); got != c.want {
+			t.Errorf("%q (%q) on %q: %q, want %q", c.pattern, UnicodePattern(c.pattern), c.text, got, c.want)
+		}
+	}
+}
+
+// Selecting, splitting and searching match accented words whole.
+func TestUnicodeWordsInSelectRegex(t *testing.T) {
+	e := NewHelix("été ça\n")
+	for _, k := range []string{"%", "s", "\\", "w", "+", "enter"} {
+		e.HandleKey(k)
+	}
+	if got := e.Selection().Fragments(e.Text()); len(got) != 2 || got[0] != "été" || got[1] != "ça" {
+		t.Errorf("s \\w+: %q", got)
+	}
+}

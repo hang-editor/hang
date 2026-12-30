@@ -26,7 +26,7 @@ func searchRegexp(pattern string) (*regexp.Regexp, error) {
 	if !strings.ContainsFunc(pattern, unicode.IsUpper) {
 		flags = "(?mi)"
 	}
-	re, err := regexp.Compile(flags + pattern)
+	re, err := regexp.Compile(flags + editor.UnicodePattern(pattern))
 	if err != nil {
 		return nil, fmt.Errorf("invalid regex: %v", err)
 	}
