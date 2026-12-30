@@ -13,6 +13,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	hangapi "github.com/hang-editor/hang"
+
 	"github.com/hang-editor/hang/internal/app"
 	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/lsp"
@@ -32,12 +34,21 @@ const usage = `usage:
   ... | hang [files]   read what is piped in into a buffer without a file
   hang --restore       reopen the files open when hang last quit here
   hang --tutor         learn hang's keys in a short course
+  hang --version       print hang's version, which is its config API's too
   hang config init     create the config in %[1]s
   hang config edit     edit the config project in %[1]s, creating it if needed
   hang mcp             let an agent read the running hang (an MCP server on
                        standard input and output, for the agent to start)`
 
+// version is what hang --version prints: hang's version, the hang API's
+// (hang.zirr's const version), as each release is tagged.
+func version() string { return "hang " + hangapi.Version }
+
 func run(args []string) error {
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "-V") {
+		fmt.Println(version())
+		return nil
+	}
 	if len(args) == 1 && args[0] == "mcp" {
 		dir, err := os.Getwd()
 		if err != nil {

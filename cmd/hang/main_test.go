@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	hangapi "github.com/hang-editor/hang"
 )
 
 func TestConfigEdit(t *testing.T) {
@@ -39,5 +41,13 @@ func TestConfigEdit(t *testing.T) {
 	}
 	if data, _ := os.ReadFile(filepath.Join(dir, "config.zirr")); string(data) != "mine" {
 		t.Errorf("the config was overwritten: %q", data)
+	}
+}
+
+// hang --version prints the hang API's version, which each release is
+// tagged with.
+func TestVersion(t *testing.T) {
+	if got := version(); got != "hang "+hangapi.Version || hangapi.Version == "" {
+		t.Errorf("version %q", got)
 	}
 }

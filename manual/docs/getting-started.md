@@ -33,6 +33,7 @@ hang                     # an empty scratch buffer, with the start screen
 hang --restore           # the files open when hang last quit here
 hang --tutor             # a short course in hang's keys
 hang --help              # the usage, with the config folder
+hang --version           # hang's version, which is its config API's too
 ```
 
 A missing file opens empty and is created when you write it.
