@@ -354,3 +354,14 @@ func TestApplyTokenEdits(t *testing.T) {
 		t.Error("overlapping edits are an error")
 	}
 }
+
+// A UTF-8 column inside a character goes to its start, so edits from a
+// server that counts wrongly cannot split it.
+func TestOffsetInsideACharacter(t *testing.T) {
+	r := text.NewRope("aé日\nb")
+	for col, want := range []int{0, 1, 1, 3, 3, 3, 6, 6} {
+		if got := Offset(r, lsp.Position{Line: 0, Character: uint32(col)}, lsp.UTF8); got != want {
+			t.Errorf("column %d: offset %d, want %d", col, got, want)
+		}
+	}
+}

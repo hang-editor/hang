@@ -2,6 +2,7 @@ package lsp
 
 import (
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"typefox.dev/lsp"
 
@@ -34,7 +35,14 @@ func Offset(t text.Rope, p lsp.Position, enc lsp.PositionEncodingKind) int {
 	start, end := t.LineStart(line), t.LineEnd(line)
 	want := int(p.Character)
 	if enc == lsp.UTF8 {
-		return min(start+want, end)
+		// A column inside a character, from a server that counts
+		// wrongly, goes to the character's start.
+		line := t.Slice(start, end)
+		at := min(want, len(line))
+		for at > 0 && at < len(line) && !utf8.RuneStart(line[at]) {
+			at--
+		}
+		return start + at
 	}
 	units := 0
 	for i, r := range t.Slice(start, end) {
