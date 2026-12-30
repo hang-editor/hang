@@ -324,7 +324,7 @@ func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
-// runnableItem is a picker item of :runnables.
+// runnableItem is a picker item of :rust-runnables.
 type runnableItem struct{ raw json.RawMessage }
 
 type lspRunnables struct {
@@ -332,7 +332,7 @@ type lspRunnables struct {
 	err   error
 }
 
-// runnables is :runnables: a picker of what rust-analyzer can run at the
+// runnables is :rust-runnables: a picker of what rust-analyzer can run at the
 // cursor (experimental/runnables); the chosen one runs with :run.
 func (m *Model) runnables() tea.Cmd {
 	m.syncDocuments()

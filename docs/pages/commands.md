@@ -177,7 +177,7 @@ with its name when it takes arguments.
 | `:color-presentation` |  | Write the color under the cursor another way, chosen in a picker. |
 | `:copilot-sign-in` |  | Sign in to GitHub Copilot: copies a code and opens GitHub to enter it. |
 | `:copilot-sign-out` |  | Sign out of GitHub Copilot. |
-| `:runnables` |  | Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run. |
+| `:rust-runnables` |  | Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run. |
 
 ## Settings and config
 

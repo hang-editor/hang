@@ -152,7 +152,7 @@ a string, and `%{buffer_uri}` is the file's URI:
 
 Without arguments such a command fails, and the error says so.
 
-`:runnables` lists everything rust-analyzer can run at the cursor, the
+`:rust-runnables` lists everything rust-analyzer can run at the cursor, the
 nearest first, such as the test under it, its module's tests and the
 crate's binaries; choosing one runs it the same way.
 

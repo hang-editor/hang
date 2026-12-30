@@ -217,7 +217,7 @@ func TestRunnablesPicker(t *testing.T) {
 	d.run(m.Init())
 	sized(m, 100, 20)
 	d.until("the server", func() bool { return len(m.b.docs) > 0 && m.b.docs[0].open && m.b.docs[0].srv.client != nil })
-	d.press(": " + keysOfText("runnables") + " enter")
+	d.press(": " + keysOfText("rust-runnables") + " enter")
 	d.until("the picker", func() bool { return m.picker != nil && m.pickerKind == "runnables" })
 	if got := strings.Join(m.picker.Matches(), ","); got != "test one,test two" {
 		t.Errorf("runnables %q", got)
@@ -234,7 +234,7 @@ func TestRunnablesPicker(t *testing.T) {
 			m.show(b)
 		}
 	}
-	d.press(": " + keysOfText("runnables") + " enter")
+	d.press(": " + keysOfText("rust-runnables") + " enter")
 	if !strings.Contains(m.message, "no language server offers runnables") {
 		t.Errorf("message %q", m.message)
 	}

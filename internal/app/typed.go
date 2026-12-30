@@ -295,7 +295,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return nil, true
 	case "lsp-workspace-command":
 		return m.workspaceCommands(arg), true
-	case "runnables":
+	case "rust-runnables":
 		return m.runnables(), true
 	case "run-shell-command":
 		if arg == "" {
