@@ -1,6 +1,7 @@
 package app
 
 import (
+	tea "charm.land/bubbletea/v2"
 	"fmt"
 	"time"
 
@@ -630,5 +631,49 @@ func TestAgentAsks(t *testing.T) {
 	d.until("declined", func() bool { return strings.Contains(pane(), "\ndeclined") && !m.agent.working })
 	if !strings.Contains(pane(), "→ declined") {
 		t.Errorf("transcript:\n%s", pane())
+	}
+}
+
+// Typed answers to a form: numbers are parsed, a wrong one or an empty
+// required one is asked again with a note, and an optional one left
+// empty is skipped.
+func TestAgentFormTypedAnswers(t *testing.T) {
+	st := &agentState{sess: &agent.Session{Agent: "fake"}, msgs: make(chan tea.Msg), done: make(chan struct{})}
+	defer close(st.done)
+	form := agent.Form{Message: "Settings", Fields: []agent.Field{
+		{Key: "ratio", Title: "Ratio", Kind: "number", Required: true},
+		{Key: "count", Title: "Count", Kind: "integer"},
+		{Key: "note", Title: "Note", Kind: "text"},
+	}}
+	type result struct {
+		answers map[string]any
+		said    string
+		ok      bool
+	}
+	done := make(chan result, 1)
+	go func() {
+		a, s, ok := askForm(st, form)
+		done <- result{a, s, ok}
+	}()
+	var titles []string
+	for _, typed := range []string{"abc", "", "2.5", "1.5", "42", ""} {
+		q := (<-st.msgs).(agentQuestion).q
+		if !q.freeText {
+			t.Fatalf("question %q is not typed", q.title)
+		}
+		titles = append(titles, q.title)
+		q.answers <- askAnswer{choice: -1, text: typed}
+	}
+	r := <-done
+	if !r.ok || r.answers["ratio"] != 2.5 || r.answers["count"] != int64(42) || len(r.answers) != 2 {
+		t.Errorf("answers %v (%v)", r.answers, r.ok)
+	}
+	if r.said != "Ratio: 2.5; Count: 42; Note: skipped" {
+		t.Errorf("said %q", r.said)
+	}
+	for i, want := range []string{"enter)", "abc is no number", "an answer is needed", "enter alone skips", "1.5 is no whole number", "enter alone skips"} {
+		if !strings.Contains(titles[i], want) {
+			t.Errorf("question %d: %q, want %q in it", i, titles[i], want)
+		}
 	}
 }
