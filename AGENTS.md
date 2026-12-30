@@ -110,6 +110,6 @@ golden frames and generated pages fail elsewhere, and a test at the root
 
 ## Commits
 
-- Work on a branch (`implementation`), never directly on `main`.
+- Commit on `main`; push only when asked.
 - One feature or fix per commit, with its tests and docs, and a message
   that says what changed for the user.
