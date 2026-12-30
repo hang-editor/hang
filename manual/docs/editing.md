@@ -209,6 +209,13 @@ in Helix:
 | `space G v` | the variables where it stopped, as a tree: `right` or `enter` opens a structured value |
 | `space G f` | the stack: choosing a frame shows its line, and `space G v` then lists its variables |
 | `space G e` | evaluate the selected text in that frame (`:debug-eval [expression]`) |
+| `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |
+| `space G ctrl+l` | make it log a message instead of stopping (`:debug-log [message]`), marked `▲` |
+
+A condition is an expression in the program's language, such as
+`i > 10`; a log message may hold expressions in braces, such as
+`i is {i}`, which the debugger fills in. Without an argument, either
+command takes the condition or message away.
 | `space G t` | end the session |
 
 Where the program stops, hang opens the file at that line and marks it

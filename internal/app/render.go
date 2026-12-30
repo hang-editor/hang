@@ -231,6 +231,13 @@ const stopSign = "▶"
 // breakpointSign marks a line with a breakpoint; ● is an error's.
 const breakpointSign = "◉"
 
+// conditionalSign marks a breakpoint with a condition, logSign one that
+// logs instead of stopping, as Helix's.
+const (
+	conditionalSign = "◆"
+	logSign         = "▲"
+)
+
 // severityStyles color diagnostic signs; diagnosticUnderlines mark their
 // text.
 var (
@@ -486,8 +493,15 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		numWidth--
 		if m.isStopLine(win.b, line) {
 			r.add(stopSign, &styleModified, 1)
-		} else if win.b.ed.HasBreakpoint(line) {
-			r.add(breakpointSign, &styleError, 1)
+		} else if bp, ok := win.b.ed.BreakpointOn(line); ok {
+			sign := breakpointSign
+			switch {
+			case bp.Log != "":
+				sign = logSign
+			case bp.Condition != "":
+				sign = conditionalSign
+			}
+			r.add(sign, &styleError, 1)
 		} else if worst != 0 {
 			sign := severityStyle(worst)
 			r.add(severitySigns[worst], &sign, 1)

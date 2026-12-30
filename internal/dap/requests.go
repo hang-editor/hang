@@ -27,6 +27,9 @@ type Breakpoint struct {
 type SourceBreakpoint struct {
 	Line      int    `json:"line"`
 	Condition string `json:"condition,omitempty"`
+	// LogMessage makes it log, its {expressions} filled in, instead of
+	// stopping.
+	LogMessage string `json:"logMessage,omitempty"`
 }
 
 // Thread is a thread of the program.

@@ -15,6 +15,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/dap"
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 )
 
 // Debugger is a debug adapter and how to launch a program with it.
@@ -66,7 +67,7 @@ type debugSession struct {
 	frame  int
 	output strings.Builder
 	// sent are the breakpoint lines the adapter has, by file.
-	sent map[string][]int
+	sent map[string][]editor.Breakpoint
 }
 
 type (
@@ -124,26 +125,53 @@ func fillLaunch(v any, file string) any {
 	return v
 }
 
-// breakpointsByFile are the breakpoints of the open files, lines from 0.
-func (m *Model) breakpointsByFile() map[string][]int {
-	out := map[string][]int{}
+// breakpointsByFile are the breakpoints of the open files.
+func (m *Model) breakpointsByFile() map[string][]editor.Breakpoint {
+	out := map[string][]editor.Breakpoint{}
 	for _, b := range m.bufs {
 		if b.path == "" {
 			continue
 		}
 		if abs, err := filepath.Abs(b.path); err == nil && b.ed.HasBreakpoints() {
-			out[abs] = b.ed.Breakpoints()
+			out[abs] = b.ed.BreakpointList()
 		}
 	}
 	return out
 }
 
-func sourceBreakpoints(lines []int) []dap.SourceBreakpoint {
-	out := make([]dap.SourceBreakpoint, len(lines))
-	for i, l := range lines {
-		out[i] = dap.SourceBreakpoint{Line: l + 1}
+func sourceBreakpoints(bps []editor.Breakpoint) []dap.SourceBreakpoint {
+	out := make([]dap.SourceBreakpoint, len(bps))
+	for i, b := range bps {
+		out[i] = dap.SourceBreakpoint{Line: b.Line + 1, Condition: b.Condition, LogMessage: b.Log}
 	}
 	return out
+}
+
+// debugCondition is :debug-condition and :debug-log: the breakpoint on
+// each cursor's line, set where there is none, stops only when the
+// condition holds, or logs the message instead of stopping; an empty one
+// takes it away.
+func (m *Model) debugCondition(name, arg string) {
+	arg = strings.TrimSpace(arg)
+	line := m.b.ed.Text().ByteToLine(m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()))
+	old, _ := m.b.ed.BreakpointOn(line)
+	cond, log := old.Condition, old.Log
+	if name == "debug-condition" {
+		cond = arg
+	} else {
+		log = arg
+	}
+	m.b.ed.SetBreakpointCondition(cond, log)
+	switch {
+	case cond != "" && log != "":
+		m.message = "the breakpoint logs " + log + " when " + cond
+	case cond != "":
+		m.message = "the breakpoint stops when " + cond
+	case log != "":
+		m.message = "the breakpoint logs " + log + " instead of stopping"
+	default:
+		m.message = "the breakpoint stops always"
+	}
 }
 
 // debugStart is :debug-start: it launches the program (the shown file
@@ -199,7 +227,7 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 			return debugStarted{err: err}
 		}
 		starting.set(c)
-		s := &debugSession{client: c, name: d.Name, stopLine: -1, sent: map[string][]int{}}
+		s := &debugSession{client: c, name: d.Name, stopLine: -1, sent: map[string][]editor.Breakpoint{}}
 		var early []dap.Event
 		fail := func(err error) tea.Msg {
 			// What the adapter printed while failing says why.

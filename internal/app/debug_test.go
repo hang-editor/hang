@@ -182,3 +182,51 @@ func TestDebugEval(t *testing.T) {
 	d.press(": " + keysOfText("debug-eval bad") + " enter")
 	d.until("the error", func() bool { return m.isError && strings.Contains(m.message, "cannot evaluate bad") })
 }
+
+func TestConditionalAndLoggingBreakpoints(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\nd\ne\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 12)
+	// Line 2 never stops, line 3 logs, line 4 stops.
+	d.press("j : " + keysOfText("debug-condition false") + " enter")
+	if !strings.Contains(m.message, "stops when false") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press("j : " + keysOfText("debug-log at {line}") + " enter")
+	d.press("j space G b")
+	rows := strings.Split(frame(m), "\n")
+	if !strings.HasPrefix(rows[1], conditionalSign) || !strings.HasPrefix(rows[2], logSign) || !strings.HasPrefix(rows[3], breakpointSign) {
+		t.Errorf("signs:\n%s", strings.Join(rows[:5], "\n"))
+	}
+	// The editor's key offers the condition to change.
+	d.press("k k space G ctrl+c")
+	if _, got, _ := m.b.ed.Prompt(); got != "debug-condition false" {
+		t.Errorf("the prompt holds %q", got)
+	}
+	d.press("esc")
+	d.press("space G l")
+	d.until("stopped at the plain breakpoint", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 3 })
+	d.until("the log", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "at 3") {
+				return true
+			}
+		}
+		return false
+	})
+	// Taking the condition away makes it stop again, in the session.
+	d.press("g g j : " + keysOfText("debug-condition") + " enter")
+	if !strings.Contains(m.message, "stops always") {
+		t.Errorf("message %q", m.message)
+	}
+	if bp, _ := m.b.ed.BreakpointOn(1); bp.Condition != "" {
+		t.Errorf("condition %q stayed", bp.Condition)
+	}
+	d.press("space G c")
+	d.until("ended", func() bool { return m.debug == nil })
+}

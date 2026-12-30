@@ -53,7 +53,7 @@ var typableCommands = map[string]argKind{
 	"buffer-close-all": argNone, "buffer-close-all!": argNone,
 	"cquit": argNone, "cquit!": argNone, "earlier": argNone, "later": argNone, "goto": argNone,
 	"echo": argNone, "noop": argNone, "redraw": argNone, "show-directory": argNone,
-	"update": argNone, "character-info": argNone, "jumplist-clear": argNone, "session-restore": argNone, "debug-start": argFile, "debug-continue": argNone, "debug-next": argNone, "debug-step-in": argNone, "debug-step-out": argNone, "debug-pause": argNone, "debug-stop": argNone, "debug-variables": argNone, "debug-frames": argNone, "debug-eval": argNone, "highlight-name": argNone, "reflow": argNone, "reset-diff-change": argNone, "stage-hunk": argNone, "unstage-hunk": argNone, "commit": argNone, "terminal": argNone,
+	"update": argNone, "character-info": argNone, "jumplist-clear": argNone, "session-restore": argNone, "debug-start": argFile, "debug-continue": argNone, "debug-next": argNone, "debug-step-in": argNone, "debug-step-out": argNone, "debug-pause": argNone, "debug-stop": argNone, "debug-variables": argNone, "debug-frames": argNone, "debug-eval": argNone, "debug-condition": argNone, "debug-log": argNone, "highlight-name": argNone, "reflow": argNone, "reset-diff-change": argNone, "stage-hunk": argNone, "unstage-hunk": argNone, "commit": argNone, "terminal": argNone,
 	"lsp-stop": argNone, "color-presentation": argNone, "replace-all": argNone, "replace": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
 	"insert-output": argNone, "append-output": argNone, "run-shell-command": argNone,
 	"run": argNone, "run-stop": argNone, "run-input": argNone, "run-eof": argNone, "runnables": argNone,

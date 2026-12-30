@@ -9,7 +9,9 @@
 // the caller "start" on the first. A frame's locals are its line number
 // and the program, whose one child is its file name. Evaluating "line"
 // gives the frame's line, "lines" three lines, "bad" an error and
-// anything else "evaluated" and the expression.
+// anything else "evaluated" and the expression. A breakpoint whose
+// condition is "false" never stops; one with a log message prints it,
+// {line} filled in, and goes on.
 package daptest
 
 import (
@@ -64,7 +66,7 @@ func Main() {
 		}
 		in, out = conn, conn
 	}
-	f := &fake{w: bufio.NewWriter(out), breakpoints: map[string][]int{}}
+	f := &fake{w: bufio.NewWriter(out), breakpoints: map[string][]dap.SourceBreakpoint{}}
 	r := bufio.NewReader(in)
 	for {
 		m, err := dap.ReadMessage(r)
@@ -83,7 +85,7 @@ type fake struct {
 	program     string
 	lines       int
 	line        int // the current line, from 1; 0 before running
-	breakpoints map[string][]int
+	breakpoints map[string][]dap.SourceBreakpoint
 	stopOnEntry bool
 }
 
@@ -136,13 +138,11 @@ func (f *fake) handle(req *dap.Message) bool {
 			Breakpoints []dap.SourceBreakpoint `json:"breakpoints"`
 		}
 		_ = json.Unmarshal(req.Arguments, &a)
-		var lines []int
 		var out []dap.Breakpoint
 		for i, b := range a.Breakpoints {
-			lines = append(lines, b.Line)
 			out = append(out, dap.Breakpoint{ID: i + 1, Verified: true, Line: b.Line})
 		}
-		f.breakpoints[a.Source.Path] = lines
+		f.breakpoints[a.Source.Path] = a.Breakpoints
 		f.reply(req, map[string]any{"breakpoints": out}, "")
 	case "configurationDone":
 		f.reply(req, nil, "")
@@ -229,7 +229,16 @@ func (f *fake) frames() []dap.StackFrame {
 
 func (f *fake) run(from int) {
 	for l := from; l <= f.lines; l++ {
-		if slices.Contains(f.breakpoints[f.program], l) {
+		i := slices.IndexFunc(f.breakpoints[f.program], func(b dap.SourceBreakpoint) bool { return b.Line == l })
+		if i < 0 {
+			continue
+		}
+		switch b := f.breakpoints[f.program][i]; {
+		case b.Condition == "false":
+		case b.LogMessage != "":
+			msg := strings.ReplaceAll(b.LogMessage, "{line}", fmt.Sprint(l))
+			f.event("output", dap.OutputEvent{Category: "console", Output: msg + "\n"})
+		default:
 			f.stop(l, "breakpoint")
 			return
 		}

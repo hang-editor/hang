@@ -96,6 +96,8 @@ var commandDocs = []commandGroup{
 		{[]string{"debug-stop"}, "", "End the debug session and the program."},
 		{[]string{"debug-variables"}, "", "Show the variables of the stopped frame as a tree; structured values open with right or enter."},
 		{[]string{"debug-frames"}, "", "Pick a frame of the stack to show and inspect with :debug-variables."},
+		{[]string{"debug-condition"}, "[condition]", "Make the breakpoint on each cursor's line, set where there is none, stop only when the condition holds; without one, always."},
+		{[]string{"debug-log"}, "[message]", "Make the breakpoint on each cursor's line log the message, its {expressions} filled in, instead of stopping; without one, stop again."},
 		{[]string{"debug-eval"}, "[expression]", "Evaluate the expression, or the selected text, in the stopped frame and show its value."},
 	}},
 	{"Shell", []commandDoc{

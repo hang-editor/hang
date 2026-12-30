@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"slices"
 	"strings"
 	"testing"
@@ -37,5 +38,28 @@ func TestBreakpoints(t *testing.T) {
 	press(m, "g g C C space G b")
 	if got := m.b.ed.Breakpoints(); !slices.Equal(got, []int{0, 1, 2}) {
 		t.Errorf("with three cursors: %v", got)
+	}
+}
+
+func TestBreakpointConditionsFollowEdits(t *testing.T) {
+	m := sized(New("a.txt", "one\ntwo\nthree\n", Options{}), 40, 8)
+	cmdline(m, "debug-condition x > 1")
+	press(m, "j")
+	cmdline(m, "debug-log x is {x}")
+	press(m, "g g O z e r o esc")
+	want := []editor.Breakpoint{{Line: 1, Condition: "x > 1"}, {Line: 2, Log: "x is {x}"}}
+	if got := m.b.ed.BreakpointList(); !slices.Equal(got, want) {
+		t.Errorf("after adding a line: %v, want %v", got, want)
+	}
+	// Deleting the conditional's line merges it into the next one, whose
+	// log message stays.
+	press(m, "j x d")
+	if got := m.b.ed.BreakpointList(); len(got) != 1 || got[0].Log != "x is {x}" {
+		t.Errorf("after deleting a line: %v", got)
+	}
+	// toggling removes it with its message.
+	press(m, "space G b")
+	if m.b.ed.HasBreakpoints() {
+		t.Error("the breakpoint stayed")
 	}
 }
