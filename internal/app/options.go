@@ -69,13 +69,14 @@ func intOption(p func(*Model) *int, lo, hi int) option {
 
 // options are the settings hang has.
 var options = map[string]option{
-	"soft-wrap.enable": boolOption(func(m *Model) *bool { return &m.softWrap }, nil),
-	"cursor-blink":     boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
-	"mouse":            boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
-	"inline-blame":     boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
-	"line-number":      choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
-	"cursorline":       boolOption(func(m *Model) *bool { return &m.cursorLine }, nil),
-	"auto-pairs":       boolOption(func(m *Model) *bool { return &m.shared.AutoPairs }, nil),
+	"soft-wrap.enable":     boolOption(func(m *Model) *bool { return &m.softWrap }, nil),
+	"cursor-blink":         boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
+	"mouse":                boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
+	"inline-blame":         boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
+	"line-number":          choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
+	"indent-guides.render": boolOption(func(m *Model) *bool { return &m.indentGuides }, nil),
+	"cursorline":           boolOption(func(m *Model) *bool { return &m.cursorLine }, nil),
+	"auto-pairs":           boolOption(func(m *Model) *bool { return &m.shared.AutoPairs }, nil),
 	"lsp.display-inlay-hints": boolOption(func(m *Model) *bool { return &m.inlayHints }, func(m *Model) {
 		for _, b := range m.bufs {
 			b.hintsAsked = -1

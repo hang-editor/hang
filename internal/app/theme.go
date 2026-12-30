@@ -97,6 +97,7 @@ func applyTheme(t Theme) {
 	styleStatus = on(t.StatusBg, t.Fg)
 	styleStatusInactive = on(t.Surface, t.Subtle)
 	styleBorder = fg(t.Selection)
+	styleIndentGuide = fg(t.Selection)
 	styleHint = fg(t.Muted).Italic(true)
 	rulerColor = col(t.Surface)
 	cursorLineColor = col(t.StatusBg)

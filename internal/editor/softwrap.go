@@ -12,6 +12,10 @@ const WrapIndicator = "↪ "
 
 // Glyph is a grapheme of a laid out line: its bytes in the text (Len 0
 // for the end of the text), the row of the line it is on and its column.
+// IndentGuide marks an indent level in leading whitespace, as Helix's
+// default indent-guides.character.
+const IndentGuide = "│"
+
 type Glyph struct {
 	Pos, Len, Row, Col, Width int
 	Text                      string // tabs and line breaks as spaces

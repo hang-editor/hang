@@ -36,6 +36,7 @@ var (
 	styleHint           lipgloss.Style
 	rulerColor          color.Color // the background of ruler columns
 	cursorLineColor     color.Color // the background of lines with a cursor
+	styleIndentGuide    lipgloss.Style
 	styleJumpLabel      lipgloss.Style
 	styleError          lipgloss.Style
 	stylePopup          lipgloss.Style
@@ -561,7 +562,17 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		}
 		return true
 	}
-	cell := func(p int, g string, w int) bool {
+	// Indent guides: every guideStep columns before guideUntil, in the
+	// whitespace before guidePast, on a blank line its line break too.
+	guideStep, guideUntil, guidePast, guideBlank := 0, 0, start, false
+	if m.indentGuides {
+		guideStep, guideUntil, guidePast, guideBlank = indentGuides(win.b.ed, line)
+	}
+	isGuide := func(pos, col int) bool {
+		in := pos < guidePast || guideBlank && pos == guidePast
+		return guideStep > 0 && in && col < guideUntil && col%guideStep == 0
+	}
+	cell := func(p int, g string, w int, guide bool) bool {
 		layer := layerPlain
 		switch {
 		case p == c.primary:
@@ -587,6 +598,9 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		}
 		if l, ok := c.labels[p]; ok {
 			return draw(l+strings.Repeat(" ", max(w-1, 0)), &styleJumpLabel, w)
+		}
+		if guide && layer == layerPlain {
+			return draw(editor.IndentGuide+strings.Repeat(" ", max(w-1, 0)), &styleIndentGuide, w)
 		}
 		return draw(g, st, w)
 	}
@@ -622,11 +636,18 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		}
 		if g.Len == 0 { // the end of the text
 			if lastLine && c.cursors[t.Len()] {
-				cell(t.Len(), " ", 1) // a cursor past the last character
+				cell(t.Len(), " ", 1, false) // a cursor past the last character
 			}
 			continue
 		}
-		if !cell(g.Pos, g.Text, g.Width) && c.wrap == 0 {
+		if !cell(g.Pos, g.Text, g.Width, g.Row == 0 && isGuide(g.Pos, g.Col)) && c.wrap == 0 {
+			break
+		}
+	}
+	// A blank line's guides go on past its end.
+	for guideStep > 0 && guideBlank && rowNo == 0 {
+		next := (col + guideStep - 1) / guideStep * guideStep
+		if next >= guideUntil || !put(strings.Repeat(" ", next-col), &stylePlain) || !draw(editor.IndentGuide, &styleIndentGuide, 1) {
 			break
 		}
 	}
@@ -966,4 +987,52 @@ func shownLinesBetween(ed *editor.Editor, a, b int) int {
 		n -= max(0, min(last, hi)-max(first, lo+1)+1)
 	}
 	return n
+}
+
+// indentGuides are the indent guides of a line: a guide every step
+// columns before until, in the leading whitespace, which ends at past. A
+// blank line takes the smaller indent of the lines around it, so a block's
+// guides go on through it; past is then the line's end.
+func indentGuides(ed *editor.Editor, line int) (step, until, past int, blank bool) {
+	step = len(ed.Indent())
+	if ed.Indent() == "\t" {
+		step = ed.TabWidth()
+	}
+	if step == 0 {
+		return 0, 0, 0, false
+	}
+	t := ed.Text()
+	until, past, blank = leadingIndent(ed, line)
+	if blank {
+		above, below := -1, -1
+		for l, n := line-1, 0; l >= 0 && n < 100 && above < 0; l, n = l-1, n+1 {
+			if w, _, b := leadingIndent(ed, l); !b {
+				above = w
+			}
+		}
+		for l, n := line+1, 0; l < t.LenLines() && n < 100 && below < 0; l, n = l+1, n+1 {
+			if w, _, b := leadingIndent(ed, l); !b {
+				below = w
+			}
+		}
+		until = max(min(above, below), 0)
+	}
+	return step, until, past, blank
+}
+
+// leadingIndent is the width of a line's leading spaces and tabs, the byte
+// after them, and whether nothing else is on the line.
+func leadingIndent(ed *editor.Editor, line int) (width, past int, blank bool) {
+	t := ed.Text()
+	start, end := t.LineStart(line), t.LineEnd(line)
+	s := t.Slice(start, end)
+	i := 0
+	for ; i < len(s) && (s[i] == ' ' || s[i] == '\t'); i++ {
+		if s[i] == '\t' {
+			width += ed.TabWidth() - width%ed.TabWidth()
+		} else {
+			width++
+		}
+	}
+	return width, start + i, i == len(s)
 }

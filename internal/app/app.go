@@ -96,6 +96,8 @@ type Model struct {
 	lineNumber string
 	// cursorLine highlights the lines with a cursor (the cursorline option).
 	cursorLine bool
+	// indentGuides draws indent guides (the indent-guides.render option).
+	indentGuides bool
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
