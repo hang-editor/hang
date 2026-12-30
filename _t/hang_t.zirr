@@ -270,7 +270,7 @@ fn testApply() -> Result {
 }
 
 fn defaultCommand(name: String) -> hang.ClientCommand {
-	const found = for b <- hang.defaults { if b.command == name { b } else { continue } }
+	const found = for b <- hang.builtins { if b.command == name { b } else { continue } }
 	return found[0]
 }
 

@@ -74,7 +74,7 @@ import hang.commands
 import strings
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(hang.apply(config, hang.defaults), [
+	return hang.apply(config, [
 		hang.Theme("tokyonight", [:]),
 		hang.Options(["scrolloff": 5, "soft-wrap.enable": false]),
 		hang.Key(hang.normal, "space n", commands.BufferNext()),
@@ -92,11 +92,10 @@ fn upper(ctx: hang.Context) -> [hang.Effect] {
 `hang.apply` makes the changes listed, in order; later ones win for the
 same keys, server or option.
 
-`hang.defaults` are changes for a config to start from. They are what
-hang uses when there is no config: for now, how hang carries out the
-debug lenses of `zirric lsp` and rust-analyzer (see
-[Debugging](/debugging#commands-of-language-servers)). A config that
-leaves them out starts from the built-in keys and servers alone.
+The config `configure` gets already carries out the debug lenses of
+`zirric lsp` and rust-analyzer (`hang.builtins`, see
+[Debugging](/debugging#commands-of-language-servers)), with or without a
+config.
 
 A change is one of these:
 
@@ -113,7 +112,6 @@ A change is one of these:
 | `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
 | `hang.Commands([type, …])` | add commands of your own (see [Plugins](/plugins#commands-of-your-own)) |
 | `hang.ClientCommand(command, run)` | carry out a language server's command, such as a lens's, in place of the server |
-| `hang.defaults` | not a change but a list of them: what hang uses without a config |
 | `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |
 
 See [Options and themes](/options-and-themes),

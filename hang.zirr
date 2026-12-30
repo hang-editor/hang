@@ -558,11 +558,11 @@ fn replaceEach(ctx: Context, transform: fn(String) -> String) -> [Effect] {
 	return [Edit(changes)]
 }
 
-// What a config can start from, as hang.apply(config, hang.defaults),
-// and what hang uses when there is no config: how hang carries out the
-// language servers' commands that debug, zirric lsp's test lenses and
-// rust-analyzer's debug lens.
-const defaults = [
+// What hang applies before configure, so the config gets them in its
+// bindings: how hang carries out the language servers' commands that
+// debug, zirric lsp's test lenses and rust-analyzer's debug lens. A
+// config's hang.ClientCommand of the same name replaces one.
+const builtins = [
 	ClientCommand("zirric.debugTest", _zirricDebugTest),
 	ClientCommand("rust-analyzer.debugSingle", _rustDebugSingle),
 ]

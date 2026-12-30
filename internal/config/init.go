@@ -58,11 +58,9 @@ import strings
 
 // hang calls configure at startup and on :config-reload. It gets the
 // built-in keys, servers and agents, and returns the config to use:
-// here, hang.defaults (how hang carries out language servers' debug
-// lenses), then the changes listed, applied in order. Leave
-// hang.defaults out to start from the built-in ones alone.
+// here, the built-in ones with the changes listed, applied in order.
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(hang.apply(config, hang.defaults), [
+	return hang.apply(config, [
 		// Built-in language servers run when they are installed; the
 		// docs' language servers page lists them by name, and
 		// :lsp-info shows those of the current file. hang.Settings

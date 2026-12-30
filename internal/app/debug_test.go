@@ -988,6 +988,22 @@ func TestZirricDebugLens(t *testing.T) {
 	d.until("the test", func() bool { return strings.Contains(debugText(), "testing testAdds file "+path+"\n") })
 }
 
+// A config carries out the debug lenses without mentioning them: hang
+// starts every config from hang.builtins.
+func TestConfigKeepsBuiltinClientCommands(t *testing.T) {
+	dir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [hang.Options(["scrolloff": 3])])
+}
+`)
+	m := withPlugins(t, dir, "")
+	d := drive(t, m)
+	d.run(m.executeCommand(nil, hlsp.Command{Command: "zirric.debugTest", Arguments: []json.RawMessage{json.RawMessage(`{}`)}}))
+	if !strings.Contains(m.message, "zirric.debugTest: no test to debug") {
+		t.Errorf("message %q", m.message)
+	}
+}
+
 func TestClientCommandReplacesABuiltInOne(t *testing.T) {
 	cfg := daptest.Config()
 	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")

@@ -156,8 +156,8 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	return loadProject(osfs.New(dir), filepath.Join(dir, "Cavefile"), opts)
 }
 
-// LoadDefault loads the config hang uses when there is none: the hang
-// API's defaults, as hang.apply(config, hang.defaults).
+// LoadDefault loads the config hang uses when there is none: what hang
+// starts every config from.
 func LoadDefault(opts Options) (*Host, *Config, error) {
 	fs := memfs.New()
 	for name, contents := range map[string]string{
@@ -185,7 +185,7 @@ const defaultConfig = `mod user.config
 import hang
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(config, hang.defaults)
+	return config
 }
 `
 
@@ -256,7 +256,16 @@ func loadProject(project billy.Filesystem, cavefile string, opts Options) (*Host
 		}
 		agents = append(agents, v)
 	}
-	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers, "theme": theme, "options": rt.Dict{}, "agents": agents})
+	// The config starts with hang.builtins in its bindings.
+	builtins, err := m.ResolveModuleMember("hang", "builtins")
+	if err != nil {
+		return nil, nil, err
+	}
+	bindings, ok := builtins.(rt.Array)
+	if !ok {
+		return nil, nil, fmt.Errorf("hang.builtins is a %s, not a list", rt.TypeName(builtins))
+	}
+	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": append(rt.Array(nil), bindings...), "servers": servers, "theme": theme, "options": rt.Dict{}, "agents": agents})
 	if err != nil {
 		return nil, nil, err
 	}

@@ -96,7 +96,7 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if cfg.Options["scrolloff"] != "3" || cfg.Options["soft-wrap.enable"] != "true" {
 		t.Errorf("the template's options: %+v", cfg.Options)
 	}
-	// hang.defaults' two server commands, then the three examples.
+	// hang.builtins' two server commands, then the three examples.
 	if len(cfg.Bindings) != 5 || cfg.Bindings[0].ClientCommand == nil {
 		t.Fatalf("bindings: %+v", cfg.Bindings)
 	}
@@ -151,12 +151,12 @@ fn effects(ctx: hang.Context) -> [hang.Effect] {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b := cfg.Bindings[1]; !b.Unbind || b.Mode != "insert" || b.Keys != "esc" {
+	if b := own(cfg)[1]; !b.Unbind || b.Mode != "insert" || b.Keys != "esc" {
 		t.Errorf("unbind: %+v", b)
 	}
 	s := snapshot("#[ab|]#cdef")
 	s.Count = 3
-	r := call(t, h, cfg.Bindings[0].Plugin, s)
+	r := call(t, h, own(cfg)[0].Plugin, s)
 	if r.Err != nil {
 		t.Fatal(r.Err)
 	}
@@ -187,16 +187,16 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	s := snapshot("#[x|]#yz")
 	for i, want := range []string{"plugin bug", "not a list", "backwards", "overlap"} {
-		r := call(t, h, cfg.Bindings[i].Plugin, s)
+		r := call(t, h, own(cfg)[i].Plugin, s)
 		if r.Err == nil || !strings.Contains(r.Err.Error(), want) {
-			t.Errorf("binding %s: err = %v, want %q", cfg.Bindings[i].Keys, r.Err, want)
+			t.Errorf("binding %s: err = %v, want %q", own(cfg)[i].Keys, r.Err, want)
 		}
 	}
-	if r := call(t, h, cfg.Bindings[4].Plugin, s); r.Err != nil {
+	if r := call(t, h, own(cfg)[4].Plugin, s); r.Err != nil {
 		t.Errorf("a plugin works after another one failed: %v", r.Err)
 	}
 	// An endless loop cannot be stopped, but it must not block the caller.
-	ch := h.Call(cfg.Bindings[5].Plugin, s)
+	ch := h.Call(own(cfg)[5].Plugin, s)
 	select {
 	case r := <-ch:
 		t.Fatalf("an endless loop answered: %+v", r)
@@ -252,7 +252,7 @@ fn parens(ctx: hang.Context) -> [hang.Effect] {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r := call(t, h, cfg.Bindings[0].Plugin, snapshot("#[ab|]#c"))
+	r := call(t, h, own(cfg)[0].Plugin, snapshot("#[ab|]#c"))
 	if want := []Effect{Edit{[]text.Edit{{From: 0, To: 2, Text: "(ab)"}}}}; r.Err != nil || !reflect.DeepEqual(r.Effects, want) {
 		t.Errorf("effects %+v, err %v", r.Effects, r.Err)
 	}
@@ -419,4 +419,16 @@ func TestLoadDefault(t *testing.T) {
 	if strings.Join(names, " ") != "zirric.debugTest rust-analyzer.debugSingle" {
 		t.Errorf("client commands %q", names)
 	}
+}
+
+// own are the config's bindings without those of hang.builtins.
+func own(cfg *Config) []Bind {
+	var out []Bind
+	for _, b := range cfg.Bindings {
+		if c := b.ClientCommand; c != nil && (c.Command == "zirric.debugTest" || c.Command == "rust-analyzer.debugSingle") {
+			continue
+		}
+		out = append(out, b)
+	}
+	return out
 }

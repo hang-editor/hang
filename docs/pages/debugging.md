@@ -183,9 +183,9 @@ fn configure(config: hang.Config) -> hang.Config {
 
 Language servers offer lenses and code actions whose command debugs,
 such as `zirric lsp`'s "⚙ Debug tests" (`zirric.debugTest`) or
-rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). `hang.defaults`
-carries those two out, in Zirric: without a config, or with a config
-that applies them. `hang.ClientCommand` carries out others, or replaces
+rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). hang carries
+those two out, in Zirric (`hang.builtins`), with or without a config.
+`hang.ClientCommand` carries out others, or replaces
 how one is carried out: it names the command and a
 function that gets the context and the command's arguments, and
 answers with effects, as a key binding does. `hang.Debug` starts the
