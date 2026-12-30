@@ -35,7 +35,8 @@ error that the next key cleared can still be read.
 - `mi(` and `ma(` select inside or around brackets, quotes and other
   pairs; `miw` and `mip` a word and a paragraph, `mif` and `mit` a
   function and a type (from the language server's symbols), `mia` an
-  argument or list item between commas (`maa` with its comma).
+  argument or list item between commas (`maa` with its comma), `mic`
+  the text of a comment and `mac` the whole comment.
 - `ctrl+o` and `ctrl+i` go back and forward through your jumps.
 
 ## Many selections
