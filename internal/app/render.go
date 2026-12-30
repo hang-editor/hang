@@ -684,6 +684,9 @@ func (m *Model) renderStatus(w *window, focused bool) string {
 	if sel.Len() > 1 {
 		right += fmt.Sprintf("  %d/%d sels", sel.Primary+1, sel.Len())
 	}
+	if e := w.b.encoding; e != "" && e != encUTF8 {
+		right += "  " + e
+	}
 	right += fmt.Sprintf("  %d:%d ", line+1, editor.VisualColumn(t, pos, w.b.ed.TabWidth())+1)
 
 	// A long name loses its start, so the file name and markers stay.

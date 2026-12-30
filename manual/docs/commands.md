@@ -75,7 +75,7 @@ with its name when it takes arguments.
 | `:later [n]` | `:lat` | Redo n steps. |
 | `:line-ending [lf or crlf]` |  | Show or change the buffer's line ending. |
 | `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
-| `:encoding` |  | Show the buffer's encoding (always utf-8). |
+| `:encoding [name]` |  | Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le or utf-16be. |
 | `:reset-diff-change` | `:diffget` `:diffg` | Undo the unstaged changes in the selections' hunks. |
 | `:stage-hunk` |  | Stage the changes in the selections' hunks, as the buffer has them, with git add. |
 | `:terminal [command]` | `:term` | Run the command, or your shell, in a terminal split below; ctrl+\ gives the keys back to hang, i types again. |

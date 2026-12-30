@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -115,12 +114,12 @@ func globalSearch(root, query string) ([]picker.Item, error) {
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxSearchFile {
 			continue
 		}
-		data, err := os.ReadFile(path)
-		if err != nil || bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
+		contents, ok := readText(path, "")
+		if !ok {
 			continue
 		}
 		abs, _ := filepath.Abs(path)
-		for n, line := range strings.Split(string(data), "\n") {
+		for n, line := range strings.Split(contents, "\n") {
 			loc := re.FindStringIndex(line)
 			if loc == nil {
 				continue

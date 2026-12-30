@@ -73,7 +73,7 @@ var commandDocs = []commandGroup{
 		{[]string{"later", "lat"}, "[n]", "Redo n steps."},
 		{[]string{"line-ending"}, "[lf or crlf]", "Show or change the buffer's line ending."},
 		{[]string{"indent-style"}, "[tabs or 1-8]", "Show or change the buffer's indentation."},
-		{[]string{"encoding"}, "", "Show the buffer's encoding (always utf-8)."},
+		{[]string{"encoding"}, "[name]", "Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le or utf-16be."},
 		{[]string{"reset-diff-change", "diffget", "diffg"}, "", "Undo the unstaged changes in the selections' hunks."},
 		{[]string{"stage-hunk"}, "", "Stage the changes in the selections' hunks, as the buffer has them, with git add."},
 		{[]string{"terminal", "term"}, "[command]", "Run the command, or your shell, in a terminal split below; ctrl+\\ gives the keys back to hang, i types again."},

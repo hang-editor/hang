@@ -18,6 +18,7 @@ const (
 	argFile
 	argOption
 	argTheme
+	argEncoding
 	argLanguage
 	// argWorkspaceCommand is the name of a command the buffer's servers
 	// offer, then its arguments.
@@ -64,7 +65,7 @@ var typableCommands = map[string]argKind{
 	"clipboard-paste-after": argNone, "clipboard-paste-before": argNone, "clipboard-paste-replace": argNone,
 	"primary-clipboard-paste-after": argNone, "primary-clipboard-paste-before": argNone,
 	"primary-clipboard-paste-replace": argNone, "show-clipboard-provider": argNone,
-	"yank-diagnostic": argNone, "line-ending": argNone, "indent-style": argNone, "encoding": argNone,
+	"yank-diagnostic": argNone, "line-ending": argNone, "indent-style": argNone, "encoding": argEncoding,
 }
 
 // commandNames lists every name a typable command answers to, sorted.
@@ -118,6 +119,8 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 		}
 		sort.Strings(names)
 		return start, matching(names, arg)
+	case argEncoding:
+		return start, matching(encodings, arg)
 	case argLanguage:
 		return start, matching(append([]string{"text"}, syntax.LanguageNames()...), arg)
 	case argWorkspaceCommand:

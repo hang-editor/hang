@@ -13,17 +13,21 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
-// readFile returns the contents of path, or "" if it does not exist yet:
-// opening a new file is allowed, it is created on the first save.
-func readFile(path string) (string, bool, error) {
+// readFile returns the contents of path as text and the encoding they
+// were in (charset, or detected when that is ""), or "" if it does not
+// exist yet: opening a new file is allowed, it is created on the first
+// save.
+func readFile(path, charset string) (string, string, bool, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", false, nil
+		_, enc := decode(nil, charset)
+		return "", enc, false, nil
 	}
 	if err != nil {
-		return "", false, err
+		return "", "", false, err
 	}
-	return string(data), true, nil
+	contents, enc := decode(data, charset)
+	return contents, enc, true, nil
 }
 
 // writeFile saves contents safely: it writes a temporary file next to path

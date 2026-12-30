@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -331,11 +332,20 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			m.fail("unknown theme " + arg + " (" + strings.Join(ThemeNames(), ", ") + ")")
 		}
 	case "encoding":
-		if arg != "" && !strings.EqualFold(strings.ReplaceAll(arg, "-", ""), "utf8") {
-			m.fail("only utf-8 is supported")
+		if arg == "" {
+			m.message = cmp.Or(m.b.encoding, encUTF8)
 			return nil, true
 		}
-		m.message = "utf-8"
+		name := strings.ToLower(arg)
+		if name == "utf8" {
+			name = encUTF8
+		}
+		if !knownEncoding(name) {
+			m.fail(fmt.Sprintf("unknown encoding %s (%s)", arg, strings.Join(encodings, ", ")))
+			return nil, true
+		}
+		m.b.encoding = name
+		m.message = "the next write saves the file in " + name
 	default:
 		return nil, false
 	}

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -88,8 +87,8 @@ func filesMatching(root string, re *regexp.Regexp) ([]string, error) {
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxSearchFile {
 			continue
 		}
-		data, err := os.ReadFile(path)
-		if err != nil || bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 || !re.Match(data) {
+		contents, ok := readText(path, "")
+		if !ok || !re.MatchString(contents) {
 			continue
 		}
 		abs, _ := filepath.Abs(path)
@@ -149,11 +148,11 @@ func (m *Model) replaceFound(msg replaceFound) {
 			files = append(files, &replaceFile{b, path, b.ed.Text().String()})
 			continue
 		}
-		data, err := os.ReadFile(path)
-		if err != nil || bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
+		contents, ok := readText(path, m.editorConfig(path)["charset"])
+		if !ok {
 			continue
 		}
-		files = append(files, &replaceFile{nil, path, string(data)})
+		files = append(files, &replaceFile{nil, path, contents})
 	}
 	m.replacePicker(msg.pattern, msg.re, msg.replacement, files)
 }

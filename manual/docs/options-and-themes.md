@@ -36,8 +36,17 @@ An unknown option or a bad value in the config is a config error.
 hang follows the `.editorconfig` files above each file it opens:
 `indent_style`, `indent_size` and `tab_width` set its indentation,
 `end_of_line` its line breaks, `trim_trailing_whitespace` and
-`insert_final_newline` tidy it on save, and `max_line_length` adds a
-ruler at that column.
+`insert_final_newline` tidy it on save, `max_line_length` adds a ruler
+at that column, and `charset` says how the file is encoded.
+
+## Encodings
+
+hang reads and writes `utf-8`, `utf-8-bom`, `latin1`, `utf-16le` and
+`utf-16be`. Without a `charset` in `.editorconfig` it goes by the file's
+byte order mark, and UTF-8 without one. A file is saved in the encoding
+it was read in; the status line names it unless it is plain `utf-8`.
+`:encoding` shows it, and `:encoding utf-8` changes it for the next
+write. Text that latin1 cannot hold stops the save with a message.
 
 ## Themes
 

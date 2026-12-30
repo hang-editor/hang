@@ -114,7 +114,7 @@ func (m *Model) reload(b *buffer) error {
 	if b.path == "" {
 		return fmt.Errorf("the buffer has no file")
 	}
-	contents, exists, err := readFile(b.path)
+	contents, enc, exists, err := readFile(b.path, b.config["charset"])
 	if err != nil {
 		return err
 	}
@@ -122,6 +122,7 @@ func (m *Model) reload(b *buffer) error {
 		return fmt.Errorf("%s does not exist", filepath.Base(b.path))
 	}
 	b.stamp = stampOf(b.path)
+	b.encoding = enc
 	b.ed.Commit()
 	old := b.ed.Text().String()
 	if old != contents {

@@ -161,14 +161,17 @@ type hierarchyState struct {
 }
 
 type buffer struct {
+	// encoding is how the file holds the text (encUTF8 and the others),
+	// "" for UTF-8 too.
+	encoding string
 	// baseStale says the index changed while the gutter's base loaded.
 	baseStale bool
 	// term is the terminal a :terminal buffer shows.
 	term *terminal
 	// commitIn is the repository a commit message buffer commits in.
 	commitIn string
-	ed   *editor.Editor
-	path string
+	ed       *editor.Editor
+	path     string
 	// blame is git blame for blameVersion, by line; blaming while git
 	// runs, blameOff when the file is not in git.
 	blame             []blameLine
@@ -359,11 +362,12 @@ func (m *Model) openFile(path string) (*buffer, error) {
 			return b, nil
 		}
 	}
-	contents, exists, err := readFile(path)
+	contents, enc, exists, err := readFile(path, m.editorConfig(path)["charset"])
 	if err != nil {
 		return nil, err
 	}
 	b := m.addBuffer(path, contents)
+	b.encoding = enc
 	if !exists {
 		m.message = "[new file]"
 	}
@@ -888,7 +892,12 @@ func (m *Model) write(args []string) bool {
 	m.b.ed.Commit()
 	m.fixWhitespace(m.b)
 	_, statErr := os.Stat(m.b.path)
-	if err := writeFile(m.b.path, m.b.ed.Text().String()); err != nil {
+	data, err := encode(m.b.ed.Text().String(), m.b.encoding)
+	if err != nil {
+		m.fail(err.Error())
+		return false
+	}
+	if err := writeFile(m.b.path, string(data)); err != nil {
 		m.fail(err.Error())
 		return false
 	}
