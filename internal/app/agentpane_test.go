@@ -16,6 +16,8 @@ import (
 )
 
 func TestAgentPane(t *testing.T) {
+	agentShowTimeAfter, agentTickEvery = 0, 10*time.Millisecond
+	defer func() { agentShowTimeAfter, agentTickEvery = 2*time.Second, time.Second }()
 	dir := writeFiles(t, map[string]string{"a.txt": "saved\n"})
 	path := filepath.Join(dir, "a.txt")
 	m, err := Open([]string{path}, Options{Root: dir, Agents: []agent.Config{{Name: "absent", Command: []string{"hang-test-no-such-agent"}}, agenttest.Config()}})
@@ -110,6 +112,8 @@ func TestAgentPane(t *testing.T) {
 	// :agent-cancel stops a prompt.
 	d.press(": " + keysOfText("agent slow") + " enter")
 	d.until("the command", func() bool { return strings.Contains(pane(), "⚙ sleep forever") })
+	// It shows for how long it has been running.
+	d.until("the time", func() bool { return strings.Contains(pane(), "⚙ sleep forever (") && strings.Contains(pane(), "s)") })
 	if strings.Contains(pane(), "⚙ Terminal") {
 		t.Errorf("the tool's first title stayed:\n%s", pane())
 	}

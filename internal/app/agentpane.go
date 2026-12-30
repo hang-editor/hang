@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -46,7 +47,12 @@ type agentState struct {
 	toolLine struct {
 		id       string
 		from, to int
+		line     string // without the time it has been running
 	}
+	// started is when each tool call started; ticking, whether a tick
+	// to show the time of the running one is on its way.
+	started map[string]time.Time
+	ticking bool
 	// msgs carries the session's events and the agent's requests for
 	// files and permissions to the update loop; done closes when the
 	// agent is stopped, so nothing waits on msgs any more.
@@ -412,7 +418,12 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 		done := e.Status == "completed" || e.Status == "failed"
 		switch {
 		case old.ID == "":
+			if st.started == nil {
+				st.started = map[string]time.Time{}
+			}
+			st.started[e.ID] = time.Now()
 			m.agentToolLine(st, e.ID, "⚙ "+e.Title)
+			return st.tick()
 		case done && old.Status != e.Status:
 			mark := "✓"
 			if e.Status == "failed" {
@@ -915,19 +926,49 @@ func (m *Model) agentSelection(prompt string) tea.Cmd {
 	return tea.Batch(cmd, m.agentPrompt(st, prompt))
 }
 
+// agentShowTimeAfter is how long a tool call runs before its line shows
+// for how long; agentTickEvery, how often that is brought up to date.
+var agentShowTimeAfter, agentTickEvery = 2 * time.Second, time.Second
+
+// agentTick brings the running tool call's time up to date.
+type agentTick struct{ st *agentState }
+
+// agentTicking makes sure a tick comes while a tool call runs.
+func (st *agentState) tick() tea.Cmd {
+	if st.ticking {
+		return nil
+	}
+	st.ticking = true
+	return tea.Tick(agentTickEvery, func(time.Time) tea.Msg { return agentTick{st} })
+}
+
+// agentTickMsg shows for how long the last tool call has been running,
+// while its line is the transcript's last.
+func (m *Model) agentTickMsg(msg agentTick) tea.Cmd {
+	st := msg.st
+	st.ticking = false
+	if st != m.agent {
+		return nil
+	}
+	tl := st.toolLine
+	call, ok := st.tools[tl.id]
+	if !ok || call.Status == "completed" || call.Status == "failed" || !st.working {
+		return nil
+	}
+	if took := time.Since(st.started[tl.id]); took >= agentShowTimeAfter && m.agentToolLineLast(st) {
+		m.agentToolLine(st, tl.id, tl.line+fmt.Sprintf(" (%ds)", int(took.Seconds())))
+		st.toolLine.line = tl.line
+	}
+	return st.tick()
+}
+
 // agentToolLine shows a tool call's line: in place of its last one when
 // that is still the transcript's end, else after it.
 func (m *Model) agentToolLine(st *agentState, id, line string) {
+	st.toolLine.line = line
 	b := st.b
-	end := 0
-	if b != nil && m.bufferIndex(b) >= 0 {
-		end = b.ed.Text().Len()
-		if st.typed != "" {
-			end -= len(st.typed) + len("› ")
-		}
-	}
 	tl := st.toolLine
-	if b != nil && tl.id == id && tl.to == end && st.last == "tool" {
+	if tl.id == id && m.agentToolLineLast(st) {
 		writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: tl.from, To: tl.to, Text: "\n" + line}}) })
 		b.ed.Commit()
 		b.saved = b.ed.Revision()
@@ -941,4 +982,18 @@ func (m *Model) agentToolLine(st *agentState, id, line string) {
 	}
 	from -= len("\n" + line)
 	st.toolLine.id, st.toolLine.from, st.toolLine.to = id, from, from+len("\n"+line)
+}
+
+// agentToolLineLast is whether the last tool call's line is the end of
+// the transcript, before what is being typed.
+func (m *Model) agentToolLineLast(st *agentState) bool {
+	b := st.b
+	if b == nil || m.bufferIndex(b) < 0 || st.last != "tool" {
+		return false
+	}
+	end := b.ed.Text().Len()
+	if st.typed != "" {
+		end -= len(st.typed) + len("› ")
+	}
+	return st.toolLine.to == end
 }
