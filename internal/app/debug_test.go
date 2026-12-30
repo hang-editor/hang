@@ -870,3 +870,38 @@ func TestDebugSlowStart(t *testing.T) {
 		t.Errorf("late: %q", m.message)
 	}
 }
+
+// An adapter that runs programs in child sessions, as js-debug does: the
+// child's stops are where the keys act, and stopping ends both.
+func TestDebugChildSession(t *testing.T) {
+	for _, tcp := range []bool{false, true} {
+		dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\nd\n"})
+		dbg := fakeDebugger()
+		if tcp {
+			dbg.Config = daptest.TCPConfig()
+		}
+		dbg.Launch = map[string]any{"program": "{file}", "child": true}
+		m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{dbg}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := drive(t, m)
+		sized(m, 60, 12)
+		d.press("j space G b space G l")
+		d.until("the child stopped", func() bool {
+			return m.debug != nil && m.debug.parent != nil && m.debug.stopped && m.debug.stopLine == 1
+		})
+		root := m.debug.root()
+		// A breakpoint set now reaches the child too: continue stops there.
+		d.press("j j space G b space G c")
+		d.until("at the new breakpoint", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 3 })
+		// The child's program ends; the parent session goes on.
+		d.press("space G c")
+		d.until("the child ended", func() bool { return m.debug == root && len(root.children) == 0 })
+		d.press("space G t")
+		if m.debug != nil {
+			t.Errorf("tcp %v: still debugging after :debug-stop", tcp)
+		}
+		m.Close()
+	}
+}

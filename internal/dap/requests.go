@@ -120,6 +120,11 @@ func (c *Client) Launch(ctx context.Context, args map[string]any) func() error {
 	return c.Send(ctx, "launch", args, nil)
 }
 
+// Attach connects to a running program, as Launch starts one.
+func (c *Client) Attach(ctx context.Context, args map[string]any) func() error {
+	return c.Send(ctx, "attach", args, nil)
+}
+
 // SetBreakpoints replaces the breakpoints in a file.
 func (c *Client) SetBreakpoints(ctx context.Context, path string, bps []SourceBreakpoint) ([]Breakpoint, error) {
 	var res struct {

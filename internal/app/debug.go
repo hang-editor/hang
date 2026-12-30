@@ -126,6 +126,56 @@ type debugSession struct {
 	// reports on.
 	unverified map[string]map[int]string
 	ids        map[int]breakpointAt
+	// asked are the child sessions the adapter asks for (startDebugging),
+	// as js-debug does for each program it runs. A child runs in its
+	// parent's adapter; children are the ones running, and ended says a
+	// session is over.
+	asked    chan dap.StartDebuggingArgs
+	parent   *debugSession
+	children []*debugSession
+	ended    bool
+}
+
+// newSession is a session on c, whose requests for children arrive on
+// asked.
+func newSession(c *dap.Client, name string, terminals chan *terminal, asked chan dap.StartDebuggingArgs) *debugSession {
+	return &debugSession{client: c, name: name, stopLine: -1, sent: map[string][]editor.Breakpoint{}, terminals: terminals, asked: asked}
+}
+
+// askChildren is a startDebugging handler that hands the request to the
+// session's listener; it does not wait, since the adapter waits for the
+// answer before it goes on.
+func askChildren(asked chan dap.StartDebuggingArgs) func(dap.StartDebuggingArgs) error {
+	return func(a dap.StartDebuggingArgs) error {
+		select {
+		case asked <- a:
+			return nil
+		default:
+			return fmt.Errorf("hang is still starting the child sessions asked for before")
+		}
+	}
+}
+
+// root is the session the user started, of which s is a child or s.
+func (s *debugSession) root() *debugSession {
+	for s.parent != nil {
+		s = s.parent
+	}
+	return s
+}
+
+// tree is the session and its children, theirs included.
+func (s *debugSession) tree() []*debugSession {
+	out := []*debugSession{s}
+	for _, c := range s.children {
+		out = append(out, c.tree()...)
+	}
+	return out
+}
+
+// ours reports whether s is a running session of the current debugging.
+func (m *Model) ours(s *debugSession) bool {
+	return m.debug != nil && s != nil && !s.ended && s.root() == m.debug.root()
 }
 
 // breakpointAt is a breakpoint's file and line (from 0).
@@ -231,7 +281,7 @@ type debugBreakpointsSet struct {
 
 func (m *Model) debugBreakpointsSetShown(msg debugBreakpointsSet) {
 	switch {
-	case msg.s != m.debug:
+	case !m.ours(msg.s):
 	case msg.err != nil:
 		m.fail("debug: " + oneLine(msg.err.Error()))
 	case slices.Equal(msg.s.sent[msg.path], msg.lines):
@@ -544,6 +594,8 @@ func (m *Model) startDebugger(d Debugger, abs string) tea.Cmd {
 	}
 	terminals := make(chan *terminal, 4)
 	d.Config.RunInTerminal = debugTerminal(terminals, m.terminalSize())
+	asked := make(chan dap.StartDebuggingArgs, 4)
+	d.Config.StartDebugging = askChildren(asked)
 	bps := m.breakpointsByFile()
 	choice := m.exceptionChoice
 	m.message = "starting " + d.Name + "…"
@@ -562,7 +614,7 @@ func (m *Model) startDebugger(d Debugger, abs string) tea.Cmd {
 			return debugStarted{err: err}
 		}
 		starting.set(c)
-		s := &debugSession{client: c, name: d.Name, stopLine: -1, sent: map[string][]editor.Breakpoint{}, terminals: terminals}
+		s := newSession(c, d.Name, terminals, asked)
 		var early []dap.Event
 		fail := func(err error) tea.Msg {
 			// What the adapter printed while failing says why.
@@ -583,65 +635,82 @@ func (m *Model) startDebugger(d Debugger, abs string) tea.Cmd {
 			go stopTerminals(terminals)
 			return debugStarted{err: err, early: early}
 		}
-		if err := c.Initialize(ctx); err != nil {
+		notSet, err := s.setUp(ctx, "launch", args, bps, choice, &early)
+		if err != nil {
 			return fail(err)
 		}
-		// Launch, and set the breakpoints once the adapter is initialized:
-		// some adapters answer launch only after configurationDone.
-		waitLaunch := c.Launch(ctx, args) // sent before the breakpoints
-		launched := make(chan error, 1)
-		go func() { launched <- waitLaunch() }()
-		launchDone := false
-	wait:
-		for {
-			select {
-			case ev, ok := <-c.Events():
-				if !ok {
-					return fail(fmt.Errorf("debug adapter %s exited", d.Name))
-				}
-				if ev.Name == "initialized" {
-					break wait
-				}
-				early = append(early, ev)
-			case err := <-launched:
-				if err != nil {
-					return fail(err)
-				}
-				launchDone = true
-			case <-ctx.Done():
-				return fail(fmt.Errorf("debug adapter %s did not get ready", d.Name))
-			}
-		}
-		var notSet []string
-		for path, lines := range bps {
-			answers, err := c.SetBreakpoints(ctx, path, sourceBreakpoints(lines))
-			if err != nil {
-				return fail(err)
-			}
-			s.sent[path] = lines
-			if says := s.setBreakpointsAnswered(path, lines, answers); says != "" {
-				notSet = append(notSet, says)
-			}
-		}
-		if fs := c.Capabilities.ExceptionBreakpointFilters; len(fs) > 0 {
-			s.filters, s.exceptions = fs, activeFilters(fs, choice)
-			if err := c.SetExceptionBreakpoints(ctx, s.exceptions); err != nil {
-				return fail(err)
-			}
-		}
-		if err := c.ConfigurationDone(ctx); err != nil {
-			return fail(err)
-		}
-		if !launchDone {
-			if err := <-launched; err != nil {
-				return fail(err)
-			}
-		}
-		if ctx.Err() != nil { // hang quit meanwhile
-			return fail(ctx.Err())
-		}
-		return debugStarted{s: s, early: early, notSet: strings.Join(notSet, "; ")}
+		return debugStarted{s: s, early: early, notSet: notSet}
 	}
+}
+
+// setUp initializes a session's adapter, launches or attaches (request)
+// with args, and sets the breakpoints and exception filters. Events that
+// come meanwhile are added to early. It returns what breakpoints could
+// not be set, for the message.
+func (s *debugSession) setUp(ctx context.Context, request string, args map[string]any, bps map[string][]editor.Breakpoint, choice *[]string, early *[]dap.Event) (string, error) {
+	c := s.client
+	if err := c.Initialize(ctx); err != nil {
+		return "", err
+	}
+	// Launch, and set the breakpoints once the adapter is initialized:
+	// some adapters answer launch only after configurationDone.
+	start := c.Launch
+	if request == "attach" {
+		start = c.Attach
+	}
+	waitLaunch := start(ctx, args) // sent before the breakpoints
+	launched := make(chan error, 1)
+	go func() { launched <- waitLaunch() }()
+	launchDone := false
+wait:
+	for {
+		select {
+		case ev, ok := <-c.Events():
+			if !ok {
+				return "", fmt.Errorf("debug adapter %s exited", s.name)
+			}
+			if ev.Name == "initialized" {
+				break wait
+			}
+			*early = append(*early, ev)
+		case err := <-launched:
+			if err != nil {
+				return "", err
+			}
+			launchDone = true
+		case <-ctx.Done():
+			return "", fmt.Errorf("debug adapter %s did not get ready", s.name)
+		}
+	}
+	var notSet []string
+	for path, lines := range bps {
+		answers, err := c.SetBreakpoints(ctx, path, sourceBreakpoints(lines))
+		if err != nil {
+			return "", err
+		}
+		s.sent[path] = lines
+		if says := s.setBreakpointsAnswered(path, lines, answers); says != "" {
+			notSet = append(notSet, says)
+		}
+	}
+	if fs := c.Capabilities.ExceptionBreakpointFilters; len(fs) > 0 {
+		s.filters, s.exceptions = fs, activeFilters(fs, choice)
+		if err := c.SetExceptionBreakpoints(ctx, s.exceptions); err != nil {
+			return "", err
+		}
+	}
+	if err := c.ConfigurationDone(ctx); err != nil {
+		return "", err
+	}
+	if !launchDone {
+		if err := <-launched; err != nil {
+			return "", err
+		}
+	}
+	if ctx.Err() != nil { // hang quit meanwhile
+		return "", ctx.Err()
+	}
+	return strings.Join(notSet, "; "), nil
 }
 
 // startingDebug is a session being started: Close stops its adapter
@@ -678,8 +747,89 @@ func debugListen(s *debugSession) tea.Cmd {
 			return debugEvent{s, ev, ok}
 		case t := <-s.terminals:
 			return debugTerminalStarted{s, t}
+		case a := <-s.asked:
+			return debugChildAsked{s, a}
 		}
 	}
+}
+
+// debugChildAsked is an adapter's request for a child session.
+type debugChildAsked struct {
+	parent *debugSession
+	args   dap.StartDebuggingArgs
+}
+
+// debugChildStarted is a child session ready, or why it is not.
+type debugChildStarted struct {
+	parent, child *debugSession
+	early         []dap.Event
+	notSet        string
+	err           error
+}
+
+// startChild connects a child session to the parent's adapter and
+// launches or attaches it with the configuration the adapter gave, the
+// breakpoints and exception filters set as for the parent.
+func (m *Model) startChild(msg debugChildAsked) tea.Cmd {
+	parent := msg.parent
+	bps, choice := m.breakpointsByFile(), m.exceptionChoice
+	ctx, cancel := context.WithTimeout(context.Background(), debugLaunchWait)
+	return tea.Batch(debugListen(parent), func() tea.Msg {
+		defer cancel()
+		asked := make(chan dap.StartDebuggingArgs, 4)
+		c, err := parent.client.Child(askChildren(asked))
+		if err != nil {
+			return debugChildStarted{parent: parent, err: err}
+		}
+		child := newSession(c, parent.name, parent.terminals, asked)
+		var early []dap.Event
+		notSet, err := child.setUp(ctx, msg.args.Request, msg.args.Configuration, bps, choice, &early)
+		if err != nil {
+			go c.Close()
+		}
+		return debugChildStarted{parent: parent, child: child, early: early, notSet: notSet, err: err}
+	})
+}
+
+// debugChildShown makes a started child the session the debug keys act
+// on, until it ends or another stops.
+func (m *Model) debugChildShown(msg debugChildStarted) tea.Cmd {
+	if !m.ours(msg.parent) {
+		if msg.child != nil && msg.err == nil {
+			go msg.child.end() // its parent ended meanwhile
+		}
+		return nil
+	}
+	if msg.err != nil {
+		m.debugNote(msg.parent, "a child session could not start: "+oneLine(msg.err.Error()))
+		return nil
+	}
+	child := msg.child
+	child.parent = msg.parent
+	msg.parent.children = append(msg.parent.children, child)
+	m.debug = child
+	if msg.notSet != "" {
+		m.debugNote(child, msg.notSet)
+	}
+	var cmds []tea.Cmd
+	for _, ev := range msg.early {
+		cmds = append(cmds, m.debugEventCmd(child, ev))
+	}
+	return tea.Batch(append(cmds, debugListen(child))...)
+}
+
+// childEnded forgets a child session that ended, ending its own
+// children; the keys act on its parent again.
+func (m *Model) childEnded(s *debugSession) {
+	for _, c := range s.tree() {
+		c.ended = true
+	}
+	p := s.parent
+	p.children = slices.DeleteFunc(p.children, func(c *debugSession) bool { return c == s })
+	if m.debug != nil && m.debug.ended {
+		m.debug = p
+	}
+	go s.endTree()
 }
 
 type debugTerminalStarted struct {
@@ -775,18 +925,26 @@ func (m *Model) debugStarted(msg debugStarted) tea.Cmd {
 }
 
 func (m *Model) debugEvent(msg debugEvent) tea.Cmd {
-	if msg.s != m.debug {
+	s := msg.s
+	if !m.ours(s) {
 		return nil // a session that ended
 	}
 	if !msg.ok {
+		if s.parent != nil {
+			m.childEnded(s)
+			return nil
+		}
 		m.endDebug("the debug adapter exited")
 		return nil
 	}
-	cmd := m.debugEventCmd(msg.s, msg.ev)
-	if m.debug == nil {
+	if msg.ev.Name == "stopped" {
+		m.debug = s // the keys act on the session that stopped
+	}
+	cmd := m.debugEventCmd(s, msg.ev)
+	if !m.ours(s) {
 		return cmd
 	}
-	return tea.Batch(cmd, debugListen(msg.s))
+	return tea.Batch(cmd, debugListen(s))
 }
 
 // debugEventCmd handles an event of the adapter.
@@ -834,13 +992,18 @@ func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 		if body.Category == "telemetry" {
 			return nil
 		}
-		s.output.WriteString(body.Output)
-		m.showPanel(config.Panel{Title: "debug", Text: s.output.String()})
+		out := &s.root().output // one pane for the sessions of a debugging
+		out.WriteString(body.Output)
+		m.showPanel(config.Panel{Title: "debug", Text: out.String()})
 	case "exited":
 		var body dap.ExitedEvent
 		_ = json.Unmarshal(ev.Body, &body)
 		m.message = fmt.Sprintf("the program exited with code %d", body.ExitCode)
 	case "terminated":
+		if s.parent != nil { // a child: its program ended, the parent goes on
+			m.childEnded(s)
+			return nil
+		}
 		msg := m.message
 		m.endDebug("")
 		if msg == "" || !strings.HasPrefix(msg, "the program exited") {
@@ -962,12 +1125,23 @@ func (m *Model) debugStop() {
 
 // endDebug forgets the session and stops its adapter in the background.
 func (m *Model) endDebug(message string) {
-	s := m.debug
+	s := m.debug.root()
 	m.debug = nil
 	if message != "" {
 		m.message = message
 	}
-	go s.end()
+	for _, c := range s.tree() {
+		c.ended = true
+	}
+	go s.endTree()
+}
+
+// endTree ends a session's children, then the session.
+func (s *debugSession) endTree() {
+	for _, c := range s.children {
+		c.endTree()
+	}
+	s.end()
 }
 
 // end disconnects, ending the program, and stops the adapter.
@@ -987,17 +1161,26 @@ func (m *Model) closeDebug() {
 	}
 	if s := m.debug; s != nil {
 		m.debug = nil
-		s.end()
+		s.root().endTree()
 	}
 }
 
 // syncBreakpoints sends the adapter the breakpoints changed since the last
 // time, after every update of a session.
 func (m *Model) syncBreakpoints() tea.Cmd {
-	s := m.debug
-	if s == nil {
+	if m.debug == nil {
 		return nil
 	}
+	var cmds []tea.Cmd
+	for _, s := range m.debug.root().tree() {
+		cmds = append(cmds, m.syncSessionBreakpoints(s))
+	}
+	return tea.Batch(cmds...)
+}
+
+// syncSessionBreakpoints sends one session's adapter the breakpoints
+// changed since the last time.
+func (m *Model) syncSessionBreakpoints(s *debugSession) tea.Cmd {
 	now := m.breakpointsByFile()
 	for path := range s.sent {
 		if _, ok := now[path]; !ok {

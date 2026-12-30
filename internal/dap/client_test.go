@@ -171,7 +171,7 @@ func childSession(t *testing.T, cfg dap.Config) {
 	output(t, c, "startDebugging: ok")
 
 	// The child: a session of its own with the configuration given.
-	child, err := c.Child()
+	child, err := c.Child(nil)
 	if err != nil {
 		t.Fatal(err)
 	}

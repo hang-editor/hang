@@ -216,6 +216,11 @@ Protocol. Three are built in and used when installed:
   the `PATH`; it needs Developer Mode as Delve does. rust-analyzer's
   Debug lenses build and debug a test for you.
 
+Some debuggers, such as js-debug for JavaScript and TypeScript, run
+each program in a child session they ask hang to start. hang starts it
+in the same debugger and shows its stops; the debug keys act on the
+session that stopped last, and `:debug-stop` ends them all.
+
 Add other debuggers, or change these, in the config (see
 [Debuggers](/configuration#debuggers)). The keys, under `space G` as in
 Helix:

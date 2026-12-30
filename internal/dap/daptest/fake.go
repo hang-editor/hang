@@ -129,6 +129,7 @@ type fake struct {
 	line        int // the current line, from 1; 0 before running
 	breakpoints map[string][]dap.SourceBreakpoint
 	stopOnEntry bool
+	parentOnly  bool        // it asked for a child, which runs the program
 	text        []string    // the program's lines
 	exceptions  []string    // the exception filters set
 	hits        map[int]int // how often each line's breakpoint was reached
@@ -191,6 +192,7 @@ func (f *fake) handle(req *dap.Message) bool {
 		// "child": ask the client for a child session running the same
 		// program, as js-debug does for every program it runs.
 		if child, _ := args["child"].(bool); child {
+			f.parentOnly = true
 			body, _ := json.Marshal(dap.StartDebuggingArgs{Request: "launch", Configuration: map[string]any{"program": program, "childOf": "fake"}})
 			f.send(&dap.Message{Type: "request", Command: "startDebugging", Arguments: body})
 		}
@@ -232,6 +234,9 @@ func (f *fake) handle(req *dap.Message) bool {
 		f.reply(req, nil, "")
 	case "configurationDone":
 		f.reply(req, nil, "")
+		if f.parentOnly {
+			break // as js-debug's parent session, it runs nothing itself
+		}
 		f.event("output", dap.OutputEvent{Category: "stdout", Output: "running " + f.program + "\n"})
 		if f.stopOnEntry {
 			f.stop(1, "entry")

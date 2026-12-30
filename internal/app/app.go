@@ -715,6 +715,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.baseLoaded(msg)
 	case debugStarted:
 		return m.debugStarted(msg)
+	case debugChildAsked:
+		return m.startChild(msg)
+	case debugChildStarted:
+		return m.debugChildShown(msg)
 	case pickChildren:
 		m.pickChildrenShown(msg)
 	case debugSlow:

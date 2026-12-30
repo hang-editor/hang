@@ -94,16 +94,18 @@ type Client struct {
 // a new connection to an adapter on TCP, which serves each connection as
 // a session (as js-debug does), else a new process of it. A child over
 // TCP owns only its connection; closing it leaves the adapter running.
-func (c *Client) Child() (*Client, error) {
+// startDebugging answers the child's own requests for children.
+func (c *Client) Child(startDebugging func(StartDebuggingArgs) error) (*Client, error) {
+	cfg := c.cfg
+	cfg.StartDebugging = startDebugging
 	if c.addr == "" {
-		cfg := c.cfg
 		return Start(cfg)
 	}
 	conn, err := net.DialTimeout("tcp", c.addr, 5*time.Second)
 	if err != nil {
 		return nil, fmt.Errorf("connecting a child session to debug adapter %s: %w", c.cfg.Name, err)
 	}
-	child := &Client{cfg: c.cfg, w: conn, pend: map[int]chan *Message{}, events: make(chan Event, 64), done: make(chan struct{}), stderr: &tailBuffer{}}
+	child := &Client{cfg: cfg, w: conn, pend: map[int]chan *Message{}, events: make(chan Event, 64), done: make(chan struct{}), stderr: &tailBuffer{}}
 	go child.read(bufio.NewReader(conn))
 	return child, nil
 }
