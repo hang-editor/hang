@@ -183,3 +183,9 @@ until you close the buffer (`:buffer-close`), which also ends a program
 still running.
 
 Terminals need macOS, Linux or another Unix for now.
+
+## Debugging
+
+Debugging is being built. So far, `space G b` sets a breakpoint on each
+cursor's line, or removes it, as Helix's debug menu does. A `◉` in the
+gutter marks it, and it stays with its line as you edit.

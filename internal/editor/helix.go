@@ -744,6 +744,12 @@ func HelixModes() []*Mode {
 	space.MustBind("?", CommandPalette)
 	space.MustBind("/", GlobalSearch)
 	space.MustBind("g", ChangedFilePicker)
+	// Helix's debug menu; hang has its breakpoints so far.
+	debug := keys.New("Debug")
+	debug.MustBind("b", ToggleBreakpoint)
+	if err := space.BindSubmap("G", debug); err != nil {
+		panic(err)
+	}
 	if err := space.BindSubmap("w", win); err != nil {
 		panic(err)
 	}

@@ -215,11 +215,18 @@ func (m *Model) View() tea.View {
 
 func gutterWidth(b *buffer) int {
 	w := max(len(strconv.Itoa(b.ed.Text().LenLines())), 3) + 1
-	if len(b.docs) > 0 {
-		w++ // the diagnostics column
+	if signColumn(b) {
+		w++
 	}
 	return w
 }
+
+// signColumn reports whether the gutter has its column of signs, for
+// diagnostics and breakpoints.
+func signColumn(b *buffer) bool { return len(b.docs) > 0 || b.ed.HasBreakpoints() }
+
+// breakpointSign marks a line with a breakpoint; ● is an error's.
+const breakpointSign = "◉"
 
 // severityStyles color diagnostic signs; diagnosticUnderlines mark their
 // text.
@@ -472,9 +479,11 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	onCursorLine := c.cursorLines[line]
 	lineDiags, worst := diagnosticsIn(win.b.ed.Diagnostics(), start, max(end-1, start))
 	numWidth := gw - 1
-	if len(win.b.docs) > 0 {
+	if signColumn(win.b) {
 		numWidth--
-		if worst != 0 {
+		if win.b.ed.HasBreakpoint(line) {
+			r.add(breakpointSign, &styleError, 1)
+		} else if worst != 0 {
 			sign := severityStyle(worst)
 			r.add(severitySigns[worst], &sign, 1)
 		} else {

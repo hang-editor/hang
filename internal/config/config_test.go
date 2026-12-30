@@ -99,11 +99,11 @@ func TestInitLoadsAndRuns(t *testing.T) {
 		t.Errorf("first binding: %+v", b)
 	}
 	commit := cfg.Bindings[1]
-	if commit.Plugin == nil || commit.Keys != "space G" || commit.Help != ":commit" {
+	if commit.Plugin == nil || commit.Keys != "space v" || commit.Help != ":commit" {
 		t.Fatalf("second binding: %+v", commit)
 	}
 	if r := call(t, h, commit.Plugin, snapshot("#[x|]#")); r.Err != nil || !reflect.DeepEqual(r.Effects, []Effect{Execute{Line: "commit"}}) {
-		t.Errorf("space G: %+v", r)
+		t.Errorf("space v: %+v", r)
 	}
 	up := cfg.Bindings[2]
 	if up.Plugin == nil || up.Help != "Uppercase selections" {

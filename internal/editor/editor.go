@@ -63,6 +63,8 @@ type frame struct {
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
 	folds []Fold // closed folds, by position
+	// breakpoints are the starts of the lines with a breakpoint, in order.
+	breakpoints []int
 	// foldRanges are a language server's foldable ranges; nil folds by
 	// indentation.
 	foldRanges []foldRange

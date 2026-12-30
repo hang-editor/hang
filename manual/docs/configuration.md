@@ -51,7 +51,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	const tuned = hang.setAll(themed, ["scrolloff": 5, "soft-wrap.enable": false])
 	return hang.bindAll(tuned, [
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
-		hang.execute(hang.normal, "space G", "commit"),
+		hang.execute(hang.normal, "space v", "commit"),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
 }

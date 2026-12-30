@@ -212,7 +212,7 @@ fn choose(label: String, line: String) -> Choice {
 }
 
 // Binds keys to a command line as typed after `:`, such as
-// `hang.execute(hang.normal, "space G", "terminal lazygit")`.
+// `hang.execute(hang.normal, "space v", "terminal lazygit")`.
 fn execute(mode: String, keys: String, line: String) -> Bind {
 	return Binding(mode, keys, ":" + line, fn(ctx) { [Execute(line)] })
 }

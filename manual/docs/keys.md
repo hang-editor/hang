@@ -329,6 +329,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space ?` | `command_palette` | Open command palette |
 | `space /` | `global_search` | Global search in workspace folder |
 | `space g` | `changed_file_picker` | Open changed file picker |
+| `space G` | menu | see `space G` below |
 | `space w` | menu | see `space w` below |
 | `space y` | `yank_to_clipboard` | Yank selections to clipboard |
 | `space Y` | `yank_main_selection_to_clipboard` | Yank main selection to clipboard |
@@ -344,6 +345,12 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `ctrl+w n ctrl+s` | `hsplit_new` | Horizontal bottom split scratch buffer |
 | `ctrl+w n v` | `vsplit_new` | Vertical right split scratch buffer |
 | `ctrl+w n ctrl+v` | `vsplit_new` | Vertical right split scratch buffer |
+
+### Normal `space G`
+
+| Key | Command | What it does |
+|---|---|---|
+| `space G b` | `toggle_breakpoint` | Toggle breakpoint |
 
 ### Normal `space w`
 

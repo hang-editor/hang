@@ -19,6 +19,7 @@ func (e *Editor) changed(c text.ChangeSet) {
 	e.mapViews(c)
 	e.mapDiagnostics(c)
 	e.mapFolds(c)
+	e.mapBreakpoints(c)
 	e.version++
 	if len(e.log) == maxLog {
 		e.log = append(e.log[:0:0], e.log[1:]...)
@@ -160,7 +161,7 @@ func builtinCommands() []keys.Command {
 		JumpBackward, JumpForward, SaveSelection, CopySelectionOnNextLine, CopySelectionOnPrevLine,
 		NormalMode, SelectMode, InsertMode, AppendMode, InsertAtLineStart, InsertAtLineEnd,
 		OpenBelow, OpenAbove, DeleteSelection, ChangeSelection, Yank, PasteAfter, PasteBefore,
-		UndoAction, RedoAction, Earlier, Later, ToggleComments, ToggleLineComments, ToggleBlockComments, ShellPipe, ShellPipeTo, ShellInsertOutput, ShellAppendOutput, ShellKeepPipe, RepeatLastMotion, GotoFileHSplit, GotoFileVSplit, SuspendAction, FilePickerInCurrentDirectory, JumplistPicker, LastPicker, CommandPalette, GlobalSearch, ChangedFilePicker, GotoLastAccessedFile, GotoLastModifiedFile, GotoWord, FileExplorer, FileExplorerInCurrentBuffer, FileTree, ExtendLineBelow, ExtendLineAbove, InsertCompletion, CollapseSelection, FlipSelections,
+		UndoAction, RedoAction, Earlier, Later, ToggleComments, ToggleLineComments, ToggleBlockComments, ShellPipe, ShellPipeTo, ShellInsertOutput, ShellAppendOutput, ShellKeepPipe, RepeatLastMotion, GotoFileHSplit, GotoFileVSplit, SuspendAction, FilePickerInCurrentDirectory, JumplistPicker, LastPicker, CommandPalette, GlobalSearch, ChangedFilePicker, ToggleBreakpoint, GotoLastAccessedFile, GotoLastModifiedFile, GotoWord, FileExplorer, FileExplorerInCurrentBuffer, FileTree, ExtendLineBelow, ExtendLineAbove, InsertCompletion, CollapseSelection, FlipSelections,
 		KeepPrimarySelection, SelectAll, SwitchCase, Replace,
 		DeleteCharBackward, InsertNewline, InsertTab, CommandMode,
 		Search, RSearch, SearchNext, SearchPrev, ExtendSearchNext, ExtendSearchPrev,

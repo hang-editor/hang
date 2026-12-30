@@ -16,7 +16,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		// keys → a Zirric function, with a help text for menus
 		hang.Binding(hang.normal, "space o", "Parenthesize selections", parens),
 		// keys → a command line, as typed after `:`
-		hang.execute(hang.normal, "space G", "terminal lazygit"),
+		hang.execute(hang.normal, "space v", "terminal lazygit"),
 		// keys → nothing
 		hang.Unbind(hang.normal, "Z"),
 	])
@@ -116,7 +116,7 @@ runs a `:` command line:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.bindAll(config, [
-		hang.Binding(hang.normal, "space G", "Git", fn(ctx) {
+		hang.Binding(hang.normal, "space v", "Git", fn(ctx) {
 			[hang.Pick("Git", [
 				hang.choose("Commit", "commit"),
 				hang.Choice("Hunks", 0, fn(c) { [hang.Notify("open it with right")] }),

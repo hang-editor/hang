@@ -39,7 +39,7 @@ fn testBind() -> Result {
 
 @tests.Test()
 fn testExecute() -> Result {
-	const binding = hang.execute(hang.normal, "space G", "terminal lazygit")
+	const binding = hang.execute(hang.normal, "space v", "terminal lazygit")
 	switch binding {
 	case is hang.Binding:
 		return assert.equal([hang.Execute("terminal lazygit")], binding.run(fakeContext(["", ""])))
