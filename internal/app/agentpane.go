@@ -1147,3 +1147,38 @@ func (m *Model) agentUnfinished(st *agentState) {
 		m.agentAppend(st, "\n⊘ did not finish: "+strings.Join(others, ", "), "tool")
 	}
 }
+
+// agentCommandItem is a slash command in :agent-commands' picker.
+type agentCommandItem string
+
+// agentCommands lists the slash commands the agent offers; picking one
+// opens the command line on :agent and it, to give it the rest.
+func (m *Model) agentCommands() tea.Cmd {
+	st := m.agent
+	if st == nil || st.sess == nil || st.starting {
+		m.fail("no agent is running; :agent starts it")
+		return nil
+	}
+	cmds := st.sess.Commands()
+	if len(cmds) == 0 {
+		m.fail(st.sess.Agent + " offers no slash commands")
+		return nil
+	}
+	m.picker, m.pickerKind = picker.New(st.sess.Agent+" commands"), "agent_commands"
+	items := make([]picker.Item, len(cmds))
+	for i, c := range cmds {
+		label := "/" + c.Name
+		switch {
+		case strings.HasPrefix(c.Hint, "<") || strings.HasPrefix(c.Hint, "["):
+			label += " " + c.Hint // written as usage already
+		case c.Hint != "":
+			label += " <" + c.Hint + ">"
+		}
+		if c.Description != "" {
+			label += "  " + oneLine(c.Description)
+		}
+		items[i] = picker.Item{Label: label, Value: agentCommandItem(c.Name)}
+	}
+	m.picker.SetItems(items)
+	return nil
+}

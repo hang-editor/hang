@@ -16,6 +16,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	acp "github.com/coder/acp-go-sdk"
 
@@ -80,6 +81,17 @@ func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.New
 		return acp.NewSessionResponse{}, acp.NewAuthRequired(nil)
 	}
 	plan := "Plans without changing files"
+	// Its slash commands, soon after, as real agents send them.
+	go func() {
+		time.Sleep(10 * time.Millisecond)
+		_ = f.conn.SessionUpdate(context.Background(), acp.SessionNotification{SessionId: "s1", Update: acp.SessionUpdate{AvailableCommandsUpdate: &acp.SessionAvailableCommandsUpdate{
+			SessionUpdate: "available_commands_update",
+			AvailableCommands: []acp.AvailableCommand{
+				{Name: "review", Description: "Review the changes"},
+				{Name: "explain", Description: "Explain code", Input: &acp.AvailableCommandInput{Unstructured: &acp.UnstructuredCommandInput{Hint: "what to explain"}}},
+			},
+		}}})
+	}()
 	return acp.NewSessionResponse{SessionId: "s1", Modes: &acp.SessionModeState{
 		CurrentModeId:  "default",
 		AvailableModes: []acp.SessionMode{{Id: "default", Name: "Default"}, {Id: "plan", Name: "Plan", Description: &plan}},

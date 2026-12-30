@@ -419,3 +419,36 @@ func TestLastOutputLine(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentCommands(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	cmdline(m, "agent-commands")
+	if !strings.Contains(m.message, "no agent is running") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent") + " enter")
+	d.until("its commands", func() bool { return m.agent != nil && m.agent.sess != nil && len(m.agent.sess.Commands()) == 2 })
+
+	// Completion after :agent /.
+	if start, got := m.completeCommandLine(":", "agent /re"); start != 6 || strings.Join(got, " ") != "/review" {
+		t.Errorf("completion %d %v", start, got)
+	}
+	if _, got := m.completeCommandLine(":", "agent-selection /"); strings.Join(got, " ") != "/review /explain" {
+		t.Errorf("completion %v", got)
+	}
+	if _, got := m.completeCommandLine(":", "agent fix /re"); len(got) != 0 {
+		t.Errorf("completion of a later word %v", got)
+	}
+
+	// space i / lists them; picking one starts the prompt.
+	d.press("space i /")
+	if m.picker == nil || m.picker.Len() != 2 || !strings.Contains(strings.Join(m.picker.Matches(), "|"), "/explain <what to explain>  Explain code") {
+		t.Fatalf("picker %v", m.picker)
+	}
+	d.press("down enter")
+	if _, input, open := m.b.ed.Prompt(); !open || input != "agent /explain " {
+		t.Errorf("prompt %q %v", input, open)
+	}
+}

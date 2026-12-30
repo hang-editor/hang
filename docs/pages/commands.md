@@ -127,6 +127,7 @@ with its name when it takes arguments.
 | `:run-stop` |  | Stop the command :run started, and what it started. |
 | `:agent [prompt]` |  | Show the coding agent's pane, starting the agent if none runs, and send it the prompt. In the pane, insert mode types a prompt and enter sends it. |
 | `:agent-selection [prompt]` |  | Send the prompt to the agent with the selected text, or the whole file when nothing is selected; without a prompt, the next one typed in the agent's pane takes them. |
+| `:agent-commands` |  | List the agent's slash commands, such as /review; picking one starts an :agent prompt with it. |
 | `:agent-mode [mode]` |  | Change the agent's way of working to a mode it offers, such as planning without changing files; without a mode, pick one. |
 | `:agent-pick` |  | Pick the agent :agent starts from those installed, and start it in place of the one running. |
 | `:agent-cancel` |  | Ask the agent to stop working on its prompt. |

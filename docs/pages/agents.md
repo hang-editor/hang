@@ -87,9 +87,16 @@ permissions itself in Auto. The pane says the mode the agent starts in;
 lists them to pick one, and the pane notes when the agent changes it
 by itself.
 
+Agents offer slash commands, such as Claude Code's `/compact` or
+`/code-review`: a prompt that starts with one runs it. `:agent /`
+completes them with `tab`, and `:agent-commands` (`space i /`) lists them
+with what they do; picking one starts an `:agent` prompt with it, for
+you to add the rest.
+
 The agent's keys are under `space i`: `space i i` writes a prompt,
 `space i s` one that takes the selections along, `space i o` shows the
-pane, `space i p` picks the agent, `space i m` its mode, `space i c` stops
+pane, `space i p` picks the agent, `space i m` its mode, `space i /` a slash
+command, `space i c` stops
 the prompt and
 `space i q` the agent.
 

@@ -152,15 +152,24 @@ type Done struct {
 // planning mode once the plan is agreed.
 type ModeChanged struct{ ID string }
 
+// Command is a slash command the agent offers, as "/review": a prompt
+// that starts with it runs it. Hint says what to give it, if anything.
+type Command struct{ Name, Description, Hint string }
+
 // Mode is a way of working an agent offers, such as asking before every
 // edit, or planning without changing files.
 type Mode struct{ ID, Name, Description string }
 
-func (ModeChanged) event() {}
-func (Text) event()        {}
-func (ToolCall) event()    {}
-func (Plan) event()        {}
-func (Done) event()        {}
+// CommandsChanged says the agent's slash commands (Session.Commands)
+// changed.
+type CommandsChanged struct{}
+
+func (ModeChanged) event()     {}
+func (CommandsChanged) event() {}
+func (Text) event()            {}
+func (ToolCall) event()        {}
+func (Plan) event()            {}
+func (Done) event()            {}
 
 // Session is a running agent with one session open.
 type Session struct {
@@ -184,6 +193,16 @@ type Session struct {
 	// id; guarded by mu.
 	modes []Mode
 	mode  string
+	// commands are the slash commands the agent offers, guarded by mu.
+	commands []Command
+}
+
+// Commands are the slash commands the agent offers now: agents send them
+// soon after the session started, and again when they change.
+func (s *Session) Commands() []Command {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.commands
 }
 
 // Modes are the ways of working the session offers, and the current
@@ -592,6 +611,19 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 			p.Entries = append(p.Entries, PlanEntry{Content: e.Content, Status: string(e.Status)})
 		}
 		c.s.events <- p
+	case u.AvailableCommandsUpdate != nil:
+		var cmds []Command
+		for _, ac := range u.AvailableCommandsUpdate.AvailableCommands {
+			cmd := Command{Name: ac.Name, Description: ac.Description}
+			if ac.Input != nil && ac.Input.Unstructured != nil {
+				cmd.Hint = ac.Input.Unstructured.Hint
+			}
+			cmds = append(cmds, cmd)
+		}
+		c.s.mu.Lock()
+		c.s.commands = cmds
+		c.s.mu.Unlock()
+		c.s.events <- CommandsChanged{}
 	case u.CurrentModeUpdate != nil:
 		id := string(u.CurrentModeUpdate.CurrentModeId)
 		c.s.mu.Lock()

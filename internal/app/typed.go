@@ -266,6 +266,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.agentCommand(arg), true
 	case "agent-selection":
 		return m.agentSelection(arg), true
+	case "agent-commands":
+		return m.agentCommands(), true
 	case "agent-mode":
 		return m.agentMode(arg), true
 	case "agent-pick":
