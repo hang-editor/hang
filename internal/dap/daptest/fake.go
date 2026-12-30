@@ -11,7 +11,8 @@
 // gives the frame's line, "lines" three lines, "bad" an error and
 // anything else "evaluated" and the expression. A breakpoint whose
 // condition is "false" never stops; one with a log message prints it,
-// {line} filled in, and goes on.
+// {line} filled in, and goes on. Besides "main", the thread "worker"
+// (2) waits in "work" on the last line.
 package daptest
 
 import (
@@ -153,9 +154,13 @@ func (f *fake) handle(req *dap.Message) bool {
 			f.run(1)
 		}
 	case "threads":
-		f.reply(req, map[string]any{"threads": []dap.Thread{{ID: 1, Name: "main"}}}, "")
+		f.reply(req, map[string]any{"threads": []dap.Thread{{ID: 1, Name: "main"}, {ID: 2, Name: "worker"}}}, "")
 	case "stackTrace":
 		frames := f.frames()
+		if id, _ := args["threadId"].(float64); id == 2 && f.line > 0 {
+			// The worker waits on the last line.
+			frames = []dap.StackFrame{{ID: 3, Name: "work", Source: &dap.Source{Path: f.program}, Line: f.lines, Column: 1}}
+		}
 		f.reply(req, map[string]any{"stackFrames": frames, "totalFrames": len(frames)}, "")
 	case "scopes":
 		id, _ := args["frameId"].(float64)

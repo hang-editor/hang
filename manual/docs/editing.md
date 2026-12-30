@@ -208,6 +208,7 @@ in Helix:
 | `space G h` | pause the running program |
 | `space G v` | the variables where it stopped, as a tree: `right` or `enter` opens a structured value |
 | `space G f` | the stack: choosing a frame shows its line, and `space G v` then lists its variables |
+| `space G s` | the threads: choosing one shows where it is, and the steps, continue and `space G f` then act on it |
 | `space G e` | evaluate the selected text in that frame (`:debug-eval [expression]`) |
 | `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |
 | `space G ctrl+l` | make it log a message instead of stopping (`:debug-log [message]`), marked `▲` |

@@ -251,3 +251,92 @@ func (m *Model) debugEvaluatedShown(msg debugEvaluated) {
 		m.message = oneLine(msg.expr) + " = " + msg.result
 	}
 }
+
+// threadItem is a thread in the :debug-threads picker.
+type threadItem struct {
+	s      *debugSession
+	thread dap.Thread
+}
+
+type (
+	debugThreads struct {
+		s       *debugSession
+		threads []dap.Thread
+		err     error
+	}
+	debugThreadChosen struct {
+		s      *debugSession
+		thread dap.Thread
+		frames []dap.StackFrame
+		err    error
+	}
+)
+
+// debugThreadsPicker is :debug-threads: the program's threads; choosing
+// one shows where it is, and makes it the thread that :debug-frames,
+// the steps and continue act on.
+func (m *Model) debugThreadsPicker() tea.Cmd {
+	s := m.stoppedSession("debug-threads")
+	if s == nil {
+		return nil
+	}
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
+		defer cancel()
+		threads, err := s.client.Threads(ctx)
+		return debugThreads{s, threads, err}
+	}
+}
+
+func (m *Model) debugThreadsShown(msg debugThreads) {
+	switch {
+	case msg.s != m.debug:
+	case msg.err != nil:
+		m.fail("debug: " + oneLine(msg.err.Error()))
+	case len(msg.threads) == 0:
+		m.message = "the program has no threads"
+	default:
+		items := make([]picker.Item, len(msg.threads))
+		for i, t := range msg.threads {
+			label := fmt.Sprintf("%s  (%d)", t.Name, t.ID)
+			if t.ID == msg.s.thread {
+				label = "▶ " + label
+			}
+			items[i] = picker.Item{Label: label, Value: threadItem{msg.s, t}}
+		}
+		m.picker, m.pickerKind = picker.New("Threads"), "debug_threads"
+		m.picker.Ordered = true
+		m.picker.SetItems(items)
+	}
+}
+
+// chooseThread makes a thread the current one and asks where it is.
+func (m *Model) chooseThread(v threadItem) tea.Cmd {
+	if v.s != m.debug {
+		m.fail("that debug session ended")
+		return nil
+	}
+	v.s.thread = v.thread.ID
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
+		defer cancel()
+		frames, err := v.s.client.StackTrace(ctx, v.thread.ID)
+		return debugThreadChosen{v.s, v.thread, frames, err}
+	}
+}
+
+func (m *Model) debugThreadChosenShown(msg debugThreadChosen) {
+	switch {
+	case msg.s != m.debug:
+	case msg.err != nil:
+		m.fail("debug: " + oneLine(msg.err.Error()))
+	case len(msg.frames) == 0:
+		m.message = "thread " + msg.thread.Name + " has no frames"
+	default:
+		f := msg.frames[0]
+		m.chooseFrame(frameItem{msg.s, f})
+		if !m.isError && f.Source != nil && f.Source.Path != "" {
+			m.message = fmt.Sprintf("thread %s, in %s at line %d", msg.thread.Name, f.Name, f.Line)
+		}
+	}
+}

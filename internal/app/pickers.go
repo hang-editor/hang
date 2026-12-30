@@ -327,6 +327,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runWorkspaceCommand(v)
 		case frameItem:
 			m.chooseFrame(v)
+		case threadItem:
+			return m.chooseThread(v)
 		case *variableNode:
 			// Choosing a variable opens or closes it; the tree stays.
 			m.picker, m.pickerKind = last, kind

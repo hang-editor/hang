@@ -268,3 +268,37 @@ func TestDebugRestart(t *testing.T) {
 		t.Errorf("stopped in %s", m.b.path)
 	}
 }
+
+func TestDebugThreads(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\nd\ne\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 14)
+	d.press("space G s")
+	if !strings.Contains(m.message, "no debug session") {
+		t.Errorf("without a session: %q", m.message)
+	}
+	d.press("j space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 1 })
+	d.press("space G s")
+	d.until("threads", func() bool { return m.picker != nil && m.pickerKind == "debug_threads" })
+	if f := frame(m); !strings.Contains(f, "▶ main  (1)") || !strings.Contains(f, "worker  (2)") {
+		t.Errorf("threads:\n%s", f)
+	}
+	// The worker waits on the last line.
+	d.press("down enter")
+	d.until("the worker shown", func() bool { return strings.HasPrefix(m.message, "thread worker") })
+	if l, _ := cursorLineCol(m); l != 4 || m.debug.thread != 2 {
+		t.Errorf("line %d, thread %d; %q", l, m.debug.thread, m.message)
+	}
+	// Its stack is what :debug-frames lists now.
+	d.press("space G f")
+	d.until("frames", func() bool { return m.picker != nil && m.pickerKind == "debug_frames" })
+	if f := frame(m); !strings.Contains(f, "work  ") || strings.Contains(f, "start  ") {
+		t.Errorf("the worker's frames:\n%s", f)
+	}
+}
