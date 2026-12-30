@@ -49,6 +49,22 @@ func TestTerminal(t *testing.T) {
 	if m.b.term == nil || !m.b.term.typing {
 		t.Fatal("i types into the terminal again")
 	}
+	// esc gives the keys back too, so esc ctrl+w moves to another window.
+	d.press("esc ctrl+w ctrl+w")
+	if m.b.term != nil {
+		t.Fatalf("esc ctrl+w ctrl+w: still in the terminal: %q", m.b.name())
+	}
+	d.press("ctrl+w ctrl+w")
+	if m.b.term == nil || m.b.term.typing {
+		t.Fatal("back in the terminal, keys with hang")
+	}
+	// esc there types again, sending esc: esc esc sends esc.
+	d.press("i esc esc")
+	if !m.b.term.typing {
+		t.Fatal("esc esc keeps typing")
+	}
+	d.until("the echoed esc", func() bool { return showsRow(m, "^[") })
+	d.press("enter") // so ctrl+d below ends an empty line
 	// ctrl+d ends cat, and so the terminal.
 	d.press("ctrl+d")
 	d.until("the end", func() bool { return m.b.term.done })

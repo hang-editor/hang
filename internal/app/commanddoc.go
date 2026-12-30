@@ -79,7 +79,7 @@ var commandDocs = []commandGroup{
 		{[]string{"reopen-encoding"}, "<name>", "Read the buffer's file again in another encoding, for a file that opened garbled; :reload keeps it."},
 		{[]string{"reset-diff-change", "diffget", "diffg"}, "", "Undo the unstaged changes in the selections' hunks."},
 		{[]string{"stage-hunk"}, "", "Stage the changes in the selections' hunks, as the buffer has them, with git add."},
-		{[]string{"terminal", "term"}, "[command]", "Run the command, or your shell, in a terminal split below; ctrl+\\ gives the keys back to hang, i types again."},
+		{[]string{"terminal", "term"}, "[command]", "Run the command, or your shell, in a terminal split below; esc gives the keys back to hang, i types again, esc esc sends esc."},
 		{[]string{"commit"}, "[message]", "Commit what is staged: with the message, or in a buffer that commits when written."},
 		{[]string{"unstage-hunk"}, "", "Unstage the staged changes in the selections' hunks, keeping them in the file."},
 		{[]string{"character-info", "char"}, "", "Show the code points under the cursor."},

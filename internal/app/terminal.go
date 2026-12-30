@@ -19,7 +19,8 @@ import (
 type terminal struct {
 	emu     *cvt.SafeEmulator
 	command string
-	// typing sends keys to the program; ctrl+\ gives them back to hang.
+	// typing sends keys to the program; esc or ctrl+\ gives them back to
+	// hang.
 	typing bool
 	// w and h are the emulator's size, following its window.
 	w, h int
@@ -139,18 +140,25 @@ func (t *terminal) stop() {
 	})
 }
 
-// terminalKey sends a key to the program, unless it is ctrl+\, which gives
-// the keys back to hang.
+// terminalKey sends a key to the program, unless it is esc or ctrl+\,
+// which give the keys back to hang (esc again sends esc).
 func (m *Model) terminalKey(msg tea.KeyPressMsg) tea.Cmd {
 	t := m.b.term
-	if msg.String() == `ctrl+\` {
+	if k := msg.String(); k == "esc" || k == `ctrl+\` {
 		t.typing = false
-		m.message = "Keys go to hang; i, a or enter type into the terminal again"
+		m.message = "Keys go to hang; i, a or enter type into the terminal again, esc sends esc"
 		return nil
 	}
 	t.emu.SetScrollOffset(0) // typing shows the live screen
 	t.emu.SendKey(uv.KeyPressEvent{Code: msg.Code, Text: msg.Text, Mod: msg.Mod, ShiftedCode: msg.ShiftedCode, BaseCode: msg.BaseCode})
 	return nil
+}
+
+// sendEsc types into the terminal again, starting with esc.
+func (t *terminal) sendEsc() {
+	t.typing = true
+	t.emu.SetScrollOffset(0)
+	t.emu.SendKey(uv.KeyPressEvent{Code: uv.KeyEscape})
 }
 
 // renderTerminal draws a terminal's screen into its window, following the

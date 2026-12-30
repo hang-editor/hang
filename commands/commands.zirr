@@ -271,7 +271,7 @@ data ResetDiffChange {}
 @hang.Command("stage-hunk")
 data StageHunk {}
 
-// Run the command, or your shell, in a terminal split below; ctrl+\ gives the keys back to hang, i types again.
+// Run the command, or your shell, in a terminal split below; esc gives the keys back to hang, i types again, esc esc sends esc.
 @hang.Command("terminal")
 data Terminal {
 	command: String

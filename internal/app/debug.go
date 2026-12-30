@@ -919,7 +919,7 @@ func (m *Model) debugTerminalShown(msg debugTerminalStarted) tea.Cmd {
 		m.focus(prev)
 		return tea.Batch(cmd, debugListen(msg.s))
 	}
-	m.message = "the program runs in a terminal; ctrl+\\ gives the keys back to hang"
+	m.message = "the program runs in a terminal; esc gives the keys back to hang"
 	return tea.Batch(m.showTerminal(msg.t), debugListen(msg.s))
 }
 

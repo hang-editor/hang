@@ -868,6 +868,12 @@ func (m *Model) key(k string) tea.Cmd {
 				t.emu.SetScrollOffset(0)
 				return nil
 			}
+			// esc types again, sending esc: so esc esc sends esc from
+			// typing, while esc and a key gives that key to hang.
+			if !t.done && k == "esc" && len(m.b.ed.PendingKeys()) == 0 {
+				t.sendEsc()
+				return nil
+			}
 			if len(m.b.ed.PendingKeys()) == 0 && m.terminalViewKey(k) {
 				return nil
 			}

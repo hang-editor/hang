@@ -86,7 +86,7 @@ key and a typed command do the same, they share one name, as
 | `:reopen-encoding <name>` |  | Read the buffer's file again in another encoding, for a file that opened garbled; :reload keeps it. |
 | `:reset-diff-change` | `:diffget` `:diffg` | Undo the unstaged changes in the selections' hunks. |
 | `:stage-hunk` |  | Stage the changes in the selections' hunks, as the buffer has them, with git add. |
-| `:terminal [command]` | `:term` | Run the command, or your shell, in a terminal split below; ctrl+\ gives the keys back to hang, i types again. |
+| `:terminal [command]` | `:term` | Run the command, or your shell, in a terminal split below; esc gives the keys back to hang, i types again, esc esc sends esc. |
 | `:commit [message]` |  | Commit what is staged: with the message, or in a buffer that commits when written. |
 | `:unstage-hunk` |  | Unstage the staged changes in the selections' hunks, keeping them in the file. |
 | `:character-info` | `:char` | Show the code points under the cursor. |

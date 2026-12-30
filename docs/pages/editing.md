@@ -184,10 +184,12 @@ later) terminals run on the system's pseudo-console; the shell is
 `%ComSpec%` (usually `cmd.exe`) unless `SHELL` names another, and
 commands run with `cmd /C`, as `:run` and the pipe commands do there.
 
-While a terminal has the keys, every key goes to the program, `ctrl+w`
-and `esc` too. `ctrl+\` gives the keys back to hang: `ctrl+w` moves to
-another window, and `i`, `a` or `enter` type into the terminal again.
-Once `ctrl+\` gave the keys back, `k`, `j`, `ctrl+u`, `ctrl+d`,
+While a terminal has the keys, every key goes to the program,
+`ctrl+w` too, except `esc`, which gives the keys back to hang, as it
+leaves insert mode: `esc ctrl+w ctrl+w` moves to the next window, and
+`i`, `a` or `enter` type into the terminal again. `esc` with the keys
+back types again and sends the program `esc`, so `esc esc` sends `esc`
+(`ctrl+\` gives the keys back, too). Once the keys are back, `k`, `j`, `ctrl+u`, `ctrl+d`,
 `ctrl+b`, `ctrl+f` and the page keys scroll back through what the
 program printed, and `g` returns to the live screen; the status line
 says how far back you are. The mouse wheel scrolls back too. Typing
@@ -198,7 +200,7 @@ use it, such as `htop`, `lazygit` or `vim`, get clicks and drags, and
 full-screen programs get the wheel (as arrow keys if they do not ask for
 the mouse). Otherwise the wheel scrolls back through the history.
 
-To search or copy a terminal's text, press `v` (again after `ctrl+\`):
+To search or copy a terminal's text, press `v` (after `esc`):
 its text, history included, opens in a read-only buffer, with the
 cursor on the line that was at the top. Search, select and yank there as
 in any buffer, or `:w` it to a file; `g a` goes back to the terminal.

@@ -117,7 +117,7 @@ line 12: ValueError: bad input`.
 Some debuggers run the program in a terminal of the editor, so it can
 read what you type (for debugpy, `"console": "integratedTerminal"` in
 its launch settings). hang opens such a program in a terminal split
-below, as `:terminal` does: it takes the keys, and `ctrl+\` gives them
+below, as `:terminal` does: it takes the keys, and `esc` gives them
 back. The terminal stays when the session ends, to read what the
 program printed.
 
