@@ -152,7 +152,7 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 | Text objects | `m i` / `m a` with `w W p ( [ { " ' <` | text |
 | Text objects from LSP | `m i f`, `m a f`, `m i t`, `m a t` (function, type) | LSP document symbols |
 | Unimpaired | `[ d`, `] d`, `[ D`, `] D`, `[ g`, `] g`, `[ f`, `] f`, `[ t`, `] t`, `[ T`, `] T` | diagnostics, git, LSP symbols |
-| Tree selections | `alt+o`, `alt+i` (also `alt+up`, `alt+down`) | LSP `selectionRange` |
+| Tree selections | `alt+o`, `alt+i` (also `alt+up`, `alt+down`); `alt+n`, `alt+p` (also `alt+right`, `alt+left`) | LSP `selectionRange`; brackets and LSP symbols |
 | Editing | `i a I A o O`, `c`, `d`, `r`, `R`, `~`, `` ` ``, `` alt+` ``, `> <`, `J`, `ctrl+a ctrl+x`, `y p P`, `u U`, `alt+u alt+U`, `.` | text |
 | Registers, macros | `"`, `Q`, `q` | text |
 | View and space modes | `z`, `Z`, `space` submaps | text, pickers, LSP |
@@ -169,7 +169,7 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 
 `m i T` / `m a T` and `] T` / `[ T` (test) use the document symbols too: functions whose names are tests by the languages' conventions (`TestX`, `BenchmarkX`, `FuzzX`, `ExampleX`, `test_x`, `testX`, and the `it(…)`/`describe(…)` callbacks servers report for JavaScript), so `Testament` and `tests` are not; Rust's `#[test]` functions, named freely, are not found.
 
-**Missing until tree-sitter exists:** `alt+n` and `alt+p` (next and previous sibling node). They are listed in `:keys` as unavailable rather than silently doing nothing.
+`alt+n`/`alt+right` and `alt+p`/`alt+left` (Helix's `select_next_sibling`/`select_prev_sibling`) go without a tree too: in a comma list, to the next or previous entry of the innermost brackets around the selection's start; elsewhere, to the next or previous document symbol under the same parent symbol (or at the top level); with a count, that many; where there is none, the selection stays. Helix's siblings are syntax nodes of any kind, such as statements, which hang does not know. They are listed in `:keys` as unavailable rather than silently doing nothing.
 
 - **Keys** are written with Bubble Tea's key names, separated by spaces: `"space g s"`, `"ctrl+w v"`.
 - **Submaps** can be merged, replaced, shared between modes and made sticky. The popup takes the names from the bindings.

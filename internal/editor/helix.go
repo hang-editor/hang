@@ -521,6 +521,12 @@ func HelixModes() []*Mode {
 	for _, k := range []string{"alt+i", "alt+down"} {
 		normal.MustBind(k, ShrinkSelection)
 	}
+	for _, k := range []string{"alt+n", "alt+right"} {
+		normal.MustBind(k, SelectNextSibling)
+	}
+	for _, k := range []string{"alt+p", "alt+left"} {
+		normal.MustBind(k, SelectPrevSibling)
+	}
 	next, prev := keys.New("Right bracket"), keys.New("Left bracket")
 	next.MustBind("g", GotoNextChange)
 	next.MustBind("f", GotoNextFunction)

@@ -15,52 +15,11 @@ import (
 // syntax tree for this; hang reads the brackets.
 func argumentObject(t text.Rope, r text.Range, around bool) text.Range {
 	pos := r.Cursor(t)
-	open, ok := enclosingOpen(t, pos)
+	starts, ends, ok := argumentEntries(t, pos)
 	if !ok {
 		return r
 	}
-	// The entries: their starts, and the commas or the closing bracket
-	// that end them.
-	starts, ends := []int{open + 1}, []int(nil)
-	depth, quote := 0, rune(0)
-	closed := false
-	for i := open + 1; i < t.Len() && !closed; {
-		c, size := t.RuneAt(i)
-		switch {
-		case quote != 0:
-			if c == '\\' {
-				i += size
-				if i < t.Len() {
-					_, size = t.RuneAt(i)
-				}
-			} else if c == quote {
-				quote = 0
-			}
-		case c == '"' || c == '\'' || c == '`':
-			quote = c
-		case c == '(' || c == '[' || c == '{':
-			depth++
-		case c == ')' || c == ']' || c == '}':
-			if depth == 0 {
-				ends, closed = append(ends, i), true
-			}
-			depth--
-		case c == ',' && depth == 0:
-			ends = append(ends, i)
-			starts = append(starts, i+1)
-		}
-		i += size
-	}
-	if !closed {
-		return r
-	}
-	k := len(ends) - 1
-	for j := range ends {
-		if pos <= ends[j] {
-			k = j
-			break
-		}
-	}
+	k := entryAt(ends, pos)
 	from, to := trimSpace(t, starts[k], ends[k])
 	if from >= to {
 		return r // nothing there, as in ()
@@ -78,6 +37,55 @@ func argumentObject(t text.Rope, r text.Range, around bool) text.Range {
 		return text.Range{Anchor: from, Head: to}
 	}
 	return text.Range{Anchor: to, Head: from}
+}
+
+// entryAt is the entry pos is in.
+func entryAt(ends []int, pos int) int {
+	for j := range ends {
+		if pos <= ends[j] {
+			return j
+		}
+	}
+	return len(ends) - 1
+}
+
+// argumentEntries are the entries of the innermost brackets around pos:
+// their starts, and the commas or the closing bracket that end them.
+func argumentEntries(t text.Rope, pos int) (starts, ends []int, ok bool) {
+	open, ok := enclosingOpen(t, pos)
+	if !ok {
+		return nil, nil, false
+	}
+	starts = []int{open + 1}
+	depth, quote := 0, rune(0)
+	for i := open + 1; i < t.Len(); {
+		c, size := t.RuneAt(i)
+		switch {
+		case quote != 0:
+			if c == '\\' {
+				i += size
+				if i < t.Len() {
+					_, size = t.RuneAt(i)
+				}
+			} else if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'' || c == '`':
+			quote = c
+		case c == '(' || c == '[' || c == '{':
+			depth++
+		case c == ')' || c == ']' || c == '}':
+			if depth == 0 {
+				return starts, append(ends, i), true
+			}
+			depth--
+		case c == ',' && depth == 0:
+			ends = append(ends, i)
+			starts = append(starts, i+1)
+		}
+		i += size
+	}
+	return nil, nil, false // never closed
 }
 
 // enclosingOpen is the opening bracket of the innermost brackets around

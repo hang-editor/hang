@@ -43,6 +43,10 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `alt+up` | `expand_selection` | Expand selection to parent syntax node |
 | `alt+i` | `shrink_selection` | Shrink selection to previously expanded syntax node |
 | `alt+down` | `shrink_selection` | Shrink selection to previously expanded syntax node |
+| `alt+n` | `select_next_sibling` | Select next sibling in the syntax tree |
+| `alt+right` | `select_next_sibling` | Select next sibling in the syntax tree |
+| `alt+p` | `select_prev_sibling` | Select previous sibling in the syntax tree |
+| `alt+left` | `select_prev_sibling` | Select previous sibling in the syntax tree |
 | `]` | menu | see `]` below |
 | `[` | menu | see `[` below |
 | `ctrl+w` | menu | see `ctrl+w` below |

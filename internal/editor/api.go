@@ -182,7 +182,7 @@ func builtinCommands() []keys.Command {
 		ScrollUp, ScrollDown, GotoWindowTop, GotoWindowCenter, GotoWindowBottom, AlignViewTop, AlignViewCenter, AlignViewBottom, AlignViewMiddle, ToggleFold, OpenAllFolds, CloseAllFolds,
 		SwapViewLeft, SwapViewDown, SwapViewUp, SwapViewRight, TransposeView,
 		GrowViewWidth, ShrinkViewWidth, GrowViewHeight, ShrinkViewHeight, EqualizeViews, LeaveMode, HSplitNew, VSplitNew,
-		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, SelectReferences, CodeLens, GotoFile, MatchBrackets, SelectTextobjectInner, SelectTextobjectAround, SurroundAdd, SurroundReplace, SurroundDelete, ExpandSelection, ShrinkSelection, GotoNextFunction, GotoPrevFunction, GotoNextClass, GotoPrevClass, GotoNextTest, GotoPrevTest, Completion, FormatSelections, RenameSymbol, CodeAction,
+		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, SelectReferences, CodeLens, GotoFile, MatchBrackets, SelectTextobjectInner, SelectTextobjectAround, SurroundAdd, SurroundReplace, SurroundDelete, ExpandSelection, ShrinkSelection, GotoNextFunction, GotoPrevFunction, GotoNextClass, GotoPrevClass, GotoNextTest, GotoPrevTest, SelectNextSibling, SelectPrevSibling, Completion, FormatSelections, RenameSymbol, CodeAction,
 		SymbolPicker, WorkspaceSymbolPicker, DiagnosticsPicker, WorkspaceDiagnosticsPicker,
 		GotoNextDiag, GotoPrevDiag, GotoFirstDiag, GotoLastDiag,
 		GotoNextChange, GotoPrevChange, GotoFirstChange, GotoLastChange,

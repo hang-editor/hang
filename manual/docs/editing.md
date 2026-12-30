@@ -38,6 +38,9 @@ error that the next key cleared can still be read.
   argument or list item between commas (`maa` with its comma), `mic`
   the text of a comment and `mac` the whole comment, `miT` a test
   function (`]T` and `[T` go to the next and previous one).
+- `alt+n` and `alt+p` select the next and previous sibling: the next
+  argument or list item, or the next function or type at the same
+  level.
 - `ctrl+o` and `ctrl+i` go back and forward through your jumps.
 
 ## Many selections
