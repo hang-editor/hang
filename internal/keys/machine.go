@@ -30,7 +30,8 @@ type Result struct {
 
 // Options are the per-mode rules for prefixes.
 type Options struct {
-	// Counts lets digits before a command form a count.
+	// Counts lets digits before a command form a count, or after a
+	// submap's key when the submap does not bind them (g 3 g).
 	Counts bool
 	// RegisterKey, when set, makes that key followed by any other key
 	// choose a register, as `"` does in Helix and Vim.
@@ -81,6 +82,10 @@ func (m *Machine) Feed(root *Keymap, key string, opts Options) Result {
 		from = m.submap
 	}
 	b, ok := from.Lookup(key)
+	if !ok && m.submap != nil && opts.Counts && isDigit(key) && (key != "0" || m.count > 0) {
+		m.count = m.count*10 + int(key[0]-'0')
+		return m.pending()
+	}
 	switch {
 	case !ok && m.submap != nil:
 		keys := m.keys

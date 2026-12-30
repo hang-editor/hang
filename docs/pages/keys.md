@@ -9,7 +9,8 @@ description: "Every key hang binds by default, mode by mode and menu by menu."
 
 These are hang's default keys, generated from its keymaps. A key that
 opens a menu (a submap) leads to its own table below; press it and wait
-to see the menu in hang too. Counts go before a key (`3w`), and
+to see the menu in hang too. Counts go before a key (`3w`), or after a menu's
+key (`g 10 g` goes to line 10, as `10 g g` does), and
 `"` and a register name before a key that yanks, pastes or records.
 [Key bindings](/bindings) shows how to change them.
 

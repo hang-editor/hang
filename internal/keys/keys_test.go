@@ -129,3 +129,30 @@ func TestMacroNotation(t *testing.T) {
 		t.Error("an unclosed < is an error")
 	}
 }
+
+// A count can go after a submap's key, unless the submap binds the digit.
+func TestCountInsideSubmap(t *testing.T) {
+	root := New("normal")
+	root.MustBind("g g", "top")
+	root.MustBind("g 1", "one")
+	opts := Options{Counts: true}
+	for _, c := range []struct {
+		seq     string
+		outcome Outcome
+		command Command
+		count   int
+	}{
+		{"g 3 g", Run, "top", 3},
+		{"g 2 0 g", Run, "top", 20},
+		{"2 g 3 g", Run, "top", 23},
+		{"g 1", Run, "one", 0},
+		{"g 0", Unbound, nil, 0},
+		{"g 3 esc", Cancelled, nil, 0},
+	} {
+		var m Machine
+		r := feedAll(&m, root, opts, c.seq)
+		if r.Outcome != c.outcome || r.Command != c.command || r.Count != c.count {
+			t.Errorf("%s: %+v", c.seq, r)
+		}
+	}
+}
