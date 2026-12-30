@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.19.0"
+const version = "0.20.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -425,6 +425,75 @@ fn unserve(config: Config, name: String) -> Config {
 		if s.name == name { continue } else { s }
 	}
 	return Config(config.bindings, others, config.theme, config.options)
+}
+
+// One change to a config, for hang.apply: a binding, hook or debugger
+// (Bind), a theme, a language server, or one of the changes below.
+union Setup {
+	Bind
+	// Starts from a built-in theme and changes colors of its roles: an
+	// empty name keeps the theme, and the colors are added to those
+	// changed so far, as Theme("", ["blue": "#7aa2f7"]).
+	Theme
+	// Adds a language server, replacing one of the same name.
+	LanguageServer
+	// Merges settings into those of the language server of a name.
+	data Settings {
+		server: String
+		values: Dict
+	}
+	// Turns formatting before writing on or off for the language server
+	// of a name.
+	data AutoFormat {
+		server: String
+		enabled: Bool
+	}
+	// Removes the language server of a name.
+	data Unserve {
+		server: String
+	}
+	// Sets options by their :set names, as ["scrolloff": 5].
+	data Options {
+		values: Dict
+	}
+}
+
+// Applies changes to a config in order, as
+// `hang.apply(config, [hang.Theme("ansi", [:]), hang.Options(["scrolloff": 5]),
+// hang.Command(hang.normal, "space n", "goto_next_buffer")])`: later ones
+// win for the same keys, server or option.
+fn apply(config: Config, changes: [Setup]) -> Config {
+	var out = config
+	for c <- changes {
+		out = _apply(out, c)
+	}
+	return out
+}
+
+fn _apply(config: Config, change: Setup) -> Config {
+	switch change {
+	case is Theme:
+		var themed = config
+		if change.name != "" {
+			themed = theme(config, change.name)
+		}
+		for role <- change.colors.keys() {
+			themed = color(themed, role, change.colors[role])
+		}
+		return themed
+	case is LanguageServer:
+		return serve(config, change)
+	case is Settings:
+		return settings(config, change.server, change.values)
+	case is AutoFormat:
+		return autoFormat(config, change.server, change.enabled)
+	case is Unserve:
+		return unserve(config, change.server)
+	case is Options:
+		return setAll(config, change.values)
+	case is Bind:
+		return bind(config, change)
+	}
 }
 
 // Replaces the text of every selection with what transform makes of it.

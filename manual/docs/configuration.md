@@ -48,9 +48,9 @@ import hang
 import strings
 
 fn configure(config: hang.Config) -> hang.Config {
-	const themed = hang.theme(config, "tokyonight")
-	const tuned = hang.setAll(themed, ["scrolloff": 5, "soft-wrap.enable": false])
-	return hang.bindAll(tuned, [
+	return hang.apply(config, [
+		hang.Theme("tokyonight", [:]),
+		hang.Options(["scrolloff": 5, "soft-wrap.enable": false]),
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		hang.execute(hang.normal, "space v", "commit"),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
@@ -63,7 +63,23 @@ fn upper(ctx: hang.Context) -> [hang.Effect] {
 }
 ```
 
-A config is a value of `hang.Config`; each helper returns a changed copy:
+`hang.apply` makes the changes listed, in order; later ones win for the
+same keys, server or option. A change is one of these:
+
+| Change | What it does |
+|---|---|
+| `hang.Theme(name, [role: color, …])` | start from a built-in theme (`""` keeps it) and change colors of its roles |
+| `hang.Options([name: value, …])` | set options |
+| `hang.Command(…)`, `hang.execute(…)`, `hang.Binding(…)`, `hang.Unbind(…)` | bind keys, or unbind them |
+| `hang.On(event, run)` | run a function when a file is opened or saved |
+| `hang.Settings(server, [name: value, …])` | change a language server's settings |
+| `hang.AutoFormat(server, enabled)` | format before writing with a language server, or not |
+| a `hang.server(…)`, `hang.global(…)` or `hang.LanguageServer(…)` | add a language server, or replace one of the same name |
+| `hang.Unserve(server)` | remove a language server; a name hang does not know is an error |
+| `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
+
+A config is a value of `hang.Config`, and each change has a helper that
+returns a changed copy, for configs that compute their way there:
 
 | Helper | What it does |
 |---|---|
@@ -83,16 +99,18 @@ See [Options and themes](/options-and-themes),
 ## Language servers
 
 `config.servers` holds the built-in servers. Change their settings with
-`hang.settings`, turn formatting before writing on or off with
-`hang.autoFormat`, add a server with `hang.serve`, and drop one with
-`hang.unserve`:
+`hang.Settings`, turn formatting before writing on or off with
+`hang.AutoFormat`, add a server by listing it, and drop one with
+`hang.Unserve`:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	const tuned = hang.settings(config, "gopls", ["staticcheck": true])
-	const noFormat = hang.autoFormat(tuned, "rust-analyzer", false)
-	const withLua = hang.serve(noFormat, hang.server("lua-language-server", ["lua-language-server"], [".lua": "lua"]))
-	return hang.unserve(withLua, "clangd")
+	return hang.apply(config, [
+		hang.Settings("gopls", ["staticcheck": true]),
+		hang.AutoFormat("rust-analyzer", false),
+		hang.server("lua-language-server", ["lua-language-server"], [".lua": "lua"]),
+		hang.Unserve("clangd"),
+	])
 }
 ```
 
@@ -138,7 +156,7 @@ every file but `.env` and `.envrc` files: once you install it
 (`npm install -g @github/copilot-language-server`), hang uses it. Its
 suggestions appear in the completion menu with the others, labelled
 `copilot`. It sends your code to GitHub; to keep hang from using it
-though it is installed, `hang.unserve(config, "copilot")`.
+though it is installed, list `hang.Unserve("copilot")`.
 
 To sign in, run `:copilot-sign-in` with a file open. hang copies a code
 to the clipboard and asks whether to open GitHub, where you paste it;
@@ -146,8 +164,9 @@ the status line says when you are signed in. Until then, and whenever
 Copilot has a problem, the status line says so. `:copilot-sign-out`
 signs out.
 
-Naming a server that does not exist in `hang.settings` or
-`hang.autoFormat` is a config error. The built-in servers' names are in
+Naming a server that does not exist in `hang.Settings`,
+`hang.AutoFormat` or `hang.Unserve` (or their helpers) is a config
+error, with a suggestion when the name is close to one. The built-in servers' names are in
 the first column of the table on [Language servers](/language-servers).
 
 `settings` are sent when the server starts and whenever it asks for

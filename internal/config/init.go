@@ -56,34 +56,37 @@ import hang
 import strings
 
 // hang calls configure at startup and on :config-reload. It gets the
-// defaults and returns the config to use.
+// defaults and returns the config to use: here, the defaults with the
+// changes listed, applied in order.
 fn configure(config: hang.Config) -> hang.Config {
-	// Built-in language servers run when they are installed; the
-	// manual's language servers page lists them by name, and :lsp-info
-	// shows those of the current file. Change their settings with
-	// hang.settings, add servers with hang.serve (hang.global for every
-	// file) and keep one from running with hang.unserve. GitHub Copilot
-	// sends your code to GitHub; to keep hang from using it though it is
-	// installed, write hang.unserve(config, "copilot") in place of config
-	// below.
-	const served = hang.settings(config, "gopls", ["staticcheck": true])
-	// Colors: a built-in theme ("tokyonight", the default,
-	// "tokyonight-day", "ansi"), changed role by role with hang.color, as
-	// in hang.color(themed, "blue", "#7aa2f7").
-	const themed = hang.theme(served, "tokyonight")
-	// Options take their :set names; the manual's options page lists
-	// them all. The two below are hang's defaults, written out to change.
-	// Some to try: "line-number": "relative", "cursorline":
-	// true, "bufferline": "multiple", "indent-guides.render": true,
-	// "whitespace.render": "all", "rulers": [80], and "statusline.right":
-	// ["diagnostics", "version-control", "position"].
-	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": true])
-	// Bindings, in order; modes are hang.normal, hang.insert and
-	// hang.select. hang.Command binds a key command, hang.execute a :
-	// command line and hang.Binding a function. hang.Unbind removes what
-	// keys do. Keys bound here replace hang's own: the Keys page of the
-	// manual lists those, and space, g or z followed by a wait shows them.
-	return hang.bindAll(tuned, [
+	return hang.apply(config, [
+		// Built-in language servers run when they are installed; the
+		// manual's language servers page lists them by name, and
+		// :lsp-info shows those of the current file. hang.Settings
+		// changes a server's settings, a hang.server or hang.global
+		// (every file) adds one, and hang.Unserve keeps one from
+		// running. GitHub Copilot sends your code to GitHub; to keep hang
+		// from using it though it is installed, add
+		// hang.Unserve("copilot").
+		hang.Settings("gopls", ["staticcheck": true]),
+		// Colors: a built-in theme ("tokyonight", the default,
+		// "tokyonight-day", "ansi") and colors of its roles to change,
+		// as ["blue": "#7aa2f7"].
+		hang.Theme("tokyonight", [:]),
+		// Options take their :set names; the manual's options page lists
+		// them all. The two below are hang's defaults, written out to
+		// change. Some to try: "line-number": "relative", "cursorline":
+		// true, "bufferline": "multiple", "indent-guides.render": true,
+		// "whitespace.render": "all", "rulers": [80], and
+		// "statusline.right": ["diagnostics", "version-control",
+		// "position"].
+		hang.Options(["scrolloff": 3, "soft-wrap.enable": true]),
+		// Bindings; modes are hang.normal, hang.insert and hang.select.
+		// hang.Command binds a key command, hang.execute a : command
+		// line and hang.Binding a function. hang.Unbind removes what keys
+		// do. Keys bound here replace hang's own: the Keys page of the
+		// manual lists those, and space, g or z followed by a wait shows
+		// them.
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		hang.execute(hang.normal, "space v", "commit"),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),

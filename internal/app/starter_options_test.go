@@ -19,8 +19,11 @@ func TestStarterConfigSuggestsRealOptions(t *testing.T) {
 	if i < 0 {
 		t.Fatal("the starter config suggests no options")
 	}
-	j := strings.Index(s[i:], "\n\tconst ")
-	comment := strings.NewReplacer("\n\t// ", " ", "\n", " ").Replace(s[i : i+j])
+	j := strings.Index(s[i:], "\n\t\thang.Options(")
+	if j < 0 {
+		t.Fatal("no hang.Options after the suggestions")
+	}
+	comment := strings.NewReplacer("\n\t\t// ", " ", "\n", " ").Replace(s[i : i+j])
 	pair := regexp.MustCompile(`"([a-z.-]+)": ("[^"]*"|true|false|[0-9]+|\[[^\]]*\])`)
 	found := pair.FindAllStringSubmatch(comment, -1)
 	if len(found) < 5 {

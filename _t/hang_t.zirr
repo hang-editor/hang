@@ -242,3 +242,24 @@ fn testPickTakesBranches() -> Result {
 	const pick = hang.Pick("Choose", [hang.choose("first", "w"), branch])
 	return assert.equal(2, len(pick.choices))
 }
+
+@tests.Test()
+fn testApply() -> Result {
+	const start = hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1])
+	const config = hang.apply(start, [
+		hang.Theme("ansi", ["blue": "4"]),
+		hang.Theme("", ["red": "1"]),
+		hang.Options(["scrolloff": 5, "rulers": [80]]),
+		hang.Settings("a", ["x": 1]),
+		hang.AutoFormat("a", true),
+		hang.Unserve("b"),
+		server("c", "three"),
+		hang.Command(hang.normal, "space n", "goto_next_buffer"),
+		hang.Unbind(hang.normal, "w"),
+	])
+	return assert.equal(
+		["ansi", "4", "1", 5, [80], ["a", "c"], 1, true, ["space n", "w"]],
+		[config.theme.name, config.theme.colors["blue"], config.theme.colors["red"], config.options["scrolloff"], config.options["rulers"],
+			for s <- config.servers { s.name }, config.servers[0].settings["x"], config.servers[0].autoFormat, for b <- config.bindings { b.keys }],
+	)
+}
