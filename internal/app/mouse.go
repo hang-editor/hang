@@ -71,6 +71,12 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 	}
 	switch msg.(type) {
 	case tea.MouseClickMsg:
+		if ev.Y < m.top() {
+			if ev.Button == tea.MouseLeft {
+				m.bufferlineClick(ev.X)
+			}
+			return nil
+		}
 		w := m.windowAt(ev.X, ev.Y)
 		if w == nil || ev.Button != tea.MouseLeft {
 			return nil

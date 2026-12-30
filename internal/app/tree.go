@@ -344,10 +344,11 @@ func (m *Model) treeShown() bool { return m.tree != nil && m.width > 2*treeWidth
 // leaves the event to the windows.
 func (m *Model) treeMouse(msg tea.MouseMsg) bool {
 	ev := msg.Mouse()
-	if !m.treeShown() {
+	if !m.treeShown() || ev.Y < m.top() {
 		return false
 	}
-	if ev.X >= treeWidth || ev.Y >= m.height-1 {
+	ev.Y -= m.top()
+	if ev.X >= treeWidth || ev.Y >= m.height-1-m.top() {
 		if _, click := msg.(tea.MouseClickMsg); click {
 			m.tree.focused = false // a click in a window focuses it
 		}

@@ -99,7 +99,8 @@ shorter, a column or row at a time (`10 ctrl+w >` for ten), and `=`
 makes all windows the same size again. Sizes keep their proportions when
 the terminal resizes.
 `:bn` and `:bp` switch buffers, `space b` picks one, and `:bc` closes
-it.
+it. `:set bufferline multiple` lists the open buffers on the top
+row while more than one is open; click one to show it.
 
 ## Git
 

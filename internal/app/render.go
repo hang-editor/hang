@@ -93,6 +93,9 @@ func (m *Model) View() tea.View {
 			lines[i] = tree[i] + styleBorder.Render("│") + lines[i]
 		}
 	}
+	if m.bufferlineShown() {
+		lines = append([]string{m.renderBufferline()}, lines...)
+	}
 	lines = append(lines, m.renderBottom())
 	base := strings.Join(lines, "\n")
 

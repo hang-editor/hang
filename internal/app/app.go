@@ -100,6 +100,8 @@ type Model struct {
 	indentGuides bool
 	// whitespace is "none" or "all" (the whitespace.render option).
 	whitespace string
+	// bufferline is "never", "always" or "multiple" (the bufferline option).
+	bufferline string
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
@@ -391,7 +393,7 @@ func newModel(opts Options) *Model {
 	if shared.Clipboard == nil {
 		shared.Clipboard = systemClipboard()
 	}
-	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true, lineNumber: "absolute", whitespace: "none",
+	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true, lineNumber: "absolute", whitespace: "none", bufferline: "never",
 		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, softWrap: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
