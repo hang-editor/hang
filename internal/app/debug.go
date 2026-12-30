@@ -82,8 +82,10 @@ type debugSession struct {
 	name   string
 	// thread is the thread that stopped last; stopped tells whether the
 	// program is stopped, at stopPath and stopLine (from 0).
-	thread   int
-	stopped  bool
+	thread  int
+	stopped bool
+	// stops counts the stops, so answers about an earlier one are known.
+	stops    int
 	stopPath string
 	stopLine int
 	// frame is the frame :debug-variables shows: where the program
@@ -729,6 +731,7 @@ func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 			s.thread = body.ThreadID
 		}
 		s.stopped = true
+		s.stops++
 		thread, reason := s.thread, body.Reason
 		if reason == "" {
 			reason = "stopped"

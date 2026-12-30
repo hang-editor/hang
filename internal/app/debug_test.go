@@ -458,6 +458,11 @@ func TestDebugWatches(t *testing.T) {
 	d.until("in the caller", func() bool { return strings.HasPrefix(watches(), "line = 1\n") })
 	d.press(": " + keysOfText("debug-unwatch bad") + " enter")
 	d.until("one left", func() bool { return watches() == "line = 1\n" })
+	// Values evaluated at an earlier stop, arriving late, are dropped.
+	m.Update(debugWatched{m.debug, m.debug.stops - 1, []string{"line = stale"}})
+	if strings.Contains(watches(), "stale") {
+		t.Error("late values from an earlier stop shown")
+	}
 	d.press(": " + keysOfText("debug-unwatch nope") + " enter")
 	if !m.isError || m.message != "not watching nope" {
 		t.Errorf("unwatching what is not watched: %q", m.message)

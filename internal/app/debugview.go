@@ -349,6 +349,7 @@ func (m *Model) debugThreadChosenShown(msg debugThreadChosen) tea.Cmd {
 
 type debugWatched struct {
 	s     *debugSession
+	stop  int // the stop they were evaluated at
 	lines []string
 }
 
@@ -358,7 +359,7 @@ func (m *Model) evalWatches(s *debugSession) tea.Cmd {
 	if len(m.watches) == 0 || s == nil || !s.stopped {
 		return nil
 	}
-	exprs, frame := slices.Clone(m.watches), s.frame
+	exprs, frame, stop := slices.Clone(m.watches), s.frame, s.stops
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
 		defer cancel()
@@ -370,12 +371,14 @@ func (m *Model) evalWatches(s *debugSession) tea.Cmd {
 			}
 			lines[i] = e + " = " + oneLine(v)
 		}
-		return debugWatched{s, lines}
+		return debugWatched{s, stop, lines}
 	}
 }
 
 func (m *Model) debugWatchedShown(msg debugWatched) {
-	if msg.s == m.debug {
+	// Values from a stop the program has left would be stale, or errors
+	// about a thread that runs again.
+	if msg.s == m.debug && msg.s.stopped && msg.s.stops == msg.stop {
 		m.showPanel(config.Panel{Title: "watches", Text: strings.Join(msg.lines, "\n") + "\n"})
 	}
 }
