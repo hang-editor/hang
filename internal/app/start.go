@@ -21,6 +21,7 @@ var hangMark = []string{
 // startSteps are the start screen's first steps.
 var startSteps = [][2]string{
 	{"space f", "open a file"},
+	{"space o", "open a recent file"},
 	{"space ?", "find a command"},
 	{":tutor", "learn the keys"},
 	{":q", "quit"},

@@ -56,6 +56,8 @@ func (m *Model) previewOf(v any) *preview {
 		path = v.path
 	case grepItem:
 		path, line = v.path, v.line-1
+	case recentItem:
+		path, line = v.path, v.line
 	case replaceItem:
 		if v.file.b != nil {
 			return bufferPreview(v.file.b, v.line)

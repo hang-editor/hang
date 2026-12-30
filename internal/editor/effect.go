@@ -71,6 +71,7 @@ var (
 	FileExplorerInCurrentBuffer  = pickerAction("file_explorer_in_current_buffer_directory", "explorer_here", "Open file explorer at current buffer's directory")
 	GlobalSearch                 = pickerAction("global_search", "global_search", "Global search in workspace folder")
 	ChangedFilePicker            = pickerAction("changed_file_picker", "changed_files", "Open changed file picker")
+	RecentFilePicker             = pickerAction("recent_file_picker", "recent", "Open recently used file picker")
 )
 
 // WindowCommand asks the program to split, close or move between windows.

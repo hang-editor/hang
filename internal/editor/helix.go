@@ -752,6 +752,7 @@ func HelixModes() []*Mode {
 	space.MustBind("?", CommandPalette)
 	space.MustBind("/", GlobalSearch)
 	space.MustBind("g", ChangedFilePicker)
+	space.MustBind("o", RecentFilePicker)
 	// Helix's debug menu.
 	debug := keys.New("Debug")
 	debug.MustBind("l", DapLaunch)

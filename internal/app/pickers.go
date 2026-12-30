@@ -85,6 +85,8 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 		m.picker.Loading = true
 		root := m.opts.Root
 		return func() tea.Msg { return changedFiles(root) }
+	case "recent":
+		m.recentFilePicker()
 	case "commands":
 		m.commandPalette()
 	case "last":
@@ -280,6 +282,13 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 				m.fail(err.Error())
 			}
 			m.scroll()
+		case recentItem:
+			b, err := m.openFile(v.path)
+			if err != nil {
+				m.fail(err.Error())
+				return nil
+			}
+			m.show(b)
 		case changedItem:
 			if v.deleted {
 				m.fail(v.path + " was deleted")

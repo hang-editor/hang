@@ -37,8 +37,8 @@ hang --help              # the usage, with the config folder
 
 A missing file opens empty and is created when you write it.
 
-Started without a file, hang shows its mark and four first steps: `space f`
-to open a file, `space ?` to find a command, `:tutor` to learn the keys
+Started without a file, hang shows its mark and five first steps: `space f`
+to open a file, `space o` to open one used before, `space ?` to find a command, `:tutor` to learn the keys
 and `:q` to quit. The start screen goes as soon as you type or open a
 file.
 

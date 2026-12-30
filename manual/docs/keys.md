@@ -335,6 +335,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space ?` | `command_palette` | Open command palette |
 | `space /` | `global_search` | Global search in workspace folder |
 | `space g` | `changed_file_picker` | Open changed file picker |
+| `space o` | `recent_file_picker` | Open recently used file picker |
 | `space G` | menu | see `space G` below |
 | `space w` | menu | see `space w` below |
 | `space y` | `yank_to_clipboard` | Yank selections to clipboard |

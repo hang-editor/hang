@@ -14,7 +14,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		// keys → a built-in command, by the name the Keys page lists
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		// keys → a Zirric function, with a help text for menus
-		hang.Binding(hang.normal, "space o", "Parenthesize selections", parens),
+		hang.Binding(hang.normal, "space u", "Parenthesize selections", parens),
 		// keys → a command line, as typed after `:`
 		hang.execute(hang.normal, "space v", "terminal lazygit"),
 		// keys → nothing

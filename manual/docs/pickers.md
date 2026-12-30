@@ -17,6 +17,7 @@ in any order; an upper-case letter makes the match case-sensitive.
 | `space s`, `space S` | symbols of the document, of the workspace |
 | `space d`, `space D` | diagnostics of the document, of the workspace |
 | `space g` | files changed since the last commit |
+| `space o` | files used before, the latest first: where hang remembers the cursor for |
 | `space /` | global search |
 | `space ?` | every command, those keys run and the `:` commands |
 | `space '` | the last picker again |
