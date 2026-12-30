@@ -190,12 +190,12 @@ func (m *Model) View() tea.View {
 		}
 	}
 
-	v := tea.NewView(content)
+	v := tea.NewView(safeScreen(content))
 	v.AltScreen = true
 	if m.mouseOn {
 		v.MouseMode = tea.MouseModeCellMotion
 	}
-	v.WindowTitle = "hang " + filepath.Base(m.b.path)
+	v.WindowTitle = "hang " + text.VisibleControls(filepath.Base(m.b.path))
 	switch {
 	case pickerCursor != nil:
 		v.Cursor = pickerCursor

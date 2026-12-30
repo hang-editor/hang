@@ -128,6 +128,8 @@ Every edit is a `Change`: typing, plugins, formatting, LSP edits, agents. Undo, 
 
 `View` draws only the visible lines into a `lipgloss` canvas: text, then highlights, diagnostics, inlay hints and selections, then popups as layers. Bubble Tea's renderer writes only the cells that changed. Cursors are drawn as styled cells, and the terminal's real cursor sits on the main selection so input methods work.
 
+Text from outside (files, file names, language servers, agents, commands) never reaches the terminal as control characters: they are drawn as pictures (`␛`, `␇`, `␡`, `�` for C1). Each place that draws such text makes them visible before styling it, so widths stay right; a last pass over the whole screen (`safeScreen`) keeps only colors and styles (SGR) and hyperlinks (OSC 8) and shows anything else, in case a place was missed. It costs a few microseconds a frame.
+
 Started without a file, the scratch buffer's window shows a start screen: hang's mark (`assets/terminal/hang-mark.txt`) and five first steps, centred over the empty rows when the window has room. It shows only while that empty, unchanged buffer is hang's only one and not in insert mode. Helix shows nothing there.
 
 Recent files (`space o`, `recent_file_picker`; Helix has none): the files hang remembers a cursor position for (`positions.json` in the state folder, the latest 1000), the most recently used first, those open now included (used when a window last left them, or now while one shows them), the one shown and those since deleted left out. Choosing one opens it where its cursor was left. It needs no history of its own: the positions already say when each file was last used.
