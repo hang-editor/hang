@@ -163,7 +163,7 @@ fn configure(config: hang.Config) -> hang.Config {
 program ends.
 
 A program's answer often belongs in a pane: `hang.Panel(title, text)`
-shows text there, below the focused window, which keeps the focus.
+shows text there, below the focused window, and focuses it.
 Showing the same title again replaces the text in the same pane, and
 `:bc` in it closes it:
 

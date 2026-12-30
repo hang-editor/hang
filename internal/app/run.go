@@ -74,11 +74,18 @@ func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 	}
 	b.run = command
 	m.setOutput(b, "$ "+command+"\n", true)
+	if m.win.b != b {
+		b.panelFrom = m.win
+	}
 	if !m.visible(b) {
+		// The output's pane takes the focus, as every new pane does,
+		// unless keys are being typed into another.
 		focused := m.win
 		m.split(false)
 		m.showOnly(b)
-		m.focus(focused)
+		if focused.b.ed.Mode().Insert {
+			m.focus(focused)
+		}
 	}
 
 	argv := shell.Command(command)

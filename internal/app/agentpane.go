@@ -998,6 +998,7 @@ func resourceName(r agent.Resource) string {
 // the whole file when nothing is selected, goes with the prompt, or with
 // the next one typed in the agent's pane.
 func (m *Model) agentSelection(prompt string) tea.Cmd {
+	m.backToFile()
 	b := m.b
 	if b.path == "" || b.panel || b.term != nil {
 		m.fail("the window shown has no file to give the agent")

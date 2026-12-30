@@ -466,6 +466,7 @@ func breakpointSays(b editor.Breakpoint) string {
 // debugStart is :debug-start: it launches the program (the shown file
 // unless named) with the debugger of its kind, the breakpoints set.
 func (m *Model) debugStart(arg string) tea.Cmd {
+	m.backToFile()
 	d, abs, ok := m.debuggerToStart(arg)
 	if !ok {
 		return nil
@@ -476,6 +477,7 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 // debugTest is :debug-test: it debugs one test, the one named or the
 // test function around the cursor, with the debugger of the file shown.
 func (m *Model) debugTest(name string) tea.Cmd {
+	m.backToFile()
 	name = strings.TrimSpace(name)
 	if name == "" {
 		t := m.b.ed.Text()

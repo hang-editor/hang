@@ -42,8 +42,12 @@ func TestAgentPane(t *testing.T) {
 		t.Errorf("transcript:\n%s", pane())
 	}
 	d.until("the end of the turn", func() bool { return strings.Contains(m.message, "is done") })
+	if m.b != m.agent.b {
+		t.Errorf("the new pane does not have the focus")
+	}
+	d.press("ctrl+w k")
 	if m.b != source {
-		t.Errorf("the focus moved to the pane")
+		t.Fatalf("ctrl+w k went to %s", m.b.name())
 	}
 	// The pane, not shown in the focused window, is highlighted as
 	// Markdown.
@@ -314,7 +318,7 @@ func TestAgentSelection(t *testing.T) {
 	d.until("the end of the turn", func() bool { return !m.agent.working })
 
 	// The selected lines go, and without a prompt they wait for the next.
-	d.press("j x x")
+	d.press("ctrl+w k j x x")
 	d.press(": " + keysOfText("agent-selection") + " enter")
 	if !strings.Contains(m.message, "The next prompt goes with "+displayPath(path)+", lines 2 to 3") {
 		t.Errorf("message %q", m.message)

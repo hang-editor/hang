@@ -457,8 +457,8 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	sized(m, 60, 16)
 	press(m, "space o")
-	if len(m.windows()) != 2 || m.b.path != "test.txt" {
-		t.Fatalf("windows %d, focused %q", len(m.windows()), m.b.name())
+	if len(m.windows()) != 2 || m.b != m.windows()[1].b {
+		t.Fatalf("windows %d, focused %q: the new panel should have the focus", len(m.windows()), m.b.name())
 	}
 	f := frame(m)
 	if !strings.Contains(f, "[outline]") || !strings.Contains(f, "second") {
@@ -493,8 +493,8 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	sized(m, 60, 16)
 	press(m, "space o")
-	if len(m.windows()) != 2 || m.b.path != "test.txt" {
-		t.Fatalf("windows %d, focused %q", len(m.windows()), m.b.name())
+	if len(m.windows()) != 2 || m.b != m.windows()[1].b {
+		t.Fatalf("windows %d, focused %q: the new panel should have the focus", len(m.windows()), m.b.name())
 	}
 	panel := m.windows()[1].b
 	want := []syntax.Span{{From: 0, To: 7, Class: syntax.String}, {From: 10, To: 14, Class: syntax.Comment}}

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -213,5 +214,39 @@ func TestScrollPerBuffer(t *testing.T) {
 	press(m, "ctrl+w v g n g p")
 	if m.win.top != top {
 		t.Errorf("the new window shows a.txt at %d", m.win.top)
+	}
+}
+
+// A pane that opens takes the focus, unless keys are being typed into
+// another window, and showing it again where it is visible leaves the
+// focus where it is.
+func TestNewPanesTakeTheFocus(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 24)
+	source := m.b
+	m.showPanel(config.Panel{Title: "results", Text: "first"})
+	panel := m.b
+	if panel == source || !panel.panel {
+		t.Fatalf("focused %q, want the new panel", m.b.name())
+	}
+	press(m, "ctrl+w k")
+	m.showPanel(config.Panel{Title: "results", Text: "second"})
+	if m.b != source || panel.ed.Text().String() != "second" {
+		t.Errorf("updating a shown panel moved the focus to %q", m.b.name())
+	}
+	// Closed, then shown again while typing: the keys stay in the file.
+	m.closeWindow(m.windows()[1])
+	press(m, "i")
+	m.showPanel(config.Panel{Title: "results", Text: "third"})
+	if m.b != source || !m.visible(panel) {
+		t.Errorf("a pane opened while typing took the focus: %q", m.b.name())
+	}
+	press(m, "x esc")
+	if got := source.ed.Text().String(); got != "xone\n" {
+		t.Errorf("typed into %q", got)
 	}
 }

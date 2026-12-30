@@ -31,14 +31,18 @@ func TestRun(t *testing.T) {
 	if !strings.HasPrefix(got, "$ printf") || !strings.Contains(got, "\nxred\na.txt\n[exit status 3 after ") {
 		t.Errorf("output:\n%q", got)
 	}
-	if m.b != edited || !m.visible(out) || len(m.windows()) != 2 {
-		t.Errorf("the output should show below, focus staying: %d windows", len(m.windows()))
+	if m.b != out || !m.visible(out) || len(m.windows()) != 2 {
+		t.Errorf("the output should show below, with the focus: %d windows", len(m.windows()))
 	}
 	if f := frame(m); !strings.Contains(f, "[run] printf") || !strings.Contains(f, "[exit status 3") {
 		t.Errorf("frame:\n%s", f)
 	}
 	if !strings.Contains(m.message, "exit status 3") {
 		t.Errorf("message %q", m.message)
+	}
+	d.press("ctrl+w k")
+	if m.b != edited {
+		t.Errorf("ctrl+w k went to %s", m.b.name())
 	}
 
 	// Again with no command: the same buffer and window, fresh output.
@@ -98,7 +102,7 @@ func TestRunInput(t *testing.T) {
 	d.press(": " + keysOfText("run-input hello there") + " enter")
 	d.until("the answer", func() bool { return strings.Contains(out.ed.Text().String(), "got:hello there\n") })
 	// Without text, the selections are sent: x selects the line.
-	d.press("x : " + keysOfText("run-input") + " enter")
+	d.press("ctrl+w k x : " + keysOfText("run-input") + " enter")
 	d.until("cat to echo it", func() bool { return strings.Count(out.ed.Text().String(), "line one\n") == 2 })
 	d.press(": " + keysOfText("run-eof") + " enter")
 	d.until("cat to end", func() bool { return m.job.cmd == nil })

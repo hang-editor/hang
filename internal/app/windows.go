@@ -115,6 +115,23 @@ func (m *Model) focus(w *window) {
 	m.scroll()
 }
 
+// backToFile focuses the window a panel or the command output was shown
+// from, when one of those has the focus and that window is still open:
+// commands about the file shown, such as :debug-test, act on that file
+// though the pane they opened took the focus.
+func (m *Model) backToFile() {
+	b := m.b
+	if !b.panel && b != m.output || b.panelFrom == nil {
+		return
+	}
+	for _, w := range m.windows() {
+		if w == b.panelFrom && w.b != b {
+			m.focus(w)
+			return
+		}
+	}
+}
+
 // split shows the focused window's buffer in a new window beside it
 // (vertical) or below it, and focuses the new one, as Helix does.
 func (m *Model) split(vertical bool) {

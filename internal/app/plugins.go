@@ -561,11 +561,15 @@ func (m *Model) panelBuffer(name, txt string) *buffer {
 		b.panelFrom = m.win
 	}
 	if !m.visible(b) {
+		// A new pane takes the focus, unless it opens while keys are
+		// being typed into another, where they would land in the pane.
 		focused, current := m.win, m.b
 		m.split(false)
 		m.showOnly(b)
-		m.focus(focused)
-		m.b = current
+		if current.ed.Mode().Insert {
+			m.focus(focused)
+			m.b = current
+		}
 	}
 	return b
 }

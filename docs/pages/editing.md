@@ -110,6 +110,11 @@ between windows, `q` closes one, `o` keeps only the current one.
 shorter, a column or row at a time (`10 ctrl+w >` for ten), and `=`
 makes all windows the same size again. Sizes keep their proportions when
 the terminal resizes.
+A pane hang opens, such as a command's output, the agent's pane, a
+plugin's panel or the debugger's, takes the focus; `ctrl+w k` goes back.
+One that opens while you type in insert mode leaves the focus with you.
+Commands about the file, such as `:debug-test`, used in such a pane act
+on the file it was opened from.
 `:bn` and `:bp` switch buffers, `space b` picks one, and `:bc` closes
 it. `:set bufferline multiple` lists the open buffers on the top
 row while more than one is open; click one to show it.
