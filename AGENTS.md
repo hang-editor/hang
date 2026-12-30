@@ -77,6 +77,11 @@ golden frames and generated pages fail elsewhere, and a test at the root
 - Golden frames (`internal/app/testdata`): update with
   `go test ./internal/app -run TestFrames/<name> -update` and look at the
   diff.
+- `FuzzKeys` (`internal/editor/fuzz_test.go`) presses random keys and
+  checks the selections stay valid; after changing commands, run
+  `go test ./internal/editor -run '^$' -fuzz FuzzKeys -fuzztime 2m`. A
+  failing input it writes to `testdata/fuzz/FuzzKeys` is committed with
+  the fix, so plain `go test` keeps checking it.
 - The Helix oracle test (`internal/editor/helix_test.go`) compares with
   `testdata/helix_expected.json`, recorded from real Helix by
   `tools/helix-oracle/oracle.py`. Where hang deliberately binds a key

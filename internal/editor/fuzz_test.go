@@ -1,0 +1,102 @@
+package editor
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
+
+// fuzzKeys are the keys FuzzKeys presses: every printable key, so most of
+// the keymap and every menu is reached, and the named and modified keys
+// that are bound.
+var fuzzKeys = func() []string {
+	var ks []string
+	for r := '!'; r <= '~'; r++ {
+		ks = append(ks, string(r))
+	}
+	ks = append(ks, "space", "esc", "enter", "backspace", "delete", "tab", "shift+tab",
+		"left", "right", "up", "down", "home", "end", "pgup", "pgdown",
+		"ctrl+a", "ctrl+b", "ctrl+c", "ctrl+d", "ctrl+e", "ctrl+f", "ctrl+i", "ctrl+k", "ctrl+o",
+		"ctrl+r", "ctrl+s", "ctrl+u", "ctrl+v", "ctrl+w", "ctrl+x", "alt+.", "alt+;", "alt+o",
+		"alt+i", "alt+n", "alt+p", "alt+s", "alt+-", "alt+_", "alt+(", "alt+)", "alt+c", "alt+C",
+		"alt+d", "alt+J", "alt+K", "alt+u", "alt+U", "alt+`", "alt+:", "alt+,", "alt+x", "é", "日")
+	return ks
+}()
+
+// FuzzKeys presses keys on a text and checks after every key that the
+// editor did not panic and that its selections lie within the text, on
+// boundaries between characters.
+func FuzzKeys(f *testing.F) {
+	f.Add("one two\nthree four\n", []byte("wwdxyp"))
+	f.Add("a\tb\n日本語 é\n\n", []byte{0x10, 0x49, 0x5e, 0x61, 0x62})
+	f.Add("fn main() {\n\tprintln(\"hi\")\n}\n", []byte("mi(%s.c"))
+	f.Fuzz(func(t *testing.T, s string, presses []byte) {
+		if !utf8.ValidString(s) || len(s) > 2000 || len(presses) > 200 {
+			t.Skip()
+		}
+		e := NewHelix(s)
+		var pressed []string
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatalf("panic after %q on %q: %v", pressed, s, r)
+			}
+		}()
+		digits := 0
+		for _, b := range presses {
+			k := fuzzKeys[int(b)%len(fuzzKeys)]
+			// Counts stay below 100: a count of millions makes as many
+			// lines or cursors, which is slow, not wrong.
+			if len(k) == 1 && k[0] >= '0' && k[0] <= '9' {
+				if digits++; digits > 2 {
+					continue
+				}
+			} else {
+				digits = 0
+			}
+			pressed = append(pressed, k)
+			e.HandleKey(k)
+			e.TakeEffects()
+			if err := checkSelection(e); err != nil {
+				t.Fatalf("after %q on %q: %v", strings.Join(pressed, " "), s, err)
+			}
+		}
+	})
+}
+
+func checkSelection(e *Editor) error {
+	sel, txt := e.Selection(), e.Text()
+	if len(sel.Ranges) == 0 {
+		return fmt.Errorf("no selection")
+	}
+	if sel.Primary < 0 || sel.Primary >= len(sel.Ranges) {
+		return fmt.Errorf("primary %d of %d ranges", sel.Primary, len(sel.Ranges))
+	}
+	str := txt.String()
+	for _, r := range sel.Ranges {
+		for _, p := range []int{r.Anchor, r.Head} {
+			if p < 0 || p > len(str) {
+				return fmt.Errorf("range %+v outside the text of %d bytes", r, len(str))
+			}
+			if p < len(str) && !utf8.RuneStart(str[p]) {
+				return fmt.Errorf("range %+v inside a character", r)
+			}
+		}
+	}
+	return nil
+}
+
+// Deleting forward in insert mode keeps a selection that ends after a
+// wide character on a character boundary.
+func TestDeleteForwardKeepsWideCharacters(t *testing.T) {
+	e := NewHelix("本語")
+	for _, k := range []string{"i", "left", "delete"} {
+		e.HandleKey(k)
+	}
+	if got := e.Text().String(); got != "語" {
+		t.Fatalf("text %q", got)
+	}
+	if r := e.Selection().PrimaryRange(); r.From() != 0 || r.To() != len("語") {
+		t.Errorf("selection %+v, want it around 語", r)
+	}
+}

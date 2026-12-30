@@ -93,7 +93,14 @@ func (e *Editor) deleteInsert(f func(t text.Rope, r text.Range) (int, int), forw
 		if forward {
 			if r.Head > r.Anchor {
 				atEnd = atEnd || to == t.Len()
-				r.Head++
+				// One grapheme further, so the range keeps its width
+				// once the text before the head is gone; at the end it
+				// goes past, onto the line ending added below.
+				if r.Head < t.Len() {
+					r.Head = text.NextGraphemeBoundary(t, r.Head)
+				} else {
+					r.Head++
+				}
 			}
 			ranges = append(ranges, r)
 		}
