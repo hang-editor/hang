@@ -67,6 +67,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
 | `hang.Pick(title, choices)` | open a picker; choosing an entry runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
+| `hang.Request(method, url, headers, body, done)` | send an HTTP request in the background; `done` gets the response |
 
 Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
 transform)` is the common case: it replaces every selection's text with
@@ -121,6 +122,22 @@ fn configure(config: hang.Config) -> hang.Config {
 
 `done` runs on the buffer that started the program, as it is when the
 program ends.
+
+`hang.Request` does the same for HTTP: `done` gets a `hang.Response`
+with `status`, `headers` (by lowercase name), `body`, and `error`, set
+when there was no answer (status 0). Requests give up after a minute.
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space I", "My IP", fn(ctx) {
+			[hang.Request("GET", "https://ifconfig.me/ip", [:], "", fn(later, res) {
+				[hang.Notify(res.body)]
+			})]
+		}),
+	])
+}
+```
 
 ### Reacting to files
 

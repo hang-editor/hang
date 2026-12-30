@@ -71,6 +71,17 @@ fn testSpawnDone() -> Result {
 	}
 }
 
+@tests.Test()
+fn testRequestDone() -> Result {
+	const effects = [hang.Request("GET", "http://localhost/", [:], "", fn(ctx, res) { [hang.Notify(res.body)] })]
+	switch effects[0] {
+	case is hang.Request:
+		return assert.equal([hang.Notify("ok")], effects[0].done(fakeContext(["", ""]), hang.Response(200, [:], "ok", "")))
+	case _:
+		return assert.equal("a hang.Request", "another effect")
+	}
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

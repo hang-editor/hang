@@ -470,8 +470,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.mouse(msg)
 	case pluginDone:
 		return m.pluginDone(msg)
-	case spawnDone:
-		return m.spawnDone(msg)
+	case answered:
+		return m.answeredPlugin(msg)
 	case lexed:
 		m.lexedResult(msg)
 	case filesListed:

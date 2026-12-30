@@ -4,6 +4,8 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
 	"os/exec"
 	"reflect"
 	"sort"
@@ -119,9 +121,9 @@ type pluginDone struct {
 
 func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd { return m.callPluginWith(c, nil) }
 
-// callPluginWith calls a plugin, with a spawned program's output as its
-// second argument when out is set.
-func (m *Model) callPluginWith(c editor.CallPlugin, out *config.Output) tea.Cmd {
+// callPluginWith calls a plugin, with an answer (a *config.Output or
+// *config.Response) as its second argument when it is set.
+func (m *Model) callPluginWith(c editor.CallPlugin, answer any) tea.Cmd {
 	p, ok := c.Plugin.(*config.Plugin)
 	if !ok || m.host == nil {
 		return nil
@@ -132,7 +134,7 @@ func (m *Model) callPluginWith(c editor.CallPlugin, out *config.Output) tea.Cmd 
 	}
 	snap := config.Snapshot{
 		Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name,
-		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.b.path, Output: out,
+		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.b.path, Answer: answer,
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := host.Call(p, snap)
@@ -188,6 +190,8 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			m.openPick(eff)
 		case config.Spawn:
 			cmds = append(cmds, m.spawn(eff))
+		case config.Request:
+			cmds = append(cmds, m.request(eff))
 		case config.Execute:
 			if !m.b.ed.Mode().Insert {
 				m.b.ed.Commit() // the line may show another buffer
@@ -295,12 +299,13 @@ func (m *Model) syncHooks() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// spawnDone is a program a plugin spawned, ended.
-type spawnDone struct {
-	spawn config.Spawn
-	out   config.Output
-	b     *buffer
-	host  *config.Host
+// answered is the answer to a plugin's Spawn or Request: done is called
+// with it.
+type answered struct {
+	done   *config.Plugin
+	answer any
+	b      *buffer
+	host   *config.Host
 }
 
 // spawn runs a plugin's program in the background, in the workspace's
@@ -313,7 +318,7 @@ func (m *Model) spawn(s config.Spawn) tea.Cmd {
 		cmd.Stdin = strings.NewReader(s.Input)
 		var stdout, stderr strings.Builder
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr
-		out := config.Output{}
+		out := &config.Output{}
 		if err := cmd.Run(); err != nil {
 			var exit *exec.ExitError
 			if errors.As(err, &exit) {
@@ -324,19 +329,54 @@ func (m *Model) spawn(s config.Spawn) tea.Cmd {
 			}
 		}
 		out.Stdout, out.Stderr = stdout.String(), stderr.String()
-		return spawnDone{s, out, b, host}
+		return answered{s.Done, out, b, host}
 	}
 }
 
-// spawnDone calls the done function of a spawned program, on the buffer
-// that spawned it, unless the config was reloaded or the buffer closed.
-func (m *Model) spawnDone(d spawnDone) tea.Cmd {
-	if d.host != m.host || m.bufferIndex(d.b) < 0 {
+// maxResponse is the most of a response body a plugin gets.
+const maxResponse = 16 << 20
+
+// request sends a plugin's HTTP request in the background; its done
+// function is called with the response.
+func (m *Model) request(r config.Request) tea.Cmd {
+	b, host := m.b, m.host
+	return func() tea.Msg {
+		resp := &config.Response{}
+		req, err := http.NewRequest(r.Method, r.URL, strings.NewReader(r.Body))
+		if err == nil {
+			for k, v := range r.Headers {
+				req.Header.Set(k, v)
+			}
+			client := http.Client{Timeout: time.Minute}
+			var res *http.Response
+			if res, err = client.Do(req); err == nil {
+				defer res.Body.Close()
+				var body []byte
+				body, err = io.ReadAll(io.LimitReader(res.Body, maxResponse))
+				resp.Status, resp.Body = res.StatusCode, string(body)
+				resp.Headers = map[string]string{}
+				for k, v := range res.Header {
+					resp.Headers[strings.ToLower(k)] = strings.Join(v, ", ")
+				}
+			}
+		}
+		if err != nil {
+			resp.Error = err.Error()
+		}
+		return answered{r.Done, resp, b, host}
+	}
+}
+
+// answeredPlugin calls the done function of a Spawn or Request on the
+// buffer that started it, unless the config was reloaded or the buffer
+// closed.
+func (m *Model) answeredPlugin(a answered) tea.Cmd {
+	if a.host != m.host || m.bufferIndex(a.b) < 0 {
 		return nil
 	}
 	var cmd tea.Cmd
-	m.on(d.b, func() {
-		cmd = m.callPluginWith(editor.CallPlugin{Plugin: d.spawn.Done, Ctx: editor.Ctx{Count: 1}}, &d.out)
+	m.on(a.b, func() {
+		cmd = m.callPluginWith(editor.CallPlugin{Plugin: a.done, Ctx: editor.Ctx{Count: 1}}, a.answer)
 	})
 	m.scroll()
 	return cmd

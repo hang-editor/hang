@@ -18,9 +18,23 @@ type Snapshot struct {
 	Count     int
 	Register  string
 	Path      string
-	// Output is passed as the second argument when set: the answer to a
-	// Spawn.
-	Output *Output
+	// Answer is passed as the second argument when set: a Spawn's
+	// *Output or a Request's *Response.
+	Answer any
+}
+
+// Request sends an HTTP request; Done gets the response.
+type Request struct {
+	Method, URL, Body string
+	Headers           map[string]string
+	Done              *Plugin
+}
+
+// Response is the answer to a Request.
+type Response struct {
+	Status      int
+	Headers     map[string]string
+	Body, Error string
 }
 
 // Output is what a spawned program printed.
@@ -95,10 +109,23 @@ func (h *Host) call(p *Plugin, s Snapshot) ([]Effect, error) {
 		return nil, err
 	}
 	args := []rt.RuntimeValue{ctx}
-	if o := s.Output; o != nil {
-		out, err := rt.MakeDataValueNamed(h.m, "hang", "Output", map[string]rt.RuntimeValue{
-			"code": rt.Int(o.Code), "stdout": rt.String(o.Stdout), "stderr": rt.String(o.Stderr),
-		})
+	if s.Answer != nil {
+		var out rt.RuntimeValue
+		var err error
+		switch a := s.Answer.(type) {
+		case *Output:
+			out, err = rt.MakeDataValueNamed(h.m, "hang", "Output", map[string]rt.RuntimeValue{
+				"code": rt.Int(a.Code), "stdout": rt.String(a.Stdout), "stderr": rt.String(a.Stderr),
+			})
+		case *Response:
+			headers := rt.Dict{}
+			for k, v := range a.Headers {
+				headers[rt.String(k)] = rt.String(v)
+			}
+			out, err = rt.MakeDataValueNamed(h.m, "hang", "Response", map[string]rt.RuntimeValue{
+				"status": rt.Int(a.Status), "headers": headers, "body": rt.String(a.Body), "error": rt.String(a.Error),
+			})
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -244,6 +271,29 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			}
 			spawn.Done.Name = "spawn " + spawn.Command[0]
 			out = append(out, spawn)
+		case "Request":
+			req := Request{Method: str(e.Lookup("method")), URL: str(e.Lookup("url")), Body: str(e.Lookup("body")),
+				Done: &Plugin{fn: e.Lookup("done"), Name: "request"}}
+			if req.Method == "" {
+				req.Method = "GET"
+			}
+			headers, ok := e.Lookup("headers").(rt.Dict)
+			if !ok {
+				return nil, fmt.Errorf("effect %d: headers is not a dict", i)
+			}
+			for k, v := range headers {
+				ks, ok1 := k.(rt.String)
+				vs, ok2 := v.(rt.String)
+				if !ok1 || !ok2 {
+					return nil, fmt.Errorf("effect %d: headers must map strings to strings", i)
+				}
+				if req.Headers == nil {
+					req.Headers = map[string]string{}
+				}
+				req.Headers[string(ks)] = string(vs)
+			}
+			req.Done.Name = "request " + req.URL
+			out = append(out, req)
 		case "Pick":
 			choices, ok := e.Lookup("choices").(rt.Array)
 			if !ok {
