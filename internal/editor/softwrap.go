@@ -73,7 +73,9 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 		space, nl bool
 		virt      int
 	}
-	var gs []gr
+	// A line has at most as many graphemes as bytes: one allocation, not
+	// a slice doubling through a long line.
+	gs := make([]gr, 0, end-start+1)
 	vi := 0
 	addVirtual := func(before int) {
 		for ; vi < len(virt) && virt[vi].At <= before; vi++ {
@@ -90,7 +92,13 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 	for len(s) > 0 {
 		var g string
 		var w int
-		g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+		if c := s[0]; c < 0x80 && c != '\r' && (len(s) == 1 || s[1] < 0x80) {
+			// ASCII followed by ASCII is a grapheme of its own, one
+			// column wide (control characters take one too, below).
+			g, s, w, state = s[:1], s[1:], 1, -1
+		} else {
+			g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+		}
 		nl := g == "\n" || g == "\r\n"
 		addVirtual(pos)
 		gs = append(gs, gr{pos, len(g), max(w, 1), g, nl || g == " " || g == "\t", nl, 0})
@@ -112,7 +120,7 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 		return g.w, g.s
 	}
 
-	var out Layout
+	out := Layout{Glyphs: make([]Glyph, 0, len(gs))}
 	if width <= 0 {
 		col := 0
 		for _, g := range gs {

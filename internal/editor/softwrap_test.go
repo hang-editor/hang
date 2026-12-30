@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -73,5 +74,19 @@ func TestLayoutLineVirtualTextWraps(t *testing.T) {
 	row, col := l.visualRowCol(5)
 	if p := l.PosAt(row, col); p != 5 {
 		t.Errorf("posAt(visualRowCol(5)) = %d", p)
+	}
+}
+
+// The ASCII shortcut keeps graphemes whole: a letter with a combining
+// mark after it, and a CRLF line break, are one grapheme each.
+func TestLayoutGraphemesAfterASCII(t *testing.T) {
+	r := text.NewRope("ae\u0301x\r\n")
+	var got []string
+	for _, g := range LayoutLine(r, 0, 0, 4).Glyphs {
+		got = append(got, r.Slice(g.Pos, g.Pos+g.Len))
+	}
+	want := []string{"a", "e\u0301", "x", "\r\n"}
+	if !slices.Equal(got, want) {
+		t.Errorf("graphemes %q, want %q", got, want)
 	}
 }
