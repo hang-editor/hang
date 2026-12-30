@@ -4,6 +4,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 	"errors"
 	"fmt"
+	"os/exec"
 	"reflect"
 	"sort"
 	"strings"
@@ -116,7 +117,11 @@ type pluginDone struct {
 	host    *config.Host
 }
 
-func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd {
+func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd { return m.callPluginWith(c, nil) }
+
+// callPluginWith calls a plugin, with a spawned program's output as its
+// second argument when out is set.
+func (m *Model) callPluginWith(c editor.CallPlugin, out *config.Output) tea.Cmd {
 	p, ok := c.Plugin.(*config.Plugin)
 	if !ok || m.host == nil {
 		return nil
@@ -127,7 +132,7 @@ func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd {
 	}
 	snap := config.Snapshot{
 		Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name,
-		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.b.path,
+		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.b.path, Output: out,
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := host.Call(p, snap)
@@ -181,6 +186,8 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
 		case config.Pick:
 			m.openPick(eff)
+		case config.Spawn:
+			cmds = append(cmds, m.spawn(eff))
 		case config.Execute:
 			if !m.b.ed.Mode().Insert {
 				m.b.ed.Commit() // the line may show another buffer
@@ -286,4 +293,51 @@ func (m *Model) syncHooks() tea.Cmd {
 		}
 	}
 	return tea.Batch(cmds...)
+}
+
+// spawnDone is a program a plugin spawned, ended.
+type spawnDone struct {
+	spawn config.Spawn
+	out   config.Output
+	b     *buffer
+	host  *config.Host
+}
+
+// spawn runs a plugin's program in the background, in the workspace's
+// folder; its done function is called with the output when it ends.
+func (m *Model) spawn(s config.Spawn) tea.Cmd {
+	b, host, dir := m.b, m.host, m.opts.Root
+	return func() tea.Msg {
+		cmd := exec.Command(s.Command[0], s.Command[1:]...)
+		cmd.Dir = dir
+		cmd.Stdin = strings.NewReader(s.Input)
+		var stdout, stderr strings.Builder
+		cmd.Stdout, cmd.Stderr = &stdout, &stderr
+		out := config.Output{}
+		if err := cmd.Run(); err != nil {
+			var exit *exec.ExitError
+			if errors.As(err, &exit) {
+				out.Code = exit.ExitCode()
+			} else {
+				out.Code = -1
+				stderr.WriteString(err.Error())
+			}
+		}
+		out.Stdout, out.Stderr = stdout.String(), stderr.String()
+		return spawnDone{s, out, b, host}
+	}
+}
+
+// spawnDone calls the done function of a spawned program, on the buffer
+// that spawned it, unless the config was reloaded or the buffer closed.
+func (m *Model) spawnDone(d spawnDone) tea.Cmd {
+	if d.host != m.host || m.bufferIndex(d.b) < 0 {
+		return nil
+	}
+	var cmd tea.Cmd
+	m.on(d.b, func() {
+		cmd = m.callPluginWith(editor.CallPlugin{Plugin: d.spawn.Done, Ctx: editor.Ctx{Count: 1}}, &d.out)
+	})
+	m.scroll()
+	return cmd
 }

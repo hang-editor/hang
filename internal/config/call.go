@@ -18,6 +18,22 @@ type Snapshot struct {
 	Count     int
 	Register  string
 	Path      string
+	// Output is passed as the second argument when set: the answer to a
+	// Spawn.
+	Output *Output
+}
+
+// Output is what a spawned program printed.
+type Output struct {
+	Code           int
+	Stdout, Stderr string
+}
+
+// Spawn runs a program; Done gets its output.
+type Spawn struct {
+	Command []string
+	Input   string
+	Done    *Plugin
 }
 
 // Effect is something a plugin asked for, converted to Go.
@@ -78,7 +94,17 @@ func (h *Host) call(p *Plugin, s Snapshot) ([]Effect, error) {
 	if err != nil {
 		return nil, err
 	}
-	answer, err := callSafely(h.m, p.fn, ctx)
+	args := []rt.RuntimeValue{ctx}
+	if o := s.Output; o != nil {
+		out, err := rt.MakeDataValueNamed(h.m, "hang", "Output", map[string]rt.RuntimeValue{
+			"code": rt.Int(o.Code), "stdout": rt.String(o.Stdout), "stderr": rt.String(o.Stderr),
+		})
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, out)
+	}
+	answer, err := callSafely(h.m, p.fn, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -203,6 +229,21 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			out = append(out, Run{Command: str(e.Lookup("command"))})
 		case "Execute":
 			out = append(out, Execute{Line: str(e.Lookup("line"))})
+		case "Spawn":
+			list, ok := e.Lookup("command").(rt.Array)
+			if !ok || len(list) == 0 {
+				return nil, fmt.Errorf("effect %d: command is not a list with the program first", i)
+			}
+			spawn := Spawn{Input: str(e.Lookup("input")), Done: &Plugin{fn: e.Lookup("done"), Name: "spawn"}}
+			for _, a := range list {
+				s, ok := a.(rt.String)
+				if !ok {
+					return nil, fmt.Errorf("effect %d: command lists a %s, not a String", i, rt.TypeName(a))
+				}
+				spawn.Command = append(spawn.Command, string(s))
+			}
+			spawn.Done.Name = "spawn " + spawn.Command[0]
+			out = append(out, spawn)
 		case "Pick":
 			choices, ok := e.Lookup("choices").(rt.Array)
 			if !ok {

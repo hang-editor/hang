@@ -272,7 +272,7 @@ data Config { bindings: [Bind], servers: [LanguageServer], theme: Theme, options
 Plugins have full rights, as in Neovim. They may import `os`, read and write files and start processes, and hang does not ask for permission. Two rules keep the editor working:
 
 - **Never take the terminal.** A plugin that calls `os.terminal()` or writes to standard output breaks the screen. Plugins show things through effects such as `Notify`, `Pick` and panels.
-- **Long work is an effect.** Waiting for a process or the network inside a command holds up every other plugin, because one VM runs one call at a time. `hang.Spawn` and `hang.Request` run the work in Go and deliver the answer as an event.
+- **Long work is an effect.** Waiting for a process or the network inside a command holds up every other plugin, because one VM runs one call at a time. `hang.Spawn` and `hang.Request` run the work in Go and deliver the answer as an event. **Built (API 0.12.0):** `hang.Spawn(command, input, done)` runs a program (no shell; `["sh", "-c", ...]` for one) in the workspace's folder with `input` on stdin, and calls `done(ctx, output)` on the buffer that spawned it, with a fresh context, once it exits; `hang.Output` has the exit code (-1 when it could not start, the reason in `stderr`), `stdout` and `stderr`. The answer is dropped when the config was reloaded or the buffer closed. No timeout or cancelling yet. `hang.Request` is not built.
 
 How hang stays responsive:
 

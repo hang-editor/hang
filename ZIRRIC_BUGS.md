@@ -116,3 +116,37 @@ The same text opened under the URI of an existing file (`hang.zirr`) gets
 correct diagnostics at the right places, for unknown names and syntax
 errors alike. So a new Zirric file shows only this error until it is
 written.
+
+## A line starting with `[` indexes the expression on the line before
+
+**Found:** 2026-12-30, while testing `hang.Spawn`.
+
+```zirric
+import fmt
+import os
+
+fn pair() -> [String] {
+	const first = ["a", "b"][0]
+	["x", first]
+}
+
+fmt.fprintln(os.stdout(), pair()[1])
+```
+
+Expected: the second line of `pair` is a list literal, the function's
+result, and the program prints `a`.
+
+Actual: the list is read as a subscript of the line before:
+
+```text
+Error: nl/nl.zirr:6:2: unclosed [: expected ], found "," at 6:6
+```
+
+With a one-element list, `const sel = ctx.selections()[0]` followed by
+`[hang.Notify("x")]` on the next line, there is no error at all: the
+second line becomes `[0][hang.Notify("x")]`, and the failure only shows
+later, far from the cause. A list literal is the natural way to end a
+function body in Zirric (`fn(ctx) { [effect] }`), so a subscript should
+not continue across a line break, as a call's `(` does not in Go.
+
+Workaround: `return [...]`, or no `const` line directly before it.

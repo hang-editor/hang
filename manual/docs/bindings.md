@@ -66,6 +66,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Run(command)` | run a built-in command by name |
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
 | `hang.Pick(title, choices)` | open a picker; choosing an entry runs its function |
+| `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
 
 Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
 transform)` is the common case: it replaces every selection's text with
@@ -96,6 +97,30 @@ fn configure(config: hang.Config) -> hang.Config {
 	])
 }
 ```
+
+### Running programs
+
+A command that waits for a program holds up the editor. `hang.Spawn`
+runs it in the background instead, in the workspace's folder, with
+`input` on its standard input. When it ends, `done` gets the context of
+that moment and a `hang.Output` with `code`, `stdout` and `stderr` (code
+-1 when it could not start):
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space S", "Sort the selection", fn(ctx) {
+			const text = ctx.text(ctx.selections()[0])
+			return [hang.Spawn(["sort"], text, fn(later, out) {
+				hang.replaceEach(later, fn(s) { out.stdout })
+			})]
+		}),
+	])
+}
+```
+
+`done` runs on the buffer that started the program, as it is when the
+program ends.
 
 ### Reacting to files
 

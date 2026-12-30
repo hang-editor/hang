@@ -60,6 +60,17 @@ fn testOn() -> Result {
 	return assert.equal([hang.Notify("saved")], hook.run(fakeContext(["", ""])))
 }
 
+@tests.Test()
+fn testSpawnDone() -> Result {
+	const effects = [hang.Spawn(["echo"], "", fn(ctx, out) { [hang.Notify(out.stdout)] })]
+	switch effects[0] {
+	case is hang.Spawn:
+		return assert.equal([hang.Notify("hi")], effects[0].done(fakeContext(["", ""]), hang.Output(0, "hi", "")))
+	case _:
+		return assert.equal("a hang.Spawn", "another effect")
+	}
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

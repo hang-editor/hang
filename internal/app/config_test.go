@@ -338,3 +338,37 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestSpawn(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space o", "Sort", fn(ctx) {
+			const sel = ctx.selections()[0]
+			return [hang.Spawn(["sort"], ctx.text(sel), fn(later, out) { hang.replaceEach(later, fn(s) { out.stdout }) })]
+		}),
+		hang.Binding(hang.normal, "space e", "Fail", fn(ctx) {
+			[hang.Spawn(["sh", "-c", "echo oops >&2; exit 3"], "", fn(later, out) {
+				if out.code == 3 { [hang.Notify("failed: " + strings.trim(out.stderr))] } else { [hang.Notify("other")] }
+			})]
+		}),
+		hang.Binding(hang.normal, "space n", "Missing", fn(ctx) {
+			[hang.Spawn(["hang-no-such-program"], "", fn(later, out) {
+				if out.code == -1 { [hang.Notify("could not start")] } else { [hang.Notify("started?")] }
+			})]
+		}),
+	])
+}
+`), "b\na\nc\n")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	d.press("%")
+	d.press("space o")
+	d.until("the sorted text", func() bool { return m.b.ed.Text().String() == "a\nb\nc\n" })
+	d.press("space e")
+	d.until("the failure", func() bool { return m.message == "failed: oops" })
+	d.press("space n")
+	d.until("the missing program", func() bool { return m.message == "could not start" })
+}
