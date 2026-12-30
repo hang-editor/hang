@@ -15,7 +15,7 @@ project.
 
 - **Helix's keys.** Normal, insert and select mode, multiple cursors,
   `space` and `g` menus, text objects, registers and macros, folding,
-  the mouse. `hang --tutor` teaches them in a few minutes.
+  auto-pairs, the mouse. `hang --tutor` teaches them in a few minutes.
 - **Language servers.** Completion, hover, go to definition, references,
   rename, code actions, diagnostics, formatting, inlay hints, semantic
   highlighting, call trees and more. Over 50 servers, from Go, Rust and
@@ -26,9 +26,13 @@ project.
 - **Git and programs at hand.** Changes in the gutter, staging hunks,
   committing, inline blame; output panes for the commands you run, and
   terminals in a window.
+- **Picks up where you left off.** Files open where the cursor was,
+  `hang --restore` brings back the files and splits you had, and unsaved
+  changes survive a crash.
 - **A configuration you can test, and plugins that do things.** Bindings,
   servers, options and themes are Zirric values, so `zirric test` checks
-  your config like any other code. Plugins react to files being opened
+  your config like any other code; the status line, a bufferline,
+  relative numbers, indent guides and visible whitespace are options. Plugins react to files being opened
   and saved, run programs and web requests in the background, show
   pickers and panes, and bring modes of their own.
 
