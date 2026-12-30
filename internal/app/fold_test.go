@@ -61,7 +61,7 @@ func TestFoldsWithSoftWrap(t *testing.T) {
 		t.Fatal(err)
 	}
 	sized(m, 40, 4)
-	press(m, ": " + keysOfText("set soft-wrap.enable true") + " enter z a j")
+	press(m, ": "+keysOfText("set soft-wrap.enable true")+" enter z a j")
 	rows := strings.Split(frame(m), "\n")
 	if !strings.Contains(rows[0], "head ⋯ 3 lines") || !strings.Contains(rows[1], "5 ") {
 		t.Errorf("rows:\n%s", strings.Join(rows, "\n"))

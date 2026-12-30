@@ -41,7 +41,8 @@ go run ./tools/docgen                      # after changing keys, commands or bu
 ```
 
 Run the whole suite before committing, not just the package you changed:
-golden frames and generated pages fail elsewhere.
+golden frames and generated pages fail elsewhere, and a test at the root
+(`format_test.go`) fails for any Go file `gofmt` would change.
 
 ## Tests
 

@@ -59,8 +59,8 @@ var options = map[string]option{
 			b.hintsAsked = -1
 		}
 	}),
-	"scrolloff":  intOption(func(m *Model) *int { return &m.scrolloff }, 0, 1000),
-	"text-width": intOption(func(m *Model) *int { return &m.textWidth }, 1, 10000),
+	"scrolloff":   intOption(func(m *Model) *int { return &m.scrolloff }, 0, 1000),
+	"text-width":  intOption(func(m *Model) *int { return &m.textWidth }, 1, 10000),
 	"key-timeout": intOption(func(m *Model) *int { return &m.keyTimeout }, 0, 60000),
 	"rulers": {
 		get: func(m *Model) string {

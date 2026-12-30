@@ -8,9 +8,9 @@ import (
 func TestLogOpen(t *testing.T) {
 	m := New("a.txt", "text", Options{})
 	sized(m, 80, 10)
-	press(m, ": n o p e enter")      // an error
+	press(m, ": n o p e enter")           // an error
 	press(m, ": e c h o space h i enter") // a message
-	press(m, "j j")                   // no message: nothing logged
+	press(m, "j j")                       // no message: nothing logged
 	press(m, ": l o g - o p e n enter")
 	got := m.b.ed.Text().String()
 	if m.b.title != "[log] messages" || !strings.Contains(got, `error: no command "nope"`) || !strings.Contains(got, "  hi\n") {
