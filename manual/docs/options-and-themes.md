@@ -61,7 +61,7 @@ Each window's status line is made of elements, listed in the
 | `diagnostics` | the numbers of errors and warnings |
 | `selections` | which selection is the primary one, with several |
 | `primary-selection-length` | the characters in the primary selection |
-| `file-encoding`, `file-line-ending`, `file-type` | the encoding (when not UTF-8), `LF` or `CRLF`, the language |
+| `file-encoding`, `file-line-ending`, `file-type` | the encoding (when not UTF-8), `LF`, `CRLF` or `CR`, the language |
 | `position`, `position-percentage`, `total-line-numbers` | line and column, how far down, the number of lines |
 | `version-control` | the git branch checked out where the file is (the short commit when none is) |
 
@@ -85,6 +85,12 @@ hang follows the `.editorconfig` files above each file it opens:
 `end_of_line` its line breaks, `trim_trailing_whitespace` and
 `insert_final_newline` tidy it on save, `max_line_length` adds a ruler
 at that column, and `charset` says how the file is encoded.
+
+Line breaks are line feeds (`lf`), carriage return and line feed
+(`crlf`), or the classic Mac carriage returns alone (`cr`), which hang
+also recognises in a file that has no line feed at all. `:line-ending`
+shows them, and `:line-ending crlf` changes them; the status line names
+them.
 
 ## Encodings
 

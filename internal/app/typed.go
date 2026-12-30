@@ -608,22 +608,33 @@ func clipboardName(c editor.Clipboard) string {
 func (m *Model) lineEndingCommand(arg string) {
 	ed := m.b.ed
 	if arg == "" {
-		if ed.LineEnding() == "\r\n" {
+		switch {
+		case m.b.cr:
+			m.message = "cr"
+		case ed.LineEnding() == "\r\n":
 			m.message = "crlf"
-		} else {
+		default:
 			m.message = "line feed"
 		}
 		return
 	}
 	var nl string
+	cr := false
 	switch a := strings.ToLower(arg); {
 	case strings.HasPrefix(a, "crlf"):
 		nl = "\r\n"
 	case strings.HasPrefix(a, "lf"):
 		nl = "\n"
+	case a == "cr":
+		// Held as line feeds, written as carriage returns.
+		nl, cr = "\n", true
 	default:
-		m.fail("invalid line ending")
+		m.fail("invalid line ending: lf, crlf or cr")
 		return
+	}
+	if cr != m.b.cr {
+		m.b.cr = cr
+		m.b.saved = -1 // the file changes on the next write
 	}
 	ed.SetLineEnding(nl)
 	t := ed.Text()

@@ -93,11 +93,11 @@ func configure(b *buffer) {
 	b.ed.SetCommentTokens(tokens)
 }
 
-// lineEnding is the line break end_of_line asks for, or "" (detect it).
-// "cr" alone is not supported.
+// lineEnding is the line break end_of_line asks for in the buffer, or ""
+// (detect it). A "cr" file holds line feeds in its buffer (fromCR).
 func lineEnding(p editorconfig.Properties) string {
 	switch p["end_of_line"] {
-	case "lf":
+	case "lf", "cr":
 		return "\n"
 	case "crlf":
 		return "\r\n"
@@ -149,3 +149,21 @@ func (m *Model) fixWhitespace(b *buffer) {
 	}
 	b.ed.Commit()
 }
+
+// fromCR turns the lone carriage returns of a file with classic Mac line
+// breaks into line feeds, which the buffer's lines break at, and reports
+// whether it did. A file has them when end_of_line says "cr", or, with
+// no end_of_line, when it has carriage returns and no line feed at all.
+func fromCR(s, eol string) (string, bool) {
+	switch {
+	case eol == "cr":
+	case eol == "" && strings.Contains(s, "\r") && !strings.Contains(s, "\n"):
+	default:
+		return s, false
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n"), true
+}
+
+// toCR turns the buffer's line feeds back into the file's carriage
+// returns.
+func toCR(s string) string { return strings.ReplaceAll(s, "\n", "\r") }

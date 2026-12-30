@@ -73,7 +73,7 @@ var commandDocs = []commandGroup{
 		{[]string{"goto", "g"}, "line", "Go to a line."},
 		{[]string{"earlier", "ear"}, "[n|period]", "Go back n steps in the order the changes were made, across undo branches, or to the text as it was a time period ago, as 5m, 1h30m or 2d."},
 		{[]string{"later", "lat"}, "[n|period]", "Go forward n steps in the order the changes were made, or a time period, as 5m."},
-		{[]string{"line-ending"}, "[lf or crlf]", "Show or change the buffer's line ending."},
+		{[]string{"line-ending"}, "[lf, crlf or cr]", "Show or change the buffer's line ending; cr is the classic Mac one."},
 		{[]string{"indent-style"}, "[tabs or 1-8]", "Show or change the buffer's indentation."},
 		{[]string{"encoding"}, "[name]", "Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le, utf-16be or an older one, as windows-1252 or shift_jis."},
 		{[]string{"reopen-encoding"}, "<name>", "Read the buffer's file again in another encoding, for a file that opened garbled; :reload keeps it."},

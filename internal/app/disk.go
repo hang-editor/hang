@@ -124,6 +124,7 @@ func (m *Model) reload(b *buffer) error {
 	}
 	b.stamp = stampOf(b.path)
 	b.encoding = enc
+	contents, b.cr = fromCR(contents, b.config["end_of_line"])
 	b.ed.Commit()
 	old := b.ed.Text().String()
 	if old != contents {

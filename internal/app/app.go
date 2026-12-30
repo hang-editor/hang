@@ -313,6 +313,9 @@ type buffer struct {
 	// charset is the encoding :reopen-encoding read the file in, which
 	// :reload keeps, over the .editorconfig's.
 	charset string
+	// cr says the file breaks lines with lone carriage returns, held as
+	// line feeds in the buffer and written back as they were.
+	cr bool
 
 	// Changes against git: base is the file's text in HEAD, or nil.
 	baseState int
@@ -471,12 +474,14 @@ func (m *Model) openFile(path string) (*buffer, error) {
 			return b, nil
 		}
 	}
-	contents, enc, exists, err := readFile(path, m.editorConfig(path)["charset"])
+	ec := m.editorConfig(path)
+	contents, enc, exists, err := readFile(path, ec["charset"])
 	if err != nil {
 		return nil, err
 	}
+	contents, cr := fromCR(contents, ec["end_of_line"])
 	b := m.addBuffer(path, contents)
-	b.encoding = enc
+	b.encoding, b.cr = enc, cr
 	if !exists {
 		m.message = "[new file]"
 	}
@@ -1057,7 +1062,11 @@ func (m *Model) write(args []string) bool {
 	m.b.ed.Commit()
 	m.fixWhitespace(m.b)
 	_, statErr := os.Stat(m.b.path)
-	data, err := encode(m.b.ed.Text().String(), m.b.encoding)
+	contents := m.b.ed.Text().String()
+	if m.b.cr {
+		contents = toCR(contents)
+	}
+	data, err := encode(contents, m.b.encoding)
 	if err != nil {
 		m.fail(err.Error())
 		return false

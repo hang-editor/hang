@@ -104,6 +104,9 @@ func (m *Model) statusText(el string, w *window, focused bool) string {
 			return e
 		}
 	case "file-line-ending":
+		if b.cr {
+			return "CR"
+		}
 		if b.ed.LineEnding() == "\r\n" {
 			return "CRLF"
 		}

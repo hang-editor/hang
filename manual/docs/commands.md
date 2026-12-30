@@ -75,7 +75,7 @@ with its name when it takes arguments.
 | `:goto line` | `:g` | Go to a line. |
 | `:earlier [n\|period]` | `:ear` | Go back n steps in the order the changes were made, across undo branches, or to the text as it was a time period ago, as 5m, 1h30m or 2d. |
 | `:later [n\|period]` | `:lat` | Go forward n steps in the order the changes were made, or a time period, as 5m. |
-| `:line-ending [lf or crlf]` |  | Show or change the buffer's line ending. |
+| `:line-ending [lf, crlf or cr]` |  | Show or change the buffer's line ending; cr is the classic Mac one. |
 | `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
 | `:encoding [name]` |  | Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le, utf-16be or an older one, as windows-1252 or shift_jis. |
 | `:reopen-encoding <name>` |  | Read the buffer's file again in another encoding, for a file that opened garbled; :reload keeps it. |

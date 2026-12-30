@@ -178,3 +178,64 @@ func TestReopenEncoding(t *testing.T) {
 		t.Errorf("typo: %q", m.message)
 	}
 }
+
+// Classic Mac line breaks: lone carriage returns are lines in the buffer
+// and carriage returns again in the file.
+func TestCRLineEndings(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"mac.txt": "one\rtwo\r", "mixed.txt": "a\rb\nc\n"})
+	path := filepath.Join(dir, "mac.txt")
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 8)
+	if got := m.b.ed.Text().String(); got != "one\ntwo\n" || !m.b.cr {
+		t.Fatalf("read %q (cr %v)", got, m.b.cr)
+	}
+	if !strings.Contains(frame(m), "CR") {
+		t.Errorf("the status line does not say CR:\n%s", frame(m))
+	}
+	press(m, ": "+keysOfText("line-ending")+" enter")
+	if m.message != "cr" {
+		t.Errorf(":line-ending: %q", m.message)
+	}
+	press(m, "o t h r e e esc : "+keysOfText("w")+" enter")
+	if data, _ := os.ReadFile(path); string(data) != "one\rthree\rtwo\r" {
+		t.Errorf("saved %q (%s)", data, m.message)
+	}
+	// :line-ending lf changes the file on the next write.
+	press(m, ": "+keysOfText("line-ending lf")+" enter")
+	if !m.b.ed.Modified(m.b.saved) {
+		t.Error("changing the line ending left the buffer unmodified")
+	}
+	press(m, ": "+keysOfText("w")+" enter")
+	if data, _ := os.ReadFile(path); string(data) != "one\nthree\ntwo\n" {
+		t.Errorf("saved as lf: %q", data)
+	}
+	// A file with line feeds keeps its lone carriage returns as text.
+	mixed := filepath.Join(dir, "mixed.txt")
+	m2, err := Open([]string{mixed}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m2.b.ed.Text().String(); got != "a\rb\nc\n" || m2.b.cr {
+		t.Errorf("mixed: %q (cr %v)", got, m2.b.cr)
+	}
+}
+
+func TestFromCR(t *testing.T) {
+	for _, tc := range []struct {
+		in, eol, out string
+		cr           bool
+	}{
+		{"a\rb\r", "", "a\nb\n", true},
+		{"a\rb\n", "", "a\rb\n", false},
+		{"a\r\nb\rc", "cr", "a\nb\nc", true}, // .editorconfig says so
+		{"a\rb\r", "lf", "a\rb\r", false},
+		{"plain", "", "plain", false},
+	} {
+		if out, cr := fromCR(tc.in, tc.eol); out != tc.out || cr != tc.cr {
+			t.Errorf("%q (%q): %q %v", tc.in, tc.eol, out, cr)
+		}
+	}
+}
