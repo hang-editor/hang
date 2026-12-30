@@ -102,12 +102,8 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if b := cfg.Bindings[2]; b.Mode != "normal" || b.Keys != "space n" || b.Command != "buffer-next" {
 		t.Errorf("first binding: %+v", b)
 	}
-	commit := cfg.Bindings[3]
-	if commit.Plugin == nil || commit.Keys != "space v" || commit.Help != ":commit" {
+	if commit := cfg.Bindings[3]; commit.Keys != "space v" || commit.Command != "commit" || len(commit.Args) != 0 {
 		t.Fatalf("second binding: %+v", commit)
-	}
-	if r := call(t, h, commit.Plugin, snapshot("#[x|]#")); r.Err != nil || !reflect.DeepEqual(r.Effects, []Effect{Execute{Line: "commit"}}) {
-		t.Errorf("space v: %+v", r)
 	}
 	up := cfg.Bindings[4]
 	if up.Plugin == nil || up.Help != "Uppercase selections" {
@@ -140,7 +136,7 @@ fn effects(ctx: hang.Context) -> [hang.Effect] {
 	return [
 		hang.Notify(ctx.mode + " " + ctx.text(first) + " " + strings.repeat("I", ctx.count)),
 		hang.Select([hang.Span(4, 2)]),
-		hang.Run("delete-selection"),
+		hang.Run(hang.DeleteSelection()),
 	]
 }
 `)))
@@ -156,7 +152,7 @@ fn effects(ctx: hang.Context) -> [hang.Effect] {
 	if r.Err != nil {
 		t.Fatal(r.Err)
 	}
-	want := []Effect{Notify{"normal ab III"}, Select{[]text.Range{{Anchor: 4, Head: 2}}}, Run{"delete-selection"}}
+	want := []Effect{Notify{"normal ab III"}, Select{[]text.Range{{Anchor: 4, Head: 2}}}, Run{Command: "delete-selection"}}
 	if !reflect.DeepEqual(r.Effects, want) {
 		t.Errorf("effects %+v", r.Effects)
 	}

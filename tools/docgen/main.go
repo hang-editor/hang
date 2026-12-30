@@ -1,6 +1,7 @@
 // Command docgen writes the docs' generated pages, keys.md from hang's
-// default keymaps and commands.md from its command table:
-// go run ./tools/docgen (from the repository root).
+// default keymaps and commands.md from its command table, and
+// commands.zirr, the hang module's command types: go run ./tools/docgen
+// (from the repository root).
 package main
 
 import (
@@ -33,6 +34,10 @@ func main() {
 		os.Exit(1)
 	}
 	pages["language-servers.md"] = table
+	if err := os.WriteFile("commands.zirr", []byte(app.CommandTypes()), 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, "docgen:", err)
+		os.Exit(1)
+	}
 	for name, page := range pages {
 		if err := os.WriteFile(filepath.Join(*dir, name), []byte(page), 0o644); err != nil {
 			fmt.Fprintln(os.Stderr, "docgen:", err)

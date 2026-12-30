@@ -76,8 +76,8 @@ fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(hang.apply(config, hang.defaults), [
 		hang.Theme("tokyonight", [:]),
 		hang.Options(["scrolloff": 5, "soft-wrap.enable": false]),
-		hang.Command(hang.normal, "space n", "buffer-next"),
-		hang.execute(hang.normal, "space v", "commit"),
+		hang.Key(hang.normal, "space n", hang.BufferNext()),
+		hang.Key(hang.normal, "space v", hang.Commit("")),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
 }
@@ -103,7 +103,7 @@ A change is one of these:
 |---|---|
 | `hang.Theme(name, [role: color, …])` | start from a built-in theme (`""` keeps it) and change colors of its roles |
 | `hang.Options([name: value, …])` | set options |
-| `hang.Command(…)`, `hang.execute(…)`, `hang.Binding(…)`, `hang.Unbind(…)` | bind keys, or unbind them |
+| `hang.Key(…)`, `hang.Binding(…)`, `hang.Unbind(…)` | bind keys to a command or a function, or unbind them |
 | `hang.On(event, run)` | run a function when a file is opened or saved |
 | `hang.Settings(server, [name: value, …])` | change a language server's settings |
 | `hang.AutoFormat(server, enabled)` | format before writing with a language server, or not |

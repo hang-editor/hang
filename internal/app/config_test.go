@@ -44,9 +44,9 @@ const plugins = `
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.Config([
 		hang.Binding("normal", "space u", "Uppercase", fn(ctx) { hang.replaceEach(ctx, strings.toUpper) }),
-		hang.Command("normal", "Z", "move-next-word-start"),
+		hang.Key("normal", "Z", hang.MoveNextWordStart()),
 		hang.Unbind("normal", "w"),
-		hang.Binding("normal", "space n", "Notify", fn(ctx) { [hang.Notify("hello"), hang.Run("select-all")] }),
+		hang.Binding("normal", "space n", "Notify", fn(ctx) { [hang.Notify("hello"), hang.Run(hang.SelectAll())] }),
 		hang.Binding("normal", "space l", "Hangs", fn(ctx) {
 			for true { const busy = 1 }
 			return []
@@ -135,7 +135,8 @@ func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
 		t.Errorf("the default keys still work, selection %+v", r)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "config.zirr"), []byte("mod user.config\n\nimport hang\n\n"+
-		"fn configure(config: hang.Config) -> hang.Config {\n\treturn hang.apply(config, [hang.Command(\"nope\", \"x\", \"what\")])\n}\n"), 0o644); err != nil {
+		"@hang.Command(\"what\")\ndata What {}\n\n"+
+		"fn configure(config: hang.Config) -> hang.Config {\n\treturn hang.apply(config, [hang.Key(\"normal\", \"x\", What())])\n}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	press(m, ": c o n f i g - r e l o a d enter")
@@ -223,8 +224,7 @@ func TestExecuteBinding(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.execute(hang.normal, "space G", "set scrolloff 7"),
-		hang.execute(hang.normal, "space B", ":no-such-command"),
+		hang.Key(hang.normal, "space G", hang.SetOption("scrolloff", "7")),
 	])
 }
 `), "one two")
@@ -235,13 +235,9 @@ fn configure(config: hang.Config) -> hang.Config {
 	if m.scrolloff != 7 || m.isError {
 		t.Errorf("scrolloff %d, message %q", m.scrolloff, m.message)
 	}
-	press(m, "space B")
-	if !m.isError || !strings.Contains(m.message, "no-such-command") {
-		t.Errorf("an unknown command: %q", m.message)
-	}
 	sized(m, 80, 40)
 	press(m, "esc space")
-	if !strings.Contains(frame(m), ":set scrolloff 7") {
+	if !strings.Contains(frame(m), ":set-option scrolloff 7") {
 		t.Errorf("the space popup shows the line as help:\n%s", frame(m))
 	}
 }
@@ -254,7 +250,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			[hang.Pick("Outline", [
 				hang.Choice("Fruits", 0, fn(c) { [hang.Notify("fruits")] }),
 				hang.Choice("apple", 1, fn(c) { [hang.Notify("picked apple")] }),
-				hang.choose("Scroll margin", "set scrolloff 9"),
+				hang.choose("Scroll margin", hang.SetOption("scrolloff", "9")),
 			])]
 		}),
 	])
@@ -291,7 +287,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		// A save hook that edits and writes again: the write must not
 		// set off the hook once more.
 		hang.On(hang.Saved(), fn(ctx) {
-			[hang.Edit([hang.Change(0, 0, "!")]), hang.Execute("w"), hang.Notify("saved " + ctx.path)]
+			[hang.Edit([hang.Change(0, 0, "!")]), hang.Run(hang.Write("")), hang.Notify("saved " + ctx.path)]
 		}),
 	])
 }
@@ -379,7 +375,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestInsertSequenceTimeout(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(config, [hang.Command(hang.insert, "j k", "normal-mode"), hang.Options(["key-timeout": 50])])
+	return hang.apply(config, [hang.Key(hang.insert, "j k", hang.NormalMode()), hang.Options(["key-timeout": 50])])
 }
 `), "")
 	if m.isError {
@@ -406,7 +402,7 @@ func TestPluginModes(t *testing.T) {
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space m", "Words mode", fn(ctx) { [hang.Enter("words")] }),
-		hang.Command("words", "n", "move-next-word-start"),
+		hang.Key("words", "n", hang.MoveNextWordStart()),
 		hang.Binding("words", "i", "Insert", fn(ctx) { [hang.Enter(hang.insert)] }),
 		hang.Binding(hang.normal, "space z", "Nowhere", fn(ctx) { [hang.Enter("nowhere")] }),
 	])
@@ -554,10 +550,10 @@ func TestDidYouMean(t *testing.T) {
 func TestConfigTypoCommandAndServer(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(config, [hang.Command("normal", "Z", "move-next-word-strat")])
+	return hang.apply(config, [hang.Key("normal", "Z", hang.MoveNextWordStrat())])
 }
 `), "x")
-	if m.configErr == nil || !strings.Contains(m.configErr.Error(), `there is no command "move-next-word-strat" (did you mean move-next-word-start?)`) {
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), "MoveNextWordStrat") {
 		t.Errorf("command: %v", m.configErr)
 	}
 	m = New("test.txt", "x", Options{ConfigDir: configDir(t, `
@@ -650,8 +646,8 @@ func TestConfigTypoMode(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.Command("nromal", "Z", "move-next-word-start"),
-		hang.Command("surround", "s", "move-next-word-start"),
+		hang.Key("nromal", "Z", hang.MoveNextWordStart()),
+		hang.Key("surround", "s", hang.MoveNextWordStart()),
 	])
 }
 `), "x")

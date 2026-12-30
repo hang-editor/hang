@@ -11,6 +11,12 @@ import (
 //go:embed hang.zirr
 var Source []byte
 
+// Commands is the module's other file, commands.zirr: every command as
+// a type, written by tools/docgen.
+//
+//go:embed commands.zirr
+var Commands []byte
+
 // Version is the API version, as `const version` in hang.zirr declares it.
 var Version = func() string {
 	for _, line := range strings.Split(string(Source), "\n") {

@@ -74,6 +74,19 @@ var typableCommands = map[string]argKind{
 	"yank-diagnostic": argNone, "line-ending": argNone, "indent-style": argNone, "encoding": argEncoding,
 }
 
+// isCommand reports whether : takes name: a typable command, an alias
+// of one, or a command keys run.
+func isCommand(name string) bool {
+	if _, ok := typableCommands[name]; ok {
+		return true
+	}
+	if _, ok := commandAliases[name]; ok {
+		return true
+	}
+	_, ok := editor.CommandByName(name)
+	return ok
+}
+
 // commandNames lists every name : takes, sorted: the typable commands,
 // their aliases and the commands keys run.
 func commandNames() []string {

@@ -89,8 +89,8 @@ fn configure(config: hang.Config) -> hang.Config {
 		// do. Keys bound here replace hang's own: the Keys page of the
 		// docs list those, and space, g or z followed by a wait shows
 		// them.
-		hang.Command(hang.normal, "space n", "buffer-next"),
-		hang.execute(hang.normal, "space v", "commit"),
+		hang.Key(hang.normal, "space n", hang.BufferNext()),
+		hang.Key(hang.normal, "space v", hang.Commit("")),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
 }

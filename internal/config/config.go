@@ -52,9 +52,10 @@ func Dir() string {
 // Bind is one entry of the config's bindings, converted to Go.
 type Bind struct {
 	Mode, Keys, Help string
-	// Command names a built-in command; Plugin is a Zirric function. Exactly
-	// one is set, unless Unbind removes the keys.
+	// Command names a command, which gets Args; Plugin is a Zirric
+	// function. Exactly one is set, unless Unbind removes the keys.
 	Command string
+	Args    []string
 	Plugin  *Plugin
 	Unbind  bool
 	// Event is set for hang.On, which runs Plugin when it happens.
@@ -210,7 +211,10 @@ func loadProject(project billy.Filesystem, cavefile string, opts Options) (*Host
 		return nil, nil, err
 	}
 	api := registry.LogicalURI("hang")
-	if _, err := o.ParseModule(ctx, staticmodule.NewModule(api, []registry.Source{staticmodule.NewSource(api.Join("hang.zirr"), hangapi.Source)}), res); err != nil {
+	if _, err := o.ParseModule(ctx, staticmodule.NewModule(api, []registry.Source{
+		staticmodule.NewSource(api.Join("hang.zirr"), hangapi.Source),
+		staticmodule.NewSource(api.Join("commands.zirr"), hangapi.Commands),
+	}), res); err != nil {
 		return nil, nil, fmt.Errorf("the built-in hang API does not parse: %w", err)
 	}
 	mod, err := o.ParseModulePath(ctx, ".", res)
@@ -253,7 +257,7 @@ func loadProject(project billy.Filesystem, cavefile string, opts Options) (*Host
 	if err != nil {
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
-	cfg, err := convertConfig(result, opts.Servers, opts.Agents)
+	cfg, err := convertConfig(m, result, opts.Servers, opts.Agents)
 	if err != nil {
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
@@ -316,7 +320,7 @@ func callSafely(m rt.VMCaller, fn rt.RuntimeValue, args ...rt.RuntimeValue) (res
 	return m.CallFunction(fn, args...)
 }
 
-func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig, defaultAgents []agent.Config) (*Config, error) {
+func convertConfig(m *vm.VM, v rt.RuntimeValue, defaults []lsp.ServerConfig, defaultAgents []agent.Config) (*Config, error) {
 	if rt.TypeName(v) != "Config" {
 		return nil, fmt.Errorf("returned %s, not a hang.Config", rt.TypeName(v))
 	}
@@ -372,8 +376,12 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig, defaultAgents
 		case "Binding":
 			bind.Help = str(b.Lookup("help"))
 			bind.Plugin = &Plugin{fn: b.Lookup("run"), Name: bind.Keys}
-		case "Command":
-			bind.Command = str(b.Lookup("command"))
+		case "Key":
+			name, args, err := commandOf(m, b.Lookup("command"))
+			if err != nil {
+				return nil, fmt.Errorf("bindings[%d] (%q): %w", i, bind.Keys, err)
+			}
+			bind.Command, bind.Args = name, args
 		case "Unbind":
 			bind.Unbind = true
 		default:

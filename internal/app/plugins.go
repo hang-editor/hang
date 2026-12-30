@@ -150,11 +150,14 @@ func bind(modes *[]*editor.Mode, b config.Bind) error {
 	case b.Plugin != nil:
 		return mode.Keys.Rebind(b.Keys, editor.PluginAction("plugin "+b.Keys, b.Help, b.Plugin))
 	default:
-		cmd, ok := editor.CommandByName(b.Command)
-		if !ok {
-			return fmt.Errorf("%q: there is no command %q%s", b.Keys, b.Command, didYouMean(b.Command, editor.CommandNames()))
+		if cmd, ok := editor.CommandByName(b.Command); ok && len(b.Args) == 0 {
+			return mode.Keys.Rebind(b.Keys, cmd)
 		}
-		return mode.Keys.Rebind(b.Keys, cmd)
+		if !isCommand(b.Command) {
+			return fmt.Errorf("%q: there is no command %q%s", b.Keys, b.Command, didYouMean(b.Command, commandNames()))
+		}
+		line := config.CommandLine(b.Command, b.Args)
+		return mode.Keys.Rebind(b.Keys, editor.LineAction("command "+b.Keys, line, ":"+line))
 	}
 }
 
@@ -229,12 +232,21 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 		case config.Notify:
 			m.message, m.isError = eff.Message, false
 		case config.Run:
-			cmd, ok := editor.CommandByName(eff.Command)
-			if !ok {
-				err = fmt.Errorf("there is no command %q%s", eff.Command, didYouMean(eff.Command, editor.CommandNames()))
+			if cmd, ok := editor.CommandByName(eff.Command); ok && len(eff.Args) == 0 {
+				m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
 				break
 			}
-			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
+			if !isCommand(eff.Command) {
+				err = fmt.Errorf("there is no command %q%s", eff.Command, didYouMean(eff.Command, commandNames()))
+				break
+			}
+			if !m.b.ed.Mode().Insert {
+				m.b.ed.Commit() // the command may show another buffer
+			}
+			cmds = append(cmds, m.runCommand(config.CommandLine(eff.Command, eff.Args)))
+			if m.isError {
+				err = errors.New(m.message)
+			}
 		case config.Pick:
 			m.openPick(eff)
 		case config.Panel:
@@ -259,14 +271,6 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			cmds = append(cmds, m.spawn(eff))
 		case config.Request:
 			cmds = append(cmds, m.request(eff))
-		case config.Execute:
-			if !m.b.ed.Mode().Insert {
-				m.b.ed.Commit() // the line may show another buffer
-			}
-			cmds = append(cmds, m.runCommand(strings.TrimPrefix(eff.Line, ":")))
-			if m.isError {
-				err = errors.New(m.message)
-			}
 		}
 		if err != nil {
 			m.fail("plugin: " + err.Error())

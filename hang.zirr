@@ -65,11 +65,9 @@ union Effect {
 	data Select { spans: [Span] }
 	// Shows a message in the status line.
 	data Notify { message: String }
-	// Runs a built-in command by name, such as "move-next-word-start".
-	data Run { command: String }
-	// Runs a command line as typed after `:`, such as "terminal lazygit"
-	// or "commit".
-	data Execute { line: String }
+	// Runs a command, as hang.Run(hang.MoveNextWordStart()) or
+	// hang.Run(hang.Terminal("lazygit")).
+	data Run { command: @Command }
 	// Shows text in a read-only pane below the focused window, titled
 	// [title]; showing a title again replaces its text.
 	data Panel { title: String, text: String }
@@ -196,12 +194,12 @@ union Bind {
 		help: String
 		run: fn(Context) -> [Effect]
 	}
-	// Binds keys to a built-in command by name. Pressing them never calls
-	// into Zirric.
-	data Command {
+	// Binds keys to a command, as hang.Key(hang.normal, "space n",
+	// hang.BufferNext()). Pressing them never calls into Zirric.
+	data Key {
 		mode: String
 		keys: String
-		command: String
+		command: @Command
 	}
 	// Removes what keys are bound to.
 	data Unbind {
@@ -333,16 +331,10 @@ data Config {
 	agents: [Agent]
 }
 
-// A choice of a list that runs a command line as typed after `:`, as
-// `hang.choose("Commit", "commit")`.
-fn choose(label: String, line: String) -> Choice {
-	return Choice(label, 0, fn(ctx) { [Execute(line)] })
-}
-
-// Binds keys to a command line as typed after `:`, such as
-// `hang.execute(hang.normal, "space v", "terminal lazygit")`.
-fn execute(mode: String, keys: String, line: String) -> Bind {
-	return Binding(mode, keys, ":" + line, fn(ctx) { [Execute(line)] })
+// A choice of a list that runs a command, as
+// `hang.choose("Commit", hang.Commit(""))`.
+fn choose(label: String, command: @Command) -> Choice {
+	return Choice(label, 0, fn(ctx) { [Run(command)] })
 }
 
 // Adds a binding to a config.
@@ -512,7 +504,7 @@ union Setup {
 
 // Applies changes to a config in order, as
 // `hang.apply(config, [hang.Theme("ansi", [:]), hang.Options(["scrolloff": 5]),
-// hang.Command(hang.normal, "space n", "buffer-next")])`: later ones
+// hang.Key(hang.normal, "space n", hang.BufferNext())])`: later ones
 // win for the same keys, server or option.
 fn apply(config: Config, changes: [Setup]) -> Config {
 	var out = config
@@ -691,4 +683,13 @@ fn _lastLine(s: String) -> String {
 fn _baseName(path: String) -> String {
 	const parts = strings.split(path, "/")
 	return parts[len(parts) - 1]
+}
+
+// Marks a data type as a command: hang runs the command of that name,
+// with the type's fields as its arguments, in order ("" leaves one out).
+// Every command hang has is one in commands.zirr, as hang.BufferNext()
+// or hang.Write(path); a type of a name that clashes with another of this
+// API's has "Command" added, as hang.RunCommand.
+attr Command {
+	name: String
 }

@@ -16,7 +16,7 @@ describes each:
 | To | Use |
 |---|---|
 | change the text or the selections | `hang.Edit`, `hang.Select`, `hang.replaceEach` |
-| run a built-in command or a `:` line | `hang.Run`, `hang.Execute` |
+| run a command | `hang.Run`, as `hang.Run(hang.Terminal("htop"))` |
 | tell the user something | `hang.Notify`, or a pane with `hang.Panel` |
 | let the user choose, from a list or a tree | `hang.Pick` with `hang.Choice` and `hang.Branch` |
 | run a program or ask a web service | `hang.Spawn`, `hang.Request` |

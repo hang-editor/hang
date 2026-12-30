@@ -6,22 +6,30 @@ description: "Bind keys to built-in commands or to your own Zirric functions, an
 # Key bindings
 
 A config adds bindings to hang's [default keys](/keys). There are
-four kinds:
+three kinds:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		// keys → a built-in command, by the name the Keys page lists
-		hang.Command(hang.normal, "space n", "buffer-next"),
+		// keys → a command, with its arguments if it takes any
+		hang.Key(hang.normal, "space n", hang.BufferNext()),
+		hang.Key(hang.normal, "space v", hang.Terminal("lazygit")),
 		// keys → a Zirric function, with a help text for menus
 		hang.Binding(hang.normal, "space u", "Parenthesize selections", parens),
-		// keys → a command line, as typed after `:`
-		hang.execute(hang.normal, "space v", "terminal lazygit"),
 		// keys → nothing
 		hang.Unbind(hang.normal, "Z"),
 	])
 }
 ```
+
+Every command is a type in the `hang` module, named after it:
+`buffer-next` is `hang.BufferNext()`, `:terminal` is
+`hang.Terminal(command)`, `:write!` is `hang.WriteForce(path)`. Its
+fields are the command's arguments, all strings, and `""` leaves an
+optional one out. The [Keys](/keys) and [Commands](/commands) pages list
+the commands; a command whose name is also one of the API's own types
+has `Command` added, as `hang.RunCommand(command)` for `:run`. A
+misspelled command is an error when the config compiles.
 
 - **Modes** are `hang.normal`, `hang.insert` and `hang.select`. A mode is
   a string: binding keys in a new name makes a mode of your own (see
@@ -30,8 +38,8 @@ fn configure(config: hang.Config) -> hang.Config {
   `alt+;`, `space`, `esc`, `tab`. A sequence separates keys with
   spaces: `space g s`. Binding a sequence creates the menus on the way.
 - Later bindings win over earlier ones for the same keys.
-- **Sequences in insert mode**, as `hang.Command(hang.insert, "j k",
-  "normal-mode")`, wait for the rest of the keys: if another key comes
+- **Sequences in insert mode**, as `hang.Key(hang.insert, "j k",
+  hang.NormalMode())`, wait for the rest of the keys: if another key comes
   instead, or none within the `key-timeout` option's milliseconds (1000;
   0 waits for ever), the keys are typed as text.
 
@@ -68,8 +76,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Edit(changes)` | replace parts of the document, all at once; selections move along |
 | `hang.Select(spans)` | replace the selections |
 | `hang.Notify(message)` | show a message in the status line |
-| `hang.Run(command)` | run a built-in command by name |
-| `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
+| `hang.Run(command)` | run a command, as `hang.Run(hang.Write(""))` or `hang.Run(hang.Terminal("htop"))` |
 | `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |
 | `hang.StyledPanel(title, lines)` | show `hang.Line`s in such a pane, in colors; `enter` on a line runs its function |
 | `hang.Enter(mode)` | enter a mode: a built-in one or your own |
@@ -100,10 +107,10 @@ with `hang.Enter`; the status line shows its name, only its keys work
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space W", "Window mode", fn(ctx) { [hang.Enter("window")] }),
-		hang.Command("window", "h", "jump-view-left"),
-		hang.Command("window", "l", "jump-view-right"),
-		hang.Command("window", ">", "grow-view-width"),
-		hang.Command("window", "<", "shrink-view-width"),
+		hang.Key("window", "h", hang.JumpViewLeft()),
+		hang.Key("window", "l", hang.JumpViewRight()),
+		hang.Key("window", ">", hang.GrowViewWidth()),
+		hang.Key("window", "<", hang.ShrinkViewWidth()),
 	])
 }
 ```
@@ -116,8 +123,8 @@ modes first.
 `hang.Pick` opens a picker. Each `hang.Choice(label, depth, run)` says
 what it shows, how deep it sits, and what choosing it does; a depth
 above 0 makes a tree, each choice following its parent one level
-deeper, opened with `right`. `hang.choose(label, line)` is a choice that
-runs a `:` command line. A `hang.Branch(label, depth, run, children)` is
+deeper, opened with `right`. `hang.choose(label, command)` is a choice that
+runs a command. A `hang.Branch(label, depth, run, children)` is
 a choice whose entries below it are not listed up front: opening it
 calls `children` for them, once, and those may be branches too, for a
 tree too large or slow to build at once:
@@ -127,12 +134,12 @@ fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space v", "Git", fn(ctx) {
 			[hang.Pick("Git", [
-				hang.choose("Commit", "commit"),
+				hang.choose("Commit", hang.Commit("")),
 				hang.Choice("Hunks", 0, fn(c) { [hang.Notify("open it with right")] }),
-				hang.Choice("Stage", 1, fn(c) { [hang.Execute("stage-hunk")] }),
-				hang.Choice("Unstage", 1, fn(c) { [hang.Execute("unstage-hunk")] }),
+				hang.Choice("Stage", 1, fn(c) { [hang.Run(hang.StageHunk())] }),
+				hang.Choice("Unstage", 1, fn(c) { [hang.Run(hang.UnstageHunk())] }),
 				hang.Branch("Scroll margin", 0, fn(c) { [] }, fn(c) {
-					for n <- ["0", "3", "9"] { hang.choose(n, "set scrolloff " + n) }
+					for n <- ["0", "3", "9"] { hang.choose(n, hang.SetOption("scrolloff", n)) }
 				}),
 			])]
 		}),
@@ -204,7 +211,7 @@ fn todoLine(found: String) -> hang.Line {
 	const line = parts[1]
 	return hang.Line(
 		[hang.Piece(file, "string"), hang.Piece(strings.trimPrefix(found, file), "comment")],
-		fn(ctx) { [hang.Execute("open " + file), hang.Execute("goto " + line)] },
+		fn(ctx) { [hang.Run(hang.Open(file)), hang.Run(hang.Goto(line))] },
 	)
 }
 
@@ -251,7 +258,7 @@ effects apply to that file's buffer:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.On(hang.Saved(), fn(ctx) { [hang.Execute("run go vet ./...")] }),
+		hang.On(hang.Saved(), fn(ctx) { [hang.Run(hang.RunCommand("go vet ./..."))] }),
 	])
 }
 ```

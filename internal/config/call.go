@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
+	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
 
 	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
@@ -71,11 +72,11 @@ type Select struct{ Ranges []text.Range }
 // Notify shows a message.
 type Notify struct{ Message string }
 
-// Run runs a built-in command by name.
-type Run struct{ Command string }
-
-// Execute runs a :-command line, such as "terminal lazygit".
-type Execute struct{ Line string }
+// Run runs a command with its arguments.
+type Run struct {
+	Command string
+	Args    []string
+}
 
 // Panel shows text in a pane of its own.
 type Panel struct{ Title, Text string }
@@ -273,7 +274,7 @@ func (h *Host) call(p *Plugin, s Snapshot) ([]Effect, error) {
 	if err != nil {
 		return nil, err
 	}
-	return convertEffects(answer)
+	return convertEffects(h.m, answer)
 }
 
 func (h *Host) context(s Snapshot) (rt.RuntimeValue, error) {
@@ -339,7 +340,7 @@ func toRange(v rt.RuntimeValue, docLen int) (text.Range, error) {
 
 // convertEffects checks the shape of effects. Positions are checked when
 // they are applied, since an earlier Edit can change the document length.
-func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
+func convertEffects(m *vm.VM, v rt.RuntimeValue) ([]Effect, error) {
 	list, ok := v.(rt.Array)
 	if !ok {
 		return nil, fmt.Errorf("answered %s, not a list of hang.Effect", rt.TypeName(v))
@@ -391,9 +392,11 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 		case "Notify":
 			out = append(out, Notify{Message: str(e.Lookup("message"))})
 		case "Run":
-			out = append(out, Run{Command: str(e.Lookup("command"))})
-		case "Execute":
-			out = append(out, Execute{Line: str(e.Lookup("line"))})
+			name, args, err := commandOf(m, e.Lookup("command"))
+			if err != nil {
+				return nil, fmt.Errorf("effect %d: %w", i, err)
+			}
+			out = append(out, Run{Command: name, Args: args})
 		case "Spawn", "SpawnInDir":
 			list, ok := e.Lookup("command").(rt.Array)
 			if !ok || len(list) == 0 {

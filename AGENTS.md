@@ -23,10 +23,10 @@ the parts you touch.
 | `internal/mcp` | A Model Context Protocol server (newline-delimited JSON-RPC), for agents to use hang's tools. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
-| `Cavefile`, `hang.zirr`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, its version in `const version`; `api.go` embeds it). |
+| `Cavefile`, `hang.zirr`, `commands.zirr`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, written by hand, its version in `const version`; `commands.zirr`, every command as a type, written by `tools/docgen`; `api.go` embeds both). |
 | `docs/` | The docs, a docmd site (`docs/pages/*.md`). |
 | `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the docs have copies of those they use. Filenames in English. |
-| `tools/docgen` | Writes the docs' keys and commands pages, and the built-in server table on its language servers page. |
+| `tools/docgen` | Writes the docs' keys and commands pages, the built-in server table on its language servers page, and `commands.zirr`. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
 | `.github/workflows/` | CI on every push and pull request (`ci.yml`), the docs on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
 | `.goreleaser.yaml` | How a release is built: macOS, Linux, Windows and FreeBSD archives and checksums. |
@@ -44,7 +44,7 @@ and don't commit it.
 go build ./...
 go vet ./...
 go test -race -timeout 400s ./...          # the whole suite, before every commit
-go run ./tools/docgen                      # after changing keys, commands or built-in servers
+go run ./tools/docgen                      # after changing keys, commands or built-in servers (also writes commands.zirr)
 zirric test                                # after changing hang.zirr
 (cd docs && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the docs
 ```
@@ -94,8 +94,9 @@ golden frames and generated pages fail elsewhere, and a test at the root
 
 - A new key or typable command: its help in `internal/editor` or
   `internal/app/commanddoc.go`, then `go run ./tools/docgen`. Tests fail
-  when `docs/pages/keys.md` or `commands.md` is stale or a command is
-  undocumented.
+  when `docs/pages/keys.md`, `commands.md` or `commands.zirr` is stale
+  or a command is undocumented. A new command is a new type in the API:
+  bump its minor version.
 - A new `:` command also needs its argument kind in `typableCommands`
   (`internal/app/cmdline.go`).
 - A new built-in language server (`lsp.Defaults()`): `go run ./tools/docgen`
