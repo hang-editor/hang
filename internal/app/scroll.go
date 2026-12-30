@@ -245,21 +245,24 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 		return m.lineLayout(w, l, wrap).Rows()
 	}
 	curRow := m.lineLayout(w, line, wrap).RowOf(pos)
-	// above counts the rows from the window's top to the cursor's row.
-	above := func() int {
+	// above counts the rows from the window's top to the cursor's row,
+	// stopping once past limit: a far jump must not lay out every line
+	// in between.
+	above := func(limit int) int {
 		if line < w.top || (line == w.top && curRow < w.topRow) {
 			return -1
 		}
-		n := -w.topRow
-		for l := w.top; l < line; l++ {
+		n := -w.topRow + curRow
+		for l := w.top; l < line && n <= limit; l++ {
 			n += rows(l)
 		}
-		return n + curRow
+		return n
 	}
-	if a := above(); a < mg {
-		// Put the cursor's row mg rows below the top.
+	// rowsAbove puts the window's top n rows above the cursor's row, or
+	// at the start of the text.
+	rowsAbove := func(n int) {
 		w.top, w.topRow = line, curRow
-		for k := 0; k < mg; k++ {
+		for k := 0; k < n; k++ {
 			if w.topRow > 0 {
 				w.topRow--
 			} else if w.top > 0 {
@@ -270,17 +273,12 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 				w.topRow = rows(w.top) - 1
 			}
 		}
-		return
 	}
-	for above() > h-mg-1 {
-		if w.topRow+1 < rows(w.top) {
-			w.topRow++
-		} else {
-			w.top, w.topRow = w.top+1, 0
-			for w.b.ed.Hidden(w.top) {
-				w.top++
-			}
-		}
+	switch a := above(h); {
+	case a < mg: // the cursor's row mg rows below the top
+		rowsAbove(mg)
+	case a > h-mg-1: // or mg rows above the bottom
+		rowsAbove(h - mg - 1)
 	}
 }
 
