@@ -305,6 +305,7 @@ func (m *Model) Close() {
 	_ = m.savePositions() // nothing to tell anyone about at exit
 	_ = m.saveSession()
 	m.stopJob(false)
+	m.stopAgent(false)
 	m.stopPluginWork()
 	m.closeDebug()
 	m.closeMCP()

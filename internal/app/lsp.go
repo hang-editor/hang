@@ -406,7 +406,17 @@ func samePath(a, b string) bool {
 	}
 	aa, _ := filepath.Abs(a)
 	bb, _ := filepath.Abs(b)
-	return aa == bb
+	if aa == bb {
+		return true
+	}
+	// The same file by another way, such as macOS's /var and
+	// /private/var, which agents and servers give resolved.
+	if filepath.Base(aa) != filepath.Base(bb) {
+		return false
+	}
+	ra, errA := filepath.EvalSymlinks(aa)
+	rb, errB := filepath.EvalSymlinks(bb)
+	return errA == nil && errB == nil && ra == rb
 }
 
 // restartServers restarts the servers of the shown buffer.

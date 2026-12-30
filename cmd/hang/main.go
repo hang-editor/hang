@@ -16,6 +16,7 @@ import (
 
 	hangapi "github.com/hang-editor/hang"
 
+	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/app"
 	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/lsp"
@@ -84,6 +85,7 @@ func run(args []string) error {
 		}
 		args = []string{path}
 	}
+	agent.Version = hangapi.Version
 	overrides, args, err := parseOverrides(os.Getenv, args)
 	if err != nil {
 		return err
@@ -93,7 +95,7 @@ func run(args []string) error {
 		if len(args) == 3 {
 			language = args[2]
 		}
-		return app.Health(os.Stdout, app.Options{ConfigDir: config.Dir(), Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), Overrides: overrides}, language)
+		return app.Health(os.Stdout, app.Options{ConfigDir: config.Dir(), Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), Agents: app.DefaultAgents(), Overrides: overrides}, language)
 	}
 	tutor, restore := false, false
 	for i := 0; i < len(args); i++ {
@@ -127,7 +129,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), DiskPoll: time.Second, Overrides: overrides, MCPSocket: app.MCPSocket(os.Getpid())})
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), Agents: app.DefaultAgents(), DiskPoll: time.Second, Overrides: overrides, MCPSocket: app.MCPSocket(os.Getpid())})
 	if err != nil {
 		return err
 	}

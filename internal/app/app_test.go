@@ -2,6 +2,7 @@ package app
 
 import (
 	"flag"
+	"github.com/hang-editor/hang/internal/agent/agenttest"
 	"github.com/hang-editor/hang/internal/dap/daptest"
 	"github.com/hang-editor/hang/internal/lsp/lsptest"
 	"os"
@@ -38,8 +39,9 @@ func (c *memClipboard) Write(primary bool, s string) error {
 }
 
 func TestMain(m *testing.M) {
-	lsptest.Main() // the test binary doubles as a fake language server
-	daptest.Main() // and as a fake debug adapter
+	lsptest.Main()   // the test binary doubles as a fake language server
+	agenttest.Main() // and as a fake agent
+	daptest.Main()   // and as a fake debug adapter
 	systemClipboard = func() editor.Clipboard { return &memClipboard{} }
 	os.Exit(m.Run())
 }

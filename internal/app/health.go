@@ -87,7 +87,26 @@ func Health(w io.Writer, opts Options, language string) error {
 	if len(debuggers) == 0 {
 		fmt.Fprintln(tw, "  none")
 	}
-	fmt.Fprintf(tw, "\n%d of %d language servers and %d of %d debuggers are installed.\n", have, len(servers), haveDebug, len(debuggers))
+	haveAgents := 0
+	if language == "" {
+		fmt.Fprintln(tw, "Agents")
+		for _, a := range opts.Agents {
+			status := "✗ missing: " + a.Command[0]
+			if a.Installed() {
+				haveAgents++
+				status = "✓ " + found(a.Command[0], a.Command[0])
+			}
+			fmt.Fprintf(tw, "  %s\t%s\t%s\n", a.Name, strings.Join(a.Command, " "), status)
+		}
+		if len(opts.Agents) == 0 {
+			fmt.Fprintln(tw, "  none")
+		}
+	}
+	fmt.Fprintf(tw, "\n%d of %d language servers and %d of %d debuggers are installed", have, len(servers), haveDebug, len(debuggers))
+	if language == "" {
+		fmt.Fprintf(tw, ", and %d of %d agents", haveAgents, len(opts.Agents))
+	}
+	fmt.Fprintln(tw, ".")
 	return tw.Flush()
 }
 

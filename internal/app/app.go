@@ -17,6 +17,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/alecthomas/chroma/v2"
 
+	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/editor"
 	"github.com/hang-editor/hang/internal/editorconfig"
@@ -31,7 +32,9 @@ import (
 // Model is the whole program state. Only Update changes it.
 type Model struct {
 	hierarchyState
-	job    *runJob // the shell command :run started last
+	job *runJob // the shell command :run started last
+	// agent is the coding agent :agent started, if it runs.
+	agent  *agentState
 	output *buffer // the buffer :run writes to
 
 	// bufs are the open files, in the order they were opened; b is the one
@@ -386,6 +389,8 @@ type Options struct {
 	// DiskPoll is how often open files are checked for changes made
 	// elsewhere; zero never checks.
 	DiskPoll time.Duration
+	// Agents are the coding agents :agent can start, used when installed.
+	Agents []agent.Config
 	// Overrides change what the config sets, from the environment and
 	// the command line.
 	Overrides Overrides
@@ -700,6 +705,10 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspRunnables(msg)
 	case runOutput:
 		return m.runOutput(msg)
+	case agentStarted:
+		return m.agentStartedMsg(msg)
+	case agentEventMsg, agentRead, agentWrite:
+		return m.agentMsg(msg)
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:
@@ -777,6 +786,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 			m.b.term.emu.Paste(msg.Content)
 		} else if m.b == m.output && m.b.ed.Mode().Insert {
 			m.typeInput(msg.Content)
+		} else if m.agent != nil && m.b == m.agent.b && m.b.ed.Mode().Insert {
+			m.agentType(m.agent, m.agent.typed+strings.ReplaceAll(msg.Content, "\n", " "))
 		} else if m.b.ed.Mode().Insert {
 			m.b.ed.InsertText(msg.Content)
 			if m.comp != nil {
@@ -827,6 +838,10 @@ func (m *Model) key(k string) tea.Cmd {
 		return nil
 	}
 	if m.b == m.output && m.b.ed.Mode().Insert && m.inputKey(k) {
+		m.scroll()
+		return nil
+	}
+	if m.agent != nil && m.b == m.agent.b && m.b.ed.Mode().Insert && m.agentInputKey(k) {
 		m.scroll()
 		return nil
 	}

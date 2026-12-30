@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/exec"
 	"strings"
@@ -138,6 +139,9 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 		return nil, err
 	}
 	s.conn = acp.NewClientSideConnection(&client{s: s, host: host}, in, out)
+	// The connection logs to the default logger, which would write over
+	// the editor's screen.
+	s.conn.SetLogger(slog.New(slog.DiscardHandler))
 	init, err := s.conn.Initialize(ctx, acp.InitializeRequest{
 		ProtocolVersion:    acp.ProtocolVersionNumber,
 		ClientCapabilities: acp.ClientCapabilities{Fs: acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true}},

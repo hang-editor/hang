@@ -262,6 +262,12 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.runInput(arg)
 	case "run-eof":
 		m.runEOF()
+	case "agent":
+		return m.agentCommand(arg), true
+	case "agent-cancel":
+		m.agentCancel()
+	case "agent-stop":
+		m.stopAgent(true)
 	case "copilot-sign-in":
 		return m.copilotSignIn(), true
 	case "copilot-sign-out":

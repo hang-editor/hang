@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/dap"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
@@ -19,6 +20,7 @@ func TestHealth(t *testing.T) {
 			{Config: dap.Config{Name: "sh-dap", Command: []string{"sh"}}, Files: []string{".go"}},
 			{Config: dap.Config{Name: "checked", Command: []string{"sh"}}, Files: []string{".py"}, Check: []string{"sh", "-c", "exit 1"}, Missing: "pip install it"},
 		},
+		Agents:    []agent.Config{{Name: "sh-agent", Command: []string{"sh"}}, {Name: "gone", Command: []string{"hang-test-no-such-agent"}}},
 		Overrides: Overrides{Unserve: []string{"every"}},
 	}
 	var out strings.Builder
@@ -30,7 +32,8 @@ func TestHealth(t *testing.T) {
 		"config     none", "git ", "shell ",
 		"sh-ls", "✗ missing: hang-test-no-such-server",
 		`but sh -c "exit 1" fails; install it with pip install it`,
-		"1 of 2 language servers and 1 of 2 debuggers are installed.",
+		"1 of 2 language servers and 1 of 2 debuggers are installed, and 1 of 2 agents.",
+		"Agents", "sh-agent", "✗ missing: hang-test-no-such-agent",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in\n%s", want, got)
