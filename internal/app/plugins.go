@@ -29,7 +29,7 @@ func (m *Model) loadConfig() {
 	}()
 
 	m.host.Close()
-	m.host, m.busy, m.configErr = nil, "", nil
+	m.host, m.busy, m.configErr, m.hooks = nil, "", nil, nil
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	if m.opts.ConfigDir == "" {
 		return
@@ -62,6 +62,13 @@ func (m *Model) loadConfig() {
 		}
 	}
 	for _, b := range cfg.Bindings {
+		if b.Event != "" {
+			if m.hooks == nil {
+				m.hooks = map[string][]*config.Plugin{}
+			}
+			m.hooks[b.Event] = append(m.hooks[b.Event], b.Plugin)
+			continue
+		}
 		if err := bind(modes, b); err != nil {
 			errs = append(errs, err.Error())
 		}
@@ -237,4 +244,46 @@ func (m *Model) openPick(p config.Pick) {
 		m.picker.Tree = m.picker.Tree || c.Depth > 0
 	}
 	m.picker.SetItems(items)
+}
+
+// hookEvent is an event that happened to a buffer, for hang.On.
+type hookEvent struct {
+	name string
+	b    *buffer
+}
+
+// queueEvent notes an event for the config's hooks, unless hooks are
+// running: a hook that writes does not set off the save hooks again.
+func (m *Model) queueEvent(name string, b *buffer) {
+	if len(m.hooks[name]) > 0 && !m.inHook {
+		m.events = append(m.events, hookEvent{name, b})
+	}
+}
+
+// syncHooks notices files shown for the first time and runs the hooks of
+// the events since the last message, each on its buffer.
+func (m *Model) syncHooks() tea.Cmd {
+	if b := m.b; b != nil && b.path != "" && b.term == nil && !b.announced {
+		b.announced = true
+		m.queueEvent("open", b)
+	}
+	if len(m.events) == 0 {
+		return nil
+	}
+	events := m.events
+	m.events = nil
+	m.inHook = true
+	defer func() { m.inHook = false }()
+	var cmds []tea.Cmd
+	for _, e := range events {
+		if m.bufferIndex(e.b) < 0 {
+			continue // closed since
+		}
+		for _, p := range m.hooks[e.name] {
+			m.on(e.b, func() {
+				cmds = append(cmds, m.callPlugin(editor.CallPlugin{Plugin: p, Ctx: editor.Ctx{Count: 1}}))
+			})
+		}
+	}
+	return tea.Batch(cmds...)
 }

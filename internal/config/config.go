@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -55,7 +56,12 @@ type Bind struct {
 	Command string
 	Plugin  *Plugin
 	Unbind  bool
+	// Event is set for hang.On, which runs Plugin when it happens.
+	Event string
 }
+
+// Events are the names hang.On takes.
+var Events = []string{"open", "save"}
 
 // Plugin is a Zirric function bound to keys.
 type Plugin struct {
@@ -238,6 +244,14 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 	}
 	cfg := &Config{}
 	for i, b := range list {
+		if rt.TypeName(b) == "On" {
+			event := str(b.Lookup("event"))
+			if !slices.Contains(Events, event) {
+				return nil, fmt.Errorf("bindings[%d]: there is no event %q (%s)", i, event, strings.Join(Events, ", "))
+			}
+			cfg.Bindings = append(cfg.Bindings, Bind{Event: event, Plugin: &Plugin{fn: b.Lookup("run"), Name: "on " + event}})
+			continue
+		}
 		bind := Bind{Mode: str(b.Lookup("mode")), Keys: str(b.Lookup("keys"))}
 		switch rt.TypeName(b) {
 		case "Binding":

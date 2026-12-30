@@ -97,6 +97,23 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 ```
 
+### Reacting to files
+
+`hang.On(event, run)` runs a function when something happens to a file,
+with the same context and effects as a key's: `hang.opened` when a
+file is shown for the first time, `hang.saved` after it is written. The
+effects apply to that file's buffer:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.On(hang.saved, fn(ctx) { [hang.Execute("run go vet ./...")] }),
+	])
+}
+```
+
+A `:w` a save hook runs does not run the save hooks again.
+
 ::: callout tip
 A command that fails or panics shows its error with the file and line,
 and hang carries on.

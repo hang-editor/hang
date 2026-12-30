@@ -54,6 +54,12 @@ fn testChoose() -> Result {
 	return assert.equal([hang.Execute("commit")], choice.run(fakeContext(["", ""])))
 }
 
+@tests.Test()
+fn testOn() -> Result {
+	const hook = hang.On(hang.saved, fn(ctx) { [hang.Notify("saved")] })
+	return assert.equal([hang.Notify("saved")], hook.run(fakeContext(["", ""])))
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

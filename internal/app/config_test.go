@@ -1,6 +1,7 @@
 package app
 
 import (
+	tea "charm.land/bubbletea/v2"
 	"os"
 	"path/filepath"
 	"strings"
@@ -275,5 +276,65 @@ fn configure(config: hang.Config) -> hang.Config {
 	press(m, "space o m a r enter")
 	if m.scrolloff != 9 {
 		t.Errorf(":set did not run: scrolloff %d, message %q", m.scrolloff, m.message)
+	}
+}
+
+func TestHooks(t *testing.T) {
+	cfg := configDir(t, `
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.On(hang.opened, fn(ctx) { [hang.Notify("opened " + ctx.path)] }),
+		// A save hook that edits and writes again: the write must not
+		// set off the hook once more.
+		hang.On(hang.saved, fn(ctx) {
+			[hang.Edit([hang.Change(0, 0, "!")]), hang.Execute("w"), hang.Notify("saved " + ctx.path)]
+		}),
+	])
+}
+`)
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n", "b.txt": "two\n"})
+	a, b := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
+	m, err := Open([]string{a, b}, Options{ConfigDir: cfg, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { m.host.Close() })
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 10)
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d.run(func() tea.Msg { return tea.WindowSizeMsg{Width: 80, Height: 10} }) // a message lets the hooks run
+	if m.message != "opened "+a {
+		t.Errorf("after opening: %q", m.message)
+	}
+	d.press("space space") // nothing new: no hook
+	d.press(": b n enter")
+	if m.message != "opened "+b {
+		t.Errorf("after showing b: %q", m.message)
+	}
+	d.press(": b p enter")
+	if strings.HasPrefix(m.message, "opened") {
+		t.Errorf("a was announced twice: %q", m.message)
+	}
+	d.press(": w enter")
+	if m.message != "saved "+a {
+		t.Errorf("after :w: %q", m.message)
+	}
+	if data, _ := os.ReadFile(a); string(data) != "!one\n" {
+		t.Errorf("a.txt is %q: the hook's write should save its edit, once", data)
+	}
+}
+
+func TestUnknownHookEvent(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [hang.On("closed", fn(ctx) { [] })])
+}
+`), "x")
+	if !m.isError || !strings.Contains(m.message, `there is no event "closed" (open, save)`) {
+		t.Errorf("message %q", m.message)
 	}
 }

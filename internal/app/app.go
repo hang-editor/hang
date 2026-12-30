@@ -97,6 +97,11 @@ type Model struct {
 	mouseOn bool
 	// inlineBlame draws who last changed the cursor line after it.
 	inlineBlame bool
+	// hooks are the config's hang.On functions by event; events wait for
+	// them, and inHook is set while they run.
+	hooks  map[string][]*config.Plugin
+	events []hookEvent
+	inHook bool
 	// rulers are the columns the rulers option marks, counted from 1.
 	rulers []int
 	// commitPending is a commit message buffer just written.
@@ -161,6 +166,8 @@ type hierarchyState struct {
 }
 
 type buffer struct {
+	// announced is set once the open hooks have been told of the file.
+	announced bool
 	// encoding is how the file holds the text (encUTF8 and the others),
 	// "" for UTF-8 too.
 	encoding string
@@ -443,7 +450,7 @@ func (m *Model) Init() tea.Cmd {
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
-	cmd = tea.Batch(cmd, m.commitWritten())
+	cmd = tea.Batch(cmd, m.commitWritten(), m.syncHooks())
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
@@ -915,6 +922,7 @@ func (m *Model) write(args []string) bool {
 	}
 	m.dropRecovery(m.b)
 	m.didSave(m.b)
+	m.queueEvent("save", m.b)
 	m.b.baseState = baseUnknown
 	if m.b.commitIn != "" {
 		m.commitPending = m.b
