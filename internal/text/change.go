@@ -255,42 +255,67 @@ func (a Assoc) sticky() bool { return a == BeforeSticky || a == AfterSticky }
 
 // MapPos returns where pos ends up after the changes.
 func (c ChangeSet) MapPos(pos int, assoc Assoc) int {
-	oldPos, newPos := 0, 0
-	for i := 0; i < len(c.ops); i++ {
-		o := c.ops[i]
+	m := posMapper{c: c}
+	return m.mapPos(pos, assoc)
+}
+
+// posMapper maps positions through a change set, resuming where the last
+// position was found: positions given in order cost one pass over the
+// changes in all, rather than one pass each. A position before the last
+// one starts again from the beginning.
+type posMapper struct {
+	c                 ChangeSet
+	i, oldPos, newPos int // the op reached and where it starts
+	last              int
+}
+
+func (m *posMapper) mapPos(pos int, assoc Assoc) int {
+	if pos < m.last {
+		m.i, m.oldPos, m.newPos = 0, 0, 0
+	}
+	m.last = pos
+	ops := m.c.ops
+	for m.i < len(ops) {
+		o := ops[m.i]
 		switch o.kind {
 		case retain:
-			if pos < oldPos+o.n {
-				return newPos + pos - oldPos
+			if pos < m.oldPos+o.n {
+				return m.newPos + pos - m.oldPos
 			}
-			oldPos += o.n
-			newPos += o.n
+			m.oldPos += o.n
+			m.newPos += o.n
+			m.i++
 		case del:
-			if pos < oldPos+o.n {
-				return newPos
+			if pos < m.oldPos+o.n {
+				return m.newPos
 			}
-			oldPos += o.n
+			m.oldPos += o.n
+			m.i++
 		case insert:
-			if i+1 < len(c.ops) && c.ops[i+1].kind == del {
-				n := c.ops[i+1].n
-				i++
-				if pos < oldPos+n {
-					if pos == oldPos {
-						return newPos
+			if m.i+1 < len(ops) && ops[m.i+1].kind == del {
+				n := ops[m.i+1].n
+				if pos < m.oldPos+n {
+					if pos == m.oldPos {
+						return m.newPos
 					}
 					if ins := assoc.insertOffset(o.s); n == ins && assoc.sticky() {
-						return newPos + pos - oldPos
+						return m.newPos + pos - m.oldPos
 					}
-					return newPos + assoc.insertOffset(o.s)
+					return m.newPos + assoc.insertOffset(o.s)
 				}
-				oldPos += n
-			} else if pos == oldPos {
-				return newPos + assoc.insertOffset(o.s)
+				m.oldPos += n
+				m.newPos += len(o.s)
+				m.i += 2
+			} else {
+				if pos == m.oldPos {
+					return m.newPos + assoc.insertOffset(o.s)
+				}
+				m.newPos += len(o.s)
+				m.i++
 			}
-			newPos += len(o.s)
 		}
 	}
-	return newPos + max(pos-oldPos, 0)
+	return m.newPos + max(pos-m.oldPos, 0)
 }
 
 // Edits returns the changes as edits against the original text, in order.

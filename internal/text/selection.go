@@ -129,14 +129,23 @@ func (r Range) Fragment(t Rope) string { return t.Slice(r.From(), r.To()) }
 // Map moves the range through changes. The ends stick to the text they
 // cover, so text inserted at the edges stays outside the range.
 func (r Range) Map(c ChangeSet) Range {
+	m := posMapper{c: c}
+	return r.mapWith(&m)
+}
+
+// mapWith maps the range's ends in order of position, so a selection's
+// ranges are mapped in one pass.
+func (r Range) mapWith(m *posMapper) Range {
 	switch {
 	case r.Anchor == r.Head:
-		p := c.MapPos(r.Anchor, AfterSticky)
+		p := m.mapPos(r.Anchor, AfterSticky)
 		return Range{p, p}
 	case r.Anchor < r.Head:
-		return Range{c.MapPos(r.Anchor, AfterSticky), c.MapPos(r.Head, BeforeSticky)}
+		a := m.mapPos(r.Anchor, AfterSticky)
+		return Range{a, m.mapPos(r.Head, BeforeSticky)}
 	}
-	return Range{c.MapPos(r.Anchor, BeforeSticky), c.MapPos(r.Head, AfterSticky)}
+	h := m.mapPos(r.Head, AfterSticky)
+	return Range{m.mapPos(r.Anchor, BeforeSticky), h}
 }
 
 // Selection is one or more ranges, sorted by position and never
@@ -200,7 +209,8 @@ func (s Selection) Normalize() Selection {
 
 // Map moves every range through changes.
 func (s Selection) Map(c ChangeSet) Selection {
-	return s.Transform(func(r Range) Range { return r.Map(c) })
+	m := posMapper{c: c}
+	return s.Transform(func(r Range) Range { return r.mapWith(&m) })
 }
 
 // EnsureInvariants keeps every range on grapheme boundaries and at least
