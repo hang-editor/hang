@@ -50,8 +50,14 @@ func (d *driver) run(cmd tea.Cmd) {
 func (d *driver) until(what string, cond func() bool) {
 	d.t.Helper()
 	timeout := time.After(10 * time.Second)
+	// The condition may also turn true outside the update loop, as a
+	// server's answer reaching a goroutine of the test: check it again
+	// now and then, not only after messages.
+	recheck := time.NewTicker(10 * time.Millisecond)
+	defer recheck.Stop()
 	for !cond() {
 		select {
+		case <-recheck.C:
 		case msg := <-d.msgs:
 			if batch, ok := msg.(tea.BatchMsg); ok {
 				for _, c := range batch {
