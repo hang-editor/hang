@@ -339,6 +339,15 @@ fn configure(config: hang.Config) -> hang.Config {
 	if err == nil || !strings.Contains(err.Error(), "no language server is named gpls") {
 		t.Errorf("unknown server: %v", err)
 	}
+	// So is removing none, which would leave the server running.
+	_, _, err = Load(write(t, withConfig(`
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.unserve(config, "gpls")
+}
+`)), Options{RegistryFS: memfs.New(), Servers: defaults})
+	if err == nil || !strings.Contains(err.Error(), "no language server is named gpls") {
+		t.Errorf("unserving an unknown server: %v", err)
+	}
 }
 
 func TestOptionLists(t *testing.T) {

@@ -74,7 +74,7 @@ A config is a value of `hang.Config`; each helper returns a changed copy:
 | `hang.bind(config, binding)` | add a key binding |
 | `hang.bindAll(config, [binding, …])` | add several, in order |
 | `hang.serve(config, server)` | add a language server, or replace one of the same name |
-| `hang.unserve(config, name)` | remove a language server |
+| `hang.unserve(config, name)` | remove a language server; a name hang does not know is an error |
 | `hang.bind(config, hang.debugger(…))` | add a debugger, or replace one of the same name |
 
 See [Options and themes](/options-and-themes),

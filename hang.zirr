@@ -417,8 +417,10 @@ fn _change(config: Config, name: String, change: fn(LanguageServer) -> LanguageS
 	return Config(config.bindings, servers, config.theme, config.options)
 }
 
-// Removes the language server of a name.
+// Removes the language server of a name. Naming no server is an error,
+// so a misspelled name does not leave the server running.
 fn unserve(config: Config, name: String) -> Config {
+	_change(config, name, fn(s) { return s })
 	const others = for s <- config.servers {
 		if s.name == name { continue } else { s }
 	}
