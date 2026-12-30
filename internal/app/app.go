@@ -666,7 +666,7 @@ func (m *Model) effects() tea.Cmd {
 		case editor.OpenFiles:
 			cmds = append(cmds, m.gotoFiles(eff.Targets, eff.Split))
 		case editor.WindowCommand:
-			m.windowCommand(eff.Name)
+			m.windowCommand(eff.Name, eff.Count)
 		case editor.Suspend:
 			cmds = append(cmds, tea.Suspend)
 		case editor.Scroll:

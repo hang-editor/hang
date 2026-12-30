@@ -233,6 +233,11 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `ctrl+w L` | `swap_view_right` | Swap with right split |
 | `ctrl+w t` | `transpose_view` | Transpose splits |
 | `ctrl+w ctrl+t` | `transpose_view` | Transpose splits |
+| `ctrl+w >` | `grow_view_width` | Widen the window by a column |
+| `ctrl+w <` | `shrink_view_width` | Narrow the window by a column |
+| `ctrl+w +` | `grow_view_height` | Heighten the window by a row |
+| `ctrl+w -` | `shrink_view_height` | Lower the window by a row |
+| `ctrl+w =` | `equalize_views` | Make all windows the same size |
 | `ctrl+w f` | `goto_file_hsplit` | Goto files in selections (hsplit) |
 | `ctrl+w F` | `goto_file_vsplit` | Goto files in selections (vsplit) |
 | `ctrl+w n` | menu | see `ctrl+w n` below |

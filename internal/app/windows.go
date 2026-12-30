@@ -1,6 +1,10 @@
 package app
 
-import "code.knabel.dev/zirric-lang/hang/internal/editor"
+import (
+	"strings"
+
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+)
 
 // window shows a buffer. Its id names its view in the buffer's editor, so
 // each window keeps its own selection.
@@ -30,6 +34,10 @@ type node struct {
 	vertical bool
 	children []*node
 	parent   *node
+	// size weighs the node against its siblings: the cells it had when
+	// resized last, 0 for an even share. Siblings keep their proportions
+	// when the terminal resizes.
+	size int
 }
 
 // newWindow returns a window on b with a fresh id.
@@ -81,23 +89,14 @@ func (m *Model) layout() {
 		}
 		k := len(n.children)
 		if n.vertical {
-			avail := w - (k - 1)
-			for i, c := range n.children {
-				cw := avail / k
-				if i == k-1 {
-					cw = avail - cw*(k-1)
-				}
-				place(c, x, y, cw, h)
+			for i, cw := range shares(n.children, w-(k-1), 1) {
+				place(n.children[i], x, y, cw, h)
 				x += cw + 1
 			}
 			return
 		}
-		for i, c := range n.children {
-			ch := h / k
-			if i == k-1 {
-				ch = h - ch*(k-1)
-			}
-			place(c, x, y, w, ch)
+		for i, ch := range shares(n.children, h, 2) {
+			place(n.children[i], x, y, w, ch)
 			y += ch
 		}
 	}
@@ -278,8 +277,26 @@ func outside(p, from, to int) int {
 }
 
 // windowCommand runs a window action from the keymap.
-func (m *Model) windowCommand(name string) {
+func (m *Model) windowCommand(name string, count int) {
 	switch name {
+	case "grow_view_width", "shrink_view_width", "grow_view_height", "shrink_view_height":
+		d := count
+		if strings.HasPrefix(name, "shrink") {
+			d = -d
+		}
+		if !m.resize(strings.HasSuffix(name, "width"), d) {
+			m.fail("no window beside this one to take the room from")
+		}
+	case "equalize_views":
+		var even func(n *node)
+		even = func(n *node) {
+			n.size = 0
+			for _, c := range n.children {
+				even(c)
+			}
+		}
+		even(m.root)
+		m.layout()
 	case "goto_last_accessed_file":
 		w := m.win
 		for len(w.accessed) > 0 {
@@ -333,4 +350,114 @@ func (m *Model) windowCommand(name string) {
 		m.split(name == "vsplit_new")
 		m.show(m.addBuffer("", ""))
 	}
+}
+
+// shares splits avail cells among siblings by their sizes (an even share
+// for those without), each getting at least least when there is room.
+func shares(children []*node, avail, least int) []int {
+	k := len(children)
+	weights := make([]int, k)
+	total, unsized, sized := 0, 0, 0
+	for i, c := range children {
+		weights[i] = c.size
+		if c.size > 0 {
+			sized += c.size
+		} else {
+			unsized++
+		}
+	}
+	if unsized > 0 { // those without a size get the average
+		even := max(avail/k, 1)
+		if sized > 0 && unsized < k {
+			even = max(sized/(k-unsized), 1)
+		}
+		for i := range weights {
+			if weights[i] == 0 {
+				weights[i] = even
+			}
+		}
+	}
+	for _, wt := range weights {
+		total += wt
+	}
+	out := make([]int, k)
+	used := 0
+	for i := range out {
+		if i == k-1 {
+			out[i] = avail - used
+			break
+		}
+		out[i] = avail * weights[i] / max(total, 1)
+		if avail >= least*k {
+			out[i] = max(out[i], least)
+		}
+		used += out[i]
+	}
+	if avail >= least*k && out[k-1] < least { // the last one too
+		for i := k - 2; i >= 0 && out[k-1] < least; i-- {
+			give := min(out[i]-least, least-out[k-1])
+			out[i] -= give
+			out[k-1] += give
+		}
+	}
+	return out
+}
+
+// resize grows the focused window by d columns (wide) or rows, taking
+// them from its neighbour in the nearest split of that direction (the
+// next one, or the previous for the last). It reports whether there was
+// such a split.
+func (m *Model) resize(wide bool, d int) bool {
+	n := m.nodeOf(m.win)
+	for n.parent != nil && n.parent.vertical != wide {
+		n = n.parent
+	}
+	p := n.parent
+	if p == nil {
+		return false
+	}
+	at := 0
+	for i, c := range p.children {
+		if c == n {
+			at = i
+		}
+	}
+	other := at + 1
+	if other == len(p.children) {
+		other = at - 1
+	}
+	// Every sibling keeps the cells it has now; two of them change.
+	least := 2
+	if wide {
+		least = 1
+	}
+	for _, c := range p.children {
+		c.size = extent(c, wide)
+	}
+	d = min(d, p.children[other].size-least) // the neighbour keeps its least
+	d = max(d, least-n.size)
+	n.size += d
+	p.children[other].size -= d
+	m.layout()
+	return true
+}
+
+// extent is how many columns (wide) or rows a node takes on screen.
+func extent(n *node, wide bool) int {
+	from, to := 1<<30, 0
+	var walk func(n *node)
+	walk = func(n *node) {
+		if w := n.win; w != nil {
+			if wide {
+				from, to = min(from, w.x), max(to, w.x+w.w)
+			} else {
+				from, to = min(from, w.y), max(to, w.y+w.h)
+			}
+		}
+		for _, c := range n.children {
+			walk(c)
+		}
+	}
+	walk(n)
+	return max(to-from, 1)
 }

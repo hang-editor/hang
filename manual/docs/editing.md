@@ -85,6 +85,10 @@ copy and paste.
 
 `ctrl+w` starts the window menu: `v` and `s` split, `h` `j` `k` `l` move
 between windows, `q` closes one, `o` keeps only the current one.
+`>` and `<` widen and narrow the window, `+` and `-` make it taller and
+shorter, a column or row at a time (`10 ctrl+w >` for ten), and `=`
+makes all windows the same size again. Sizes keep their proportions when
+the terminal resizes.
 `:bn` and `:bp` switch buffers, `space b` picks one, and `:bc` closes
 it.
 

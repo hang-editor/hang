@@ -563,6 +563,11 @@ func HelixModes() []*Mode {
 		{[]string{"K"}, SwapViewUp},
 		{[]string{"L"}, SwapViewRight},
 		{[]string{"t", "ctrl+t"}, TransposeView},
+		{[]string{">"}, GrowViewWidth},
+		{[]string{"<"}, ShrinkViewWidth},
+		{[]string{"+"}, GrowViewHeight},
+		{[]string{"-"}, ShrinkViewHeight},
+		{[]string{"="}, EqualizeViews},
 		{[]string{"f"}, GotoFileHSplit},
 		{[]string{"F"}, GotoFileVSplit},
 	} {

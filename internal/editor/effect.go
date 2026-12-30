@@ -74,10 +74,13 @@ var (
 )
 
 // WindowCommand asks the program to split, close or move between windows.
-type WindowCommand struct{ Name string }
+type WindowCommand struct {
+	Name  string
+	Count int // how many times, for resizing
+}
 
 func windowAction(name, help string) *Action {
-	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(WindowCommand{name}) }}
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(WindowCommand{name, max(c.Count, 1)}) }}
 }
 
 var (
@@ -97,6 +100,11 @@ var (
 	SwapViewUp           = windowAction("swap_view_up", "Swap with split above")
 	SwapViewRight        = windowAction("swap_view_right", "Swap with right split")
 	TransposeView        = windowAction("transpose_view", "Transpose splits")
+	GrowViewWidth        = windowAction("grow_view_width", "Widen the window by a column")
+	ShrinkViewWidth      = windowAction("shrink_view_width", "Narrow the window by a column")
+	GrowViewHeight       = windowAction("grow_view_height", "Heighten the window by a row")
+	ShrinkViewHeight     = windowAction("shrink_view_height", "Lower the window by a row")
+	EqualizeViews        = windowAction("equalize_views", "Make all windows the same size")
 	HSplitNew            = windowAction("hsplit_new", "Horizontal bottom split scratch buffer")
 	VSplitNew            = windowAction("vsplit_new", "Vertical right split scratch buffer")
 )
