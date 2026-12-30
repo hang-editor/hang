@@ -57,3 +57,5 @@ not yet, this manual says so.
 - [Language servers](/language-servers): what works out of the box, and adding your own.
 - [The config project](/configuration): make hang yours.
 - [Plugins](/plugins): commands, modes and hooks of your own.
+
+hang is free software under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/).

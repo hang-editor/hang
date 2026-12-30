@@ -68,3 +68,7 @@ design notes are in [`docs/design.md`](docs/design.md).
 
 The demo above is recorded with [VHS](https://github.com/charmbracelet/vhs)
 from [`docs/demo.tape`](docs/demo.tape): `vhs docs/demo.tape`.
+
+## License
+
+hang is licensed under the [Mozilla Public License 2.0](LICENSE).

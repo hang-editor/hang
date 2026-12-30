@@ -55,7 +55,6 @@ Agent support (section 10), DAP debugging (a first part is built: `internal/dap`
 
 TODO:
 
-- License hang under MPL-2.0 (the user's choice, for later): a LICENSE file with its text, and the README and manual saying so.
 - Publishing at https://github.com/hang-editor/hang.git (`origin`; push only when the user says to): tag the API's versions (`v0.18.0`, …) so configs' `@cave.Version` finds them; the Go module path is the repository's (`github.com/hang-editor/hang`), so `go install github.com/hang-editor/hang/cmd/hang` will work once published; it depends on a released Zirric (v0.2.0), fetched directly since Google's proxy cannot reach code.knabel.dev, so a fresh clone builds with Go's default settings.
 - Workflow automation (the user's idea, for later): build checks run on every push and pull request at code.knabel.dev (Forgejo Actions, `.forgejo/workflows/`): `go build`, `go vet`, the whole race suite, `zirric test`, docgen being current and the manual validating. Zirric comes from its release, so a run needs only hang's checkout and a `zirric` binary for `zirric test`.
 - Publish the manual for users on GitHub Pages (the user's idea, for later): build the docmd site (`manual/`) in a workflow on pushes to `main` and deploy it to the repository's Pages; the README then links to it.
