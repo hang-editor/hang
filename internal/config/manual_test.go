@@ -58,12 +58,19 @@ func TestManualExamples(t *testing.T) {
 			for path, mod := range modules {
 				files[path] = mod
 			}
-			h, _, err := Load(write(t, files), Options{RegistryFS: memfs.New(), Servers: lsp.Defaults()})
+			h, loaded, err := Load(write(t, files), Options{RegistryFS: memfs.New(), Servers: lsp.Defaults()})
 			if h != nil {
 				h.Close()
 			}
 			if err != nil {
 				t.Errorf("%s, config %d: %v\n%s", filepath.Base(page), i+1, err, cfg)
+			}
+			// Examples bind keys hang leaves free, so copying one hides
+			// nothing; hang.Unbind is meant to.
+			for _, b := range loaded.Bindings {
+				if what := defaultBinding(b.Mode, b.Keys); what != "" && !b.Unbind && b.Event == "" {
+					t.Errorf("%s, config %d binds %q in %s, which is hang's %s", filepath.Base(page), i+1, b.Keys, b.Mode, what)
+				}
 			}
 			checked++
 		}

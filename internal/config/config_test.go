@@ -1,7 +1,10 @@
 package config
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"code.knabel.dev/zirric-lang/hang/internal/lsp"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -85,7 +88,14 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if len(cfg.Bindings) != 3 {
 		t.Fatalf("bindings: %+v", cfg.Bindings)
 	}
-	if b := cfg.Bindings[0]; b.Mode != "normal" || b.Keys != "space w" || b.Command != "move_next_word_start" {
+	// The examples must not hide hang's own keys, which a new user would
+	// lose without knowing.
+	for _, b := range cfg.Bindings {
+		if what := defaultBinding(b.Mode, b.Keys); what != "" {
+			t.Errorf("the template binds %q in %s, which is hang's %s", b.Keys, b.Mode, what)
+		}
+	}
+	if b := cfg.Bindings[0]; b.Mode != "normal" || b.Keys != "space n" || b.Command != "goto_next_buffer" {
 		t.Errorf("first binding: %+v", b)
 	}
 	commit := cfg.Bindings[1]
@@ -336,4 +346,32 @@ func TestOptionLists(t *testing.T) {
 	if got := cfg.Options["rulers"]; got != "80,120" {
 		t.Errorf("rulers %q", got)
 	}
+}
+
+// defaultBinding describes what keys do in mode by default, "" for nothing.
+func defaultBinding(mode, seq string) string {
+	for _, m := range editor.HelixModes() {
+		if m.Name != mode {
+			continue
+		}
+		k := m.Keys
+		for i, key := range keys.Sequence(seq) {
+			b, ok := k.Lookup(key)
+			if !ok {
+				return ""
+			}
+			if b.Submap == nil {
+				if i == len(keys.Sequence(seq))-1 {
+					if a, ok := b.Command.(*editor.Action); ok {
+						return a.Name
+					}
+					return fmt.Sprint(b.Command)
+				}
+				return "" // the keys go past a command
+			}
+			k = b.Submap
+		}
+		return "menu " + k.Name
+	}
+	return ""
 }

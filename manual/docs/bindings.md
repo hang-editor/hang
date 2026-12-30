@@ -12,9 +12,9 @@ four kinds:
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.bindAll(config, [
 		// keys → a built-in command, by the name the Keys page lists
-		hang.Command(hang.normal, "space w", "move_next_word_start"),
+		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		// keys → a Zirric function, with a help text for menus
-		hang.Binding(hang.normal, "space p", "Parenthesize selections", parens),
+		hang.Binding(hang.normal, "space o", "Parenthesize selections", parens),
 		// keys → a command line, as typed after `:`
 		hang.execute(hang.normal, "space G", "terminal lazygit"),
 		// keys → nothing
@@ -139,7 +139,7 @@ that moment and a `hang.Output` with `code`, `stdout` and `stderr` (code
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.bindAll(config, [
-		hang.Binding(hang.normal, "space S", "Sort the selection", fn(ctx) {
+		hang.Binding(hang.normal, "space x", "Sort the selection", fn(ctx) {
 			const text = ctx.text(ctx.selections()[0])
 			return [hang.Spawn(["sort"], text, fn(later, out) {
 				hang.replaceEach(later, fn(s) { out.stdout })

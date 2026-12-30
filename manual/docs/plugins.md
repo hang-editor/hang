@@ -81,7 +81,7 @@ import hang
 import surround
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Binding(hang.normal, "S", "Surround", surround.parens))
+	return hang.bind(config, hang.Binding(hang.normal, "space o", "Surround", surround.parens))
 }
 ```
 

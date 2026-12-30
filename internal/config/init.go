@@ -56,11 +56,12 @@ import strings
 fn configure(config: hang.Config) -> hang.Config {
 	// Built-in language servers run when they are installed; the
 	// manual's language servers page lists them by name, and :lsp-info
-	// shows those of the current file. Change their settings with hang.settings, add servers
-	// with hang.serve (hang.global for every file) and keep one from
-	// running with hang.unserve. GitHub Copilot sends your code to GitHub;
-	// to keep hang from using it though it is installed, write
-	// hang.unserve(config, "copilot") in place of config below.
+	// shows those of the current file. Change their settings with
+	// hang.settings, add servers with hang.serve (hang.global for every
+	// file) and keep one from running with hang.unserve. GitHub Copilot
+	// sends your code to GitHub; to keep hang from using it though it is
+	// installed, write hang.unserve(config, "copilot") in place of config
+	// below.
 	const served = hang.settings(config, "gopls", ["staticcheck": true])
 	// Colors: a built-in theme ("tokyonight", "tokyonight-day", "ansi"),
 	// changed role by role with hang.color, as in
@@ -71,9 +72,10 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Bindings, in order; modes are hang.normal, hang.insert and
 	// hang.select. hang.Command binds a key command, hang.execute a :
 	// command line and hang.Binding a function. hang.Unbind removes what
-	// keys do.
+	// keys do. Keys bound here replace hang's own: the Keys page of the
+	// manual lists those, and space, g or z followed by a wait shows them.
 	return hang.bindAll(tuned, [
-		hang.Command(hang.normal, "space w", "move_next_word_start"),
+		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		hang.execute(hang.normal, "space G", "commit"),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
