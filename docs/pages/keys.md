@@ -460,3 +460,17 @@ Keys that are not bound here type themselves.
 | `end` | `goto-line-end-newline` | Goto newline at line end |
 | `pgup` | `page-up` | Move page up |
 | `pgdown` | `page-down` | Move page down |
+
+## Commands without a key
+
+These run as `:` commands, or from a key of your own ([Key bindings](/bindings)).
+
+| Command | What it does |
+|---|---|
+| `:code-lens` | Run a code lens on the line |
+| `:extend-to-line-bounds` | Extend selection to line bounds |
+| `:half-page-down` | Move half page down |
+| `:half-page-up` | Move half page up |
+| `:leave-mode` | Leave a plugin's mode |
+| `:page-cursor-down` | Move page and cursor down |
+| `:page-cursor-up` | Move page and cursor up |

@@ -56,7 +56,36 @@ key (` + "`g 10 g`" + ` goes to line 10, as ` + "`10 g g`" + ` does), and
 			writeKeyTable(&b, s.prefix+" ", s.k, &subs)
 		}
 	}
+	bound, seen := map[string]bool{}, map[*keys.Keymap]bool{}
+	for _, mode := range modes {
+		collectBound(mode.Keys, bound, seen)
+	}
+	b.WriteString("\n## Commands without a key\n\n" +
+		"These run as `:` commands, or from a key of your own ([Key bindings](/bindings)).\n\n" +
+		"| Command | What it does |\n|---|---|\n")
+	for _, name := range CommandNames() {
+		if !bound[name] {
+			_, help := commandDoc(commandsByName[name])
+			fmt.Fprintf(&b, "| %s | %s |\n", code(":"+name), cell(help))
+		}
+	}
 	return b.String()
+}
+
+// collectBound marks the names of the commands k and its submaps bind,
+// its parents' included, each keymap once.
+func collectBound(k *keys.Keymap, bound map[string]bool, seen map[*keys.Keymap]bool) {
+	for ; k != nil && !seen[k]; k = k.Parent {
+		seen[k] = true
+		for _, e := range k.Entries() {
+			if e.Binding.Submap != nil {
+				collectBound(e.Binding.Submap, bound, seen)
+				continue
+			}
+			name, _ := commandDoc(e.Binding.Command)
+			bound[name] = true
+		}
+	}
 }
 
 type submapAt struct {
