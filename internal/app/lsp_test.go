@@ -1216,16 +1216,12 @@ func TestCodeLens(t *testing.T) {
 	}
 
 	// No lens on the line.
-	d.press("g g space L")
+	d.press("g g : " + keysOfText("code-lens") + " enter")
 	if m.message != "No code lenses on this line." {
 		t.Errorf("message %q", m.message)
 	}
-	// Two lenses: a choice; picking "run one" runs it.
-	d.press("j space L")
-	if m.picker == nil {
-		t.Fatal("no lens picker")
-	}
-	d.press("enter")
+	// One lens that runs something (refs only shows a count): it runs.
+	d.press("j : " + keysOfText("code-lens") + " enter")
 	d.until("ran", func() bool { return ops() == "ran one" })
 	// The work goes on after the server answered; the status line says
 	// when it ended, with what it said last.
@@ -1234,11 +1230,7 @@ func TestCodeLens(t *testing.T) {
 		t.Errorf("message %q, runs %v", m.message, m.commandRuns)
 	}
 	// What the server tells the user while it runs is its result.
-	d.press("j j space L")
-	if m.picker == nil {
-		t.Fatal("no lens picker")
-	}
-	d.press("enter")
+	d.press("j j : " + keysOfText("code-lens") + " enter")
 	d.until("the second end", func() bool { return strings.HasPrefix(m.message, "run two finished in ") })
 	if !strings.HasSuffix(m.message, ": all tests passed") || m.isError {
 		t.Errorf("message %q", m.message)
@@ -2014,5 +2006,31 @@ func TestCommandResultAfterTheWait(t *testing.T) {
 	d.until("the result alone", func() bool { return strings.Contains(m.message, "Tests: 3 passed.") })
 	if strings.Contains(m.message, "finished") {
 		t.Errorf("message %q", m.message)
+	}
+}
+
+// space a offers the code lenses on the line first, then the code
+// actions; a lens that only shows something is left out.
+func TestActionsWithLenses(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "intro\nfunc one\nbody\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("lenses", func() bool { return len(m.b.lenses.list) == 2 })
+	d.press("j space a")
+	d.until("the actions", func() bool { return m.picker != nil })
+	got := m.picker.Matches()
+	if len(got) < 2 || !strings.Contains(got[0], "run one") || strings.Contains(strings.Join(got, "|"), "refs") || !strings.Contains(got[1], "Upper-case") {
+		t.Errorf("actions %q", got)
+	}
+	// Without a lens on the line, only the actions.
+	d.press("esc k space a")
+	d.until("the actions", func() bool { return m.picker != nil })
+	if got := m.picker.Matches(); len(got) == 0 || !strings.Contains(got[0], "Upper-case intro") {
+		t.Errorf("actions %q", got)
 	}
 }

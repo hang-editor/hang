@@ -268,6 +268,7 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			}
 			if cmd, ok := editor.CommandByName(eff.Command); ok && len(eff.Args) == 0 {
 				m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
+				cmds = append(cmds, m.effects())
 				break
 			}
 			if !isCommand(eff.Command) {

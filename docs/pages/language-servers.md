@@ -84,13 +84,14 @@ written. To add, change or remove servers, see
 |---|---|
 | `gd`, `gD`, `gy`, `gi` | go to definition, declaration, type definition, implementation |
 | `gr` | references |
+| `gc`, `gC` | callers, and the functions called (the call hierarchy) |
+| `gt`, `gT` | supertypes, subtypes (the type hierarchy) |
 | `space k` | hover documentation |
 | `space r` | rename the symbol |
-| `space a` | code actions |
+| `space a` | code lenses on the line, then code actions |
 | `space h` | select the symbol's references in this file |
 | `space s`, `space S` | document and workspace symbols |
 | `space d`, `space D` | diagnostics |
-| `space L` | code lenses |
 | `]d`, `[d` | next, previous diagnostic |
 | `=` | format the selections |
 | `alt+o`, `alt+i` | expand, shrink the selection by syntax |
@@ -106,7 +107,8 @@ the `lsp.display-inlay-hints` option turn them off), semantic
 highlighting over the built-in colors, color swatches before color
 literals, and code lenses, dimmed after the lines they belong to.
 
-`space L` runs the code lens on the cursor's line. rust-analyzer's
+`space a` offers the code lenses on the cursor's line before the code
+actions there; `:code-lens` runs the line's lens at once. rust-analyzer's
 "▶ Run" and "▶ Run Test" lenses run with [`:run`](/editing): their cargo
 command, in the crate's folder, with its output in the pane below,
 where `:run` alone runs it again and `:run-stop` stops it. Lenses such
@@ -163,8 +165,8 @@ crate's binaries; choosing one runs it the same way.
 | `:lsp-info` | the servers of the buffer and what they can do |
 | `:lsp-restart`, `:lsp-stop` | restart, stop the buffer's servers |
 | `:format` | format the whole buffer |
-| `:incoming-calls`, `:outgoing-calls` | the call hierarchy |
-| `:supertypes`, `:subtypes` | the type hierarchy |
+| `:incoming-calls`, `:outgoing-calls` | the call hierarchy (`gc`, `gC`) |
+| `:supertypes`, `:subtypes` | the type hierarchy (`gt`, `gT`) |
 | `:lsp-moniker` | the symbol's monikers, its names across projects |
 | `:color-presentation` | other ways to write the color under the cursor |
 

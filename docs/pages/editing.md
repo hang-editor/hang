@@ -152,7 +152,10 @@ line and the status line say how (`[done in 1.2s]`,
 `[exit status 1 after 3s]`).
 
 `:run` with no command runs the last one again in the same window, and
-`:run-stop` stops it along with what it started.
+`:run-stop` stops it along with what it started. The `space x` menu has
+them on keys: `space x x` asks for a command to run, `space x r` runs
+the last one again, `space x s` stops it, and `space x !` runs one and
+shows what it prints.
 
 The output pane is read-only. In insert mode, what you type goes to the
 command instead, as in a terminal. It shows at the end of the pane after
@@ -174,8 +177,8 @@ and `:insert-output` in [Commands](/commands).
 
 For programs that need a real terminal, such as a shell, `top`, `git add
 -p` or another editor, `:terminal` (or `:term`) opens one in a window
-below and runs your shell in it; `:terminal htop` runs a command
-instead. Colors, the cursor and full-screen programs work, and the
+below and runs your shell in it (`space x t`); `:terminal htop` runs a
+command instead (`space x T` asks for it). Colors, the cursor and full-screen programs work, and the
 terminal follows its window's size. On Windows (10, version 1809 or
 later) terminals run on the system's pseudo-console; the shell is
 `%ComSpec%` (usually `cmd.exe`) unless `SHELL` names another, and

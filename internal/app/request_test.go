@@ -27,7 +27,7 @@ fn configure(config: hang.Config) -> hang.Config {
 				if res.status == 201 { [hang.Notify(res.body + " / " + res.headers["x-seen"])] } else { [hang.Notify("status")] }
 			})]
 		}),
-		hang.Binding(hang.normal, "space x", "Fail", fn(ctx) {
+		hang.Binding(hang.normal, "space z", "Fail", fn(ctx) {
 			[hang.Request("GET", %q, [:], "", fn(later, res) {
 				if res.status == 0 { [hang.Notify("failed: " + res.error)] } else { [hang.Notify("answered")] }
 			})]
@@ -44,7 +44,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	if m.message != "got hello / POST secret" {
 		t.Errorf("message %q", m.message)
 	}
-	d.press("space x")
+	d.press("space z")
 	d.until("the failure", func() bool { return strings.HasPrefix(m.message, "failed: ") })
 	if !strings.Contains(m.message, "refused") {
 		t.Errorf("message %q", m.message)

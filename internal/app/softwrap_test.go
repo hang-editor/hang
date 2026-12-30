@@ -90,11 +90,11 @@ func TestSoftWrapScrollCommands(t *testing.T) {
 	if back, _ := m.step(m.win, cur, -m.margin(h)); back != m.win.topV() {
 		t.Errorf("z t: top %+v, cursor %+v", m.win.topV(), cur)
 	}
-	// g t goes to the row after the margin, inside the wrapped line.
-	press(m, "g g ctrl+d g t")
+	// z T goes to the row after the margin, inside the wrapped line.
+	press(m, "g g ctrl+d z T")
 	pos := m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text())
 	if v, _ := m.step(m.win, m.win.topV(), m.margin(h)); m.vposOf(m.win, pos) != v {
-		t.Errorf("g t: cursor at %+v, top %+v", m.vposOf(m.win, pos), m.win.topV())
+		t.Errorf("z T: cursor at %+v, top %+v", m.vposOf(m.win, pos), m.win.topV())
 	}
 }
 

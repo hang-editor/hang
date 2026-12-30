@@ -157,7 +157,7 @@ that moment and a `hang.Output` with `code`, `stdout` and `stderr` (code
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.Binding(hang.normal, "space x", "Sort the selection", fn(ctx) {
+		hang.Binding(hang.normal, "space z", "Sort the selection", fn(ctx) {
 			const text = ctx.text(ctx.selections()[0])
 			return [hang.Spawn(["sort"], text, fn(later, out) {
 				hang.replaceEach(later, fn(s) { out.stdout })

@@ -1135,7 +1135,7 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		// Every command a key can run can be typed, too.
 		if c, ok := editor.CommandByName(name); ok && len(args) == 0 {
 			m.b.ed.Execute(c, editor.Ctx{Count: 1})
-			return nil
+			return m.effects() // what it asks of the app, such as a server request
 		}
 		if pc, ok := m.pluginCommands[name]; ok {
 			return m.callPluginCommand(pc, args)

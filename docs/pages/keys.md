@@ -158,9 +158,10 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `g ]` | `buffer-next` | Goto next buffer |
 | `g [` | `buffer-previous` | Goto previous buffer |
 | `g \|` | `goto-column` | Goto column |
-| `g t` | `goto-window-top` | Goto window top |
-| `g c` | `goto-window-center` | Goto window center |
-| `g b` | `goto-window-bottom` | Goto window bottom |
+| `g c` | `incoming-calls` | Pick a caller of the function under the cursor |
+| `g C` | `outgoing-calls` | Pick a function the one under the cursor calls |
+| `g t` | `supertypes` | Pick a supertype of the type under the cursor |
+| `g T` | `subtypes` | Pick a subtype of the type under the cursor |
 | `g .` | `goto-last-modification` | Goto last modification |
 | `g a` | `goto-last-accessed-file` | Goto last accessed file |
 | `g w` | `goto-word` | Jump to a two-character label |
@@ -260,6 +261,9 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `z t` | `align-view-top` | Align view top |
 | `z b` | `align-view-bottom` | Align view bottom |
 | `z m` | `align-view-middle` | Align view middle |
+| `z T` | `goto-window-top` | Goto window top |
+| `z C` | `goto-window-center` | Goto window center |
+| `z B` | `goto-window-bottom` | Goto window bottom |
 | `z k` | `scroll-up` | Scroll view up |
 | `z up` | `scroll-up` | Scroll view up |
 | `z j` | `scroll-down` | Scroll view down |
@@ -291,6 +295,9 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `Z t` | `align-view-top` | Align view top |
 | `Z b` | `align-view-bottom` | Align view bottom |
 | `Z m` | `align-view-middle` | Align view middle |
+| `Z T` | `goto-window-top` | Goto window top |
+| `Z C` | `goto-window-center` | Goto window center |
+| `Z B` | `goto-window-bottom` | Goto window bottom |
 | `Z k` | `scroll-up` | Scroll view up |
 | `Z up` | `scroll-up` | Scroll view up |
 | `Z j` | `scroll-down` | Scroll view down |
@@ -317,7 +324,6 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space C` | `toggle-block-comments` | Block comment/uncomment selections |
 | `space alt+c` | `toggle-line-comments` | Line comment/uncomment selections |
 | `space h` | `select-references-to-symbol-under-cursor` | Select symbol references |
-| `space L` | `code-lens` | Run a code lens on the line |
 | `space r` | `rename-symbol` | Rename symbol |
 | `space s` | `symbol-picker` | Open symbol picker |
 | `space S` | `workspace-symbol-picker` | Open workspace symbol picker |
@@ -339,6 +345,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space G` | menu | see `space G` below |
 | `space i` | menu | see `space i` below |
 | `space w` | menu | see `space w` below |
+| `space x` | menu | see `space x` below |
 | `space y` | `clipboard-yank` | Yank selections to clipboard |
 | `space Y` | `yank-main-selection-to-clipboard` | Yank main selection to clipboard |
 | `space p` | `clipboard-paste-after` | Paste clipboard after selections |
@@ -394,6 +401,17 @@ This menu stays open after a key, until `esc` or a key it does not have.
 ### Normal `space w`
 
 The same as `ctrl+w` in normal mode.
+
+### Normal `space x`
+
+| Key | Command | What it does |
+|---|---|---|
+| `space x x` | `run-prompt` | Run a shell command, its output streaming into a window below |
+| `space x r` | `run` | Run the last command again |
+| `space x s` | `run-stop` | Stop the running command |
+| `space x t` | `terminal` | Open your shell in a terminal below |
+| `space x T` | `terminal-prompt` | Run a command in a terminal below |
+| `space x !` | `shell-prompt` | Run a shell command and show what it prints |
 
 ## Select mode
 

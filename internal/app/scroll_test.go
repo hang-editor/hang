@@ -102,7 +102,7 @@ func TestGotoWindow(t *testing.T) {
 		keys string
 		want int
 	}{
-		{"g t", 3}, {"2 g t", 4}, {"9 g t", 6}, {"g c", 4}, {"g b", 6}, {"2 g b", 5},
+		{"z T", 3}, {"2 z T", 4}, {"9 z T", 6}, {"z C", 4}, {"z B", 6}, {"2 z B", 5},
 	} {
 		press(m, c.keys)
 		if got := line(); got != c.want || m.win.top != 0 {
@@ -110,14 +110,14 @@ func TestGotoWindow(t *testing.T) {
 		}
 	}
 	// Relative to the view, wherever it is.
-	press(m, "ctrl+f ctrl+f g t")
+	press(m, "ctrl+f ctrl+f z T")
 	if got := line(); got != m.win.top+3 || m.win.top == 0 {
 		t.Errorf("after paging: line %d top %d", got, m.win.top)
 	}
 	// Select mode extends.
-	press(m, "v g b")
+	press(m, "v z B")
 	r := m.b.ed.Selection().PrimaryRange()
 	if tx := m.b.ed.Text(); tx.ByteToLine(r.Anchor) != m.win.top+3 || tx.ByteToLine(r.Head) != m.win.top+6 {
-		t.Errorf("select g b: %+v", r)
+		t.Errorf("select z B: %+v", r)
 	}
 }

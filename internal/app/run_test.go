@@ -130,7 +130,9 @@ func TestRunnableLens(t *testing.T) {
 	d.run(m.Init())
 	sized(m, 80, 20)
 	d.until("the run lens", func() bool { return len(m.b.lenses.list) == 2 }) // and references
-	d.press("space L " + keysOfText("run") + " enter")
+	d.press("space a")
+	d.until("the actions", func() bool { return m.picker != nil })
+	d.press(keysOfText("run") + " enter")
 	d.until("the run to end", func() bool { return m.job != nil && m.job.cmd == nil })
 	got := m.output.ed.Text().String()
 	if !strings.HasPrefix(got, `$ echo test --package 'it'\''s' -- one --exact`) || !strings.Contains(got, "\ntest --package it's -- one --exact\n[done in") {
@@ -344,10 +346,8 @@ func TestShowReferencesLens(t *testing.T) {
 	d.run(m.Init())
 	sized(m, 80, 20)
 	d.until("the lenses", func() bool { return len(m.b.lenses.list) == 2 })
-	d.press("space L")
-	if m.picker == nil {
-		t.Fatalf("no lens picker: %q", m.message)
-	}
+	d.press("space a")
+	d.until("the actions", func() bool { return m.picker != nil })
 	d.press(keysOfText("references") + " enter")
 	d.until("the references", func() bool { return m.picker != nil && m.pickerKind == "locations" })
 	if got := strings.Join(m.picker.Matches(), "|"); !strings.Contains(got, "a.fake:1:1  fn one") || !strings.Contains(got, "a.fake:3:1  use one") {

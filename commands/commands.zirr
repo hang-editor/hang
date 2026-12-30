@@ -1354,6 +1354,10 @@ data RotateView {}
 @hang.Command("rsearch")
 data Rsearch {}
 
+// Run a shell command, its output streaming into a window below
+@hang.Command("run-prompt")
+data RunPrompt {}
+
 // Save current selection to jumplist
 @hang.Command("save-selection")
 data SaveSelection {}
@@ -1438,6 +1442,10 @@ data ShellPipe {}
 @hang.Command("shell-pipe-to")
 data ShellPipeTo {}
 
+// Run a shell command and show what it prints
+@hang.Command("shell-prompt")
+data ShellPrompt {}
+
 // Shrink selection to previously expanded syntax node
 @hang.Command("shrink-selection")
 data ShrinkSelection {}
@@ -1513,6 +1521,10 @@ data SwitchToUppercase {}
 // Open symbol picker
 @hang.Command("symbol-picker")
 data SymbolPicker {}
+
+// Run a command in a terminal below
+@hang.Command("terminal-prompt")
+data TerminalPrompt {}
 
 // Move till previous occurrence of char
 @hang.Command("till-prev-char")

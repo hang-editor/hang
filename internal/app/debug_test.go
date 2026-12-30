@@ -1069,10 +1069,8 @@ fn configure(config: hang.Config) -> hang.Config {
 		}
 		return false
 	})
-	d.press("space L")
-	if m.picker == nil {
-		t.Fatalf("no lens picker: %q", m.message)
-	}
+	d.press("space a")
+	d.until("the actions", func() bool { return m.picker != nil })
 	d.press(keysOfText("Debug") + " enter")
 	d.until("the test launched", func() bool {
 		for _, b := range m.bufs {

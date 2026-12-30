@@ -137,9 +137,9 @@ func (m *Model) lspLenses(msg lspLenses) {
 // lensItem is a code lens in the picker.
 type lensItem struct{ l lens }
 
-// runLens runs the code lens on the cursor's line, or offers a choice
-// when there are several.
-func (m *Model) runLens() tea.Cmd {
+// lensesOnLine are the code lenses on the cursor's line that run
+// something.
+func (m *Model) lensesOnLine() []lens {
 	b := m.b
 	b.lenses = b.mapLenses(b.lenses)
 	t := b.ed.Text()
@@ -148,7 +148,19 @@ func (m *Model) runLens() tea.Cmd {
 	if line < t.LenLines()-1 {
 		end = t.LineStart(line + 1)
 	}
-	on := b.lenses.on(t.LineStart(line), end)
+	var out []lens
+	for _, l := range b.lenses.on(t.LineStart(line), end) {
+		if l.cmd.Command != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// runLens runs the code lens on the cursor's line, or offers a choice
+// when there are several.
+func (m *Model) runLens() tea.Cmd {
+	on := m.lensesOnLine()
 	switch len(on) {
 	case 0:
 		m.message = "No code lenses on this line."

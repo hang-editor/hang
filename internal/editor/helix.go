@@ -493,9 +493,12 @@ func HelixModes() []*Mode {
 	g.MustBind("]", GotoNextBuffer)
 	g.MustBind("[", GotoPreviousBuffer)
 	g.MustBind("|", GotoColumn)
-	g.MustBind("t", GotoWindowTop)
-	g.MustBind("c", GotoWindowCenter)
-	g.MustBind("b", GotoWindowBottom)
+	// Not Helix's: the call and type hierarchy, where the window jumps
+	// were (they are z T, z C and z B).
+	g.MustBind("c", IncomingCalls)
+	g.MustBind("C", OutgoingCalls)
+	g.MustBind("t", Supertypes)
+	g.MustBind("T", Subtypes)
 	g.MustBind(".", GotoLastModification)
 	g.MustBind("a", GotoLastAccessedFile)
 	g.MustBind("w", GotoWord)
@@ -618,6 +621,11 @@ func HelixModes() []*Mode {
 			{[]string{"t"}, AlignViewTop},
 			{[]string{"b"}, AlignViewBottom},
 			{[]string{"m"}, AlignViewMiddle},
+			// Not Helix's: the cursor to the view's top, center and
+			// bottom, beside aligning the view to the cursor.
+			{[]string{"T"}, GotoWindowTop},
+			{[]string{"C"}, GotoWindowCenter},
+			{[]string{"B"}, GotoWindowBottom},
 			{[]string{"k", "up"}, ScrollUp},
 			{[]string{"j", "down"}, ScrollDown},
 			{[]string{"ctrl+b", "pgup"}, PageUp},
@@ -733,7 +741,6 @@ func HelixModes() []*Mode {
 	space.MustBind("C", ToggleBlockComments)
 	space.MustBind("alt+c", ToggleLineComments)
 	space.MustBind("h", SelectReferences)
-	space.MustBind("L", CodeLens)
 	space.MustBind("r", RenameSymbol)
 	space.MustBind("s", SymbolPicker)
 	space.MustBind("S", WorkspaceSymbolPicker)
@@ -791,6 +798,17 @@ func HelixModes() []*Mode {
 		panic(err)
 	}
 	if err := space.BindSubmap("w", win); err != nil {
+		panic(err)
+	}
+	// Not Helix's: running commands and terminals.
+	run := keys.New("Run")
+	run.MustBind("x", RunPrompt)
+	run.MustBind("r", RunAgain)
+	run.MustBind("s", RunStop)
+	run.MustBind("t", Terminal)
+	run.MustBind("T", TerminalPrompt)
+	run.MustBind("!", ShellPrompt)
+	if err := space.BindSubmap("x", run); err != nil {
 		panic(err)
 	}
 	space.MustBind("y", YankToClipboard)

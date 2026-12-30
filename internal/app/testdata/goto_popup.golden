@@ -4,7 +4,7 @@
 │ e  Goto last line                       │
 │ h  Goto line start                      │
 │ l  Goto line end                        │
-│ … 21 more                               │
+│ … 22 more                               │
 ╰─────────────────────────────────────────╯
  NOR  main.go                    g  1:1
 

@@ -194,6 +194,8 @@ type (
 		client  *hlsp.Client
 		actions []hlsp.Action
 		err     error
+		// lenses are those on the cursor's line, offered first.
+		lenses []lens
 	}
 	lspResolved struct {
 		client *hlsp.Client
@@ -298,11 +300,17 @@ func (m *Model) lspEdited(msg lspEdited) {
 	}
 }
 
-// codeActions asks for the actions at the primary selection, with the
-// diagnostics that touch it.
+// codeActions offers what can be done at the primary selection: the
+// code lenses on its line, then the code actions there, asked for with
+// the diagnostics that touch it.
 func (m *Model) codeActions() tea.Cmd {
+	lenses := m.lensesOnLine()
 	d := m.serverFor(hlsp.CodeAction)
 	if d == nil {
+		if len(lenses) > 0 {
+			m.lspActions(lspActions{lenses: lenses})
+			return nil
+		}
 		m.fail("no language server offers code actions for " + m.b.name())
 		return nil
 	}
@@ -328,7 +336,7 @@ func (m *Model) codeActions() tea.Cmd {
 		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 		defer cancel()
 		actions, err := c.CodeActions(ctx, uri, rng, diags)
-		return lspActions{c, actions, err}
+		return lspActions{c, actions, err, lenses}
 	}
 }
 
@@ -339,12 +347,12 @@ type actionItem struct {
 }
 
 func (m *Model) lspActions(msg lspActions) {
-	if msg.err != nil {
+	if msg.err != nil && len(msg.lenses) == 0 {
 		m.fail("code actions: " + oneLine(msg.err.Error()))
 		return
 	}
-	if len(msg.actions) == 0 {
-		m.message = "No code actions available."
+	if len(msg.actions) == 0 && len(msg.lenses) == 0 {
+		m.message = "No actions here."
 		return
 	}
 	// Quick fixes first, preferred ones first among them, disabled last,
@@ -362,17 +370,23 @@ func (m *Model) lspActions(msg lspActions) {
 	}
 	actions := msg.actions
 	sort.SliceStable(actions, func(a, b int) bool { return rank(actions[a]) < rank(actions[b]) })
-	m.picker, m.pickerKind = picker.New("Code actions"), "code_actions"
+	m.picker, m.pickerKind = picker.New("Actions"), "code_actions"
 	m.picker.Ordered = true
-	items := make([]picker.Item, len(actions))
-	for i, a := range actions {
+	var items []picker.Item
+	for _, l := range msg.lenses {
+		items = append(items, picker.Item{Label: l.cmd.Title, Value: lensItem{l}})
+	}
+	for _, a := range actions {
 		label := a.Title
 		if a.Disabled != "" {
 			label += " (" + a.Disabled + ")"
 		}
-		items[i] = picker.Item{Label: label, Value: actionItem{msg.client, a}}
+		items = append(items, picker.Item{Label: label, Value: actionItem{msg.client, a}})
 	}
 	m.picker.SetItems(items)
+	if msg.err != nil {
+		m.fail("code actions: " + oneLine(msg.err.Error()))
+	}
 }
 
 // runAction resolves an action's edit if needed, applies it, then runs its
