@@ -168,7 +168,7 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 - **Keys** are written with Bubble Tea's key names, separated by spaces: `"space g s"`, `"ctrl+w v"`.
 - **Submaps** can be merged, replaced, shared between modes and made sticky. The popup takes the names from the bindings.
 - **Conflicts** are errors. Binding `g` to a command when `g` is a submap fails at load, unless `hang.rebind` is used.
-- **Timeouts** per submap allow `j k` to leave insert mode.
+- **Timeouts** per submap allow `j k` to leave insert mode. **Built**, simpler than per submap: in insert mode, keys of a sequence that type text and lead nowhere are typed, and the last key is taken on its own (`j x` types `jx`, `j j k` types `j` and leaves); a sequence still waiting after the `key-timeout` option (1000 ms, as Vim's `timeoutlen`; 0 never) is typed too. Before, `j` followed by another key lost both. Other modes never time out: their menus wait, as in Helix, which has no timeouts and no way to bind `j k` in insert mode usefully.
 - **Counts, registers, macros and repeat** belong to the engine, so plugin commands get them for free.
 - **Motions** report whether they are linewise or include their last character. Vim needs both.
 

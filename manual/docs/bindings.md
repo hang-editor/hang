@@ -29,6 +29,10 @@ fn configure(config: hang.Config) -> hang.Config {
   `alt+;`, `space`, `esc`, `tab`. A sequence separates keys with
   spaces: `space g s`. Binding a sequence creates the menus on the way.
 - Later bindings win over earlier ones for the same keys.
+- **Sequences in insert mode**, as `hang.Command(hang.insert, "j k",
+  "normal_mode")`, wait for the rest of the keys: if another key comes
+  instead, or none within the `key-timeout` option's milliseconds (1000;
+  0 waits for ever), the keys are typed as text.
 
 ## Commands written in Zirric
 

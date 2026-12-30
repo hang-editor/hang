@@ -6,6 +6,7 @@ package editor
 import (
 	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
+	"strings"
 
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
@@ -60,7 +61,7 @@ type frame struct {
 
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
-	folds      []Fold // closed folds, by position
+	folds []Fold // closed folds, by position
 	// foldRanges are a language server's foldable ranges; nil folds by
 	// indentation.
 	foldRanges []foldRange
@@ -375,11 +376,28 @@ func (e *Editor) HandleKey(key string) {
 		e.afterCommand()
 		return
 	}
+	if e.feed(key) {
+		e.afterCommand()
+	}
+}
+
+// feed resolves a key against the mode's keymap and runs what it finds.
+// It reports false while more keys are needed.
+func (e *Editor) feed(key string) bool {
 	m := e.Mode()
 	res := e.machine.Feed(m.Keys, key, keys.Options{Counts: m.Counts, RegisterKey: m.RegisterKey})
+	if m.Insert && len(res.Keys) > 1 && (res.Outcome == keys.Unbound || res.Outcome == keys.Cancelled) {
+		// A sequence of typed characters that went nowhere, as "j x" when
+		// "j k" is bound: type what came before, then take the last key
+		// on its own.
+		if s, ok := typedText(res.Keys[:len(res.Keys)-1]); ok {
+			e.InsertText(s)
+			return e.feed(key)
+		}
+	}
 	switch res.Outcome {
 	case keys.Pending:
-		return
+		return false
 	case keys.Cancelled:
 		if e.stack[len(e.stack)-1].operator != nil {
 			e.PopMode()
@@ -397,6 +415,38 @@ func (e *Editor) HandleKey(key string) {
 		c := Ctx{Count: max(res.Count, 1), HasCount: res.Count > 0, Register: res.Register}
 		e.run(res.Command, c)
 	}
+	return true
+}
+
+// typedText is the text keys type when each of them types something.
+func typedText(ks []string) (string, bool) {
+	var b strings.Builder
+	for _, k := range ks {
+		s := keys.KeyText(k)
+		if s == "" {
+			return "", false
+		}
+		b.WriteString(s)
+	}
+	return b.String(), true
+}
+
+// TypingPending reports whether insert mode waits on keys that type
+// text, as "j" when "j k" is bound: FlushPending types them.
+func (e *Editor) TypingPending() bool {
+	_, ok := typedText(e.machine.Keys())
+	return e.Mode().Insert && e.machine.Pending() != nil && ok
+}
+
+// FlushPending types the keys insert mode waits on, when they type
+// text: the time to finish the sequence ran out.
+func (e *Editor) FlushPending() {
+	if !e.TypingPending() {
+		return
+	}
+	s, _ := typedText(e.machine.Keys())
+	e.machine.Reset()
+	e.InsertText(s)
 	e.afterCommand()
 }
 

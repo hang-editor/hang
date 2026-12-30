@@ -26,6 +26,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `lsp.display-inlay-hints` | `true` | show the language server's inlay hints |
 | `scrolloff` | `3` | lines kept between the cursor and the window's edge |
 | `text-width` | `80` | the width `:reflow` wraps at |
+| `key-timeout` | `1000` | milliseconds insert mode waits for the rest of a key sequence such as `j k`, before typing what came; `0` waits for ever |
 | `rulers` | none | columns to mark with a faint line, as `[80, 120]` in the config or `:set rulers 80,120` |
 | `indent-style` | from the file | the buffer's indentation: `tabs` or a number of spaces; only `:set` changes it |
 

@@ -102,6 +102,10 @@ type Model struct {
 	hooks  map[string][]*config.Plugin
 	events []hookEvent
 	inHook bool
+	// keyTimeout is how many milliseconds insert mode waits for the
+	// rest of a sequence of typed keys (the key-timeout option); keySeq
+	// counts keys, so a wait knows whether one came.
+	keyTimeout, keySeq int
 	// rulers are the columns the rulers option marks, counted from 1.
 	rulers []int
 	// commitPending is a commit message buffer just written.
@@ -335,7 +339,7 @@ func newModel(opts Options) *Model {
 		shared.Clipboard = systemClipboard()
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true,
-		scrolloff: 3, textWidth: editor.DefaultTextWidth, mouseOn: true, softWrap: true,
+		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, softWrap: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
@@ -472,6 +476,11 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.pluginDone(msg)
 	case answered:
 		return m.answeredPlugin(msg)
+	case keyTimedOut:
+		if msg.seq == m.keySeq && msg.b == m.b { // no key since
+			m.b.ed.FlushPending()
+			m.scroll()
+		}
 	case lexed:
 		m.lexedResult(msg)
 	case filesListed:
@@ -663,8 +672,20 @@ func (m *Model) key(k string) tea.Cmd {
 		typed = " "
 	}
 	cmd = tea.Batch(cmd, m.linkedAfterKey(wasInsert, before), m.formatOnType(k, before), m.afterInsertKey(k, before), m.signatureAfterKey(typed, m.b.ed.Version() != before))
+	m.keySeq++
+	if m.b.ed.TypingPending() && m.keyTimeout > 0 {
+		seq, b := m.keySeq, m.b
+		cmd = tea.Batch(cmd, tea.Tick(time.Duration(m.keyTimeout)*time.Millisecond, func(time.Time) tea.Msg { return keyTimedOut{seq, b} }))
+	}
 	m.scroll()
 	return cmd
+}
+
+// keyTimedOut is the end of the wait for the next key of an insert mode
+// sequence, as "j k".
+type keyTimedOut struct {
+	seq int
+	b   *buffer
 }
 
 // effects performs what the editor asked for.

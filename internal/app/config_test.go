@@ -372,3 +372,29 @@ fn configure(config: hang.Config) -> hang.Config {
 	d.press("space n")
 	d.until("the missing program", func() bool { return m.message == "could not start" })
 }
+
+func TestInsertSequenceTimeout(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	const bound = hang.bindAll(config, [hang.Command(hang.insert, "j k", "normal_mode")])
+	return hang.set(bound, "key-timeout", 50)
+}
+`), "")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	d.press("i a j k")
+	if m.b.ed.Mode().Name != "normal" || m.b.ed.Text().String() != "a" {
+		t.Fatalf("j k: mode %s text %q", m.b.ed.Mode().Name, m.b.ed.Text().String())
+	}
+	d.press("i j")
+	if m.b.ed.Text().String() != "a" {
+		t.Fatalf("j waits: %q", m.b.ed.Text().String())
+	}
+	d.until("the timeout types j", func() bool { return m.b.ed.Text().String() == "aj" })
+	d.press("k") // after the timeout k is a letter again
+	if m.b.ed.Text().String() != "ajk" || m.b.ed.Mode().Name != "insert" {
+		t.Errorf("text %q mode %s", m.b.ed.Text().String(), m.b.ed.Mode().Name)
+	}
+}
