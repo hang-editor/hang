@@ -30,7 +30,12 @@ arguments, all strings, and `""` leaves an optional one out. hang runs
 a command value with its fields as they are, so
 `commands.Replace("one two", "1")` replaces "one two": the `:` line is
 only how a command is typed, with quotes where it needs them (see
-[Commands](/commands)). The
+[Commands](/commands)). A command that waits for keys takes them as
+fields, which it waits for when they are empty:
+`commands.FindNextChar("o")` goes to the next `o` at once, as `f o`
+does, and `commands.SurroundReplace("(", "[")` turns parentheses into
+brackets. Some take a line they ask for when it is empty:
+`commands.Replace("", "")` asks for the regex, then the text. The
 [Keys](/keys) and [Commands](/commands) pages list the commands. A
 misspelled command is an error when the config compiles.
 

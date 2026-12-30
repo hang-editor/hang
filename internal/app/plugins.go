@@ -192,7 +192,7 @@ func (m *Model) callPluginWith(c editor.CallPlugin, answer any) tea.Cmd {
 		return nil
 	}
 	for _, f := range p.Fills {
-		if _, ok := c.Filled[f.Field]; f.Asks() && !ok {
+		if _, ok := c.Filled[f.Field]; f.Asks() && !ok && !p.Given(f.Field) {
 			m.askFill(c, f)
 			return nil
 		}

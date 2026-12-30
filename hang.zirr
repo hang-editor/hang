@@ -710,8 +710,12 @@ attr RunEffects {
 	run: fn(Context, Any) -> [Effect]
 }
 
-// The attributes below mark a field of a command of your own that hang
-// fills in when the command runs, rather than the config or : line:
+// The attributes below mark a field of a command that hang fills in when
+// the command runs and the field is empty ("", or 0 for a count); a value
+// given in the config or on the : line is kept. Built-in commands use
+// them too: commands.FindNextChar("") waits for the key,
+// commands.FindNextChar("x") does not, and commands.Replace("", "") asks
+// for the regex and the text.
 //
 //	@hang.Command("surround")
 //	@hang.RunEffects(...)
@@ -721,7 +725,7 @@ attr RunEffects {
 //	}
 //
 // hang.Key(hang.normal, "m s", Surround("")) then waits for the pair's
-// key. A filled field is left out of the command's : arguments.
+// key, and hang.Key(hang.normal, "m (", Surround("(")) does not.
 
 // The count typed with the keys, an Int, 1 for none (as ctx.count).
 attr Count {}

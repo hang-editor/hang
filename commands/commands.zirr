@@ -70,6 +70,7 @@ data Open {
 // Insert a file's contents at the selections.
 @hang.Command("read")
 data Read {
+	@hang.Prompt("Insert file: ")
 	path: String
 }
 
@@ -84,6 +85,7 @@ data ReloadAll {}
 // Rename the buffer's file; language servers update what refers to it.
 @hang.Command("move")
 data Move {
+	@hang.Prompt("Move to: ")
 	path: String
 }
 
@@ -200,14 +202,18 @@ data BufferCloseAllForce {}
 // Replace matches in the buffer, choosing them in a picker.
 @hang.Command("replace")
 data Replace {
+	@hang.Prompt("Replace: ")
 	regex: String
+	@hang.Prompt("With: ")
 	text: String
 }
 
 // Replace matches in every workspace file, choosing them in a picker.
 @hang.Command("replace-all")
 data ReplaceAll {
+	@hang.Prompt("Replace everywhere: ")
 	regex: String
+	@hang.Prompt("With: ")
 	text: String
 }
 
@@ -224,6 +230,7 @@ data Reflow {
 // Go to a line.
 @hang.Command("goto")
 data Goto {
+	@hang.Prompt("Go to line: ")
 	line: String
 }
 
@@ -888,15 +895,24 @@ data FileTree {}
 
 // Move to next occurrence of char
 @hang.Command("find-next-char")
-data FindNextChar {}
+data FindNextChar {
+	@hang.NextKey()
+	char: String
+}
 
 // Move to previous occurrence of char
 @hang.Command("find-prev-char")
-data FindPrevChar {}
+data FindPrevChar {
+	@hang.NextKey()
+	char: String
+}
 
 // Move till next occurrence of char
 @hang.Command("find-till-char")
-data FindTillChar {}
+data FindTillChar {
+	@hang.NextKey()
+	char: String
+}
 
 // Flip selection cursor and anchor
 @hang.Command("flip-selections")
@@ -1116,7 +1132,10 @@ data InsertNewline {}
 
 // Insert register
 @hang.Command("insert-register")
-data InsertRegister {}
+data InsertRegister {
+	@hang.NextKey()
+	register: String
+}
 
 // Insert tab char
 @hang.Command("insert-tab")
@@ -1320,7 +1339,10 @@ data RepeatLastMotion {}
 
 // Replace with new char
 @hang.Command("replace-char")
-data ReplaceChar {}
+data ReplaceChar {
+	@hang.NextKey()
+	char: String
+}
 
 // Replace with yanked text
 @hang.Command("replace-with-yanked")
@@ -1416,11 +1438,17 @@ data SelectRegex {}
 
 // Select around object
 @hang.Command("select-textobject-around")
-data SelectTextobjectAround {}
+data SelectTextobjectAround {
+	@hang.NextKey()
+	object: String
+}
 
 // Select inside object
 @hang.Command("select-textobject-inner")
-data SelectTextobjectInner {}
+data SelectTextobjectInner {
+	@hang.NextKey()
+	object: String
+}
 
 // Append shell command output after selections
 @hang.Command("shell-append-output")
@@ -1476,15 +1504,26 @@ data SplitSelectionOnNewline {}
 
 // Surround add
 @hang.Command("surround-add")
-data SurroundAdd {}
+data SurroundAdd {
+	@hang.NextKey()
+	char: String
+}
 
 // Surround delete
 @hang.Command("surround-delete")
-data SurroundDelete {}
+data SurroundDelete {
+	@hang.NextKey()
+	char: String
+}
 
 // Surround replace
 @hang.Command("surround-replace")
-data SurroundReplace {}
+data SurroundReplace {
+	@hang.NextKey()
+	from: String
+	@hang.NextKey()
+	to: String
+}
 
 // Suspend and return to shell
 @hang.Command("suspend")
@@ -1528,7 +1567,10 @@ data TerminalPrompt {}
 
 // Move till previous occurrence of char
 @hang.Command("till-prev-char")
-data TillPrevChar {}
+data TillPrevChar {
+	@hang.NextKey()
+	char: String
+}
 
 // Block comment/uncomment selections
 @hang.Command("toggle-block-comments")

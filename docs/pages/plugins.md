@@ -74,8 +74,10 @@ hang has is an error.
 
 ### Fields hang fills in
 
-An attribute on a field has hang fill it in when the command runs, so
-neither the binding nor `:` gives it:
+An attribute on a field has hang fill it in when the command runs and
+the field is empty (`""`, or `0` for a count); a value the binding or
+the `:` line gives is kept. Built-in commands use them too (see
+[Key bindings](/bindings)).
 
 | Attribute | The field gets |
 |---|---|
@@ -117,9 +119,8 @@ fn configure(config: hang.Config) -> hang.Config {
 ```
 
 `space z (` surrounds the selections with parentheses, and so does
-`:surround-with` followed by `(`: a filled field is not one of the
-command's arguments, and the value given in the binding (`""`) is
-replaced.
+`:surround-with` followed by `(`, while `:surround-with [` or a binding
+to `SurroundWith("[")` waits for no key.
 
 ## Staying out of the way
 

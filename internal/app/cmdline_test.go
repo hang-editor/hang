@@ -29,7 +29,7 @@ func TestTypableCommandsAreComplete(t *testing.T) {
 		}
 		for _, d := range file.Decls {
 			fn, ok := d.(*ast.FuncDecl)
-			if !ok || (fn.Name.Name != "runArgs" && fn.Name.Name != "typedCommand") {
+			if !ok || (fn.Name.Name != "runCommandWith" && fn.Name.Name != "typedCommand") {
 				continue
 			}
 			ast.Inspect(fn.Body, func(n ast.Node) bool {

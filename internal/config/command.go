@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
@@ -61,11 +62,9 @@ func commandOf(m *vm.VM, v rt.RuntimeValue) (string, []string, error) {
 // hang.Commands: a type marked with @hang.Command and @hang.RunEffects.
 type PluginCommand struct {
 	// Name is what : runs it by; Help the first line of the comment above
-	// its type; Fields the names of the fields : fills, its arguments in
-	// order (those hang fills are left out).
+	// its type; Fields its fields' names, the arguments in order.
 	Name, Help string
 	Fields     []string
-	fields     []int // their indexes
 	fills      []Fill
 	typ        *rt.DataType
 	run        rt.RuntimeValue
@@ -111,18 +110,47 @@ func fillsOf(m *vm.VM, dt *rt.DataType) ([]Fill, error) {
 	return out, nil
 }
 
-// With is the command with args filling, in order, the fields : fills.
+// With is the command with args filling its fields in order; a field
+// hang fills in that is not given stays empty, for hang to fill.
 func (c *PluginCommand) With(args []string) *Plugin {
-	values := make([]rt.RuntimeValue, len(c.typ.Fields()))
+	values := make([]rt.RuntimeValue, len(c.Fields))
 	for i := range values {
-		values[i] = rt.String("")
-	}
-	for i, f := range c.fields {
+		arg := ""
 		if i < len(args) {
-			values[f] = rt.String(args[i])
+			arg = args[i]
+		}
+		values[i] = rt.String(arg)
+	}
+	for _, f := range c.fills {
+		if f.Kind == "Count" { // an Int
+			n, _ := strconv.Atoi(argAt(args, f.Field))
+			values[f.Field] = rt.Int(n)
 		}
 	}
 	return &Plugin{fn: c.run, Name: c.Name, self: rt.MakeDataValue(c.typ, values), Fills: c.fills}
+}
+
+func argAt(args []string, i int) string {
+	if i < len(args) {
+		return args[i]
+	}
+	return ""
+}
+
+// Given reports whether p's command value has its field set: not "", and
+// not 0 for a count. hang fills in only fields that are not.
+func (p *Plugin) Given(field int) bool {
+	dv, ok := p.self.(*rt.DataValue)
+	if !ok || field >= len(dv.Values) {
+		return false
+	}
+	switch v := dv.Values[field].(type) {
+	case rt.String:
+		return v != ""
+	case rt.Int:
+		return v != 0
+	}
+	return dv.Values[field] != nil
 }
 
 // attribute is the payload of the attribute hang.<name> on attrs, or nil.
@@ -173,14 +201,8 @@ func pluginCommand(m *vm.VM, v rt.RuntimeValue) (*PluginCommand, error) {
 	if c.fills, err = fillsOf(m, dt); err != nil {
 		return nil, err
 	}
-	filled := map[int]bool{}
-	for _, f := range c.fills {
-		filled[f.Field] = true
-	}
-	for i, f := range dt.Fields() {
-		if !filled[i] {
-			c.Fields, c.fields = append(c.Fields, f.Name), append(c.fields, i)
-		}
+	for _, f := range dt.Fields() {
+		c.Fields = append(c.Fields, f.Name)
 	}
 	return c, nil
 }

@@ -938,7 +938,7 @@ func (m *Model) effects() tea.Cmd {
 		case editor.CommandLine:
 			cmds = append(cmds, m.runCommand(eff.Line))
 		case editor.RunCommand:
-			cmds = append(cmds, m.runArgs(eff.Name, eff.Args))
+			cmds = append(cmds, m.runCommandWith(eff))
 		case editor.CallPlugin:
 			cmds = append(cmds, m.callPlugin(eff))
 		case editor.SwitchBuffer:
@@ -1007,6 +1007,43 @@ func (m *Model) runCommand(line string) tea.Cmd {
 // way of running a command comes to, typed, bound to keys or run by the
 // config.
 func (m *Model) runArgs(name string, args []string) tea.Cmd {
+	return m.runCommandWith(editor.RunCommand{Name: name, Args: args, Ctx: editor.Ctx{Count: 1}})
+}
+
+// askArgs asks, in the status line, for the first argument of c that
+// hang asks for and that is neither given nor asked for already, the
+// first one or one after an argument it asked for (so :replace regex
+// with no text replaces with nothing); its answer runs c again. It
+// reports whether it asked.
+func (m *Model) askArgs(c editor.RunCommand) bool {
+	labels := promptLabels[mainName(c.Name)]
+	for i, label := range labels {
+		if argAt(c.Args, i) != "" || c.Asked[i] || (i > 0 && !c.Asked[i-1]) {
+			continue
+		}
+		m.b.ed.OpenPrompt(label, func(e *editor.Editor, answer string) {
+			args := make([]string, max(len(c.Args), len(labels)))
+			copy(args, c.Args)
+			args[i] = answer
+			asked := map[int]bool{i: true}
+			for k := range c.Asked {
+				asked[k] = true
+			}
+			e.Emit(editor.RunCommand{Name: c.Name, Args: args, Ctx: c.Ctx, Asked: asked})
+		})
+		return true
+	}
+	return false
+}
+
+// runCommandWith runs a command as runArgs does, with the count and
+// register of the keys that ran it, first asking for the arguments hang
+// asks for that are not given.
+func (m *Model) runCommandWith(c editor.RunCommand) tea.Cmd {
+	name, args := c.Name, c.Args
+	if m.askArgs(c) {
+		return nil
+	}
 	for len(args) > 0 && args[len(args)-1] == "" {
 		args = args[:len(args)-1]
 	}
@@ -1152,8 +1189,9 @@ func (m *Model) runArgs(name string, args []string) tea.Cmd {
 			return cmd
 		}
 		// Every command a key can run can be typed, too.
-		if c, ok := editor.CommandByName(name); ok && len(args) == 0 {
-			m.b.ed.Execute(c, editor.Ctx{Count: 1})
+		// The keys it waits for may be given; those not given it waits for.
+		if cmd, ok := editor.CommandByName(name); ok && len(args) <= editor.Takes(cmd) {
+			m.b.ed.ExecuteWith(cmd, c.Ctx, args)
 			return m.effects() // what it asks of the app, such as a server request
 		}
 		if pc, ok := m.pluginCommands[name]; ok {

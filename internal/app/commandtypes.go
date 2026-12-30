@@ -21,10 +21,44 @@ var argFields = map[string][]string{
 	"<name>":             {"name"},
 }
 
+// keyFields names the fields of commands that wait for keys, where
+// "char" is no good name.
+var keyFields = map[string][]string{
+	"surround-replace":         {"from", "to"},
+	"insert-register":          {"register"},
+	"select-textobject-inner":  {"object"},
+	"select-textobject-around": {"object"},
+}
+
+// editorFields are the fields of a command keys run: the keys it waits
+// for, which hang asks for when they are not given.
+func editorFields(name string, c any) []string {
+	n := editor.Takes(c)
+	if n == 0 {
+		return nil
+	}
+	if f, ok := keyFields[name]; ok {
+		return f
+	}
+	return []string{"char"}
+}
+
+// promptLabels are the typed commands whose arguments hang asks for in
+// the status line when they are not given, the label of each.
+var promptLabels = map[string][]string{
+	"replace":     {"Replace: ", "With: "},
+	"replace-all": {"Replace everywhere: ", "With: "},
+	"goto":        {"Go to line: "},
+	"read":        {"Insert file: "},
+	"move":        {"Move to: "},
+}
+
 // commandType is a command as hang.commands declares it.
 type commandType struct {
 	name, typeName, help string
 	fields               []string
+	// fills are the attributes hang fills each field by, "" for none.
+	fills []string
 }
 
 // commandTypes lists every command, the typable ones under their main
@@ -34,7 +68,13 @@ func commandTypes() []commandType {
 	var out []commandType
 	for _, g := range commandDocs {
 		for _, c := range g.commands {
-			out = append(out, commandType{name: c.names[0], help: c.help, fields: fieldsOf(c.args)})
+			ct := commandType{name: c.names[0], help: c.help, fields: fieldsOf(c.args)}
+			if labels, ok := promptLabels[ct.name]; ok {
+				for _, l := range labels {
+					ct.fills = append(ct.fills, fmt.Sprintf("@hang.Prompt(%q)", l))
+				}
+			}
+			out = append(out, ct)
 		}
 	}
 	for _, name := range editor.CommandNames() {
@@ -49,7 +89,11 @@ func commandTypes() []commandType {
 		case *editor.Action:
 			help = c.Help
 		}
-		out = append(out, commandType{name: name, help: help})
+		ct := commandType{name: name, help: help, fields: editorFields(name, c)}
+		for range ct.fields {
+			ct.fills = append(ct.fills, "@hang.NextKey()")
+		}
+		out = append(out, ct)
 	}
 	for i := range out {
 		out[i].typeName = typeNameOf(out[i].name)
@@ -103,7 +147,10 @@ func CommandTypes() string {
 			continue
 		}
 		b.WriteString("\n")
-		for _, f := range c.fields {
+		for i, f := range c.fields {
+			if i < len(c.fills) && c.fills[i] != "" {
+				fmt.Fprintf(&b, "\t%s\n", c.fills[i])
+			}
 			fmt.Fprintf(&b, "\t%s: String\n", f)
 		}
 		b.WriteString("}\n")
@@ -111,14 +158,40 @@ func CommandTypes() string {
 	return b.String()
 }
 
-// commandFields are the fields of every typable command, under each of
-// its names.
+// commandFields are the fields of every command, under each of its
+// names.
 var commandFields = sync.OnceValue(func() map[string][]string {
 	out := map[string][]string{}
+	for _, name := range editor.CommandNames() {
+		c, _ := editor.CommandByName(name)
+		if f := editorFields(name, c); f != nil {
+			out[name] = f
+		}
+	}
 	for _, g := range commandDocs {
 		for _, c := range g.commands {
 			for _, n := range c.names {
 				out[n] = fieldsOf(c.args)
+			}
+		}
+	}
+	return out
+})
+
+// mainName is the main name of a typed command known by name.
+func mainName(name string) string {
+	if canonical, ok := commandAliases[name]; ok {
+		name = canonical
+	}
+	return mainNames()[name]
+}
+
+var mainNames = sync.OnceValue(func() map[string]string {
+	out := map[string]string{}
+	for _, g := range commandDocs {
+		for _, c := range g.commands {
+			for _, n := range c.names {
+				out[n] = c.names[0]
 			}
 		}
 	}

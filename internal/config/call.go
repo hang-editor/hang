@@ -502,7 +502,7 @@ func convertEffects(m *vm.VM, v rt.RuntimeValue) ([]Effect, error) {
 }
 
 // filled is the command value p carries out, with the fields hang fills
-// in filled from s.
+// in that are not given filled from s.
 func filled(p *Plugin, s Snapshot) rt.RuntimeValue {
 	dv, ok := p.self.(*rt.DataValue)
 	if !ok || len(p.Fills) == 0 {
@@ -511,6 +511,9 @@ func filled(p *Plugin, s Snapshot) rt.RuntimeValue {
 	cp := *dv
 	cp.Values = append([]rt.RuntimeValue(nil), dv.Values...)
 	for _, f := range p.Fills {
+		if p.Given(f.Field) {
+			continue
+		}
 		switch f.Kind {
 		case "Count":
 			cp.Values[f.Field] = rt.Int(s.Count)

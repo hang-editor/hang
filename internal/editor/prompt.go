@@ -38,6 +38,10 @@ type CommandLine struct{ Line string }
 type RunCommand struct {
 	Name string
 	Args []string
+	// Ctx is the count and register the keys gave.
+	Ctx Ctx
+	// Asked are the fields asked for already, which stay as answered.
+	Asked map[int]bool
 }
 
 // OpenPrompt asks for a line of input. submit runs with it on enter;

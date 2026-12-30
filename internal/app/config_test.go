@@ -858,10 +858,14 @@ fn configure(config: hang.Config) -> hang.Config {
 	if got := m.b.ed.Text().String(); got != "*one *L3=two" {
 		t.Fatalf("space z: %q, %q", got, m.message)
 	}
-	// Typed, the only argument is the field hang does not fill.
-	d.press("g g x : " + keysOfText("pair !") + " enter + " + keysOfText("M") + " enter")
-	if got := m.b.ed.Text().String(); got != "+*one *L3=two+M1=!" {
+	// Typed, fields not given are filled; given ones are kept.
+	d.press("g g x : " + keysOfText("pair") + " enter + " + keysOfText("M") + " enter")
+	if got := m.b.ed.Text().String(); got != "+*one *L3=two+M1=" {
 		t.Errorf(":pair: %q, %q", got, m.message)
+	}
+	d.press("g g x : " + keysOfText("pair ! L 0 sel more") + " enter")
+	if got := m.b.ed.Text().String(); got != "!+*one *L3=two+M1=!L1!more" {
+		t.Errorf(":pair with fields: %q, %q", got, m.message)
 	}
 	// esc instead of the key cancels the command.
 	before := m.b.ed.Text().String()
@@ -872,5 +876,66 @@ fn configure(config: hang.Config) -> hang.Config {
 	d.press(": " + keysOfText("echo ok") + " enter")
 	if m.message != "ok" {
 		t.Errorf("keys after the cancel: %q", m.message)
+	}
+}
+
+// Built-in commands fill their keys and arguments as commands of a
+// config do: given in the value, or asked for when empty.
+func TestBuiltinCommandFields(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Key(hang.normal, "space z", commands.FindNextChar("o")),
+		hang.Key(hang.normal, "space Z", commands.FindNextChar("")),
+		hang.Key(hang.normal, "space q", commands.SurroundReplace("(", "[")),
+		hang.Key(hang.normal, "space Q", commands.Replace("", "")),
+	])
+}
+`), "a(b)c o1 o2 o3 x")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	cursor := func() int { return m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()) }
+	d.press("space z")
+	if got := cursor(); got != 6 {
+		t.Errorf("space z: cursor %d", got)
+	}
+	d.press("g h 2 space z")
+	if got := cursor(); got != 9 {
+		t.Errorf("2 space z: cursor %d", got)
+	}
+	d.press("g h space Z x")
+	if got := cursor(); got != 15 {
+		t.Errorf("space Z x: cursor %d", got)
+	}
+	d.press("g h l l space q")
+	if got := m.b.ed.Text().String(); got != "a[b]c o1 o2 o3 x" {
+		t.Errorf("space q: %q", got)
+	}
+	d.press(": " + keysOfText("replace-char Y") + " enter")
+	if got := m.b.ed.Text().String(); !strings.HasPrefix(got, "a[Y]c") {
+		t.Errorf(":replace-char Y: %q", got)
+	}
+	// Arguments not given are asked for: the regex, then the text.
+	d.press("space Q")
+	if label, _, open := m.b.ed.Prompt(); !open || label != "Replace: " {
+		t.Fatalf("prompt %q", label)
+	}
+	d.press(keysOfText("o\\d") + " enter")
+	if label, _, open := m.b.ed.Prompt(); !open || label != "With: " {
+		t.Fatalf("prompt %q", label)
+	}
+	d.press(keysOfText("_") + " enter")
+	if m.picker == nil || m.picker.Len() != 3 {
+		t.Fatalf("matches: %v %q", m.picker, m.message)
+	}
+	d.press("enter")
+	if got := m.b.ed.Text().String(); got != "a[Y]c _ _ _ x" {
+		t.Errorf("replaced: %q", got)
+	}
+	d.press(": " + keysOfText("goto") + " enter")
+	if label, _, open := m.b.ed.Prompt(); !open || label != "Go to line: " {
+		t.Errorf(":goto prompt %q", label)
 	}
 }

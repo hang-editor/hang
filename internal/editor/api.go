@@ -74,6 +74,46 @@ func (e *Editor) Execute(cmd keys.Command, c Ctx) {
 	e.afterCommand()
 }
 
+// ExecuteWith runs cmd as Execute does, then gives the keys it waits for
+// from answers, the text of each key, in order; those missing it waits
+// for as usual. An answer that types nothing cancels as such a key does.
+func (e *Editor) ExecuteWith(cmd keys.Command, c Ctx, answers []string) {
+	e.Execute(cmd, c)
+	for _, a := range answers {
+		f, cancel := e.awaiting, e.awaitCancel
+		if f == nil {
+			return
+		}
+		e.awaiting, e.awaitCancel = nil, nil
+		if a != "" {
+			f(a)
+		} else if cancel != nil {
+			cancel()
+		}
+		e.afterCommand()
+	}
+}
+
+// Takes is the number of keys cmd waits for after it runs: one for a
+// command with Arg, two for surround-replace (the pair to replace, then
+// the new one).
+func Takes(cmd keys.Command) int {
+	switch cmd := cmd.(type) {
+	case *Motion:
+		if cmd.Arg {
+			return 1
+		}
+	case *Action:
+		if cmd == SurroundReplace {
+			return 2
+		}
+		if cmd.Arg {
+			return 1
+		}
+	}
+	return 0
+}
+
 // ApplyEdits applies edits made to the current text, such as a plugin's.
 // They must be inside the document and must not overlap.
 func (e *Editor) ApplyEdits(edits []text.Edit) error {

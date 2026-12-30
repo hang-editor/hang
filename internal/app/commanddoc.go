@@ -207,6 +207,12 @@ An argument before the last that has spaces is quoted:
 ` + "`:write \"my notes.txt\"`" + `. In ` + "`\"…\"`" + `, ` + "`\\\"`" + ` is a quote and ` + "`\\\\`" + ` a
 backslash; ` + "`'…'`" + ` is taken as written.
 
+Some commands ask for what they need when it is not given:
+` + "`:replace`" + ` alone asks for the regex and then the text, ` + "`:goto`" + ` for the
+line. Commands a key runs that wait for another key take it as an
+argument, or wait for it without one: ` + "`:find-next-char o`" + `,
+` + "`:surround-replace ( [`" + `.
+
 Every command a key runs can be typed, too, under the name the
 [Keys](/keys) page gives it: ` + "`:select-all`" + `, ` + "`:goto-last-line`" + `. Where a
 key and a typed command do the same, they share one name, as
