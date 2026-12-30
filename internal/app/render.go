@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -37,6 +38,7 @@ var (
 	rulerColor          color.Color // the background of ruler columns
 	cursorLineColor     color.Color // the background of lines with a cursor
 	styleIndentGuide    lipgloss.Style
+	styleWhitespace     lipgloss.Style
 	styleJumpLabel      lipgloss.Style
 	styleError          lipgloss.Style
 	stylePopup          lipgloss.Style
@@ -568,6 +570,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	if m.indentGuides {
 		guideStep, guideUntil, guidePast, guideBlank = indentGuides(win.b.ed, line)
 	}
+	showWhitespace := m.whitespace == "all"
 	isGuide := func(pos, col int) bool {
 		in := pos < guidePast || guideBlank && pos == guidePast
 		return guideStep > 0 && in && col < guideUntil && col%guideStep == 0
@@ -601,6 +604,14 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		}
 		if guide && layer == layerPlain {
 			return draw(editor.IndentGuide+strings.Repeat(" ", max(w-1, 0)), &styleIndentGuide, w)
+		}
+		if showWhitespace && strings.TrimSpace(g) == "" {
+			if mark := whitespaceMark(t, p); mark != "" {
+				if layer == layerPlain {
+					st = &styleWhitespace
+				}
+				return draw(mark+strings.Repeat(" ", max(w-1, 0)), st, w)
+			}
 		}
 		return draw(g, st, w)
 	}
@@ -1035,4 +1046,35 @@ func leadingIndent(ed *editor.Editor, line int) (width, past int, blank bool) {
 		}
 	}
 	return width, start + i, i == len(s)
+}
+
+// whitespaceMark is what the whitespace.render option shows for the
+// whitespace at p, as Helix's defaults; "" for other characters.
+func whitespaceMark(t text.Rope, p int) string {
+	r, ok := runeAt(t, p)
+	if !ok {
+		return ""
+	}
+	switch r {
+	case ' ':
+		return "·"
+	case '\t':
+		return "→"
+	case '\n', '\r':
+		return "⏎"
+	case '\u00a0':
+		return "⍽"
+	case '\u202f':
+		return "␣"
+	}
+	return ""
+}
+
+// runeAt is the character at p.
+func runeAt(t text.Rope, p int) (rune, bool) {
+	if p >= t.Len() {
+		return 0, false
+	}
+	r, _ := utf8.DecodeRuneInString(t.Slice(p, min(p+utf8.UTFMax, t.Len())))
+	return r, true
 }

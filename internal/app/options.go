@@ -75,6 +75,7 @@ var options = map[string]option{
 	"inline-blame":         boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
 	"line-number":          choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
 	"indent-guides.render": boolOption(func(m *Model) *bool { return &m.indentGuides }, nil),
+	"whitespace.render":    choiceOption(func(m *Model) *string { return &m.whitespace }, "none", "all"),
 	"cursorline":           boolOption(func(m *Model) *bool { return &m.cursorLine }, nil),
 	"auto-pairs":           boolOption(func(m *Model) *bool { return &m.shared.AutoPairs }, nil),
 	"lsp.display-inlay-hints": boolOption(func(m *Model) *bool { return &m.inlayHints }, func(m *Model) {

@@ -185,7 +185,8 @@ data LanguageServer {
 // roles are fg, fgDim, muted, subtle, surface, statusBg, selection,
 // menuSelected, cursor, secondary, onAccent, blue, cyan, teal, sky,
 // green, orange, yellow, red, magenta, pink, info, hint, cursorLine
-// (statusBg unless set) and indentGuide (selection unless set).
+// (statusBg unless set), indentGuide and whitespace (selection unless
+// set).
 data Theme {
 	name: String
 	colors: Dict
