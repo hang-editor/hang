@@ -126,3 +126,24 @@ func BenchmarkStartWithConfig(b *testing.B) {
 		m.Close()
 	}
 }
+
+// Typing at the end of a 2 MB line, as in minified files: only what
+// follows the change is laid out again.
+func BenchmarkTypeAtEndOfLongLine(b *testing.B) {
+	for _, wrap := range []bool{true, false} {
+		b.Run(map[bool]string{true: "wrap", false: "nowrap"}[wrap], func(b *testing.B) {
+			line := strings.Repeat("var a=function(b){return b+1};", 2_000_000/31)
+			m := sized(New("min.js", line+"\n", Options{}), 120, 40)
+			if !wrap {
+				cmdline(m, "set soft-wrap.enable false")
+			}
+			press(m, "g l i")
+			_ = m.View()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				_, _ = m.Update(keyMsg("x"))
+				_ = m.View()
+			}
+		})
+	}
+}

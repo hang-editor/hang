@@ -251,17 +251,32 @@ const DefaultTabWidth = 4
 // VisualColumn returns the screen column of pos within its line, with tab
 // stops tab columns apart.
 func VisualColumn(t text.Rope, pos, tab int) int {
-	line := t.ByteToLine(pos)
-	col := 0
-	s := t.Slice(t.LineStart(line), pos)
+	col, _ := VisualColumnFrom(t, ColumnMark{t.LineStart(t.ByteToLine(pos)), 0}, pos, tab)
+	return col
+}
+
+// ColumnMark is a grapheme's start in a line and its visual column.
+type ColumnMark struct{ Pos, Col int }
+
+// VisualColumnFrom is VisualColumn counted from a grapheme's start in
+// pos's line instead of the line's start. It also returns the start of
+// the grapheme before pos (or from), to count from next time: a mark
+// stays right while the text up to and including its grapheme's first
+// character is unchanged, as breaks between graphemes depend on what
+// precedes them and one character after.
+func VisualColumnFrom(t text.Rope, from ColumnMark, pos, tab int) (int, ColumnMark) {
+	col, last := from.Col, from
+	s := t.Slice(from.Pos, pos)
 	state := -1
-	for len(s) > 0 {
+	for p := from.Pos; len(s) > 0; {
 		var cluster string
 		var width int
 		cluster, s, width, state = uniseg.FirstGraphemeClusterInString(s, state)
+		last = ColumnMark{p, col}
 		col += clusterWidth(cluster, width, col, tab)
+		p += len(cluster)
 	}
-	return col
+	return col, last
 }
 
 func clusterWidth(cluster string, width, col, tab int) int {

@@ -1,9 +1,11 @@
 package editor
 
 import (
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/hang-editor/hang/internal/text"
 )
@@ -143,6 +145,71 @@ func TestLayoutLineCols(t *testing.T) {
 	}
 }
 
+// A layout resumed after an edit is the layout of the edited line from
+// its start, for random lines, edits, widths and virtual texts.
+func TestLayoutLineFrom(t *testing.T) {
+	pieces := []string{"word", "ab", " ", " ", "  ", "\t", "世界", "e\u0301", "🇩🇪", "👍🏽", "x", "longerword", "-"}
+	rng := rand.New(rand.NewPCG(1, 2))
+	resumed := 0
+	for n := 0; n < 3000; n++ {
+		var sb strings.Builder
+		if rng.IntN(3) == 0 {
+			sb.WriteString("    ")
+		}
+		for i := rng.IntN(80); i >= 0; i-- {
+			sb.WriteString(pieces[rng.IntN(len(pieces))])
+		}
+		line := sb.String()
+		before := text.NewRope("first\n" + line + "\nlast\n")
+		start := before.LineStart(1)
+		// An edit inside the line: an insertion or a deletion.
+		q := start + rng.IntN(len(line)+1)
+		for q < start+len(line) && !utf8.RuneStart(line[q-start]) {
+			q++
+		}
+		ins := pieces[rng.IntN(len(pieces))]
+		del := 0
+		if rng.IntN(2) == 0 {
+			ins = ""
+			for q+del < start+len(line) && del < 3 {
+				del++
+				for q+del < start+len(line) && !utf8.RuneStart(line[q+del-start]) {
+					del++
+				}
+			}
+		}
+		after := text.NewRope(before.String()[:q] + ins + before.String()[q+del:])
+		var virt []Virtual
+		if rng.IntN(2) == 0 {
+			virt = []Virtual{{At: start + 2, Text: ": int"}, {At: int(^uint(0) >> 1), Text: " lens"}}
+		}
+		width := []int{0, 7, 20, 40}[rng.IntN(4)]
+		untilRow, untilPos, untilCol := -1, -1, -1
+		if rng.IntN(3) == 0 {
+			untilRow, untilCol = rng.IntN(5), rng.IntN(60)
+		}
+		var prev, want Layout
+		if width > 0 {
+			prev = LayoutLinePart(before, 1, width, 4, virt, untilRow, untilPos)
+			want = LayoutLinePart(after, 1, width, 4, virt, untilRow, untilPos)
+		} else {
+			prev = LayoutLineCols(before, 1, 4, virt, untilCol)
+			want = LayoutLineCols(after, 1, 4, virt, untilCol)
+		}
+		if resumeFrom(prev, virt, q, after, virt) != nil {
+			resumed++
+		}
+		got := LayoutLineFrom(prev, virt, q, after, 1, width, 4, virt, untilRow, untilPos, untilCol)
+		if !slices.Equal(got.Glyphs, want.Glyphs) || !slices.Equal(got.Indicators, want.Indicators) || got.Partial != want.Partial {
+			t.Fatalf("width %d, line %q, edit at %d: -%d +%q\ngot  %v %v %v\nwant %v %v %v", width, line, q-start, del, ins,
+				got.Glyphs, got.Indicators, got.Partial, want.Glyphs, want.Indicators, want.Partial)
+		}
+	}
+	if resumed < 1000 {
+		t.Errorf("only %d of 3000 layouts resumed", resumed)
+	}
+}
+
 // A wide grapheme that overflows the end of a row with text before it
 // goes to the next row. Pushed back to start a word of its own, it once
 // overflowed again forever, and hang froze.
@@ -155,6 +222,47 @@ func TestLayoutWideGraphemeAtRowEnd(t *testing.T) {
 		last := l.Glyphs[len(l.Glyphs)-2] // before the line break
 		if last.Row == 0 || last.Col+last.Width > c.width+1 {
 			t.Errorf("%q at width %d: the wide grapheme at row %d, column %d", c.line, c.width, last.Row, last.Col)
+		}
+	}
+}
+
+// A column counted from a mark after an edit past the mark is the column
+// counted from the line's start.
+func TestVisualColumnFrom(t *testing.T) {
+	pieces := []string{"ab", " ", "\t", "世", "e", "\u0301", "🇩", "🇪", "👍", "🏽", "\u200d", "x"}
+	rng := rand.New(rand.NewPCG(3, 4))
+	boundary := func(s string, p int) int {
+		for p < len(s) && !utf8.RuneStart(s[p]) {
+			p++
+		}
+		return p
+	}
+	for n := 0; n < 20000; n++ {
+		var sb strings.Builder
+		for i := rng.IntN(20); i >= 0; i-- {
+			sb.WriteString(pieces[rng.IntN(len(pieces))])
+		}
+		line := sb.String()
+		before := text.NewRope("x\n" + line + "\n")
+		p1 := 2 + boundary(line, rng.IntN(len(line)+1))
+		_, mark := VisualColumnFrom(before, ColumnMark{2, 0}, p1, 4)
+		// An edit after the mark's first character.
+		q := boundary(before.String(), mark.Pos+1+rng.IntN(len(line)+3-mark.Pos))
+		q = min(q, 2+len(line))
+		if q <= mark.Pos {
+			continue
+		}
+		ins := pieces[rng.IntN(len(pieces))]
+		after := text.NewRope(before.String()[:q] + ins + before.String()[q:])
+		end := after.LineStart(1) + len(line) + len(ins)
+		for _, p2 := range []int{mark.Pos, q, q + len(ins), end, boundary(after.String(), mark.Pos+rng.IntN(end-mark.Pos+1))} {
+			if p2 < mark.Pos || p2 > end {
+				continue
+			}
+			got, _ := VisualColumnFrom(after, mark, p2, 4)
+			if want := VisualColumn(after, p2, 4); got != want {
+				t.Fatalf("line %q, mark %v, insert %q at %d: column of %d is %d, want %d", line, mark, ins, q-2, p2-2, got, want)
+			}
 		}
 	}
 }

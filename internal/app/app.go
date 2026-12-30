@@ -148,10 +148,13 @@ type Model struct {
 	positions        map[string]position
 	positionsChanged bool
 	// layouts caches the layouts of lines (see keepLayout).
-	layouts    map[layoutKey]editor.Layout
-	pluginStop context.CancelFunc
-	events     []hookEvent
-	inHook     bool
+	layouts map[layoutKey]editor.Layout
+	// lastLayouts are each line's last layouts, for laying a line out
+	// again from where an edit changed it.
+	lastLayouts map[lastKey]lastLayout
+	pluginStop  context.CancelFunc
+	events      []hookEvent
+	inHook      bool
 	// messages are the status line's messages so far, for :log-open;
 	// logged is the last one recorded, so a message stays one entry.
 	messages []string
@@ -224,6 +227,13 @@ type hierarchyState struct {
 }
 
 type buffer struct {
+	// colMark is where the last visual column was counted from next
+	// time (visualColumn).
+	colMark struct {
+		version, tab int
+		ok           bool
+		mark         editor.ColumnMark
+	}
 	// panel marks a plugin's hang.Panel buffer, found by its title.
 	panel bool
 	// panelRuns are a hang.StyledPanel's lines' functions, which enter
@@ -1306,7 +1316,7 @@ func (m *Model) scroll() {
 	}
 	w.top = max(0, min(w.top, t.LenLines()-1))
 
-	col := editor.VisualColumn(t, pos, w.b.ed.TabWidth()) + m.hintWidth(w.b, t.LineStart(line), pos)
+	col := w.b.visualColumn(pos) + m.hintWidth(w.b, t.LineStart(line), pos)
 	tw := max(w.w-gutterWidth(w.b), 1)
 	if col < w.left {
 		w.left = col

@@ -329,6 +329,19 @@ func (m *posMapper) mapPos(pos int, assoc Assoc) int {
 }
 
 // Edits returns the changes as edits against the original text, in order.
+// FirstChange is where the first edit starts, the same before and after
+// the changes; -1 when they change nothing.
+func (c ChangeSet) FirstChange() int {
+	pos := 0
+	for _, o := range c.ops {
+		if o.kind != retain {
+			return pos
+		}
+		pos += o.n
+	}
+	return -1
+}
+
 func (c ChangeSet) Edits() []Edit {
 	var out []Edit
 	pos := 0

@@ -9,8 +9,6 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/rivo/uniseg"
-
-	"github.com/hang-editor/hang/internal/editor"
 )
 
 // statusElements are what the statusline options can list, as Helix's
@@ -117,7 +115,7 @@ func (m *Model) statusText(el string, w *window, focused bool) string {
 		}
 		return "text"
 	case "position":
-		return fmt.Sprintf("%d:%d", t.ByteToLine(pos)+1, editor.VisualColumn(t, pos, b.ed.TabWidth())+1)
+		return fmt.Sprintf("%d:%d", t.ByteToLine(pos)+1, b.visualColumn(pos)+1)
 	case "position-percentage":
 		lines := max(t.LenLines(), 1)
 		return fmt.Sprintf("%d%%", (t.ByteToLine(pos)+1)*100/lines)

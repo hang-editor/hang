@@ -57,7 +57,7 @@ func (m *Model) scrollView(name string, count int) {
 		w := m.win
 		t := w.b.ed.Text()
 		pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
-		col := editor.VisualColumn(t, pos, w.b.ed.TabWidth()) + m.hintWidth(w.b, t.LineStart(t.ByteToLine(pos)), pos)
+		col := w.b.visualColumn(pos) + m.hintWidth(w.b, t.LineStart(t.ByteToLine(pos)), pos)
 		w.left = max(col-max(w.w-gutterWidth(w.b), 1)/2, 0)
 	}
 }
@@ -317,7 +317,12 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap, untilRow, untilPos, unti
 		if l, ok := m.layouts[key]; ok && l.CoversCols(untilCol) {
 			return l, nil
 		}
-		l := editor.LayoutLineCols(t, line, key.tab, nil, untilCol)
+		l := m.layoutFromLast(w, key, nil, func(prev *lastLayout, changed int) editor.Layout {
+			if prev == nil {
+				return editor.LayoutLineCols(t, line, key.tab, nil, untilCol)
+			}
+			return editor.LayoutLineFrom(prev.l, nil, changed, t, line, 0, key.tab, nil, -1, -1, untilCol)
+		})
 		m.keepLayout(key, l)
 		return l, nil
 	}
@@ -355,9 +360,56 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap, untilRow, untilPos, unti
 	if l, ok := m.layouts[key]; ok && l.Covers(untilRow, untilPos) {
 		return l, styles
 	}
-	l := editor.LayoutLinePart(t, line, wrap, key.tab, virt, untilRow, untilPos)
+	l := m.layoutFromLast(w, key, virt, func(prev *lastLayout, changed int) editor.Layout {
+		if prev == nil {
+			return editor.LayoutLinePart(t, line, wrap, key.tab, virt, untilRow, untilPos)
+		}
+		return editor.LayoutLineFrom(prev.l, prev.virt, changed, t, line, wrap, key.tab, virt, untilRow, untilPos, -1)
+	})
 	m.keepLayout(key, l)
 	return l, styles
+}
+
+// lastLayout is the last layout made of a line, in whatever version of
+// the text, for laying the line out again after an edit (layoutFromLast).
+type lastLayout struct {
+	key  layoutKey // its key in Model.layouts
+	l    editor.Layout
+	virt []editor.Virtual
+}
+
+// lastKey is what a line's last layout is kept by: its version aside.
+type lastKey struct {
+	ed         *editor.Editor
+	line, wrap int
+	tab        int
+}
+
+// layoutFromLast lays out a line with lay, given the line's last layout
+// and where the text changed since when the change leaves the line's
+// start and number as they were, so only what follows a change is laid
+// out again; nil when it cannot be reused. It keeps the result as the
+// line's last layout.
+func (m *Model) layoutFromLast(w *window, key layoutKey, virt []editor.Virtual, lay func(prev *lastLayout, changed int) editor.Layout) editor.Layout {
+	lk := lastKey{key.ed, key.line, key.wrap, key.tab}
+	var prev *lastLayout
+	changed := -1
+	if p, ok := m.lastLayouts[lk]; ok && p.key.version != key.version {
+		if cs, ok := key.ed.ChangesSince(p.key.version); ok {
+			changed = cs.FirstChange()
+			if changed > w.b.ed.Text().LineStart(key.line) {
+				prev = &p
+				// The new layout writes over the old one's glyphs.
+				delete(m.layouts, p.key)
+			}
+		}
+	}
+	l := lay(prev, changed)
+	if m.lastLayouts == nil || len(m.lastLayouts) >= 4096 {
+		m.lastLayouts = map[lastKey]lastLayout{}
+	}
+	m.lastLayouts[lk] = lastLayout{key, l, virt}
+	return l
 }
 
 // plainLayout lays out a line of w's text alone, without hints.
@@ -425,4 +477,29 @@ func (m *Model) scrollFolded(w *window, line, h, mg int) {
 		w.top = line
 		up(h - mg - 1)
 	}
+}
+
+// visualColumn is editor.VisualColumn of pos in b's text, counted from
+// where the last one was when the text before that is unchanged: typing
+// at the end of a very long line then does not count the whole line on
+// every key.
+func (b *buffer) visualColumn(pos int) int {
+	t, tab := b.ed.Text(), b.ed.TabWidth()
+	start := t.LineStart(t.ByteToLine(pos))
+	from := editor.ColumnMark{Pos: start}
+	if c := b.colMark; c.ok && c.tab == tab && c.mark.Pos >= start && c.mark.Pos <= pos {
+		reuse := c.version == b.ed.Version()
+		if !reuse {
+			if cs, ok := b.ed.ChangesSince(c.version); ok {
+				first := cs.FirstChange()
+				reuse = first < 0 || first > c.mark.Pos
+			}
+		}
+		if reuse {
+			from = c.mark
+		}
+	}
+	col, mark := editor.VisualColumnFrom(t, from, pos, tab)
+	b.colMark.version, b.colMark.tab, b.colMark.ok, b.colMark.mark = b.ed.Version(), tab, true, mark
+	return col
 }

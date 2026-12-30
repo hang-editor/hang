@@ -5,6 +5,7 @@ import (
 	"github.com/hang-editor/hang/internal/diff"
 	"image/color"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -662,24 +663,51 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	layout, virtStyles := m.lineLayoutStyled(win, line, c.wrap, c.until-1, -1, left+textWidth)
 	lastLine := line == t.LenLines()-1
 	rowNo := 0
-	for _, g := range layout.Glyphs {
-		if g.Row != rowNo { // a continued row: blank gutter, indent, indicator
+	// continued starts a continued row: blank gutter, indent, indicator.
+	continued := func() {
+		r = row{}
+		r.add(strings.Repeat(" ", gw), gs, gw)
+		col = 0
+		put(strings.Repeat(" ", layout.Indicators[rowNo-1]), &stylePlain)
+		put(editor.WrapIndicator, &styleGutter)
+	}
+	glyphs := layout.Glyphs
+	// The rows above the window are left empty without going through
+	// their glyphs: a very long line has thousands.
+	if c.from > 0 {
+		if first := sort.Search(len(glyphs), func(i int) bool { return glyphs[i].Row >= c.from }); first < len(glyphs) {
+			for range glyphs[first].Row {
+				rows = append(rows, "")
+			}
+			rowNo, glyphs = glyphs[first].Row, glyphs[first:]
+			continued()
+		}
+	}
+	// Without wrap, the glyphs left of the window are skipped the same
+	// way, up to the first hint: hints shift what follows them, and the
+	// layout's columns leave them out.
+	if c.wrap == 0 && left > 0 {
+		k := sort.Search(len(glyphs), func(i int) bool { return glyphs[i].Col+glyphs[i].Width > left })
+		if len(lineHints) > 0 {
+			k = min(k, sort.Search(len(glyphs), func(i int) bool { return glyphs[i].Pos >= lineHints[0].at }))
+		}
+		if k > 0 && k < len(glyphs) {
+			col, glyphs = glyphs[k].Col, glyphs[k:]
+		}
+	}
+	for _, g := range glyphs {
+		if g.Row != rowNo {
 			if rowNo < c.from {
 				rows = append(rows, "") // above the window
 			} else {
 				fill()
 				rows = append(rows, r.String())
 			}
-			r = row{}
 			rowNo = g.Row
 			if c.until > 0 && rowNo >= c.until {
 				break // below the window
 			}
-			r.add(strings.Repeat(" ", gw), gs, gw)
-			col = 0
-			ind := layout.Indicators[rowNo-1]
-			put(strings.Repeat(" ", ind), &stylePlain)
-			put(editor.WrapIndicator, &styleGutter)
+			continued()
 		}
 		if rowNo < c.from {
 			continue

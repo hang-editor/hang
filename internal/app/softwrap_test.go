@@ -191,3 +191,36 @@ func TestLongLineWithoutWrapLaysOutWhatIsShown(t *testing.T) {
 		t.Errorf("back at the start: left %d\n%s", m.win.left, frame(m))
 	}
 }
+
+// Typing in a long line lays out and counts columns again only from the
+// change on; what shows is what a layout of the whole line would show.
+func TestTypingInLongLineDrawsAsAfresh(t *testing.T) {
+	long := strings.Repeat("word 世界 e\u0301 🇩🇪 \tx-y ", 300)
+	for _, wrap := range []bool{true, false} {
+		m := sized(New("a.txt", "head\n"+long+"\nend\n", Options{}), 40, 12)
+		if !wrap {
+			cmdline(m, "set soft-wrap.enable false")
+		}
+		press(m, "j g l i")
+		fresh := func(step string) {
+			t.Helper()
+			got := frame(m)
+			m.layouts, m.lastLayouts = nil, nil
+			m.win.b.colMark.ok = false
+			if want := frame(m); got != want {
+				t.Fatalf("wrap %v, %s:\n%s\nlaid out afresh:\n%s", wrap, step, got, want)
+			}
+		}
+		for i, s := range []string{"a", " ", "世", "b", "\u0301", "🇩", "🇪", " ", "\t", "z"} {
+			press(m, keysOfText(s))
+			fresh(fmt.Sprintf("typed %d %q", i, s))
+		}
+		press(m, "backspace backspace backspace")
+		fresh("deleted")
+		press(m, "esc b b i")
+		press(m, keysOfText("mid 世"))
+		fresh("typed further back")
+		press(m, "esc g h i q")
+		fresh("typed at the start")
+	}
+}

@@ -1,6 +1,8 @@
 package editor
 
 import (
+	"sort"
+
 	"github.com/rivo/uniseg"
 
 	"github.com/hang-editor/hang/internal/text"
@@ -38,6 +40,9 @@ type Layout struct {
 	Glyphs     []Glyph
 	Indicators []int // Indicators[i] is the indicator column of row i+1
 	Partial    bool
+	// indent is the column wrapped rows are indented to (-1 until the
+	// line's first non-blank), kept for LayoutLineFrom.
+	indent int
 }
 
 // Covers reports whether the layout has the rows up to row complete and
@@ -90,14 +95,102 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 // a long line's first rows cost what they hold, not the whole line. With
 // both negative it lays out the whole line.
 func LayoutLinePart(t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos int) Layout {
-	return layoutLine(t, line, width, tab, virt, untilRow, untilPos, -1)
+	return layoutLine(t, line, width, tab, virt, untilRow, untilPos, -1, nil)
+}
+
+// LayoutLineFrom lays out a line as LayoutLinePart (width > 0) or
+// LayoutLineCols (width <= 0, untilCol), reusing prev, the same line's
+// layout in an earlier version of the text with the same width, tab and
+// virtual texts prevVirt, when the text changed only from byte changed
+// on: the glyphs up to a word end before the change stay, and only the
+// rest is laid out again. Typing near the end of a very long line then
+// costs what follows the change, not the whole line. The result takes
+// over prev's glyphs and writes over those after the ones it keeps:
+// prev must not be used afterwards.
+func LayoutLineFrom(prev Layout, prevVirt []Virtual, changed int, t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos, untilCol int) Layout {
+	if width > 0 {
+		untilCol = -1
+	}
+	from := resumeFrom(prev, prevVirt, changed, t, virt)
+	// A partial layout the kept glyphs already reach is cheap afresh, and
+	// stops where it should: the kept glyphs may go past that.
+	if from != nil {
+		kept := Layout{Glyphs: from.glyphs}
+		last := from.glyphs[len(from.glyphs)-1]
+		if width > 0 && (untilRow >= 0 || untilPos >= 0) && kept.reaches(untilRow, untilPos) ||
+			width <= 0 && untilCol >= 0 && last.Col >= untilCol {
+			from = nil
+		}
+	}
+	return layoutLine(t, line, width, tab, virt, untilRow, untilPos, untilCol, from)
+}
+
+// resume is where a layout goes on from: the glyphs kept, and the state
+// after them.
+type resume struct {
+	glyphs     []Glyph
+	indicators []int
+	pos        int // the first byte to lay out
+	row, col   int
+	indent     int
+	vi         int // the virtual texts already laid out
+}
+
+// resumeFrom finds the last glyph of prev before changed after which a
+// layout can go on as if it had laid out the line from its start: a
+// space, tab or line break of the text (words end there, and graphemes
+// cannot join across it), with a non-blank before it (so the indent of
+// wrapped rows is known) and the same virtual texts before it. Nil when
+// there is none.
+func resumeFrom(prev Layout, prevVirt []Virtual, changed int, t text.Rope, virt []Virtual) *resume {
+	gs := prev.Glyphs
+	blank := func(g Glyph) bool {
+		switch t.Slice(g.Pos, g.Pos+g.Len) {
+		case " ", "\t", "\n", "\r\n":
+			return true
+		}
+		return false
+	}
+	// Back from the change: the last blank of the text before it, then a
+	// non-blank before that.
+	k := sort.Search(len(gs), func(i int) bool { return gs[i].Pos+gs[i].Len >= changed }) - 1
+	for k >= 0 && (gs[k].Virtual != 0 || !blank(gs[k])) {
+		k--
+	}
+	j := k - 1
+	for j >= 0 && (gs[j].Virtual != 0 || blank(gs[j])) {
+		j--
+	}
+	if k < 0 || j < 0 {
+		return nil
+	}
+	g := prev.Glyphs[k]
+	vi := 0
+	for vi < len(prevVirt) && prevVirt[vi].At <= g.Pos {
+		vi++
+	}
+	if len(virt) < vi {
+		return nil
+	}
+	for j := 0; j < vi; j++ {
+		if virt[j] != prevVirt[j] {
+			return nil
+		}
+	}
+	if vi < len(virt) && virt[vi].At <= g.Pos {
+		return nil // a virtual text the prefix lacks
+	}
+	return &resume{
+		glyphs: prev.Glyphs[:k+1], indicators: prev.Indicators[:g.Row:g.Row],
+		pos: g.Pos + g.Len, row: g.Row, col: g.Col + g.Width, indent: prev.indent, vi: vi,
+	}
 }
 
 // LayoutLineCols lays out a line without soft wrap up to the grapheme
 // reaching column untilCol, all of it when untilCol < 0: what a window
 // scrolled to its columns shows of a very long line.
 func LayoutLineCols(t text.Rope, line, tab int, virt []Virtual, untilCol int) Layout {
-	return layoutLine(t, line, 0, tab, virt, -1, -1, untilCol)
+	return layoutLine(t, line, 0, tab, virt, -1, -1, untilCol, nil)
 }
 
 // CoversCols reports whether an unwrapped layout reaches column col, as
@@ -107,11 +200,14 @@ func (l Layout) CoversCols(col int) bool {
 	return !l.Partial || col >= 0 && n > 0 && l.Glyphs[n-1].Col >= col
 }
 
-func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos, untilCol int) Layout {
+func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos, untilCol int, from *resume) Layout {
 	whole := width <= 0 && untilCol < 0 || width > 0 && untilRow < 0 && untilPos < 0
 	start, end := t.LineStart(line), t.Len()
 	if line < t.LenLines()-1 {
 		end = t.LineStart(line + 1)
+	}
+	if from != nil {
+		start = from.pos
 	}
 	type gr struct {
 		pos, n, w int
@@ -128,6 +224,9 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 	}
 	gs := make([]gr, 0, capacity)
 	vi := 0
+	if from != nil {
+		vi = from.vi
+	}
 	addVirtual := func(before int) {
 		for ; vi < len(virt) && virt[vi].At <= before; vi++ {
 			st := -1
@@ -143,6 +242,10 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 	// partial layout reads only the start of the line.
 	s, pos, state := t.Slice(start, end), start, -1
 	exhausted, lastNL := false, false
+	if from != nil {
+		last := from.glyphs[len(from.glyphs)-1]
+		lastNL = t.Slice(last.Pos, last.Pos+last.Len) != " " && t.Slice(last.Pos, last.Pos+last.Len) != "\t"
+	}
 	ensure := func(i int) bool {
 		for len(gs) <= i && !exhausted {
 			if len(s) == 0 {
@@ -185,9 +288,19 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 		return g.w, g.s
 	}
 
-	out := Layout{Glyphs: make([]Glyph, 0, len(gs))}
+	out := Layout{Glyphs: make([]Glyph, 0, len(gs)), indent: -1}
+	row, vcol, indent := 0, 0, -1
+	rowStart := 0 // the column the row's text starts after a wrap
+	if from != nil {
+		out.Glyphs = from.glyphs // prev's array: what followed is overwritten
+		out.Indicators = append([]int(nil), from.indicators...)
+		row, vcol, indent = from.row, from.col, from.indent
+		if row > 0 {
+			rowStart = out.Indicators[row-1]
+		}
+	}
 	if width <= 0 {
-		col := 0
+		col := vcol
 		for i := 0; ensure(i); i++ {
 			g := gs[i]
 			w, txt := widthOf(g, col)
@@ -203,8 +316,6 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 	maxWrap := min(20, width/4)
 	maxIndent := min(40, width*2/5)
 	indicator := uniseg.StringWidth(WrapIndicator)
-	row, vcol, indent := 0, 0, -1
-	rowStart := 0 // the column the row's text starts after a wrap
 	var word []Glyph
 	i := 0
 	for ensure(i) {
@@ -268,6 +379,7 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 			}
 		}
 	}
+	out.indent = indent
 	return out
 }
 
