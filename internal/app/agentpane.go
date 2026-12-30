@@ -56,6 +56,9 @@ type agentState struct {
 	started map[string]time.Time
 	// loading is the title of the earlier session being loaded.
 	loading string
+	// usage is how much of its context the session uses, as the agent
+	// said last.
+	usage   agent.Usage
 	ticking bool
 	// msgs carries the session's events and the agent's requests for
 	// files and permissions to the update loop; done closes when the
@@ -493,6 +496,23 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 		}
 		m.agentAppend(st, "\n\n", "")
 		m.message = st.sess.Agent + " continues " + title
+	case agent.Usage:
+		st.usage = e
+	case agent.Notice:
+		line := e.Title
+		if e.Description != "" {
+			line += ": " + e.Description
+		}
+		mark := "!"
+		if e.Severity == "info" {
+			mark = "i"
+		}
+		m.agentAppend(st, "\n"+mark+" "+line+"\n", "")
+		if e.Severity == "error" {
+			m.fail(st.sess.Agent + ": " + oneLine(line))
+		} else {
+			m.message = st.sess.Agent + ": " + oneLine(line)
+		}
 	case agent.ModeChanged:
 		modes, _ := st.sess.Modes()
 		m.agentAppend(st, "\nMode: "+modeName(modes, e.ID)+"\n", "")
@@ -528,6 +548,9 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 			m.fail(e.Err.Error())
 		case e.Reason == "end_turn":
 			m.message = st.sess.Agent + " is done"
+			if u := usageText(st.usage); u != "" {
+				m.message += " (" + u + ")"
+			}
 		default:
 			end = "(" + strings.ReplaceAll(e.Reason, "_", " ") + ")"
 			m.message = st.sess.Agent + " stopped: " + strings.ReplaceAll(e.Reason, "_", " ")
@@ -1466,4 +1489,20 @@ func (m *Model) agentValueNames(setting string) []string {
 		}
 	}
 	return nil
+}
+
+// usageText says how much of its context a session uses and what it
+// cost so far, as "12% of its context, $0.42 so far", or "".
+func usageText(u agent.Usage) string {
+	var parts []string
+	if u.Size > 0 {
+		parts = append(parts, fmt.Sprintf("%d%% of its context", u.Used*100/u.Size))
+	}
+	switch {
+	case u.Currency == "USD":
+		parts = append(parts, fmt.Sprintf("$%.2f so far", u.Cost))
+	case u.Currency != "":
+		parts = append(parts, fmt.Sprintf("%.2f %s so far", u.Cost, u.Currency))
+	}
+	return strings.Join(parts, ", ")
 }

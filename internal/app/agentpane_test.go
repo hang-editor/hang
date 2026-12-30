@@ -565,3 +565,18 @@ func TestAgentSettings(t *testing.T) {
 	d.press(": " + keysOfText("agent settings?") + " enter")
 	d.until("the agent's settings", func() bool { return strings.Contains(pane(), "model large, fast true") })
 }
+
+func TestAgentUsageAndNotices(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	d.press(": " + keysOfText("agent usage") + " enter")
+	d.until("the end", func() bool { return m.agent != nil && strings.Contains(pane(), "counted") && !m.agent.working })
+	if !strings.Contains(pane(), "\n! Compacting soon: the context is nearly full\n") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+	if !strings.HasSuffix(m.message, "is done (12% of its context, $0.05 so far)") {
+		t.Errorf("message %q", m.message)
+	}
+}

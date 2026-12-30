@@ -140,6 +140,12 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted),
 			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolContent(acp.TextBlock("```console\nok  \tpkg/a\t0.1s\nFAIL\tpkg/b\t0.2s\n```"))})))
 		say(acp.UpdateAgentMessageText("tested"))
+	case len(fields) == 1 && fields[0] == "usage":
+		// How much of its context the session uses, and what it cost.
+		say(acp.SessionUpdate{UsageUpdate: &acp.SessionUsageUpdate{SessionUpdate: "usage_update", Used: 1200, Size: 10000, Cost: &acp.Cost{Amount: 0.05, Currency: "USD"}}})
+		desc := "the context is nearly full"
+		say(acp.SessionUpdate{Notice: &acp.SessionUpdateNotice{SessionUpdate: "notice", Severity: acp.NoticeSeverityWarning, Title: "Compacting soon", Description: &desc}})
+		say(acp.UpdateAgentMessageText("counted"))
 	case len(fields) == 1 && fields[0] == "settings?":
 		say(acp.UpdateAgentMessageText(fmt.Sprintf("model %s, fast %v", f.model, f.fast)))
 	case len(fields) == 1 && fields[0] == "mcp?":

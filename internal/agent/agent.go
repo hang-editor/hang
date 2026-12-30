@@ -235,6 +235,21 @@ type Setting struct {
 // Value is one choice of a Setting.
 type Value struct{ ID, Name, Description string }
 
+// Usage is how much of its context the session uses, Used of Size
+// tokens, and what it cost so far, when the agent says (Currency "").
+type Usage struct {
+	Used, Size int64
+	Cost       float64
+	Currency   string
+}
+
+// Notice is something the agent tells about itself, as a setting it
+// turned off; Severity is info, warning or error.
+type Notice struct{ Title, Description, Severity string }
+
+func (Usage) event()  {}
+func (Notice) event() {}
+
 // SettingsChanged says the session's settings (Session.Settings) changed.
 type SettingsChanged struct{}
 
@@ -848,6 +863,18 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 		c.s.commands = cmds
 		c.s.mu.Unlock()
 		c.s.events <- CommandsChanged{}
+	case u.UsageUpdate != nil:
+		e := Usage{Used: u.UsageUpdate.Used, Size: u.UsageUpdate.Size}
+		if c := u.UsageUpdate.Cost; c != nil {
+			e.Cost, e.Currency = c.Amount, c.Currency
+		}
+		c.s.events <- e
+	case u.Notice != nil:
+		e := Notice{Title: u.Notice.Title, Severity: string(u.Notice.Severity)}
+		if u.Notice.Description != nil {
+			e.Description = *u.Notice.Description
+		}
+		c.s.events <- e
 	case u.ConfigOptionUpdate != nil:
 		c.s.setSettings(u.ConfigOptionUpdate.ConfigOptions)
 		c.s.events <- SettingsChanged{}

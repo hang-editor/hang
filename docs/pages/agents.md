@@ -93,6 +93,12 @@ completes them with `tab`, and `:agent-commands` (`space i /`) lists them
 with what they do; picking one starts an `:agent` prompt with it, for
 you to add the rest.
 
+When the agent is done, the status line says how much of its context
+the conversation uses and what it cost so far, when the agent tells:
+`claude is done (2% of its context, $0.10 so far)`. What the agent
+notes about itself, such as a setting it turned off, shows in the pane
+as a `!` line.
+
 Agents have settings for the session, such as Claude Code's model,
 effort and fast mode, or opencode's model: `:agent-set model sonnet`
 changes one (`tab` completes settings and values), `:agent-set model`
