@@ -2,6 +2,7 @@ package app
 
 import (
 	"github.com/charmbracelet/x/ansi"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -35,5 +36,26 @@ func TestStatuslineOptions(t *testing.T) {
 	got = status()
 	if !strings.Contains(got, "…") || !strings.Contains(got, "end.txt") || !strings.HasSuffix(strings.TrimRight(got, " "), "LF") {
 		t.Errorf("shortened %q", got)
+	}
+}
+
+func TestStatuslineVersionControl(t *testing.T) {
+	dir := commitRepo(t)
+	git(t, dir, "checkout", "-q", "-b", "feature")
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init()) // before sized, which would drop the loading
+	sized(m, 60, 6)
+	cmdline(m, "set statusline.right version-control,position")
+	d.until("branch", func() bool { return m.b.branch != "" })
+	if got := ansi.Strip(m.renderStatus(m.win, true)); !strings.HasSuffix(strings.TrimRight(got, " "), "feature  1:1") {
+		t.Errorf("status %q", got)
+	}
+	// Outside a repository it shows nothing.
+	if b := gitBranch(filepath.Join(t.TempDir(), "x.txt")); b != "" {
+		t.Errorf("outside a repository: %q", b)
 	}
 }

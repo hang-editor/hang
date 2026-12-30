@@ -60,6 +60,7 @@ Each window's status line is made of elements, listed in the
 | `primary-selection-length` | the characters in the primary selection |
 | `file-encoding`, `file-line-ending`, `file-type` | the encoding (when not UTF-8), `LF` or `CRLF`, the language |
 | `position`, `position-percentage`, `total-line-numbers` | line and column, how far down, the number of lines |
+| `version-control` | the git branch checked out where the file is (the short commit when none is) |
 
 ```zirric
 import hang

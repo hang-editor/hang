@@ -293,8 +293,10 @@ type buffer struct {
 	// Changes against git: base is the file's text in HEAD, or nil.
 	baseState int
 	base      *string
-	diffed    int
-	diffing   bool
+	// branch is the git branch where the file is (version-control).
+	branch  string
+	diffed  int
+	diffing bool
 }
 
 // Options configure the program.

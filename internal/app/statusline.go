@@ -20,6 +20,7 @@ var statusElements = []string{
 	"file-modification-indicator", "pending-keys", "spinner", "diagnostics",
 	"selections", "primary-selection-length", "file-encoding", "file-line-ending",
 	"file-type", "position", "position-percentage", "total-line-numbers",
+	"version-control",
 }
 
 // The default status line: the mode, the buffer and whether it changed on
@@ -117,6 +118,8 @@ func (m *Model) statusText(el string, w *window, focused bool) string {
 	case "position-percentage":
 		lines := max(t.LenLines(), 1)
 		return fmt.Sprintf("%d%%", (t.ByteToLine(pos)+1)*100/lines)
+	case "version-control":
+		return b.branch
 	case "total-line-numbers":
 		return fmt.Sprint(t.LenLines())
 	}

@@ -3,6 +3,7 @@ package app
 import (
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -17,10 +18,12 @@ const (
 	baseKnown
 )
 
-// baseLoaded carries a file's text in git's HEAD, or none.
+// baseLoaded carries a file's text in git's index, or none, and the
+// branch checked out where it is.
 type baseLoaded struct {
-	b    *buffer
-	text *string
+	b      *buffer
+	text   *string
+	branch string
 }
 
 // diffed carries a buffer's changes against its base.
@@ -47,6 +50,23 @@ func gitBase(path string) *string {
 	return &s
 }
 
+// gitBranch is the branch checked out in path's repository, the short
+// commit when none is, or "" outside a repository.
+func gitBranch(path string) string {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return ""
+	}
+	dir := filepath.Dir(abs)
+	if out, err := exec.Command("git", "-C", dir, "symbolic-ref", "--short", "-q", "HEAD").Output(); err == nil {
+		return strings.TrimSpace(string(out))
+	}
+	if out, err := exec.Command("git", "-C", dir, "rev-parse", "--short", "HEAD").Output(); err == nil {
+		return strings.TrimSpace(string(out))
+	}
+	return ""
+}
+
 // syncDiff loads the shown buffer's base and compares its text with it,
 // one comparison at a time, as with highlighting.
 func (m *Model) syncDiff() tea.Cmd {
@@ -58,7 +78,7 @@ func (m *Model) syncDiff() tea.Cmd {
 	case baseUnknown:
 		b.baseState = baseLoading
 		path := b.path
-		return func() tea.Msg { return baseLoaded{b, gitBase(path)} }
+		return func() tea.Msg { return baseLoaded{b, gitBase(path), gitBranch(path)} }
 	case baseLoading:
 		return nil
 	}
@@ -73,7 +93,7 @@ func (m *Model) syncDiff() tea.Cmd {
 
 func (m *Model) baseLoaded(msg baseLoaded) {
 	b := msg.b
-	b.baseState, b.base, b.diffed = baseKnown, msg.text, -1
+	b.baseState, b.base, b.diffed, b.branch = baseKnown, msg.text, -1, msg.branch
 	if b.baseStale { // the index changed while loading: load again
 		b.baseState, b.baseStale = baseUnknown, false
 	}
