@@ -103,6 +103,9 @@ type Model struct {
 	hooks map[string][]*config.Plugin
 	// pluginCtx is cancelled to stop what plugins run in the background.
 	pluginCtx context.Context
+	// positions are the cursor positions of files (positions.go).
+	positions        map[string]position
+	positionsChanged bool
 	// layouts caches the layouts of lines (see keepLayout).
 	layouts    map[layoutKey]editor.Layout
 	pluginStop context.CancelFunc
@@ -216,6 +219,8 @@ type buffer struct {
 	lexer chroma.Lexer
 	hl    syntax.Highlights
 	lexed int
+	// reveal asks for the window to scroll to a restored cursor.
+	reveal bool
 	// lexFrom and lexTo are the part of a large text lexed at version lexed.
 	lexFrom, lexTo int
 	lexing         bool
@@ -295,6 +300,9 @@ type Options struct {
 	OpenExternal func(uri string) error
 	// RecoveryDir is where copies of unsaved buffers go; "" keeps none.
 	RecoveryDir string
+	// StateDir is where hang remembers where the cursor was in each file;
+	// "" remembers nothing.
+	StateDir string
 	// Root is the folder the file picker lists; "" is the working
 	// directory.
 	Root string
@@ -397,6 +405,7 @@ func (m *Model) openFile(path string) (*buffer, error) {
 		m.message = "[new file]"
 	}
 	m.checkRecovery(b)
+	m.restorePosition(b)
 	return b, nil
 }
 
@@ -468,6 +477,7 @@ func (m *Model) Init() tea.Cmd {
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
+	m.revealCursor()
 	cmd = tea.Batch(cmd, m.commitWritten(), m.syncHooks())
 	m.logMessage()
 	m.syncTree()
@@ -1084,6 +1094,7 @@ func (m *Model) closeBuffer(force bool) {
 			continue
 		}
 		m.dropRecovery(b)
+		m.rememberPosition(b)
 		m.detach(b)
 		if b.term != nil {
 			b.term.stop()

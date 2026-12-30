@@ -70,7 +70,7 @@ func run(args []string) error {
 			args = []string{"."}
 		}
 	}
-	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
+	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
 	if err != nil {
 		return err
 	}
@@ -102,4 +102,13 @@ func configEdit(dir string) (path string, created bool, err error) {
 		return "", created, err
 	}
 	return "config.zirr", created, nil
+}
+
+// stateDir is hang's folder for what it remembers between runs, beside
+// the recovery files: $XDG_STATE_HOME/hang or ~/.local/state/hang.
+func stateDir() string {
+	if d := recovery.Dir(); d != "" {
+		return filepath.Dir(d)
+	}
+	return ""
 }

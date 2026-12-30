@@ -51,7 +51,8 @@ golden frames and generated pages fail elsewhere.
   asynchronous, `frame(m)` for the screen.
 - Tests must not touch the machine they run on:
   - the clipboard is replaced in `TestMain` (`memClipboard`);
-  - `Options.RecoveryDir` empty disables recovery files;
+  - `Options.RecoveryDir` empty disables recovery files, and
+    `Options.StateDir` empty the remembered cursor positions;
   - `Options.Servers` lists language servers explicitly; tests use the fake
     (`lsptest.Config(".fake", "ENV=val")`), never real servers;
   - `Options.DiskPoll` zero disables polling for changed files;

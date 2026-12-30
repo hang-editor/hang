@@ -64,3 +64,7 @@ hang keeps a copy of unsaved changes in
 After a crash, open the file again and use `:recover` or
 `:recover-discard`. Files changed on disk by another program are
 reloaded when the buffer has no unsaved changes.
+
+hang also remembers where the cursor was in each file, for the last
+1,000 files, in `positions.json` next to the recovery folder: opening a
+file again puts the cursor back there.
