@@ -141,3 +141,43 @@ func TestDiffLinesFarDown(t *testing.T) {
 		t.Errorf("got %q", got)
 	}
 }
+
+func TestAgentChoice(t *testing.T) {
+	second := agenttest.Config()
+	second.Name = "second"
+	absent := agent.Config{Name: "absent", Command: []string{"hang-test-no-such-agent"}}
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{absent, agenttest.Config(), second}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+
+	cmdline(m, "set agent sceond")
+	if !strings.Contains(m.message, "takes an agent hang knows: absent, fake, second") {
+		t.Errorf("unknown agent: %q", m.message)
+	}
+	cmdline(m, "set agent absent")
+	cmdline(m, "agent")
+	if m.agent != nil || !strings.Contains(m.message, "absent is not installed") {
+		t.Errorf("absent agent: %q", m.message)
+	}
+
+	// The option picks the agent :agent starts.
+	cmdline(m, "set agent second")
+	d.press(": " + keysOfText("agent") + " enter")
+	d.until("the second agent", func() bool { return m.agent != nil && m.agent.sess != nil })
+	if m.agent.cfg.Name != "second" || !strings.Contains(pane(), "Starting second") {
+		t.Errorf("started %q:\n%s", m.agent.cfg.Name, pane())
+	}
+
+	// :agent-pick lists the installed ones and starts the one picked in
+	// place of the one running; the transcript goes on.
+	d.press(": " + keysOfText("agent-pick") + " enter")
+	if m.picker == nil || m.picker.Len() != 2 {
+		t.Fatalf("picker %v", m.picker)
+	}
+	d.press("enter")
+	d.until("the first agent", func() bool { return m.agent != nil && m.agent.sess != nil })
+	if m.agent.cfg.Name != "fake" || m.agentName != "fake" || !strings.Contains(pane(), "Starting second") || !strings.Contains(pane(), "Stopped.\nStarting fake") {
+		t.Errorf("picked %q, option %q:\n%s", m.agent.cfg.Name, m.agentName, pane())
+	}
+}

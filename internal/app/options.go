@@ -69,10 +69,28 @@ func intOption(p func(*Model) *int, lo, hi int) option {
 
 // options are the settings hang has.
 var options = map[string]option{
-	"soft-wrap.enable":     boolOption(func(m *Model) *bool { return &m.softWrap }, nil),
-	"cursor-blink":         boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
-	"mouse":                boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
-	"mcp":                  boolOption(func(m *Model) *bool { return &m.mcpOn }, nil),
+	"soft-wrap.enable": boolOption(func(m *Model) *bool { return &m.softWrap }, nil),
+	"cursor-blink":     boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
+	"mouse":            boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
+	"mcp":              boolOption(func(m *Model) *bool { return &m.mcpOn }, nil),
+	"agent": {
+		get: func(m *Model) string { return m.agentName },
+		set: func(m *Model, v string) error {
+			if v == "" {
+				m.agentName = ""
+				return nil
+			}
+			var names []string
+			for _, a := range m.opts.Agents {
+				if a.Name == v {
+					m.agentName = v
+					return nil
+				}
+				names = append(names, a.Name)
+			}
+			return fmt.Errorf("takes an agent hang knows: %s, or nothing for the first one installed", strings.Join(names, ", "))
+		},
+	},
 	"inline-blame":         boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
 	"debug.inline-values":  boolOption(func(m *Model) *bool { return &m.inlineValues }, nil),
 	"line-number":          choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),

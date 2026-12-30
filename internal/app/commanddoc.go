@@ -118,6 +118,7 @@ var commandDocs = []commandGroup{
 		{[]string{"run"}, "[command]", "Run a shell command in the background, its output streaming into a window below; again with no command."},
 		{[]string{"run-stop"}, "", "Stop the command :run started, and what it started."},
 		{[]string{"agent"}, "[prompt]", "Show the coding agent's pane, starting the agent if none runs, and send it the prompt. In the pane, insert mode types a prompt and enter sends it."},
+		{[]string{"agent-pick"}, "", "Pick the agent :agent starts from those installed, and start it in place of the one running."},
 		{[]string{"agent-cancel"}, "", "Ask the agent to stop working on its prompt."},
 		{[]string{"agent-stop"}, "", "Stop the agent; its pane stays."},
 		{[]string{"run-input"}, "[text]", "Send a line to the running command, or without text the selections."},

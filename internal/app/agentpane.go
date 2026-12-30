@@ -15,6 +15,7 @@ import (
 	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/diff"
 	"github.com/hang-editor/hang/internal/text"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // agentTitle is the title of the agent's pane.
@@ -149,30 +150,14 @@ func (m *Model) installedAgents() []agent.Config {
 // agentCommand is :agent [prompt]: it shows the agent's pane, starting
 // the agent first if none runs, and sends the prompt if one is given.
 func (m *Model) agentCommand(prompt string) tea.Cmd {
-	st := m.agent
-	if st == nil {
-		agents := m.installedAgents()
-		if len(agents) == 0 {
-			m.fail("no agent is installed; hang config health lists the agents hang knows")
+	if m.agent == nil {
+		cfg, ok := m.chosenAgent()
+		if !ok {
 			return nil
 		}
-		st = &agentState{cfg: agents[0], starting: true, tools: map[string]agent.ToolCall{}, msgs: make(chan tea.Msg, 64), done: make(chan struct{})}
-		m.agent = st
-		st.b = m.panelBuffer(strings.Trim(agentTitle, "[]"), "")
-		m.agentAppend(st, "Starting "+st.cfg.Name+"…\n", "")
-		st.queued = prompt
-		m.message = "Starting " + st.cfg.Name
-		dir := m.opts.Root
-		if dir == "" {
-			dir, _ = os.Getwd()
-		}
-		dir, _ = filepath.Abs(dir)
-		cfg := st.cfg
-		return func() tea.Msg {
-			sess, err := agent.Start(context.Background(), cfg, dir, agentHost{st})
-			return agentStarted{st, sess, err}
-		}
+		return m.startAgent(cfg, prompt)
 	}
+	st := m.agent
 	if !m.visible(st.b) {
 		m.panelBuffer(strings.Trim(agentTitle, "[]"), st.b.ed.Text().String())
 	}
@@ -184,6 +169,90 @@ func (m *Model) agentCommand(prompt string) tea.Cmd {
 		return nil
 	}
 	return m.agentPrompt(st, prompt)
+}
+
+// chosenAgent is the agent :agent starts: the agent option's, else the
+// first one installed.
+func (m *Model) chosenAgent() (agent.Config, bool) {
+	if m.agentName != "" {
+		for _, a := range m.opts.Agents {
+			if a.Name == m.agentName {
+				if !a.Installed() {
+					m.fail(a.Name + " is not installed: " + a.Command[0] + " is missing; :agent-pick picks another")
+					return a, false
+				}
+				return a, true
+			}
+		}
+	}
+	agents := m.installedAgents()
+	if len(agents) == 0 {
+		m.fail("no agent is installed; hang config health lists the agents hang knows")
+		return agent.Config{}, false
+	}
+	return agents[0], true
+}
+
+// agentPicker is :agent-pick: it lists the installed agents; the one
+// picked becomes the agent option's and starts, in place of one running.
+func (m *Model) agentPicker() {
+	agents := m.installedAgents()
+	if len(agents) == 0 {
+		m.fail("no agent is installed; hang config health lists the agents hang knows")
+		return
+	}
+	m.picker, m.pickerKind = picker.New("Agents"), "agents"
+	m.picker.Ordered = true
+	items := make([]picker.Item, len(agents))
+	for i, a := range agents {
+		label := a.Name + "  " + strings.Join(a.Command, " ")
+		if m.agent != nil && m.agent.cfg.Name == a.Name {
+			label += "  (running)"
+		}
+		items[i] = picker.Item{Label: label, Value: agentItem(a)}
+	}
+	m.picker.SetItems(items)
+}
+
+// agentItem is an agent in :agent-pick.
+type agentItem agent.Config
+
+// pickAgent starts the picked agent, stopping the one running.
+func (m *Model) pickAgent(a agent.Config) tea.Cmd {
+	m.agentName = a.Name
+	if m.agent != nil {
+		if m.agent.cfg.Name == a.Name {
+			return m.agentCommand("")
+		}
+		m.stopAgent(true)
+	}
+	return m.startAgent(a, "")
+}
+
+// startAgent starts an agent in hang's working folder, in the agent pane,
+// and sends it the prompt once it runs.
+func (m *Model) startAgent(cfg agent.Config, prompt string) tea.Cmd {
+	st := &agentState{cfg: cfg, starting: true, queued: prompt, tools: map[string]agent.ToolCall{}, msgs: make(chan tea.Msg, 64), done: make(chan struct{})}
+	m.agent = st
+	// The transcript of an agent before goes on.
+	before := ""
+	for _, b := range m.bufs {
+		if b.panel && b.title == agentTitle {
+			before = b.ed.Text().String()
+		}
+	}
+	st.b = m.panelBuffer(strings.Trim(agentTitle, "[]"), before)
+	m.agentAppend(st, "Starting "+cfg.Name+"…\n", "")
+	m.message = "Starting " + cfg.Name
+	dir := m.opts.Root
+	if dir == "" {
+		dir, _ = os.Getwd()
+	}
+	dir, _ = filepath.Abs(dir)
+	return func() tea.Msg {
+		sess, err := agent.Start(context.Background(), cfg, dir, agentHost{st})
+		return agentStarted{st, sess, err}
+	}
 }
 
 // agentPrompt sends a prompt and shows it in the transcript.

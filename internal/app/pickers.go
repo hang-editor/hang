@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/hang-editor/hang/internal/agent"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -353,6 +354,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:
 			m.answer(int(v))
+		case agentItem:
+			m.closePicker()
+			return m.pickAgent(agent.Config(v))
 		case string:
 			path := v
 			if m.pickedRoot != "" {

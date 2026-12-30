@@ -126,6 +126,7 @@ with its name when it takes arguments.
 | `:run [command]` |  | Run a shell command in the background, its output streaming into a window below; again with no command. |
 | `:run-stop` |  | Stop the command :run started, and what it started. |
 | `:agent [prompt]` |  | Show the coding agent's pane, starting the agent if none runs, and send it the prompt. In the pane, insert mode types a prompt and enter sends it. |
+| `:agent-pick` |  | Pick the agent :agent starts from those installed, and start it in place of the one running. |
 | `:agent-cancel` |  | Ask the agent to stop working on its prompt. |
 | `:agent-stop` |  | Stop the agent; its pane stays. |
 | `:run-input [text]` |  | Send a line to the running command, or without text the selections. |

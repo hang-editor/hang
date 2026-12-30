@@ -264,6 +264,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.runEOF()
 	case "agent":
 		return m.agentCommand(arg), true
+	case "agent-pick":
+		m.agentPicker()
 	case "agent-cancel":
 		m.agentCancel()
 	case "agent-stop":

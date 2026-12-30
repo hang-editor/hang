@@ -33,9 +33,11 @@ import (
 type Model struct {
 	hierarchyState
 	job *runJob // the shell command :run started last
-	// agent is the coding agent :agent started, if it runs.
-	agent  *agentState
-	output *buffer // the buffer :run writes to
+	// agent is the coding agent :agent started, if it runs; agentName
+	// is the one :agent starts, "" for the first one installed.
+	agent     *agentState
+	agentName string
+	output    *buffer // the buffer :run writes to
 
 	// bufs are the open files, in the order they were opened; b is the one
 	// shown. They share registers and macros.

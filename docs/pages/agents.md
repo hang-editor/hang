@@ -8,8 +8,7 @@ description: "Working with a coding agent in hang's agent pane, and letting agen
 ## An agent in hang
 
 hang runs coding agents that speak the Agent Client Protocol (ACP) in
-a pane of their own. It knows these, and starts the first one
-installed:
+a pane of their own. It knows these:
 
 | Agent | Command | To install |
 |---|---|---|
@@ -17,6 +16,17 @@ installed:
 | Codex | `codex-acp` | `npm install -g @agentclientprotocol/codex-acp` |
 | GitHub Copilot | `gh copilot --acp` | GitHub's CLI with Copilot |
 | OpenCode | `opencode acp` | OpenCode |
+
+`:agent` starts the one the `agent` option names, or else the first one
+installed in this order. `:agent-pick` lists those installed and starts
+the one you pick in place of the one running, and the option keeps
+it; to keep it always, set it in the config:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.set(config, "agent", "opencode")
+}
+```
 
 Sign in as you do for the agent itself; when it wants a sign-in first,
 hang says which ways it offers.

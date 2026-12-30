@@ -22,6 +22,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `soft-wrap.enable` | `true` | wrap long lines at the window's edge; off scrolls sideways instead |
 | `cursor-blink` | `false` | let the terminal blink the cursor |
 | `mouse` | `true` | clicks, drags and the wheel; off leaves the mouse to the terminal |
+| `agent` | (none) | the agent `:agent` starts, by its name in [Agents](/agents); none starts the first one installed |
 | `mcp` | `true` | let agents read this hang through `hang mcp` (see [Agents](/agents)); off closes its socket |
 | `line-number` | `absolute` | `relative` numbers the lines by their distance from the cursor's, as a count before `j` or `k` takes it (folded lines left out); the cursor's line, insert mode and other windows keep their own numbers |
 | `indent-guides.render` | `false` | draw a faint `│` at each indent level in a line's leading whitespace (the theme's `indentGuide` colour); blank lines inside a block keep its guides |
