@@ -74,6 +74,7 @@ var options = map[string]option{
 	"mouse":                boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
 	"mcp":                  boolOption(func(m *Model) *bool { return &m.mcpOn }, nil),
 	"inline-blame":         boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
+	"debug.inline-values":  boolOption(func(m *Model) *bool { return &m.inlineValues }, nil),
 	"line-number":          choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
 	"indent-guides.render": boolOption(func(m *Model) *bool { return &m.indentGuides }, nil),
 	"whitespace.render":    choiceOption(func(m *Model) *string { return &m.whitespace }, "none", "all"),

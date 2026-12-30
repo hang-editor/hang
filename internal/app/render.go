@@ -42,6 +42,7 @@ var (
 	styleJumpLabel      lipgloss.Style
 	styleStartMark      lipgloss.Style
 	styleStartKey       lipgloss.Style
+	styleInlineValue    lipgloss.Style
 	styleError          lipgloss.Style
 	stylePopup          lipgloss.Style
 	stylePopupTitle     lipgloss.Style
@@ -723,6 +724,9 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		}
 		if bl := m.blameLabel(win, line); bl != "" {
 			put(bl, &styleHint)
+		}
+		if iv := m.inlineValueLabel(win, line); iv != "" {
+			put(iv, &styleInlineValue)
 		}
 	}
 	fill()

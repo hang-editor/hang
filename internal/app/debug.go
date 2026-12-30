@@ -112,6 +112,9 @@ type debugSession struct {
 	stops    int
 	stopPath string
 	stopLine int
+	// locals are the values of the stopped frame's variables by name,
+	// shown inline (inlinevalues.go).
+	locals map[string]string
 	// frame is the frame :debug-variables shows: where the program
 	// stopped, or one :debug-frames chose; -1 while it runs.
 	frame  int
@@ -1066,12 +1069,15 @@ func (m *Model) debugStopped(msg debugStopped) tea.Cmd {
 	goToLine(b, f.Line, f.Column)
 	m.scroll()
 	s.stopPath, s.stopLine = f.Source.Path, f.Line-1
-	s.frame = f.ID
+	if abs, err := filepath.Abs(f.Source.Path); err == nil {
+		s.stopPath = abs
+	}
+	s.frame, s.locals = f.ID, nil
 	m.message = fmt.Sprintf("stopped (%s) in %s at line %d", msg.reason, f.Name, f.Line)
 	if msg.detail != "" {
 		m.message += ": " + oneLine(msg.detail)
 	}
-	return m.evalWatches(s)
+	return tea.Batch(m.evalWatches(s), m.fetchLocals(s))
 }
 
 // isStopLine reports whether a buffer's line is where the program stopped.

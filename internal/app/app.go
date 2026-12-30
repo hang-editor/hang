@@ -136,6 +136,9 @@ type Model struct {
 	mcpOn bool
 	// inlineBlame draws who last changed the cursor line after it.
 	inlineBlame bool
+	// inlineValues shows the stopped frame's variables' values on the
+	// lines above the stop (debug.inline-values).
+	inlineValues bool
 	// hooks are the config's hang.On functions by event; events wait for
 	// them, and inHook is set while they run.
 	hooks map[string][]*config.Plugin
@@ -450,7 +453,7 @@ func newModel(opts Options) *Model {
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true, lineNumber: "absolute", whitespace: "none", bufferline: "never",
 		statusLeft: defaultStatusLeft, statusCenter: defaultStatusCenter, statusRight: defaultStatusRight,
-		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, mcpOn: true, softWrap: true,
+		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, mcpOn: true, softWrap: true, inlineValues: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
@@ -742,6 +745,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.debugEvent(msg)
 	case debugStopped:
 		return m.debugStopped(msg)
+	case debugLocals:
+		m.debugLocalsArrived(msg)
 	case mcpCall:
 		return m.mcpCalled(msg)
 	case debugTerminalStarted:

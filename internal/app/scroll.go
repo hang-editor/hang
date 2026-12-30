@@ -340,6 +340,10 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap, untilRow, untilPos, unti
 		virt = append(virt, editor.Virtual{At: int(^uint(0) >> 1), Text: bl})
 		styles = append(styles, &styleHint)
 	}
+	if iv := m.inlineValueLabel(w, line); iv != "" {
+		virt = append(virt, editor.Virtual{At: int(^uint(0) >> 1), Text: iv})
+		styles = append(styles, &styleInlineValue)
+	}
 	key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, wrap: wrap, tab: w.b.ed.TabWidth()}
 	if len(virt) > 0 {
 		var sb strings.Builder

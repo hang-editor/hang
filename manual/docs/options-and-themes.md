@@ -33,6 +33,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `cursorline` | `false` | give the lines with a cursor a background, in the focused window (the theme's `cursorLine` colour) |
 | `auto-pairs` | `true` | typing `(`, `[`, `{` or a quote types its closer too, typing the closer steps over it, and `backspace` between the two deletes both |
 | `inline-blame` | `false` | show who last changed the cursor line, when and why, after it (from git) |
+| `debug.inline-values` | `true` | while the debugger is stopped, show the local variables' values on the lines above the stop that name them |
 | `lsp.display-inlay-hints` | `true` | show the language server's inlay hints |
 | `scrolloff` | `3` | lines kept between the cursor and the window's edge |
 | `text-width` | `80` | the width `:reflow` wraps at |

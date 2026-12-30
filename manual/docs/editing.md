@@ -255,6 +255,11 @@ Helix:
 | `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |
 | `space G ctrl+l` | make it log a message instead of stopping (`:debug-log [message]`), marked `▲` |
 
+Stopped, the lines above the stop show the values of the local
+variables they name, after their text, as `line = 3`: up to 30 lines
+up, without names in comments and strings. `:toggle debug.inline-values`
+turns this off.
+
 While debugging, a breakpoint where the program will not stop is marked
 `◌`, and the `[debug]` pane says why: the debugger could not set it, or
 set it on another line (debugpy moves one on an empty line or a
