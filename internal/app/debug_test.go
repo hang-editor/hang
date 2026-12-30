@@ -715,7 +715,7 @@ func TestDefaultDebuggersServeEachKindOnce(t *testing.T) {
 }
 
 func TestUnverifiedBreakpoints(t *testing.T) {
-	dir := writeFiles(t, map[string]string{"main.prog": "a\n\nc\n\ne\n"})
+	dir := writeFiles(t, map[string]string{"main.prog": "a\n\nc\n\ne\n# note\ng\n"})
 	dbg := fakeDebugger()
 	dbg.Launch = map[string]any{"program": "{file}", "stopOnEntry": true}
 	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{dbg}})
@@ -751,6 +751,13 @@ func TestUnverifiedBreakpoints(t *testing.T) {
 	rows = strings.Split(frame(m), "\n")
 	if !strings.HasPrefix(rows[2], breakpointSign) || !strings.HasPrefix(rows[3], unverifiedSign) {
 		t.Errorf("signs:\n%s", frame(m))
+	}
+	// One the adapter moves to another line: the program will not stop on
+	// this one.
+	d.press("j j space G b")
+	d.until("moved", func() bool { return strings.Contains(m.message, "the breakpoint at line 6 stops at line 7 instead") })
+	if !m.isUnverified(m.b, 5) {
+		t.Error("the moved breakpoint has no mark")
 	}
 	// The adapter verifying one later clears its mark.
 	s := m.debug

@@ -177,6 +177,10 @@ func (f *fake) handle(req *dap.Message) bool {
 			if b.Line-1 < len(f.text) && strings.TrimSpace(f.text[b.Line-1]) == "" {
 				bp.Verified, bp.Message = false, "no code on this line"
 			}
+			// One on a comment moves to the next line, as debugpy's do.
+			if b.Line-1 < len(f.text) && strings.HasPrefix(f.text[b.Line-1], "#") {
+				bp.Line = b.Line + 1
+			}
 			out = append(out, bp)
 		}
 		f.breakpoints[a.Source.Path] = a.Breakpoints

@@ -99,9 +99,10 @@ type debugSession struct {
 	// terminals are programs the adapter asked to run in a terminal, to
 	// be shown.
 	terminals chan *terminal
-	// unverified are the breakpoint lines (from 0) the adapter could not
-	// set, by file, with its reason; ids find a breakpoint the adapter
-	// later reports on.
+	// unverified are the breakpoint lines (from 0) where the program will
+	// not stop, by file, saying why: the adapter could not set them, or
+	// set them on another line. ids find a breakpoint the adapter later
+	// reports on.
 	unverified map[string]map[int]string
 	ids        map[int]breakpointAt
 }
@@ -132,29 +133,37 @@ func (s *debugSession) setBreakpointsAnswered(path string, lines []editor.Breakp
 			break
 		}
 		line := lines[i].Line
-		if a.ID != 0 {
-			s.ids[a.ID] = breakpointAt{path, line}
-		}
-		if a.Verified {
+		s.ids[a.ID] = breakpointAt{path, line} // debugpy counts from 0
+		says := unverifiedSays(line, a)
+		if says == "" {
 			continue
 		}
 		if s.unverified[path] == nil {
 			s.unverified[path] = map[int]string{}
 		}
-		s.unverified[path][line] = a.Message
-		if _, known := old[line]; !known {
-			news = append(news, unverifiedSays(line, a.Message))
+		s.unverified[path][line] = says
+		if old[line] != says {
+			news = append(news, says)
 		}
 	}
 	return strings.Join(news, "; ")
 }
 
-func unverifiedSays(line int, why string) string {
-	out := fmt.Sprintf("the breakpoint at line %d is not set", line+1)
-	if why != "" {
-		out += ": " + oneLine(why)
+// unverifiedSays says why the program will not stop at a breakpoint on
+// line, as the adapter answered it, or nothing when it will.
+func unverifiedSays(line int, a dap.Breakpoint) string {
+	switch {
+	case !a.Verified:
+		out := fmt.Sprintf("the breakpoint at line %d is not set", line+1)
+		if a.Message != "" {
+			out += ": " + oneLine(a.Message)
+		}
+		return out
+	case a.Line > 0 && a.Line-1 != line:
+		// debugpy moves one on an empty line or a comment.
+		return fmt.Sprintf("the breakpoint at line %d stops at line %d instead", line+1, a.Line)
 	}
-	return out
+	return ""
 }
 
 // breakpointChanged takes a breakpoint event: the adapter verified a
@@ -164,15 +173,16 @@ func (s *debugSession) breakpointChanged(body dap.BreakpointEvent) string {
 	if !ok || body.Reason == "removed" {
 		return ""
 	}
-	if body.Breakpoint.Verified {
+	says := unverifiedSays(at.line, body.Breakpoint)
+	if says == "" {
 		delete(s.unverified[at.path], at.line)
 		return ""
 	}
 	if s.unverified[at.path] == nil {
 		s.unverified[at.path] = map[int]string{}
 	}
-	s.unverified[at.path][at.line] = body.Breakpoint.Message
-	return unverifiedSays(at.line, body.Breakpoint.Message)
+	s.unverified[at.path][at.line] = says
+	return says
 }
 
 // isUnverified reports whether a buffer's breakpoint on line could not be
@@ -1038,9 +1048,12 @@ func (m *Model) focusSourceWindow(b *buffer) {
 }
 
 // debugNote says something about the session in the message and in the
-// [debug] pane, where it stays when later messages replace it.
+// [debug] pane, where it stays when later messages replace it; notes
+// joined with "; " take a line each there.
 func (m *Model) debugNote(s *debugSession, says string) {
 	m.message = says
-	s.output.WriteString("[hang] " + says + "\n")
+	for _, note := range strings.Split(says, "; ") {
+		s.output.WriteString("[hang] " + note + "\n")
+	}
 	m.showPanel(config.Panel{Title: "debug", Text: s.output.String()})
 }

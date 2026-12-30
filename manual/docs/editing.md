@@ -232,8 +232,10 @@ Helix:
 | `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |
 | `space G ctrl+l` | make it log a message instead of stopping (`:debug-log [message]`), marked `▲` |
 
-While debugging, a breakpoint the debugger could not set, such as one
-on an empty line, is marked `◌`, and the `[debug]` pane says why.
+While debugging, a breakpoint where the program will not stop is marked
+`◌`, and the `[debug]` pane says why: the debugger could not set it, or
+set it on another line (debugpy moves one on an empty line or a
+comment).
 
 A condition is an expression in the program's language, such as
 `i > 10`; a log message may hold expressions in braces, such as
