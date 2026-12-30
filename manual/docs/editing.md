@@ -34,7 +34,8 @@ error that the next key cleared can still be read.
 - `gg`, `ge` go to the first and the last line; `5gg` to line 5.
 - `mi(` and `ma(` select inside or around brackets, quotes and other
   pairs; `miw` and `mip` a word and a paragraph, `mif` and `mit` a
-  function and a type (from the language server's symbols).
+  function and a type (from the language server's symbols), `mia` an
+  argument or list item between commas (`maa` with its comma).
 - `ctrl+o` and `ctrl+i` go back and forward through your jumps.
 
 ## Many selections

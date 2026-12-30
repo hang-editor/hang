@@ -163,7 +163,9 @@ The default keymap follows Helix's. Without tree-sitter, the movements that need
 
 **Built:** `m i f`, `m a f`, `m i t`, `m a t` and `] f`, `[ f`, `] t`, `[ t` from document symbols (methods, constructors and functions; classes, enums, interfaces and structs), asked for after edits and moved with edits until the answer. Around is the symbol's range; inside is its first `{ … }` after the name, else its lines after the first.
 
-**Missing until tree-sitter exists:** `alt+n` and `alt+p` (next and previous sibling node), `m i a` / `m a a` (argument), `m i c` / `m a c` (comment) and `m i T` / `m a T` (test). They are listed in `:keys` as unavailable rather than silently doing nothing.
+**Built without a tree:** `m i a` / `m a a` (argument) read the brackets: the entry between the top-level commas of the innermost `()`, `[]` or `{}` around the cursor, commas in nested brackets and quoted strings not counting; inside trims the space around it, around adds its comma and the space up to the next entry, or the comma before the last. Helix needs tree-sitter here and does nothing in plain text; this works in any language with comma-separated lists, though a comma inside a comment counts.
+
+**Missing until tree-sitter exists:** `alt+n` and `alt+p` (next and previous sibling node), `m i c` / `m a c` (comment) and `m i T` / `m a T` (test). They are listed in `:keys` as unavailable rather than silently doing nothing.
 
 - **Keys** are written with Bubble Tea's key names, separated by spaces: `"space g s"`, `"ctrl+w v"`.
 - **Submaps** can be merged, replaced, shared between modes and made sticky. The popup takes the names from the bindings.
