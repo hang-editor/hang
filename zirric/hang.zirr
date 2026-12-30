@@ -184,7 +184,8 @@ data LanguageServer {
 // ["blue": "#0000ff", "comment": "8"], as hex colors or ANSI numbers. The
 // roles are fg, fgDim, muted, subtle, surface, statusBg, selection,
 // menuSelected, cursor, secondary, onAccent, blue, cyan, teal, sky,
-// green, orange, yellow, red, magenta, pink, info and hint.
+// green, orange, yellow, red, magenta, pink, info, hint, cursorLine
+// (statusBg unless set) and indentGuide (selection unless set).
 data Theme {
 	name: String
 	colors: Dict

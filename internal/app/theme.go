@@ -24,6 +24,17 @@ type Theme struct {
 	Blue, Cyan, Teal, Sky          string
 	Green, Orange, Yellow, Red     string
 	Magenta, Pink, Info, HintColor string
+	// CursorLine and IndentGuide paint the cursorline and indent-guides
+	// options; empty takes StatusBg and Selection.
+	CursorLine, IndentGuide string
+}
+
+// or is c, or else when c is empty.
+func or(c, otherwise string) string {
+	if c == "" {
+		return otherwise
+	}
+	return c
 }
 
 // themes are the built-in themes; DefaultTheme is used without a choice.
@@ -97,10 +108,10 @@ func applyTheme(t Theme) {
 	styleStatus = on(t.StatusBg, t.Fg)
 	styleStatusInactive = on(t.Surface, t.Subtle)
 	styleBorder = fg(t.Selection)
-	styleIndentGuide = fg(t.Selection)
+	styleIndentGuide = fg(or(t.IndentGuide, t.Selection))
 	styleHint = fg(t.Muted).Italic(true)
 	rulerColor = col(t.Surface)
-	cursorLineColor = col(t.StatusBg)
+	cursorLineColor = col(or(t.CursorLine, t.StatusBg))
 	styleJumpLabel = fg(t.Pink).Bold(true)
 	styleError = fg(t.Red)
 	stylePopup = popup
@@ -150,6 +161,7 @@ func (t *Theme) roles() map[string]*string {
 		"blue": &t.Blue, "cyan": &t.Cyan, "teal": &t.Teal, "sky": &t.Sky,
 		"green": &t.Green, "orange": &t.Orange, "yellow": &t.Yellow, "red": &t.Red,
 		"magenta": &t.Magenta, "pink": &t.Pink, "info": &t.Info, "hint": &t.HintColor,
+		"cursorLine": &t.CursorLine, "indentGuide": &t.IndentGuide,
 	}
 }
 

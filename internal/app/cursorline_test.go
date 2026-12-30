@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"strings"
 	"testing"
 )
@@ -44,5 +45,23 @@ func TestCursorLine(t *testing.T) {
 				t.Errorf("unfocused window lights row %d", y)
 			}
 		}
+	}
+
+	// The theme's cursorLine role colors it, and indentGuide the guides.
+	defer applyTheme(themes[DefaultTheme])
+	m = sized(New("b.txt", "  a\nb\n", Options{}), 40, 10)
+	m.b.ed.SetIndent("  ")
+	cmdline(m, "set indent-guides.render true")
+	cmdline(m, "set cursorline true")
+	press(m, "j")
+	if err := m.configTheme(config.Theme{Colors: map[string]string{"cursorLine": "#ff0000", "indentGuide": "#00ff00"}}); err != nil {
+		t.Fatal(err)
+	}
+	row := textRow(m, 1)
+	if !strings.Contains(row, "48;2;255;0;0") {
+		t.Errorf("cursorLine role unused: %q", row)
+	}
+	if row := textRow(m, 0); !strings.Contains(row, "38;2;0;255;0") {
+		t.Errorf("indentGuide role unused: %q", row)
 	}
 }
