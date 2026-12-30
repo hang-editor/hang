@@ -53,8 +53,9 @@ func BenchmarkKeyToFramePage(b *testing.B)  { benchKeys(b, "ctrl+d", "ctrl+u") }
 func BenchmarkKeyToFrameSplit(b *testing.B) { benchKeys(b, "x", ";") }
 
 // BenchmarkLongLineType types at the start of one 2 MB line, as in
-// minified JavaScript: soft wrap lays the whole line out again after each
-// edit (about 50 ms; it was 250 ms before the layout's allocations).
+// minified JavaScript: only the rows shown are laid out again (about
+// 0.5 ms; laying out the whole line cost 50 ms, 250 ms before its
+// allocations were cut).
 func BenchmarkLongLineType(b *testing.B) {
 	path := filepath.Join(b.TempDir(), "min.js")
 	line := strings.Repeat("var a=function(b){return b+1};", 2_000_000/31)

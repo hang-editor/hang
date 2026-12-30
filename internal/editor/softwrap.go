@@ -32,10 +32,28 @@ type Virtual struct {
 }
 
 // Layout is a line as soft wrap shows it: its glyphs in order, and for
-// every row after the first the column of its wrap indicator.
+// every row after the first the column of its wrap indicator. A Partial
+// layout holds the line's first rows only (LayoutLinePart).
 type Layout struct {
 	Glyphs     []Glyph
 	Indicators []int // Indicators[i] is the indicator column of row i+1
+	Partial    bool
+}
+
+// Covers reports whether the layout has the rows up to row complete and
+// the grapheme at pos laid out (a negative row or pos asks nothing; both
+// negative ask for the whole line), as LayoutLinePart was asked.
+func (l Layout) Covers(row, pos int) bool {
+	if row < 0 && pos < 0 {
+		return !l.Partial
+	}
+	return !l.Partial || l.reaches(row, pos)
+}
+
+// reaches reports whether the glyphs so far are past row and pos.
+func (l Layout) reaches(row, pos int) bool {
+	n := len(l.Glyphs)
+	return n > 0 && l.Glyphs[n-1].Row > row && (pos < 0 || l.Glyphs[n-1].Pos > pos)
 }
 
 // Rows counts the layout's rows.
@@ -63,6 +81,16 @@ func LayoutLine(t text.Rope, line, width, tab int) Layout {
 // LayoutLineWith lays out a line with virtual text (sorted by At), which
 // wraps like the line's own text, as Helix's inlay hints do.
 func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
+	return LayoutLinePart(t, line, width, tab, virt, -1, -1)
+}
+
+// LayoutLinePart lays out a line as LayoutLineWith, but when width > 0
+// stops once the rows up to untilRow are complete and the grapheme at
+// untilPos is laid out: rows never change for what comes after them, so
+// a long line's first rows cost what they hold, not the whole line. With
+// both negative it lays out the whole line.
+func LayoutLinePart(t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos int) Layout {
+	whole := width <= 0 || untilRow < 0 && untilPos < 0
 	start, end := t.LineStart(line), t.Len()
 	if line < t.LenLines()-1 {
 		end = t.LineStart(line + 1)
@@ -74,8 +102,13 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 		virt      int
 	}
 	// A line has at most as many graphemes as bytes: one allocation, not
-	// a slice doubling through a long line.
-	gs := make([]gr, 0, end-start+1)
+	// a slice doubling through a long line, unless only its start is
+	// wanted.
+	capacity := end - start + 1
+	if !whole {
+		capacity = min(capacity, 4096)
+	}
+	gs := make([]gr, 0, capacity)
 	vi := 0
 	addVirtual := func(before int) {
 		for ; vi < len(virt) && virt[vi].At <= before; vi++ {
@@ -88,27 +121,41 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 			}
 		}
 	}
+	// The graphemes are read as the wrapping needs them (ensure), so a
+	// partial layout reads only the start of the line.
 	s, pos, state := t.Slice(start, end), start, -1
-	for len(s) > 0 {
-		var g string
-		var w int
-		if c := s[0]; c < 0x80 && c != '\r' && (len(s) == 1 || s[1] < 0x80) {
-			// ASCII followed by ASCII is a grapheme of its own, one
-			// column wide (control characters take one too, below).
-			g, s, w, state = s[:1], s[1:], 1, -1
-		} else {
-			g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+	exhausted, lastNL := false, false
+	ensure := func(i int) bool {
+		for len(gs) <= i && !exhausted {
+			if len(s) == 0 {
+				if end == t.Len() && !lastNL {
+					addVirtual(t.Len())
+					gs = append(gs, gr{t.Len(), 0, 1, " ", true, true, 0}) // the end of the text
+				}
+				addVirtual(int(^uint(0) >> 1)) // after the line's end
+				exhausted = true
+				break
+			}
+			var g string
+			var w int
+			if c := s[0]; c < 0x80 && c != '\r' && (len(s) == 1 || s[1] < 0x80) {
+				// ASCII followed by ASCII is a grapheme of its own, one
+				// column wide (control characters take one too, below).
+				g, s, w, state = s[:1], s[1:], 1, -1
+			} else {
+				g, s, w, state = uniseg.FirstGraphemeClusterInString(s, state)
+			}
+			nl := g == "\n" || g == "\r\n"
+			addVirtual(pos)
+			gs = append(gs, gr{pos, len(g), max(w, 1), g, nl || g == " " || g == "\t", nl, 0})
+			lastNL = nl
+			pos += len(g)
 		}
-		nl := g == "\n" || g == "\r\n"
-		addVirtual(pos)
-		gs = append(gs, gr{pos, len(g), max(w, 1), g, nl || g == " " || g == "\t", nl, 0})
-		pos += len(g)
+		return i < len(gs)
 	}
-	if end == t.Len() && (len(gs) == 0 || !gs[len(gs)-1].nl) {
-		addVirtual(t.Len())
-		gs = append(gs, gr{t.Len(), 0, 1, " ", true, true, 0}) // the end of the text
+	if whole {
+		ensure(int(^uint(0) >> 1))
 	}
-	addVirtual(int(^uint(0) >> 1)) // after the line's end
 	widthOf := func(g gr, col int) (int, string) {
 		switch {
 		case g.s == "\t":
@@ -136,7 +183,7 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 	row, vcol, indent := 0, 0, -1
 	var word []Glyph
 	i := 0
-	for i < len(gs) {
+	for ensure(i) {
 		word = word[:0]
 		ww := 0
 		for {
@@ -166,7 +213,7 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 				}
 				c = vcol + ww
 			}
-			if i >= len(gs) {
+			if !ensure(i) {
 				break
 			}
 			g := gs[i]
@@ -183,6 +230,12 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 		}
 		out.Glyphs = append(out.Glyphs, word...)
 		vcol += ww
+		if !whole && out.reaches(untilRow, untilPos) {
+			out.Partial = ensure(i) // more of the line, not laid out
+			if out.Partial {
+				break
+			}
+		}
 	}
 	return out
 }

@@ -120,7 +120,7 @@ func (m *Model) rowStart(w *window, v vpos) int {
 	if wrap == 0 || v.row == 0 {
 		return t.LineStart(v.line)
 	}
-	for _, g := range m.lineLayout(w, v.line, wrap).Glyphs {
+	for _, g := range m.lineLayoutTo(w, v.line, wrap, v.row, -1).Glyphs {
 		if g.Row == v.row {
 			return g.Pos
 		}
@@ -136,7 +136,7 @@ func (m *Model) vposOf(w *window, pos int) vpos {
 	if wrap == 0 {
 		return vpos{line, 0}
 	}
-	return vpos{line, m.lineLayout(w, line, wrap).RowOf(pos)}
+	return vpos{line, m.lineLayoutTo(w, line, wrap, -1, pos).RowOf(pos)}
 }
 
 func (w *window) topV() vpos { return vpos{w.top, w.topRow} }
@@ -252,7 +252,7 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 		}
 		return m.lineLayout(w, l, wrap).Rows()
 	}
-	curRow := m.lineLayout(w, line, wrap).RowOf(pos)
+	curRow := m.lineLayoutTo(w, line, wrap, -1, pos).RowOf(pos)
 	// above counts the rows from the window's top to the cursor's row,
 	// stopping once past limit: a far jump must not lay out every line
 	// in between.
@@ -294,11 +294,19 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 // inlay hints, swatches and code lenses of a wrapped line are part of it,
 // so they wrap with the text; virtualStyles gives their styles.
 func (m *Model) lineLayout(w *window, line, wrap int) editor.Layout {
-	l, _ := m.lineLayoutStyled(w, line, wrap)
+	l, _ := m.lineLayoutStyled(w, line, wrap, -1, -1)
 	return l
 }
 
-func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*lipgloss.Style) {
+// lineLayoutTo is the layout of a line's first rows, up to untilRow and
+// the grapheme at untilPos (editor.LayoutLinePart): in a very long line,
+// what a window shows or where the cursor is costs what it holds.
+func (m *Model) lineLayoutTo(w *window, line, wrap, untilRow, untilPos int) editor.Layout {
+	l, _ := m.lineLayoutStyled(w, line, wrap, untilRow, untilPos)
+	return l
+}
+
+func (m *Model) lineLayoutStyled(w *window, line, wrap, untilRow, untilPos int) (editor.Layout, []*lipgloss.Style) {
 	t := w.b.ed.Text()
 	if wrap == 0 {
 		key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, tab: w.b.ed.TabWidth()}
@@ -336,10 +344,10 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*l
 		}
 		key.virtual = sb.String()
 	}
-	if l, ok := m.layouts[key]; ok {
+	if l, ok := m.layouts[key]; ok && l.Covers(untilRow, untilPos) {
 		return l, styles
 	}
-	l := editor.LayoutLineWith(t, line, wrap, key.tab, virt)
+	l := editor.LayoutLinePart(t, line, wrap, key.tab, virt, untilRow, untilPos)
 	m.keepLayout(key, l)
 	return l, styles
 }

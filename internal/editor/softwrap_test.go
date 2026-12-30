@@ -90,3 +90,39 @@ func TestLayoutGraphemesAfterASCII(t *testing.T) {
 		t.Errorf("graphemes %q, want %q", got, want)
 	}
 }
+
+// A partial layout's rows are those of the whole layout, up to what was
+// asked for.
+func TestLayoutLinePart(t *testing.T) {
+	line := strings.Repeat("word another ", 400) + "\n"
+	r := text.NewRope(line + "next\n")
+	whole := LayoutLine(r, 0, 30, 4)
+	for _, c := range []struct{ row, pos int }{{0, -1}, {3, -1}, {-1, 100}, {2, 1000}, {-1, len(line) - 2}} {
+		part := LayoutLinePart(r, 0, 30, 4, nil, c.row, c.pos)
+		if !part.Partial && len(part.Glyphs) != len(whole.Glyphs) {
+			t.Errorf("%+v: not partial, but %d of %d glyphs", c, len(part.Glyphs), len(whole.Glyphs))
+		}
+		if !part.Covers(c.row, c.pos) {
+			t.Errorf("%+v: does not cover what was asked", c)
+		}
+		if len(part.Glyphs) >= len(whole.Glyphs) && part.Partial {
+			t.Errorf("%+v: partial with every glyph", c)
+		}
+		if !slices.Equal(part.Glyphs, whole.Glyphs[:len(part.Glyphs)]) || !slices.Equal(part.Indicators, whole.Indicators[:len(part.Indicators)]) {
+			t.Errorf("%+v: the prefix differs from the whole layout", c)
+		}
+		if c.pos >= 0 && part.RowOf(c.pos) != whole.RowOf(c.pos) {
+			t.Errorf("%+v: row of pos %d, want %d", c, part.RowOf(c.pos), whole.RowOf(c.pos))
+		}
+	}
+	if p := LayoutLinePart(r, 0, 30, 4, nil, 0, -1); !p.Partial || len(p.Glyphs) > 100 {
+		t.Errorf("the first row of a long line laid out %d glyphs (partial %v)", len(p.Glyphs), p.Partial)
+	}
+	if p := LayoutLinePart(r, 0, 30, 4, nil, 0, -1); p.Covers(-1, -1) {
+		t.Error("a partial layout covers the whole line")
+	}
+	// Asking past the end lays out all of it.
+	if p := LayoutLinePart(r, 0, 30, 4, nil, 10000, -1); p.Partial || len(p.Glyphs) != len(whole.Glyphs) {
+		t.Errorf("past the end: partial %v, %d glyphs", p.Partial, len(p.Glyphs))
+	}
+}

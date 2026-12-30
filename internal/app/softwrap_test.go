@@ -137,3 +137,31 @@ func TestSoftWrapDrawsTheShownRowsOfALine(t *testing.T) {
 		}
 	}
 }
+
+// In a very long line, typing at its start lays out only the rows shown;
+// going to its end still finds the cursor's row and scrolls to it.
+func TestSoftWrapLongLineLaysOutWhatIsShown(t *testing.T) {
+	long := strings.Repeat("var a=function(b){return b+1};", 10_000) + "\n"
+	m := sized(New("min.js", long+"end\n", Options{}), 60, 12)
+	press(m, "i x esc")
+	_ = m.View()
+	for key, l := range m.layouts {
+		if key.line == 0 && key.wrap > 0 && !l.Partial {
+			t.Errorf("the long line was laid out whole: %d glyphs", len(l.Glyphs))
+		}
+	}
+	press(m, "g l")
+	if _, cur := m.renderText(m.win); cur == nil {
+		t.Fatalf("the cursor at the line's end is off screen: top %+v", m.win.topV())
+	}
+	if m.win.top != 0 || m.win.topRow == 0 {
+		t.Errorf("not scrolled into the line: top %+v", m.win.topV())
+	}
+	press(m, "g h")
+	if m.win.topV() != (vpos{0, 0}) {
+		t.Errorf("back at the start: top %+v", m.win.topV())
+	}
+	if !strings.HasPrefix(m.b.ed.Text().String(), "xvar a=function") || !strings.Contains(frame(m), "var a=function") {
+		t.Errorf("the typed x:\n%s", frame(m))
+	}
+}
