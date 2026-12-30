@@ -310,6 +310,9 @@ type buffer struct {
 
 	// config holds the .editorconfig properties of the file.
 	config editorconfig.Properties
+	// charset is the encoding :reopen-encoding read the file in, which
+	// :reload keeps, over the .editorconfig's.
+	charset string
 
 	// Changes against git: base is the file's text in HEAD, or nil.
 	baseState int

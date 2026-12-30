@@ -77,7 +77,8 @@ with its name when it takes arguments.
 | `:later [n\|period]` | `:lat` | Go forward n steps in the order the changes were made, or a time period, as 5m. |
 | `:line-ending [lf or crlf]` |  | Show or change the buffer's line ending. |
 | `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
-| `:encoding [name]` |  | Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le or utf-16be. |
+| `:encoding [name]` |  | Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le, utf-16be or an older one, as windows-1252 or shift_jis. |
+| `:reopen-encoding <name>` |  | Read the buffer's file again in another encoding, for a file that opened garbled; :reload keeps it. |
 | `:reset-diff-change` | `:diffget` `:diffg` | Undo the unstaged changes in the selections' hunks. |
 | `:stage-hunk` |  | Stage the changes in the selections' hunks, as the buffer has them, with git add. |
 | `:terminal [command]` | `:term` | Run the command, or your shell, in a terminal split below; ctrl+\ gives the keys back to hang, i types again. |

@@ -11,8 +11,8 @@ import (
 func TestEncodingsRoundTrip(t *testing.T) {
 	const s = "Grüße, ☃ and 𝄞\n"
 	for _, enc := range encodings {
-		if enc == encLatin1 {
-			continue
+		if _, legacy := legacyEncodings[enc]; legacy || enc == encLatin1 {
+			continue // tested below: they hold fewer characters
 		}
 		data, err := encode(s, enc)
 		if err != nil {
@@ -121,5 +121,60 @@ func TestReplaceAllKeepsEncodings(t *testing.T) {
 	want, _ := encode("wide bär\n", encUTF16BE)
 	if data, _ := os.ReadFile(filepath.Join(dir, "wide.txt")); !bytes.Equal(data, want) {
 		t.Errorf("wide.txt saved as %q", data)
+	}
+}
+
+func TestLegacyEncodings(t *testing.T) {
+	for enc, tc := range map[string]struct{ text, bytes string }{
+		"windows-1252": {"€ café\n", "\x80 caf\xe9\n"},
+		"shift_jis":    {"日本語\n", "\x93\xfa\x96{\x8c\xea\n"},
+		"koi8-r":       {"мир\n", "\xcd\xc9\xd2\n"},
+	} {
+		data, err := encode(tc.text, enc)
+		if err != nil || string(data) != tc.bytes {
+			t.Errorf("%s: %q %v", enc, data, err)
+		}
+		if got, detected := decode([]byte(tc.bytes), enc); got != tc.text || detected != enc {
+			t.Errorf("%s back: %q as %s", enc, got, detected)
+		}
+	}
+	if _, err := encode("ok\n日本", "windows-1252"); err == nil || err.Error() != "windows-1252 cannot hold '日' on line 2: change it, or the encoding with :encoding utf-8" {
+		t.Errorf("unencodable: %v", err)
+	}
+}
+
+// A file that opened garbled reads again in the encoding named, and
+// saves in it.
+func TestReopenEncoding(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"old.txt": "\x93\xfa\x96{\x8c\xea\n"})
+	path := filepath.Join(dir, "old.txt")
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 8)
+	if strings.Contains(m.b.ed.Text().String(), "日本語") {
+		t.Fatal("read as Shift JIS without being asked")
+	}
+	press(m, ": "+keysOfText("reopen-encoding shift_jis")+" enter")
+	if got := m.b.ed.Text().String(); got != "日本語\n" || m.b.encoding != "shift_jis" {
+		t.Fatalf("after :reopen-encoding: %q in %s (%s)", got, m.b.encoding, m.message)
+	}
+	if m.b.ed.Modified(m.b.saved) {
+		t.Error("reading again left the buffer modified")
+	}
+	// :reload keeps the encoding; writing saves in it.
+	press(m, ": "+keysOfText("reload")+" enter A ! esc : "+keysOfText("w")+" enter")
+	if data, _ := os.ReadFile(path); string(data) != "\x93\xfa\x96{\x8c\xea!\n" {
+		t.Errorf("saved %q (%s)", data, m.message)
+	}
+	// Unsaved changes are not dropped, and a typo gets a suggestion.
+	press(m, "A ? esc : "+keysOfText("reopen-encoding euc-jp")+" enter")
+	if !strings.Contains(m.message, "unsaved changes") {
+		t.Errorf("modified: %q", m.message)
+	}
+	press(m, ": "+keysOfText("reopen-encoding shift-jis")+" enter")
+	if m.message != "unknown encoding shift-jis (did you mean shift_jis?)" {
+		t.Errorf("typo: %q", m.message)
 	}
 }

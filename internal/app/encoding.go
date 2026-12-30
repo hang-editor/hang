@@ -5,8 +5,16 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"unicode/utf16"
+
+	"golang.org/x/text/encoding"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/encoding/japanese"
+	"golang.org/x/text/encoding/korean"
+	"golang.org/x/text/encoding/simplifiedchinese"
+	"golang.org/x/text/encoding/traditionalchinese"
 )
 
 // The encodings hang reads and writes, by their .editorconfig charset
@@ -20,7 +28,34 @@ const (
 	encUTF16BE = "utf-16be"
 )
 
-var encodings = []string{encUTF8, encUTF8BOM, encLatin1, encUTF16LE, encUTF16BE}
+// legacyEncodings are hang's own names (not .editorconfig's, which has
+// none for them) for the older single and multi-byte encodings, which
+// golang.org/x/text converts.
+var legacyEncodings = map[string]encoding.Encoding{
+	"windows-1252": charmap.Windows1252,
+	"windows-1250": charmap.Windows1250,
+	"windows-1251": charmap.Windows1251,
+	"iso-8859-2":   charmap.ISO8859_2,
+	"iso-8859-15":  charmap.ISO8859_15,
+	"koi8-r":       charmap.KOI8R,
+	"macintosh":    charmap.Macintosh,
+	"shift_jis":    japanese.ShiftJIS,
+	"euc-jp":       japanese.EUCJP,
+	"euc-kr":       korean.EUCKR,
+	"gbk":          simplifiedchinese.GBK,
+	"gb18030":      simplifiedchinese.GB18030,
+	"big5":         traditionalchinese.Big5,
+}
+
+var encodings = func() []string {
+	names := []string{encUTF8, encUTF8BOM, encLatin1, encUTF16LE, encUTF16BE}
+	legacy := make([]string, 0, len(legacyEncodings))
+	for n := range legacyEncodings {
+		legacy = append(legacy, n)
+	}
+	sort.Strings(legacy)
+	return append(names, legacy...)
+}()
 
 var (
 	bomUTF8    = []byte{0xef, 0xbb, 0xbf}
@@ -54,6 +89,13 @@ func decode(data []byte, charset string) (string, string) {
 			charset = encUTF8
 		}
 	}
+	if e, ok := legacyEncodings[charset]; ok {
+		// Bytes the encoding has no character for become U+FFFD.
+		out, err := e.NewDecoder().Bytes(data)
+		if err == nil {
+			return string(out), charset
+		}
+	}
 	switch charset {
 	case encLatin1:
 		var b strings.Builder
@@ -81,6 +123,23 @@ func decode(data []byte, charset string) (string, string) {
 // encode turns text into the bytes of a file in enc. Latin-1 holds only
 // the first 256 characters; others are an error naming the first.
 func encode(s, enc string) ([]byte, error) {
+	if e, ok := legacyEncodings[enc]; ok {
+		out, err := e.NewEncoder().Bytes([]byte(s))
+		if err == nil {
+			return out, nil
+		}
+		// Name the first character it cannot hold.
+		line := 1
+		for _, r := range s {
+			if _, err := e.NewEncoder().Bytes([]byte(string(r))); err != nil {
+				return nil, fmt.Errorf("%s cannot hold %q on line %d: change it, or the encoding with :encoding utf-8", enc, r, line)
+			}
+			if r == '\n' {
+				line++
+			}
+		}
+		return nil, fmt.Errorf("%s: %w", enc, err)
+	}
 	switch enc {
 	case encUTF8BOM:
 		return append(append([]byte{}, bomUTF8...), s...), nil

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -114,7 +115,7 @@ func (m *Model) reload(b *buffer) error {
 	if b.path == "" {
 		return fmt.Errorf("the buffer has no file")
 	}
-	contents, enc, exists, err := readFile(b.path, b.config["charset"])
+	contents, enc, exists, err := readFile(b.path, cmp.Or(b.charset, b.config["charset"]))
 	if err != nil {
 		return err
 	}

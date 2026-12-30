@@ -411,11 +411,32 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			name = encUTF8
 		}
 		if !knownEncoding(name) {
-			m.fail(fmt.Sprintf("unknown encoding %s (%s)", arg, strings.Join(encodings, ", ")))
+			m.fail(fmt.Sprintf("unknown encoding %s%s", arg, cmp.Or(didYouMean(name, encodings), " ("+strings.Join(encodings, ", ")+")")))
 			return nil, true
 		}
 		m.b.encoding = name
 		m.message = "the next write saves the file in " + name
+	case "reopen-encoding":
+		name := strings.ToLower(strings.TrimSpace(arg))
+		switch {
+		case name == "":
+			m.fail(":reopen-encoding needs an encoding, as shift_jis")
+		case !knownEncoding(name):
+			m.fail(fmt.Sprintf("unknown encoding %s%s", arg, cmp.Or(didYouMean(name, encodings), " ("+strings.Join(encodings, ", ")+")")))
+		case m.b.path == "":
+			m.fail("the buffer has no file to read again")
+		case m.b.ed.Modified(m.b.saved):
+			m.fail("the buffer has unsaved changes: :write or :reload them first")
+		default:
+			old := m.b.charset
+			m.b.charset = name
+			if err := m.reload(m.b); err != nil {
+				m.b.charset = old
+				m.fail(err.Error())
+				return nil, true
+			}
+			m.message = "read " + filepath.Base(m.b.path) + " as " + name
+		}
 	default:
 		return nil, false
 	}

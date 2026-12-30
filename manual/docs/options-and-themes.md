@@ -89,11 +89,21 @@ at that column, and `charset` says how the file is encoded.
 ## Encodings
 
 hang reads and writes `utf-8`, `utf-8-bom`, `latin1`, `utf-16le` and
-`utf-16be`. Without a `charset` in `.editorconfig` it goes by the file's
-byte order mark, and UTF-8 without one. A file is saved in the encoding
-it was read in; the status line names it unless it is plain `utf-8`.
-`:encoding` shows it, and `:encoding utf-8` changes it for the next
-write. Text that latin1 cannot hold stops the save with a message.
+`utf-16be`, and older encodings: `windows-1250`, `windows-1251`,
+`windows-1252`, `iso-8859-2`, `iso-8859-15`, `koi8-r`, `macintosh`,
+`shift_jis`, `euc-jp`, `euc-kr`, `gbk`, `gb18030` and `big5`. Without a
+`charset` in `.editorconfig` it goes by the file's byte order mark, and
+UTF-8 without one. A file is saved in the encoding it was read in; the
+status line names it unless it is plain `utf-8`. `:encoding` shows it,
+and `:encoding utf-8` changes it for the next write. Text the encoding
+cannot hold stops the save with a message naming the character and its
+line.
+
+A file in an older encoding opens garbled, since nothing in it says
+which one it is. `:reopen-encoding shift_jis` reads it again in the
+encoding named (as long as it has no unsaved changes), and saves it in
+that encoding too; `:reload` keeps it. hang's own names work as a
+`charset` in `.editorconfig` as well.
 
 ## Themes
 

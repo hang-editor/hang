@@ -12,6 +12,7 @@ require (
 	github.com/junegunn/fzf v0.77.0
 	github.com/rivo/uniseg v0.4.7
 	golang.org/x/exp/jsonrpc2 v0.0.0-20260212183809-81e46e3db34a
+	golang.org/x/text v0.39.0
 	typefox.dev/lsp v0.2.0
 )
 
@@ -52,7 +53,7 @@ require (
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f
 	github.com/charmbracelet/x/ansi v0.12.1
-	github.com/charmbracelet/x/term v0.2.2 // indirect
+	github.com/charmbracelet/x/term v0.2.2
 	github.com/charmbracelet/x/termios v0.1.1 // indirect
 	github.com/charmbracelet/x/windows v0.2.2 // indirect
 	github.com/clipperhouse/displaywidth v0.11.0 // indirect
