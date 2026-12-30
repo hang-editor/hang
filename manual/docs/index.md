@@ -1,19 +1,19 @@
 ---
 title: "hang"
-description: "A modal terminal editor with Helix's keys, language servers built in, and a configuration written in Zirric."
+description: "A modal terminal editor that selects first, with language servers built in and a configuration written in Zirric."
 ---
 
 # hang
 
-hang is a modal editor for the terminal. It moves and selects as
-[Helix](https://helix-editor.com) does: you select first, then act on the
-selection. It speaks the Language Server Protocol out of the box, and its
-configuration and plugins are one [Zirric](https://zirric.knabel.dev)
-project.
+hang is a modal editor for the terminal: you select first, then act on
+the selection, an idea it owes to [Kakoune](https://kakoune.org) and
+[Helix](https://helix-editor.com). It speaks the Language Server
+Protocol out of the box, and its configuration and plugins are one
+[Zirric](https://zirric.knabel.dev) project.
 
 ![hang opens a folder, edits every match at once, completes with gopls, runs the tests and shows the command palette](assets/demo.gif)
 
-- **Helix's keys.** Normal, insert and select mode, multiple cursors,
+- **Select, then act.** Normal, insert and select mode, multiple cursors,
   `space` and `g` menus, text objects, registers and macros, folding,
   auto-pairs, the mouse. `hang --tutor` teaches them in a few minutes.
 - **Language servers.** Completion, hover, go to definition, references,
@@ -46,8 +46,8 @@ project.
   pickers and panes, and bring modes of their own.
 
 ::: callout info "Early days"
-hang is young. Its keys and commands follow Helix closely; where they do
-not yet, this manual says so.
+hang is young: its keys, commands and config API may still change from
+one version to the next.
 :::
 
 ## Where to go next

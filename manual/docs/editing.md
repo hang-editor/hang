@@ -5,7 +5,7 @@ description: "Modes, movement, selections, multiple cursors, registers and the m
 
 # Editing
 
-hang edits as Helix does: **select, then act**. A selection is always
+hang edits by **select, then act**. A selection is always
 there, even if it is a single character under the cursor, and commands
 act on every selection at once.
 
@@ -236,8 +236,7 @@ last, and `:debug-stop` ends them all. A breakpoint that is still not
 set a moment after the start is said in the `[debug]` pane.
 
 Add other debuggers, or change these, in the config (see
-[Debuggers](/configuration#debuggers)). The keys, under `space G` as in
-Helix:
+[Debuggers](/configuration#debuggers)). The keys, under `space G`:
 
 | Keys | What they do |
 |---|---|

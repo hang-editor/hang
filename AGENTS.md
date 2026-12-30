@@ -4,10 +4,11 @@ Guidance for coding agents (and people) changing this repository. Keep it
 current: when a rule, command or layout below changes, update this file in
 the same commit.
 
-hang is a modal terminal editor in Go. It moves and selects as Helix does,
-speaks the Language Server Protocol, and is configured with a Zirric
-project. `docs/design.md` explains the design and records every decision
-and deliberate difference from Helix; read the parts you touch.
+hang is a modal terminal editor in Go. It started from Helix's way of
+moving and selecting and evolves on its own; it speaks the Language
+Server Protocol and is configured with a Zirric project.
+`docs/design.md` explains the design and records its decisions; read
+the parts you touch.
 
 ## Layout
 
@@ -95,14 +96,18 @@ golden frames and generated pages fail elsewhere, and a test at the root
 - User-visible behaviour: the manual page it belongs to.
 - A changed default key the tutor teaches: `internal/app/tutor.txt`;
   `TestTutorExercises` does its exercises with the keys it gives.
-- Design decisions, and every difference from Helix: `docs/design.md`.
+- Design decisions: `docs/design.md`.
   Finished TODO entries leave its TODO list.
 - Zirric configs in the manual are loaded by a test, so they must work.
 
 ## Conventions
 
-- Helix's behaviour is the starting point, not a constraint: deliberate
-  differences are fine; note each in `docs/design.md`.
+- Helix's behaviour was the starting point, not a constraint: hang
+  evolves independently, and user-facing text describes hang on its own
+  terms rather than by comparison (the README and the manual's home page
+  credit Kakoune and Helix once). Note a difference from Helix in
+  `docs/design.md` when it is a design decision worth explaining, not
+  as a matter of course.
 - Pure Go, no cgo.
 - The Zirric API (`hang.zirr`): additions bump the minor version;
   ask before a breaking change.
