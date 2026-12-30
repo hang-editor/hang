@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/hang-editor/hang/internal/text"
 )
@@ -19,10 +20,33 @@ func (e *Editor) Fail(msg string) { e.Message, e.IsError = msg, true }
 // case-insensitive unless the pattern has an upper-case letter.
 func compileSearch(pattern string) (*regexp.Regexp, error) {
 	flags := "(?m)"
-	if !strings.ContainsFunc(pattern, unicode.IsUpper) {
+	if !HasUpper(pattern) {
 		flags = "(?mi)"
 	}
 	return regexp.Compile(flags + UnicodePattern(pattern))
+}
+
+// HasUpper reports whether a regex pattern has an upper-case letter of
+// its own, which makes a search case-sensitive: escapes such as \S, \W
+// or \p{Lu} do not count.
+func HasUpper(pattern string) bool {
+	for i := 0; i < len(pattern); i++ {
+		if pattern[i] == '\\' {
+			i++
+			if i < len(pattern) && (pattern[i] == 'p' || pattern[i] == 'P') && i+1 < len(pattern) && pattern[i+1] == '{' {
+				if end := strings.IndexByte(pattern[i:], '}'); end >= 0 {
+					i += end
+				}
+			}
+			continue
+		}
+		r, size := utf8.DecodeRuneInString(pattern[i:])
+		if unicode.IsUpper(r) {
+			return true
+		}
+		i += size - 1
+	}
+	return false
 }
 
 // Go's regexp cannot start a search at an offset while still seeing the

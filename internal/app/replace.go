@@ -8,7 +8,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -23,7 +22,7 @@ import (
 // upper-case letter.
 func searchRegexp(pattern string) (*regexp.Regexp, error) {
 	flags := "(?m)"
-	if !strings.ContainsFunc(pattern, unicode.IsUpper) {
+	if !editor.HasUpper(pattern) {
 		flags = "(?mi)"
 	}
 	re, err := regexp.Compile(flags + editor.UnicodePattern(pattern))

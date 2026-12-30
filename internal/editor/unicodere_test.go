@@ -39,3 +39,14 @@ func TestUnicodeWordsInSelectRegex(t *testing.T) {
 		t.Errorf("s \\w+: %q", got)
 	}
 }
+
+func TestHasUpper(t *testing.T) {
+	for p, want := range map[string]bool{
+		"foo": false, "Foo": true, `foo\S`: false, `\W+`: false, `\p{Lu}x`: false,
+		`\P{Lu}X`: true, `\\S`: true, "été": false, "Été": true, `[A-Z]`: true,
+	} {
+		if got := HasUpper(p); got != want {
+			t.Errorf("HasUpper(%q) = %v, want %v", p, got, want)
+		}
+	}
+}

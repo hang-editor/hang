@@ -53,7 +53,7 @@ error that the next key cleared can still be read.
 
 Regexes, here and in searches, are Go's
 ([RE2 syntax](https://github.com/google/re2/wiki/Syntax)), case-insensitive
-unless they have an upper-case letter. `\w`, `\d` and `\s` match in
+unless they have an upper-case letter (escapes such as `\S` don't count). `\w`, `\d` and `\s` match in
 Unicode, so `\w+` selects `été` whole; `\b` sees only ASCII letters.
 
 ## Changing text
