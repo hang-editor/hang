@@ -99,12 +99,25 @@ type (
 	}
 )
 
-// debuggerFor is the debugger of a file, by its extension.
+// debuggers are the built-in debuggers and the config's, which replace
+// those of their name; a later one of a name replaces an earlier.
+func (m *Model) debuggers() []Debugger {
+	var out []Debugger
+	for _, d := range append(slices.Clone(m.opts.Debuggers), m.configDebuggers...) {
+		out = slices.DeleteFunc(out, func(o Debugger) bool { return o.Name == d.Name })
+		out = append(out, d)
+	}
+	return out
+}
+
+// debuggerFor is the debugger of a file, by its extension: the config's
+// before the built-in ones, the last added first.
 func (m *Model) debuggerFor(path string) (Debugger, bool) {
 	ext := filepath.Ext(path)
-	for _, d := range m.opts.Debuggers {
-		if slices.Contains(d.Files, ext) {
-			return d, true
+	ds := m.debuggers()
+	for i := len(ds) - 1; i >= 0; i-- {
+		if slices.Contains(ds[i].Files, ext) {
+			return ds[i], true
 		}
 	}
 	return Debugger{}, false

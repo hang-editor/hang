@@ -38,6 +38,18 @@ fn testBind() -> Result {
 }
 
 @tests.Test()
+fn testDebugger() -> Result {
+	const d = hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"])
+	const config = hang.bind(hang.Config([], [], noTheme(), [:]), d)
+	return switch config.bindings[0] {
+	case is hang.Debugger:
+		assert.equal("", config.bindings[0].portArg)
+	case _:
+		assert.fail("not a debugger")
+	}
+}
+
+@tests.Test()
 fn testExecute() -> Result {
 	const binding = hang.execute(hang.normal, "space v", "terminal lazygit")
 	switch binding {

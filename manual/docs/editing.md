@@ -196,8 +196,9 @@ Protocol. Two are built in and used when installed:
 - **C, C++, Rust, Zig and Swift:** `lldb-dap`, which debugs a built
   program: `:debug-start target/debug/app`.
 
-The config cannot add other debuggers yet. The keys, under `space G` as
-in Helix:
+Add other debuggers, or change these, in the config (see
+[Debuggers](/configuration#debuggers)). The keys, under `space G` as in
+Helix:
 
 | Keys | What they do |
 |---|---|

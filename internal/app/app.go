@@ -111,6 +111,8 @@ type Model struct {
 	debugStarting *startingDebug
 	// lastDebug is what :debug-restart starts again.
 	lastDebug *lastDebug
+	// configDebuggers are the debuggers the config adds.
+	configDebuggers []Debugger
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the

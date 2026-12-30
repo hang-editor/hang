@@ -74,6 +74,7 @@ A config is a value of `hang.Config`; each helper returns a changed copy:
 | `hang.bindAll(config, [binding, …])` | add several, in order |
 | `hang.serve(config, server)` | add a language server, or replace one of the same name |
 | `hang.unserve(config, name)` | remove a language server |
+| `hang.bind(config, hang.debugger(…))` | add a debugger, or replace one of the same name |
 
 See [Options and themes](/options-and-themes),
 [Key bindings](/bindings) and [Plugins](/plugins).
@@ -152,6 +153,44 @@ the first column of the table on [Language servers](/language-servers).
 them. On `:config-reload`, running servers whose settings changed get
 the new ones; other changes apply to servers started afterwards
 (`:lsp-restart`).
+
+## Debuggers
+
+hang has Delve (`dlv`) and `lldb-dap` built in (see
+[Debugging](/editing#debugging)). A debugger is a program speaking the
+Debug Adapter Protocol; add one with `hang.debugger`, bound like a key:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.debugger(
+		"debugpy",                                // name
+		["python3", "-m", "debugpy.adapter"],     // command
+		[".py"],                                  // the files it debugs
+		["program": "{file}", "console": "internalConsole"], // launch arguments
+	))
+}
+```
+
+The launch arguments are the debugger's own: its documentation lists
+them. In strings, `{file}` is the program's path, the file shown unless
+`:debug-start` names another, and `{dir}` its folder.
+
+`hang.debugger` makes a debugger that speaks on its standard input and
+output and debugs the file shown. For one that listens on a port, or
+one that needs a built program, build the whole `hang.Debugger`:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.Debugger(
+		"dlv",                            // replaces the built-in one
+		["dlv", "dap", "--log"],          // command
+		[".go"],                          // the files it debugs
+		["mode": "debug", "program": "{dir}"], // launch arguments
+		"-l 127.0.0.1:{}",                // listen on a port: {} is a free one
+		false,                            // true: :debug-start names a built program
+	))
+}
+```
 
 ## When the config is wrong
 

@@ -17,6 +17,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
+	"code.knabel.dev/zirric-lang/hang/internal/dap"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
@@ -35,7 +36,7 @@ func (m *Model) loadConfig() {
 	}()
 
 	m.host.Close()
-	m.host, m.busy, m.configErr, m.hooks = nil, "", nil, nil
+	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers = nil, "", nil, nil, nil
 	m.stopPluginWork()
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	if m.opts.ConfigDir == "" {
@@ -74,6 +75,12 @@ func (m *Model) loadConfig() {
 				m.hooks = map[string][]*config.Plugin{}
 			}
 			m.hooks[b.Event] = append(m.hooks[b.Event], b.Plugin)
+			continue
+		}
+		if d := b.Debugger; d != nil {
+			m.configDebuggers = append(m.configDebuggers, Debugger{
+				Config: dap.Config{Name: d.Name, Command: d.Command, PortArg: d.PortArg},
+				Files:  d.Files, Launch: d.Launch, NeedsProgram: d.BuiltProgram})
 			continue
 		}
 		if err := bind(&modes, b); err != nil {

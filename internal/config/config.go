@@ -58,6 +58,17 @@ type Bind struct {
 	Unbind  bool
 	// Event is set for hang.On, which runs Plugin when it happens.
 	Event string
+	// Debugger is set for hang.Debugger, which adds a debugger.
+	Debugger *Debugger
+}
+
+// Debugger is a debug adapter the config adds.
+type Debugger struct {
+	Name, PortArg string
+	Command       []string
+	Files         []string
+	Launch        map[string]any
+	BuiltProgram  bool
 }
 
 // Events are the names hang.On takes.
@@ -252,6 +263,14 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 			cfg.Bindings = append(cfg.Bindings, Bind{Event: event, Plugin: &Plugin{fn: b.Lookup("run"), Name: "on " + event}})
 			continue
 		}
+		if rt.TypeName(b) == "Debugger" {
+			d, err := convertDebugger(b)
+			if err != nil {
+				return nil, fmt.Errorf("bindings[%d]: debugger %q: %w", i, str(b.Lookup("name")), err)
+			}
+			cfg.Bindings = append(cfg.Bindings, Bind{Debugger: d})
+			continue
+		}
 		bind := Bind{Mode: str(b.Lookup("mode")), Keys: str(b.Lookup("keys"))}
 		switch rt.TypeName(b) {
 		case "Binding":
@@ -340,4 +359,34 @@ func str(v rt.RuntimeValue) string {
 		return string(s)
 	}
 	return ""
+}
+
+func convertDebugger(b rt.RuntimeValue) (*Debugger, error) {
+	d := &Debugger{Name: str(b.Lookup("name")), PortArg: str(b.Lookup("portArg"))}
+	if d.Name == "" {
+		return nil, fmt.Errorf("it needs a name")
+	}
+	var err error
+	if d.Command, err = stringList(b.Lookup("command")); err != nil {
+		return nil, fmt.Errorf("command: %w", err)
+	}
+	if len(d.Command) == 0 {
+		return nil, fmt.Errorf("command is empty")
+	}
+	if d.Files, err = stringList(b.Lookup("files")); err != nil {
+		return nil, fmt.Errorf("files: %w", err)
+	}
+	launch, err := fromZirric(b.Lookup("launch"))
+	if err != nil {
+		return nil, fmt.Errorf("launch: %w", err)
+	}
+	if d.Launch, _ = launch.(map[string]any); d.Launch == nil {
+		return nil, fmt.Errorf("launch must be a dict")
+	}
+	if d.PortArg != "" && !strings.Contains(d.PortArg, "{}") {
+		return nil, fmt.Errorf("portArg %q has no {} for the port", d.PortArg)
+	}
+	built, _ := b.Lookup("builtProgram").(rt.Bool)
+	d.BuiltProgram = bool(built)
+	return d, nil
 }

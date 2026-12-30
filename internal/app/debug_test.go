@@ -1,10 +1,15 @@
 package app
 
 import (
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-git/go-billy/v5/memfs"
+
+	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
 )
 
@@ -300,5 +305,51 @@ func TestDebugThreads(t *testing.T) {
 	d.until("frames", func() bool { return m.picker != nil && m.pickerKind == "debug_frames" })
 	if f := frame(m); !strings.Contains(f, "work  ") || strings.Contains(f, "start  ") {
 		t.Errorf("the worker's frames:\n%s", f)
+	}
+}
+
+func TestDebuggerFromTheConfig(t *testing.T) {
+	cfg := daptest.Config()
+	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1") // the config cannot set it
+	dir := configDir(t, fmt.Sprintf(`
+fn configure(config: hang.Config) -> hang.Config {
+	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
+	// Replaces the built-in one of its name.
+	const dlv = hang.Debugger("dlv", ["dlv-that-is-not-there"], [".go"], [:], "-l 127.0.0.1:{}", false)
+	return hang.bindAll(config, [fake, dlv])
+}
+`, cfg.Command[0], cfg.Command[1]))
+	files := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\n", "main.go": "package main\n"})
+	m, err := Open([]string{filepath.Join(files, "main.prog")}, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second, Debuggers: DefaultDebuggers()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("j space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 1 })
+	d.press("space G t")
+	d.until("ended", func() bool { return m.debug == nil })
+
+	cmdline(m, "open "+filepath.Join(files, "main.go"))
+	d.press("space G l")
+	if !strings.Contains(m.message, "dlv-that-is-not-there is not installed") {
+		t.Errorf("the config's dlv was not used: %q", m.message)
+	}
+}
+
+func TestBrokenDebuggerInTheConfig(t *testing.T) {
+	dir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.Debugger("tcp", ["x"], [".x"], [:], "--port", false))
+}
+`)
+	m := withPlugins(t, dir, "")
+	if !m.isError || !strings.Contains(m.message, `debugger "tcp": portArg "--port" has no {} for the port`) {
+		t.Errorf("message %q", m.message)
 	}
 }

@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.15.0"
+const version = "0.16.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -121,7 +121,8 @@ data Choice {
 	run: fn(Context) -> [Effect]
 }
 
-// What keys do. A config lists its bindings in Config.
+// What keys do. A config lists its bindings in Config, along with the
+// hooks (On) and debuggers (Debugger) it adds.
 union Bind {
 	// Runs a Zirric function when the keys are pressed.
 	data Binding {
@@ -149,6 +150,34 @@ union Bind {
 		event: String
 		run: fn(Context) -> [Effect]
 	}
+	// A debugger: a program speaking the Debug Adapter Protocol, which
+	// :debug-start (space G l) starts for the files it debugs. One of the
+	// same name replaces it, a built-in one ("dlv", "lldb-dap") too.
+	data Debugger {
+		name: String
+		// The program and its arguments, such as ["dlv", "dap"].
+		command: [String]
+		// The extensions of the files it debugs, such as [".go"].
+		files: [String]
+		// The launch request's arguments, which each debugger defines,
+		// such as ["program": "{file}"]. In strings, {file} is the
+		// program's path and {dir} its folder.
+		launch: Dict
+		// For a debugger that listens on a port rather than speaking on
+		// its standard input and output: arguments added to command, {}
+		// standing for the port, such as "-l 127.0.0.1:{}". Else "".
+		portArg: String
+		// True when it debugs a built program that :debug-start must
+		// name, not the source file shown.
+		builtProgram: Bool
+	}
+}
+
+// A debugger speaking on its standard input and output that debugs the
+// file shown, as `hang.bind(config, hang.debugger("debugpy",
+// ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"]))`.
+fn debugger(name: String, command: [String], files: [String], launch: Dict) -> Bind {
+	return Debugger(name, command, files, launch, "", false)
 }
 
 // The events hang.On reacts to: a file shown for the first time, and a
