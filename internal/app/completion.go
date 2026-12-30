@@ -282,7 +282,7 @@ func (m *Model) acceptSelected() {
 	// The item's command runs after it was inserted (for Copilot, that
 	// tells it the suggestion was taken).
 	if cmd := c.items[i].Command; cmd != nil && cmd.Command != "" {
-		m.compCmd = tea.Batch(m.compCmd, m.executeCommand(src.client, *cmd))
+		m.compCmd = tea.Batch(m.compCmd, m.runServerCommand(src.client, *cmd, true))
 	}
 }
 

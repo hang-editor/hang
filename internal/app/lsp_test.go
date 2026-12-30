@@ -482,8 +482,10 @@ func TestRenameAndCodeActions(t *testing.T) {
 	if got := txt(m.bufferOf(made)); got != "made\n" {
 		t.Errorf("made %q", got)
 	}
-	if m.isError {
-		t.Errorf("message %q", m.message)
+	// It reported no work: it finished when the server answered.
+	d.until("the end", func() bool { return strings.Contains(m.message, " finished in ") })
+	if m.isError || len(m.commandRuns) != 0 {
+		t.Errorf("message %q, runs %v", m.message, m.commandRuns)
 	}
 }
 
@@ -1215,6 +1217,12 @@ func TestCodeLens(t *testing.T) {
 	}
 	d.press("enter")
 	d.until("ran", func() bool { return ops() == "ran one" })
+	// The work goes on after the server answered; the status line says
+	// when it ended, with what it said last.
+	d.until("the end", func() bool { return strings.HasPrefix(m.message, "run one finished in ") })
+	if !strings.HasSuffix(m.message, ": Running tests: PASS one") || len(m.commandRuns) != 0 {
+		t.Errorf("message %q, runs %v", m.message, m.commandRuns)
+	}
 
 	// Lenses follow edits, and the server is asked again.
 	d.press("g g O n e w esc")

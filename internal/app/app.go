@@ -37,6 +37,10 @@ type Model struct {
 	// is the one :agent starts, "" for the first one installed.
 	agent     *agentState
 	agentName string
+	// commandRuns are the server commands that have not finished, by
+	// the progress tokens of their work; commandSeq numbers the tokens.
+	commandRuns map[string]*commandRun
+	commandSeq  int
 	// agents are those :agent can start: the built-in ones, as the config
 	// changed them.
 	agents []agent.Config
@@ -743,9 +747,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case workspaceDone:
 		m.workspaceDone(msg)
 	case lspExecuted:
-		if msg.err != nil {
-			m.fail("command: " + oneLine(msg.err.Error()))
-		}
+		return m.commandExecuted(msg)
+	case commandSettled:
+		m.commandSettledMsg(msg)
 	case lspSignature:
 		m.lspSignature(msg)
 	case lspFormatted:

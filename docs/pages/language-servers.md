@@ -115,6 +115,13 @@ places in a picker. Its "Debug" lenses build the test or program with
 cargo, without running it, and debug what was built with lldb-dap (see
 [Debugging](/editing#debugging)), its arguments, folder and environment those
 rust-analyzer gives.
+
+A lens's or code action's command says in the status line when it
+finished and how long it took, with the last thing its work reported,
+such as `run test finished in 3.2s: Running tests: PASS`. Commands that
+go on after the server answered, as gopls's tests do, finish when that
+work ends; until then the status line shows its progress.
+
 When a server misbehaves, `:lsp-log` shows what the buffer's servers
 logged, their errors and whether they run, in a read-only buffer; run
 it again to bring it up to date.

@@ -18,8 +18,15 @@ import (
 )
 
 // executeCommand carries out a lens's or code action's command: those in
-// hlsp.ClientCommands here, the others by asking the server.
+// hlsp.ClientCommands here, the others by asking the server, which says
+// in the status line when it finished.
 func (m *Model) executeCommand(c *hlsp.Client, cmd hlsp.Command) tea.Cmd {
+	return m.runServerCommand(c, cmd, false)
+}
+
+// runServerCommand is executeCommand; a quiet command, as a completion's,
+// does not say when it finished.
+func (m *Model) runServerCommand(c *hlsp.Client, cmd hlsp.Command, quiet bool) tea.Cmd {
 	switch cmd.Command {
 	case "rust-analyzer.runSingle":
 		return m.runRunnable(cmd.Arguments)
@@ -30,10 +37,141 @@ func (m *Model) executeCommand(c *hlsp.Client, cmd hlsp.Command) tea.Cmd {
 		return m.lspLocations(lspLocations{name: "references", client: c, locs: locs, err: err})
 	}
 	m.syncDocuments() // the server sees edits before the command
+	m.commandSeq++
+	token := fmt.Sprintf("hang-command-%d", m.commandSeq)
+	name := cmd.Title
+	if name == "" {
+		name = cmd.Command
+	}
+	run := &commandRun{name: name, client: c, start: time.Now(), quiet: quiet}
+	if m.commandRuns == nil {
+		m.commandRuns = map[string]*commandRun{}
+	}
+	m.commandRuns[token] = run
+	if !quiet {
+		m.message = "Running " + name + "…"
+	}
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
 		defer cancel()
-		return lspExecuted{c.Execute(ctx, cmd)}
+		_, err := c.ExecuteWithProgress(ctx, cmd, token)
+		return lspExecuted{run, err}
+	}
+}
+
+// commandRun is a server command hang asked for, until it finished: the
+// server answered, and the work it reported on the command's token, or
+// began while the command waited for its answer, ended.
+type commandRun struct {
+	name     string
+	client   *hlsp.Client
+	start    time.Time
+	quiet    bool
+	answered bool
+	finished bool
+	// working is the work reported for it that has not ended; title is
+	// its title, last the newest it said, as "Running tests: PASS".
+	working     int
+	title, last string
+}
+
+// commandSettle is how long a command that reported no work yet may
+// still begin some after its answer: the progress the server sent before
+// it comes to hang separately, and may come later.
+var commandSettle = 200 * time.Millisecond
+
+// commandSettled is a command's answer, commandSettle later.
+type commandSettled struct{ run *commandRun }
+
+// commandExecuted is the server's answer to a command.
+func (m *Model) commandExecuted(msg lspExecuted) tea.Cmd {
+	run := msg.run
+	run.answered = true
+	if msg.err != nil {
+		m.dropCommandRun(run)
+		m.fail(run.name + ": " + oneLine(msg.err.Error()))
+		return nil
+	}
+	if run.working > 0 || run.last != "" {
+		return nil // its work says when it ends, or said so
+	}
+	return tea.Tick(commandSettle, func(time.Time) tea.Msg { return commandSettled{run} })
+}
+
+// commandSettledMsg finishes a command whose work did not begin, or
+// ended.
+func (m *Model) commandSettledMsg(msg commandSettled) {
+	if !msg.run.finished && msg.run.working == 0 {
+		m.finishCommand(msg.run)
+	}
+}
+
+// commandProgress follows the work a server reports for the commands it
+// runs, and says when one finished.
+func (m *Model) commandProgress(ev hlsp.Progress) {
+	run := m.commandRuns[ev.Token]
+	if run == nil && ev.Kind == "begin" {
+		// Servers that report on a token of their own: the work begun
+		// while a command waits for its answer is the command's.
+		for _, r := range m.commandRuns {
+			if r.client == ev.Client && !r.answered {
+				run = r
+				m.commandRuns[ev.Token] = r
+				break
+			}
+		}
+	}
+	if run == nil {
+		return
+	}
+	say := func(msg string) {
+		switch {
+		case msg == "":
+		case run.title == "":
+			run.last = msg
+		default:
+			run.last = run.title + ": " + msg
+		}
+	}
+	switch ev.Kind {
+	case "begin":
+		run.working++
+		run.title, run.last = ev.Title, ev.Title
+		say(ev.Message)
+	case "report":
+		say(ev.Message)
+	case "end":
+		say(ev.Message)
+		if run.working > 0 {
+			run.working--
+		}
+		if run.working == 0 && run.answered {
+			m.finishCommand(run)
+		}
+	}
+}
+
+// finishCommand says a command finished, and how long it took, with the
+// last its work said, as a test run's result.
+func (m *Model) finishCommand(run *commandRun) {
+	run.finished = true
+	m.dropCommandRun(run)
+	if run.quiet {
+		return
+	}
+	took := time.Since(run.start).Round(100 * time.Millisecond)
+	line := fmt.Sprintf("%s finished in %v", run.name, took)
+	if run.last != "" && run.last != run.name {
+		line += ": " + run.last
+	}
+	m.message = oneLine(line)
+}
+
+func (m *Model) dropCommandRun(run *commandRun) {
+	for token, r := range m.commandRuns {
+		if r == run {
+			delete(m.commandRuns, token)
+		}
 	}
 }
 

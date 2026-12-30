@@ -268,14 +268,23 @@ func (c *Client) Execute(ctx context.Context, cmd Command) error {
 // ExecuteResult runs a command, as Execute, and returns what the server
 // answered: null for most commands.
 func (c *Client) ExecuteResult(ctx context.Context, cmd Command) (json.RawMessage, error) {
+	return c.ExecuteWithProgress(ctx, cmd, "")
+}
+
+// ExecuteWithProgress runs a command, as ExecuteResult, and gives the
+// server a token of hang's to report the command's work on: commands
+// such as running tests go on after they answered, and their progress
+// says when they end.
+func (c *Client) ExecuteWithProgress(ctx context.Context, cmd Command, token string) (json.RawMessage, error) {
 	args := cmd.Arguments
 	if args == nil {
 		args = []json.RawMessage{}
 	}
 	params := struct {
-		Command   string            `json:"command"`
-		Arguments []json.RawMessage `json:"arguments"`
-	}{cmd.Command, args}
+		Command       string            `json:"command"`
+		Arguments     []json.RawMessage `json:"arguments"`
+		WorkDoneToken string            `json:"workDoneToken,omitempty"`
+	}{cmd.Command, args, token}
 	var raw json.RawMessage
 	err := c.Call(ctx, ExecuteCommand, params, &raw)
 	return raw, err

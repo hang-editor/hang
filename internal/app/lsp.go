@@ -267,6 +267,7 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		if srv := m.serverOf(ev.Client); srv != nil {
 			srv.updateProgress(ev)
 		}
+		m.commandProgress(ev)
 	case hlsp.Ask:
 		m.ask(ev)
 	case hlsp.ShowDocument:

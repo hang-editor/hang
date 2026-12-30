@@ -912,6 +912,23 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 			var name string
 			json.Unmarshal(p.Arguments[0], &name)
 			f.fileOps = append(f.fileOps, "ran "+name)
+			// As gopls's tests: the work goes on after the answer, on the
+			// client's token.
+			var t struct {
+				WorkDoneToken string `json:"workDoneToken"`
+			}
+			json.Unmarshal(req.Params, &t)
+			if t.WorkDoneToken != "" {
+				progress := func(v map[string]any) {
+					f.conn.Notify(context.Background(), "$/progress", map[string]any{"token": t.WorkDoneToken, "value": v})
+				}
+				progress(map[string]any{"kind": "begin", "title": "Running tests"})
+				progress(map[string]any{"kind": "report", "message": "1 of 2"})
+				go func() {
+					time.Sleep(50 * time.Millisecond)
+					progress(map[string]any{"kind": "end", "message": "PASS " + name})
+				}()
+			}
 			return true, nil
 		}
 		var uri string

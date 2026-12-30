@@ -199,7 +199,10 @@ type (
 		action hlsp.Action
 		err    error
 	}
-	lspExecuted struct{ err error }
+	lspExecuted struct {
+		run *commandRun
+		err error
+	}
 )
 
 // renameSymbol asks the server what is renamed, then for the new name.
