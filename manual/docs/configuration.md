@@ -21,7 +21,8 @@ This writes two files and refuses to overwrite an existing config.
 - `Cavefile` names the project and depends on the `hang` API, so that
   `zirric test`, `zirric fmt` and the Zirric language server understand
   your config. hang itself compiles the config with its own copy of the
-  API.
+  API. Those tools fetch the API from hang's repository,
+  `@cave.Git("https://code.knabel.dev/zirric-lang/hang")`.
 - `config.zirr` is the config.
 
 ## Edit it

@@ -82,6 +82,9 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if g := cfg.Servers[0]; g.Name != "gopls" || g.Settings["staticcheck"] != true || len(cfg.Servers) != len(lsp.Defaults()) {
 		t.Errorf("the template turns on staticcheck: %+v", cfg.Servers)
 	}
+	if data, _ := os.ReadFile(filepath.Join(dir, "Cavefile")); !strings.Contains(string(data), `@cave.Git("`+APIURL+`")`) {
+		t.Errorf("the starter Cavefile:\n%s", data)
+	}
 	if cfg.Options["scrolloff"] != "3" || cfg.Options["soft-wrap.enable"] != "true" {
 		t.Errorf("the template's options: %+v", cfg.Options)
 	}

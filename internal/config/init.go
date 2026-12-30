@@ -21,7 +21,7 @@ func Init(dir string) error {
 		return err
 	}
 	files := map[string]string{
-		"Cavefile":    fmt.Sprintf(cavefileTemplate, hangapi.Version),
+		"Cavefile":    fmt.Sprintf(cavefileTemplate, hangapi.Version, APIURL),
 		"config.zirr": configTemplate,
 	}
 	for name, contents := range files {
@@ -32,6 +32,10 @@ func Init(dir string) error {
 	return nil
 }
 
+// APIURL is the repository Zirric's tools fetch the hang API from:
+// hang's own, whose root is the API package.
+const APIURL = "https://code.knabel.dev/zirric-lang/hang"
+
 const cavefileTemplate = `// The hang config. hang compiles it with its own copy of the hang API;
 // the dependency below is for zirric test, zirric fmt and the language server.
 mod user.config
@@ -40,8 +44,8 @@ import cave
 
 @cave.Package()
 data Config {
-	@cave.Git("https://code.knabel.dev/zirric-lang/hang")
-	@cave.Version("v%s")
+	@cave.Git("%[2]s")
+	@cave.Version("v%[1]s")
 	hang
 }
 `
