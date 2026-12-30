@@ -189,8 +189,42 @@ func (m *Model) replacePicker(pattern string, re *regexp.Regexp, replacement str
 	m.picker.SetItems(items)
 }
 
+// numberedGroups writes $1 followed by a letter, digit or _ as ${1}:
+// Go would read $1x as a group named "1x", which no group can be, and
+// insert nothing. $$ stays a dollar sign.
+func numberedGroups(r string) string {
+	var b strings.Builder
+	for i := 0; i < len(r); i++ {
+		if r[i] != '$' || i+1 >= len(r) {
+			b.WriteByte(r[i])
+			continue
+		}
+		if r[i+1] == '$' {
+			b.WriteString("$$")
+			i++
+			continue
+		}
+		j := i + 1
+		for j < len(r) && r[j] >= '0' && r[j] <= '9' {
+			j++
+		}
+		if j == i+1 || j == len(r) || !isWordByte(r[j]) {
+			b.WriteByte('$')
+			continue
+		}
+		b.WriteString("${" + r[i+1:j] + "}")
+		i = j - 1
+	}
+	return b.String()
+}
+
+func isWordByte(c byte) bool {
+	return c == '_' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
 // replacements are a text's matches that the replacement changes.
 func replacements(s string, re *regexp.Regexp, replacement string) []replaceItem {
+	replacement = numberedGroups(replacement)
 	var out []replaceItem
 	line, lineAt := 0, 0
 	for _, loc := range re.FindAllStringSubmatchIndex(s, -1) {

@@ -111,7 +111,7 @@ buffer when they are only cursors (`;` collapses them).
 The regex is the first word: quote it to write a space in it
 (`"one two"`), or write `\s` or `\x20`. Everything after it is the
 replacement, spaces included; `$1` and `${name}` insert what a group
-matched. Without them, `:replace` asks for the regex, then the
+matched (`$1_old` is group 1 and `_old`), and `$$` a dollar sign. Without them, `:replace` asks for the regex, then the
 replacement.
 
 Both open the **Replace** picker, one line per match:

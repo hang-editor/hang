@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -183,5 +184,24 @@ func TestReplaceInSelections(t *testing.T) {
 	press(m, "g g ; : "+keysOfText("replace \\d 3")+" enter")
 	if m.picker == nil || m.picker.Len() != 5 {
 		t.Fatalf("a cursor replaces in the whole buffer: %v", m.picker)
+	}
+}
+
+func TestNumberedGroups(t *testing.T) {
+	re := regexp.MustCompile(`(\w+)-(?P<x>\w+)`)
+	for repl, want := range map[string]string{
+		"$1_new":  "ab_new",
+		"$2$1":    "cdab",
+		"${1}x":   "abx",
+		"$1":      "ab",
+		"$$1x":    "$1x",
+		"$x!":     "cd!",
+		"$12":     "",
+		"cost: $": "cost: $",
+	} {
+		got := string(re.ExpandString(nil, numberedGroups(repl), "ab-cd", re.FindStringSubmatchIndex("ab-cd")))
+		if got != want {
+			t.Errorf("%q: %q, want %q", repl, got, want)
+		}
 	}
 }
