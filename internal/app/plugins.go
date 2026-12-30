@@ -336,6 +336,7 @@ func (m *Model) spawn(s config.Spawn) tea.Cmd {
 	return func() tea.Msg {
 		cmd := exec.CommandContext(ctx, s.Command[0], s.Command[1:]...)
 		cmd.WaitDelay = time.Second // output pipes of children left behind
+		ownGroup(cmd)
 		cmd.Dir = dir
 		cmd.Stdin = strings.NewReader(s.Input)
 		var stdout, stderr strings.Builder

@@ -19,7 +19,7 @@ func TestReloadStopsSpawnedPrograms(t *testing.T) {
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.bindAll(config, [
 		hang.Binding(hang.normal, "space l", "Long", fn(ctx) {
-			[hang.Spawn(["sh", "-c", "echo $$ > %s; exec sleep 30"], "", fn(later, out) { [hang.Notify("ended")] })]
+			[hang.Spawn(["sh", "-c", "sleep 30 & echo $! > %s; wait"], "", fn(later, out) { [hang.Notify("ended")] })]
 		}),
 	])
 }
