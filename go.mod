@@ -6,7 +6,7 @@ require (
 	charm.land/bubbletea/v2 v2.4.2
 	charm.land/cvt v1.1.0
 	charm.land/lipgloss/v2 v2.1.2
-	code.knabel.dev/zirric-lang/zirric v0.2.0
+	code.knabel.dev/zirric-lang/zirric v0.2.2
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f
 	github.com/charmbracelet/x/ansi v0.12.1
