@@ -245,3 +245,33 @@ func TestFileTreeGitStatus(t *testing.T) {
 		t.Errorf("after writing, kept.txt: %q", r)
 	}
 }
+
+func TestFileTreeBelowTheBufferline(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"src/main.go": "package main\n", "README": "hi\n"})
+	m, err := Open([]string{filepath.Join(dir, "README")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 100, 12)
+	cmdline(m, "set bufferline always")
+	press(m, "space t esc")
+	rows := strings.Split(frame(m), "\n")
+	if !strings.HasPrefix(rows[0], " README") || !strings.Contains(rows[2], "src") {
+		t.Fatalf("the bufferline above the tree:\n%s", strings.Join(rows[:4], "\n"))
+	}
+	// Rows: 0 the bufferline, 1 the tree's title, 2 src/.
+	m.Update(tea.MouseClickMsg{X: 3, Y: 2, Button: tea.MouseLeft})
+	if !m.tree.open[filepath.Join(dir, "src")] {
+		t.Fatal("a click on the second tree row opens src/")
+	}
+	frame(m)
+	m.Update(tea.MouseClickMsg{X: 5, Y: 3, Button: tea.MouseLeft}) // src/main.go
+	if filepath.Base(m.b.path) != "main.go" {
+		t.Fatalf("opened %q", m.b.path)
+	}
+	// A click on the bufferline above the tree shows that buffer.
+	m.Update(tea.MouseClickMsg{X: 2, Y: 0, Button: tea.MouseLeft})
+	if filepath.Base(m.b.path) != "README" {
+		t.Errorf("bufferline click showed %q", m.b.path)
+	}
+}
