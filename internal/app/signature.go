@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"github.com/hang-editor/hang/internal/text"
 	"strings"
 	"unicode/utf8"
 
@@ -94,15 +95,15 @@ func (m *Model) signatureLayer(cur *tea.Cursor) *lipgloss.Layer {
 		return nil
 	}
 	s := m.sig.sig
-	label := visibleControls(s.Label)
+	label := text.VisibleControls(s.Label)
 	if s.ParamTo > s.ParamFrom && s.ParamTo <= len(s.Label) {
 		l := s.Label
-		label = visibleControls(l[:s.ParamFrom]) + styleSigParam.Render(visibleControls(l[s.ParamFrom:s.ParamTo])) + visibleControls(l[s.ParamTo:])
+		label = text.VisibleControls(l[:s.ParamFrom]) + styleSigParam.Render(text.VisibleControls(l[s.ParamFrom:s.ParamTo])) + text.VisibleControls(l[s.ParamTo:])
 	}
 	body := label
 	if doc := strings.TrimSpace(s.Doc); doc != "" {
 		first, _, _ := strings.Cut(doc, "\n\n")
-		body += "\n\n" + visibleControls(first)
+		body += "\n\n" + text.VisibleControls(first)
 	}
 	box := renderHover(body, min(m.width-2, 80), 8)
 	bw, bh := lipgloss.Width(box), lipgloss.Height(box)

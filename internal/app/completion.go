@@ -491,7 +491,7 @@ func (m *Model) renderCompletionDoc(width, height int) string {
 	if strings.TrimSpace(body) == "" {
 		return ""
 	}
-	return renderHover(visibleControls(body), width, height)
+	return renderHover(text.VisibleControls(body), width, height)
 }
 
 // renderCompletion draws the menu: a page of items around the selected

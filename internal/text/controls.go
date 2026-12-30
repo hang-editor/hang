@@ -1,13 +1,13 @@
-package app
+package text
 
 import "strings"
 
-// visibleControls replaces control characters with pictures of them, as
+// VisibleControls replaces control characters with pictures of them, as
 // ␛ for escape: written as they are, a file's or a server's text could
 // move the cursor, clear the screen or set the clipboard. C1 controls,
 // which some terminals obey too, become �. Line breaks and tabs stay.
-func visibleControls(s string) string {
-	if !hasControls(s) {
+func VisibleControls(s string) string {
+	if !HasControls(s) {
 		return s
 	}
 	var b strings.Builder
@@ -29,9 +29,9 @@ func visibleControls(s string) string {
 	return b.String()
 }
 
-// hasControls reports whether s has a control character other than a
+// HasControls reports whether s has a control character other than a
 // line break or a tab.
-func hasControls(s string) bool {
+func HasControls(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		if c < 0x20 && c != '\n' && c != '\t' || c == 0x7f {

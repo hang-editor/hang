@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/hang-editor/hang/internal/text"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -157,7 +158,7 @@ func (m *Model) renderStatus(w *window, focused bool) string {
 				}
 				continue
 			}
-			s := m.statusText(el, w, focused)
+			s := text.VisibleControls(m.statusText(el, w, focused))
 			if s == "" {
 				continue
 			}

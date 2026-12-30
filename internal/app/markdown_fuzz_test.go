@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/hang-editor/hang/internal/text"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -18,7 +19,7 @@ func FuzzHover(f *testing.F) {
 		if !utf8.ValidString(s) || len(s) > 4000 || width < 1 || width > 200 || height < 1 || height > 100 {
 			t.Skip()
 		}
-		box := renderHover(visibleControls(s), width, height)
+		box := renderHover(text.VisibleControls(s), width, height)
 		rows := strings.Split(box, "\n")
 		if len(rows) > max(height, 3) {
 			t.Fatalf("%d rows, more than %d", len(rows), max(height, 3))

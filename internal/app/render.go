@@ -169,7 +169,7 @@ func (m *Model) View() tea.View {
 	} else if sig := m.signatureLayer(cur); sig != nil {
 		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), sig).Render()
 	} else if m.hover != "" && cur != nil {
-		box := renderHover(visibleControls(m.hover), min(m.width-2, 80), max(m.height/2, 5))
+		box := renderHover(text.VisibleControls(m.hover), min(m.width-2, 80), max(m.height/2, 5))
 		bw, bh := lipgloss.Width(box), lipgloss.Height(box)
 		x := max(min(cur.X, m.width-bw), 0)
 		y := cur.Y + 1 // below the cursor, or above when it does not fit
@@ -579,7 +579,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			if onCursorLine {
 				st = cursorLineStyle(st)
 			}
-			r.add(visibleControls(g), st, w)
+			r.add(text.VisibleControls(g), st, w)
 		}
 		col += w
 		return true
@@ -822,6 +822,7 @@ func (m *Model) diagnosticAtCursor() string {
 	if best.Source != "" {
 		msg = best.Source + ": " + msg
 	}
+	msg = text.VisibleControls(msg)
 	st := severityStyle(best.Severity)
 	return ansi.Truncate(st.Render(severitySigns[best.Severity]+" "+msg), m.width, "…")
 }
@@ -831,17 +832,17 @@ func (m *Model) renderBottom() string {
 	case m.promptLine() != "":
 		return m.promptLine()
 	case m.isError:
-		return styleError.Render(m.message)
+		return styleError.Render(text.VisibleControls(m.message))
 	case m.message == "":
 		if d := m.diagnosticAtCursor(); d != "" {
 			return d
 		}
 		if p := m.progressLine(); p != "" {
-			return styleStatusInactive.Render(p)
+			return styleStatusInactive.Render(text.VisibleControls(p))
 		}
 		return ""
 	default:
-		return m.message
+		return text.VisibleControls(m.message)
 	}
 }
 

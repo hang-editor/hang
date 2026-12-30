@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/hang-editor/hang/internal/text"
 	"path/filepath"
 	"strings"
 
@@ -48,7 +49,7 @@ func (m *Model) bufferlineEntries() []bufferlineEntry {
 		if b.ed.Modified(b.saved) {
 			name += "[+]"
 		}
-		label := " " + name + " "
+		label := " " + text.VisibleControls(name) + " "
 		w := ansi.StringWidth(label)
 		if b == m.b {
 			current = len(es)

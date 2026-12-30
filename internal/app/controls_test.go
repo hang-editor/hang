@@ -35,3 +35,31 @@ func TestControlCharactersAreShown(t *testing.T) {
 		t.Errorf("the hover box writes controls: %q", view)
 	}
 }
+
+// A file name or a message with control characters does not reach the
+// terminal through the status line, the bufferline or a picker either.
+func TestControlCharactersInNames(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"evil\x1b]0;T\x07.txt": "x\n", "b.txt": "y\n"})
+	m, err := Open([]string{filepath.Join(dir, "evil\x1b]0;T\x07.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 12)
+	check := func(what string) {
+		v := m.View().Content
+		if strings.Contains(v, "\x07") || strings.Contains(v, "\x1b]0") {
+			t.Errorf("%s leaks", what)
+		}
+	}
+	m.bufferline = "always"
+	check("status line / bufferline")
+	m.message = "said \x1b]0;T\x07"
+	check("message")
+	m.message = ""
+	d := drive(t, m)
+	d.press("space f")
+	d.until("picker", func() bool { return m.picker != nil && m.picker.Len() >= 2 })
+	check("file picker")
+	d.press("esc space b")
+	check("buffer picker")
+}
