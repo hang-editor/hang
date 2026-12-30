@@ -536,8 +536,11 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 		ProtocolVersion: acp.ProtocolVersionNumber,
 		// Plans come as plan_update and plan_removed, with IDs, Markdown
 		// plans included.
-		ClientCapabilities: acp.ClientCapabilities{Fs: acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true}, Plan: &acp.PlanCapabilities{}},
-		ClientInfo:         &acp.Implementation{Name: "hang", Version: Version},
+		ClientCapabilities: acp.ClientCapabilities{Fs: acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true}, Plan: &acp.PlanCapabilities{},
+			// Settings that are on or off come as such, not as a choice of
+			// two values.
+			Session: &acp.ClientSessionCapabilities{ConfigOptions: &acp.SessionConfigOptionsCapabilities{Boolean: &acp.BooleanConfigOptionCapabilities{}}}},
+		ClientInfo: &acp.Implementation{Name: "hang", Version: Version},
 	})
 	if err != nil {
 		s.Close()
