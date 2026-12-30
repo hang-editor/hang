@@ -72,6 +72,10 @@ type debugSession struct {
 	// stopped, or one :debug-frames chose.
 	frame  int
 	output strings.Builder
+	// filters are the kinds of exceptions the adapter can stop at, and
+	// exceptions those it stops at.
+	filters    []dap.ExceptionFilter
+	exceptions []string
 	// sent are the breakpoint lines the adapter has, by file.
 	sent map[string][]editor.Breakpoint
 }
@@ -259,6 +263,7 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 		d.Dir = filepath.Dir(abs) // where Delve builds, for one
 	}
 	bps := m.breakpointsByFile()
+	choice := m.exceptionChoice
 	m.message = "starting " + d.Name + "…"
 	ctx, cancel := context.WithTimeout(context.Background(), debugLaunchWait)
 	starting := &startingDebug{cancel: cancel}
@@ -324,6 +329,12 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 				return fail(err)
 			}
 			s.sent[path] = lines
+		}
+		if fs := c.Capabilities.ExceptionBreakpointFilters; len(fs) > 0 {
+			s.filters, s.exceptions = fs, activeFilters(fs, choice)
+			if err := c.SetExceptionBreakpoints(ctx, s.exceptions); err != nil {
+				return fail(err)
+			}
 		}
 		if err := c.ConfigurationDone(ctx); err != nil {
 			return fail(err)
@@ -616,4 +627,78 @@ func (m *Model) syncBreakpoints() tea.Cmd {
 		})
 	}
 	return tea.Batch(cmds...)
+}
+
+// activeFilters are the exception filters to set: those chosen with
+// :debug-exceptions that the adapter has, or its defaults when nothing
+// was chosen.
+func activeFilters(fs []dap.ExceptionFilter, choice *[]string) []string {
+	out := []string{}
+	for _, f := range fs {
+		if choice == nil && f.Default || choice != nil && slices.Contains(*choice, f.Filter) {
+			out = append(out, f.Filter)
+		}
+	}
+	return out
+}
+
+// debugExceptions is :debug-exceptions: without arguments it says which
+// exceptions the program stops at; with filter names, "all" or "none" it
+// stops at those, in this session and later ones.
+func (m *Model) debugExceptions(arg string) tea.Cmd {
+	s := m.debug
+	if s == nil {
+		m.fail("no debug session; the debugger says which exceptions it can stop at once :debug-start starts one")
+		return nil
+	}
+	if len(s.filters) == 0 {
+		m.message = s.name + " cannot stop at exceptions"
+		return nil
+	}
+	names := strings.Fields(arg)
+	if len(names) == 0 {
+		parts := make([]string, len(s.filters))
+		for i, f := range s.filters {
+			on := "off"
+			if slices.Contains(s.exceptions, f.Filter) {
+				on = "on"
+			}
+			parts[i] = fmt.Sprintf("%s (%s) %s", f.Filter, f.Label, on)
+		}
+		m.message = "exceptions: " + strings.Join(parts, ", ")
+		return nil
+	}
+	var chosen []string
+	for _, n := range names {
+		switch {
+		case n == "all":
+			for _, f := range s.filters {
+				chosen = append(chosen, f.Filter)
+			}
+		case n == "none":
+		case slices.ContainsFunc(s.filters, func(f dap.ExceptionFilter) bool { return f.Filter == n }):
+			chosen = append(chosen, n)
+		default:
+			known := make([]string, len(s.filters))
+			for i, f := range s.filters {
+				known[i] = f.Filter
+			}
+			m.fail(fmt.Sprintf("%s has no exception filter %q; it has %s, all and none", s.name, n, strings.Join(known, ", ")))
+			return nil
+		}
+	}
+	m.exceptionChoice = &chosen
+	s.exceptions = activeFilters(s.filters, &chosen)
+	if len(s.exceptions) == 0 {
+		m.message = "the program stops at no exceptions"
+	} else {
+		m.message = "the program stops at exceptions: " + strings.Join(s.exceptions, ", ")
+	}
+	// Sent now, so a step given after it comes after it.
+	ctx, cancel := context.WithTimeout(context.Background(), debugWait)
+	wait := s.client.Send(ctx, "setExceptionBreakpoints", map[string]any{"filters": s.exceptions}, nil)
+	return func() tea.Msg {
+		defer cancel()
+		return debugDone{"exceptions", wait()}
+	}
 }

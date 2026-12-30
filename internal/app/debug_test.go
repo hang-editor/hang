@@ -353,3 +353,45 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestDebugExceptions(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nraise\nc\nraise\ne\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 80, 12)
+	cmdline(m, "debug-exceptions")
+	if !strings.Contains(m.message, "no debug session") {
+		t.Errorf("without a session: %q", m.message)
+	}
+	// By default only uncaught ones stop it: it stops at the breakpoint.
+	d.press("4 g g space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine >= 0 })
+	if m.debug.stopLine != 3 {
+		t.Errorf("stopped on line %d, want the breakpoint's", m.debug.stopLine+1)
+	}
+	cmdline(m, "debug-exceptions")
+	if m.message != "exceptions: raised (Raised Exceptions) off, uncaught (Uncaught Exceptions) on" {
+		t.Errorf("listed %q", m.message)
+	}
+	d.press(": " + keysOfText("debug-exceptions nope") + " enter")
+	if !m.isError || !strings.Contains(m.message, `no exception filter "nope"`) {
+		t.Errorf("an unknown filter: %q", m.message)
+	}
+	// Chosen, it holds for the next session: it stops at the first raise.
+	d.press(": " + keysOfText("debug-exceptions raised") + " enter")
+	if m.message != "the program stops at exceptions: raised" {
+		t.Errorf("chose %q", m.message)
+	}
+	d.press("space G r")
+	d.until("stopped at the exception", func() bool {
+		return m.debug != nil && m.debug.stopped && m.debug.stopLine == 1 && strings.Contains(m.message, "stopped (exception)")
+	})
+	// Changed in a session, it applies at once: none lets it run on.
+	d.press(": " + keysOfText("debug-exceptions none") + " enter")
+	d.press("space G c")
+	d.until("at the breakpoint", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 3 })
+}

@@ -12,7 +12,8 @@
 // anything else "evaluated" and the expression. A breakpoint whose
 // condition is "false" never stops; one with a log message prints it,
 // {line} filled in, and goes on. Besides "main", the thread "worker"
-// (2) waits in "work" on the last line.
+// (2) waits in "work" on the last line. A line "raise" raises an
+// exception, which stops the program when the filter "raised" is set.
 package daptest
 
 import (
@@ -88,6 +89,8 @@ type fake struct {
 	line        int // the current line, from 1; 0 before running
 	breakpoints map[string][]dap.SourceBreakpoint
 	stopOnEntry bool
+	text        []string // the program's lines
+	exceptions  []string // the exception filters set
 }
 
 func (f *fake) send(m *dap.Message) {
@@ -120,7 +123,8 @@ func (f *fake) handle(req *dap.Message) bool {
 	_ = json.Unmarshal(req.Arguments, &args)
 	switch req.Command {
 	case "initialize":
-		f.reply(req, map[string]any{"supportsConfigurationDoneRequest": true}, "")
+		f.reply(req, map[string]any{"supportsConfigurationDoneRequest": true, "exceptionBreakpointFilters": []dap.ExceptionFilter{
+			{Filter: "raised", Label: "Raised Exceptions"}, {Filter: "uncaught", Label: "Uncaught Exceptions", Default: true}}}, "")
 		f.event("initialized", nil)
 	case "launch":
 		program, _ := args["program"].(string)
@@ -130,6 +134,7 @@ func (f *fake) handle(req *dap.Message) bool {
 			return true
 		}
 		f.program = program
+		f.text = strings.Split(string(data), "\n")
 		f.lines = strings.Count(string(data), "\n")
 		f.stopOnEntry, _ = args["stopOnEntry"].(bool)
 		f.reply(req, nil, "")
@@ -145,6 +150,13 @@ func (f *fake) handle(req *dap.Message) bool {
 		}
 		f.breakpoints[a.Source.Path] = a.Breakpoints
 		f.reply(req, map[string]any{"breakpoints": out}, "")
+	case "setExceptionBreakpoints":
+		var a struct {
+			Filters []string `json:"filters"`
+		}
+		_ = json.Unmarshal(req.Arguments, &a)
+		f.exceptions = a.Filters
+		f.reply(req, nil, "")
 	case "configurationDone":
 		f.reply(req, nil, "")
 		f.event("output", dap.OutputEvent{Category: "stdout", Output: "running " + f.program + "\n"})
@@ -234,6 +246,10 @@ func (f *fake) frames() []dap.StackFrame {
 
 func (f *fake) run(from int) {
 	for l := from; l <= f.lines; l++ {
+		if strings.TrimSpace(f.text[l-1]) == "raise" && slices.Contains(f.exceptions, "raised") {
+			f.stop(l, "exception")
+			return
+		}
 		i := slices.IndexFunc(f.breakpoints[f.program], func(b dap.SourceBreakpoint) bool { return b.Line == l })
 		if i < 0 {
 			continue

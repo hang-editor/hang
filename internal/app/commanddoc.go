@@ -99,6 +99,7 @@ var commandDocs = []commandGroup{
 		{[]string{"debug-frames"}, "", "Pick a frame of the stack to show and inspect with :debug-variables."},
 		{[]string{"debug-condition"}, "[condition]", "Make the breakpoint on each cursor's line, set where there is none, stop only when the condition holds; without one, always."},
 		{[]string{"debug-log"}, "[message]", "Make the breakpoint on each cursor's line log the message, its {expressions} filled in, instead of stopping; without one, stop again."},
+		{[]string{"debug-exceptions"}, "[filter…|all|none]", "Say which exceptions the program stops at; with filters (as the debugger names them), all or none, stop at those, in later sessions too."},
 		{[]string{"debug-threads"}, "", "Pick a thread of the stopped program to show; steps, continue and :debug-frames then act on it."},
 		{[]string{"debug-eval"}, "[expression]", "Evaluate the expression, or the selected text, in the stopped frame and show its value."},
 	}},

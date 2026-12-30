@@ -113,6 +113,9 @@ type Model struct {
 	lastDebug *lastDebug
 	// configDebuggers are the debuggers the config adds.
 	configDebuggers []Debugger
+	// exceptionChoice are the exception filters :debug-exceptions chose,
+	// nil for the debugger\'s defaults.
+	exceptionChoice *[]string
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the

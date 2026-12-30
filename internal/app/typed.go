@@ -158,6 +158,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.debugFramesPicker(), true
 	case "debug-condition", "debug-log":
 		m.debugCondition(name, arg)
+	case "debug-exceptions":
+		return m.debugExceptions(arg), true
 	case "debug-threads":
 		return m.debugThreadsPicker(), true
 	case "debug-restart":

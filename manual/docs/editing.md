@@ -221,6 +221,11 @@ command takes the condition or message away.
 | `space G t` | end the session |
 | `space G r` | debug the last program again from the start (`:debug-restart`) |
 
+`:debug-exceptions` says which exceptions the program stops at, by the
+debugger's own names for them (such as `raised` and `uncaught`);
+`:debug-exceptions raised`, `all` or `none` changes that, for later
+sessions too. Until you choose, the debugger's defaults apply.
+
 Breakpoints, with their conditions and messages, are remembered with the
 file: they are back when you open it again.
 

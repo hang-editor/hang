@@ -7,6 +7,17 @@ type Capabilities struct {
 	SupportsConfigurationDoneRequest bool `json:"supportsConfigurationDoneRequest"`
 	SupportsTerminateRequest         bool `json:"supportsTerminateRequest"`
 	SupportsConditionalBreakpoints   bool `json:"supportsConditionalBreakpoints"`
+	// ExceptionBreakpointFilters are the kinds of exceptions it can stop
+	// at, such as raised and uncaught ones.
+	ExceptionBreakpointFilters []ExceptionFilter `json:"exceptionBreakpointFilters"`
+}
+
+// ExceptionFilter is a kind of exception the adapter can stop at;
+// Default ones are on unless the client says otherwise.
+type ExceptionFilter struct {
+	Filter  string `json:"filter"`
+	Label   string `json:"label"`
+	Default bool   `json:"default,omitempty"`
 }
 
 // Source is a file the program runs.
@@ -112,6 +123,15 @@ func (c *Client) SetBreakpoints(ctx context.Context, path string, bps []SourceBr
 
 // ConfigurationDone says the breakpoints are set, when the adapter wants
 // to know.
+// SetExceptionBreakpoints makes the program stop at the exceptions of
+// these filters only.
+func (c *Client) SetExceptionBreakpoints(ctx context.Context, filters []string) error {
+	if filters == nil {
+		filters = []string{}
+	}
+	return c.Request(ctx, "setExceptionBreakpoints", map[string]any{"filters": filters}, nil)
+}
+
 func (c *Client) ConfigurationDone(ctx context.Context) error {
 	if !c.Capabilities.SupportsConfigurationDoneRequest {
 		return nil
