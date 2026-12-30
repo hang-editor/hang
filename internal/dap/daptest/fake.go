@@ -57,29 +57,55 @@ func Main() {
 	if os.Getenv(envVar) == "" {
 		return
 	}
-	var in io.Reader = os.Stdin
-	var out io.Writer = os.Stdout
 	if i := slices.Index(os.Args, "--listen"); i >= 0 && i+1 < len(os.Args) {
 		l, err := net.Listen("tcp", os.Args[i+1])
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(2)
 		}
+		// Each connection is a session, as js-debug serves them; the
+		// first one ending ends the adapter.
 		conn, err := l.Accept()
 		if err != nil {
 			os.Exit(2)
 		}
-		in, out = conn, conn
+		go func() {
+			for {
+				child, err := l.Accept()
+				if err != nil {
+					return
+				}
+				go func() {
+					serve(child, child)
+					child.Close()
+				}()
+			}
+		}()
+		serve(conn, conn)
+		os.Exit(0)
 	}
+	serve(os.Stdin, os.Stdout)
+	os.Exit(0)
+}
+
+// serve is one session, until its connection ends or it disconnects.
+func serve(in io.Reader, out io.Writer) {
 	f := &fake{w: bufio.NewWriter(out), breakpoints: map[string][]dap.SourceBreakpoint{}}
 	r := bufio.NewReader(in)
 	for {
 		m, err := dap.ReadMessage(r)
 		if err != nil {
-			os.Exit(0)
+			return
 		}
 		if m.Type == "request" && !f.handle(m) {
-			os.Exit(0)
+			return
+		}
+		if m.Type == "response" && m.Command == "startDebugging" {
+			out := "startDebugging: ok\n"
+			if !m.Success {
+				out = "startDebugging failed: " + m.Message + "\n"
+			}
+			f.event("output", dap.OutputEvent{Category: "console", Output: out})
 		}
 		if m.Type == "response" && m.Command == "runInTerminal" {
 			var body struct {
@@ -161,6 +187,12 @@ func (f *fake) handle(req *dap.Message) bool {
 		// The program's arguments, folder and environment, as lldb-dap takes them.
 		if argv, ok := args["args"].([]any); ok {
 			f.event("output", dap.OutputEvent{Category: "console", Output: fmt.Sprintf("args %v cwd %v env %v\n", argv, args["cwd"], args["env"])})
+		}
+		// "child": ask the client for a child session running the same
+		// program, as js-debug does for every program it runs.
+		if child, _ := args["child"].(bool); child {
+			body, _ := json.Marshal(dap.StartDebuggingArgs{Request: "launch", Configuration: map[string]any{"program": program, "childOf": "fake"}})
+			f.send(&dap.Message{Type: "request", Command: "startDebugging", Arguments: body})
 		}
 		// "terminal": the arguments to run in the client's terminal.
 		if argv, ok := args["terminal"].([]any); ok {

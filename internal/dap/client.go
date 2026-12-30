@@ -36,6 +36,18 @@ type Config struct {
 	// terminal (the runInTerminal reverse request) and gives its process
 	// id; without it, hang tells adapters it cannot.
 	RunInTerminal func(RunInTerminalArgs) (pid int, err error)
+	// StartDebugging, when set, starts a child session the adapter asks
+	// for (the startDebugging reverse request), with Child; an error is
+	// the adapter's answer. It is called on the reading goroutine and
+	// must not wait for the adapter.
+	StartDebugging func(StartDebuggingArgs) error
+}
+
+// StartDebuggingArgs is the session the adapter asks to start: a launch
+// or attach request with these arguments, sent to a child session.
+type StartDebuggingArgs struct {
+	Configuration map[string]any `json:"configuration"`
+	Request       string         `json:"request"`
 }
 
 // RunInTerminalArgs is what the adapter asks to run.
@@ -74,6 +86,26 @@ type Client struct {
 	// waited is closed once the adapter process was waited for, when
 	// dialing did it.
 	waited chan struct{}
+	// addr is the adapter's address when it listens on TCP.
+	addr string
+}
+
+// Child connects a new session to the same adapter, for startDebugging:
+// a new connection to an adapter on TCP, which serves each connection as
+// a session (as js-debug does), else a new process of it. A child over
+// TCP owns only its connection; closing it leaves the adapter running.
+func (c *Client) Child() (*Client, error) {
+	if c.addr == "" {
+		cfg := c.cfg
+		return Start(cfg)
+	}
+	conn, err := net.DialTimeout("tcp", c.addr, 5*time.Second)
+	if err != nil {
+		return nil, fmt.Errorf("connecting a child session to debug adapter %s: %w", c.cfg.Name, err)
+	}
+	child := &Client{cfg: c.cfg, w: conn, pend: map[int]chan *Message{}, events: make(chan Event, 64), done: make(chan struct{}), stderr: &tailBuffer{}}
+	go child.read(bufio.NewReader(conn))
+	return child, nil
 }
 
 // Start runs the adapter. Its events arrive on Events until it exits.
@@ -125,6 +157,7 @@ func Start(cfg Config) (*Client, error) {
 			return nil, fmt.Errorf("connecting to debug adapter %s: %w%s", cfg.Name, err, stderr.note())
 		}
 		in, out = conn, conn
+		c.addr = fmt.Sprintf("127.0.0.1:%d", port)
 	}
 	c.w = in
 	go c.read(bufio.NewReader(out))
@@ -193,7 +226,9 @@ func (c *Client) Done() <-chan struct{} { return c.done }
 
 func (c *Client) read(r *bufio.Reader) {
 	defer func() {
-		if c.waited != nil {
+		if c.cmd == nil { // a child's connection
+			_ = c.w.Close()
+		} else if c.waited != nil {
 			_ = c.w.Close() // the connection: the adapter may live on
 			select {
 			case <-c.waited:
@@ -204,7 +239,9 @@ func (c *Client) read(r *bufio.Reader) {
 		} else {
 			_ = c.cmd.Wait()
 		}
-		killGroup(c.cmd) // what it started and left behind
+		if c.cmd != nil {
+			killGroup(c.cmd) // what it started and left behind
+		}
 		c.mu.Lock()
 		c.exited = true
 		for seq, ch := range c.pend {
@@ -237,11 +274,34 @@ func (c *Client) read(r *bufio.Reader) {
 				go c.runInTerminal(m)
 				continue
 			}
-			// Other reverse requests (startDebugging) are not supported
-			// yet: say so, so the adapter does not wait.
+			if m.Command == "startDebugging" && c.cfg.StartDebugging != nil {
+				c.startDebugging(m)
+				continue
+			}
+			// Other reverse requests are not supported: say so, so the
+			// adapter does not wait.
 			c.send(&Message{Type: "response", RequestSeq: m.Seq, Command: m.Command, Success: false, Message: "hang does not support " + m.Command + " yet"})
 		}
 	}
+}
+
+// startDebugging answers the adapter's startDebugging request.
+func (c *Client) startDebugging(req *Message) {
+	resp := &Message{Type: "response", RequestSeq: req.Seq, Command: req.Command}
+	var args StartDebuggingArgs
+	err := json.Unmarshal(req.Arguments, &args)
+	if err == nil && args.Request != "launch" && args.Request != "attach" {
+		err = fmt.Errorf("startDebugging asks for a %q request, not launch or attach", args.Request)
+	}
+	if err == nil {
+		err = c.cfg.StartDebugging(args)
+	}
+	if err != nil {
+		resp.Message = err.Error()
+	} else {
+		resp.Success = true
+	}
+	_ = c.send(resp)
 }
 
 // runInTerminal answers the adapter's runInTerminal request.
@@ -336,6 +396,10 @@ func (c *Client) Close() {
 		started = descendants(c.cmd.Process.Pid)
 	}
 	_ = c.w.Close()
+	if c.cmd == nil { // a child's connection: the adapter goes on
+		<-c.done
+		return
+	}
 	select {
 	case <-c.done:
 	case <-time.After(time.Second):
