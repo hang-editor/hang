@@ -222,6 +222,10 @@ func (m *Model) askFill(c editor.CallPlugin, f config.Fill) {
 	ed.AwaitOr(func(key string) { again(ed, key) }, func() {})
 }
 
+// replayWait is how long a macro's replay waits for a command of the
+// config before it goes on without the result, which comes later.
+const replayWait = 2 * time.Second
+
 // callBuiltin carries out a built-in command written in Zirric
 // (hang.builtinCommands) with its arguments.
 func (m *Model) callBuiltin(name string, c editor.Ctx, args []string) tea.Cmd {
@@ -262,13 +266,14 @@ func (m *Model) callHost(name string, c editor.Ctx, answer any, filled map[int]s
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := call(snap)
+	wait := m.opts.PluginWait
 	if m.replaying > 0 { // the macro's next key needs the result
-		return m.applyPlugin(<-ch)
+		wait = max(wait, replayWait)
 	}
 	select {
 	case r := <-ch:
 		return m.applyPlugin(r)
-	case <-time.After(m.opts.PluginWait):
+	case <-time.After(wait):
 		m.busy = name
 		return func() tea.Msg { return pluginDone{result: <-ch, b: b, version: version, host: host} }
 	}
