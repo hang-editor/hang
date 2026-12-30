@@ -194,7 +194,7 @@ func Defaults() []ServerConfig {
 			Settings: map[string]any{"semanticTokens": true, "hints": map[string]any{
 				"assignVariableTypes": true, "compositeLiteralFields": true, "compositeLiteralTypes": true, "constantValues": true,
 				"functionTypeParameters": true, "parameterNames": true, "rangeVariableTypes": true}}},
-		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric"},
+		{Name: "zirric", Command: []string{"zirric", "lsp"}, Files: map[string]string{".zirr": "zirric", "Cavefile": "zirric"},
 			RootMarkers: []string{"Cavefile", ".git"}, AutoFormat: true},
 		{Name: "lithia", Command: []string{"lithia", "lsp", "stdio"}, Files: map[string]string{".lithia": "lithia"},
 			RootMarkers: []string{"Potfile", ".git"}},

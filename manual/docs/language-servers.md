@@ -16,7 +16,7 @@ buffer's servers and starts any that were installed since.
 | Name | Runs | Files | Root markers | Formats on write |
 |---|---|---|---|---|
 | `gopls` | `gopls` | `.go`, `go.mod`, `go.work` | `go.work`, `go.mod`, `.git` | yes |
-| `zirric` | `zirric lsp` | `.zirr` | `Cavefile`, `.git` | yes |
+| `zirric` | `zirric lsp` | `.zirr`, `Cavefile` | `Cavefile`, `.git` | yes |
 | `lithia` | `lithia lsp stdio` | `.lithia` | `Potfile`, `.git` |  |
 | `rust-analyzer` | `rust-analyzer` | `.rs` | `Cargo.toml`, `.git` | yes |
 | `typescript-language-server` | `typescript-language-server --stdio` | `.cjs`, `.js`, `.jsx`, `.mjs`, `.ts`, `.tsx` | `package.json`, `tsconfig.json`, `.git` |  |

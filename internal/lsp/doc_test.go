@@ -56,3 +56,19 @@ func TestRootMarkerPatterns(t *testing.T) {
 		t.Errorf("root %s", got)
 	}
 }
+
+// zirric lsp serves a package's Cavefile as well as its modules.
+func TestZirricServesCavefiles(t *testing.T) {
+	for _, s := range Defaults() {
+		if s.Name != "zirric" {
+			continue
+		}
+		for _, path := range []string{"/p/config.zirr", "/p/Cavefile"} {
+			if id, ok := s.LanguageID(path); !ok || id != "zirric" {
+				t.Errorf("%s: %q %v", path, id, ok)
+			}
+		}
+		return
+	}
+	t.Fatal("no zirric server")
+}
