@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/hang-editor/hang/internal/text"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -160,4 +161,61 @@ func TestPromptEditing(t *testing.T) {
 		t.Errorf("ctrl+r: %q", input())
 	}
 	press(m, "esc")
+}
+
+// The clipboard commands yank to and paste from the system clipboard, or
+// the primary selection with primary-.
+func TestClipboardCommands(t *testing.T) {
+	clip := &memClipboard{}
+	dir := writeFiles(t, map[string]string{"a.txt": "one two\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Clipboard: clip})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 10)
+	txt := func() string { return m.b.ed.Text().String() }
+	press(m, "w") // selects "one "
+	cmdline(m, "clipboard-yank")
+	if clip.text != "one " || clip.primary != "" {
+		t.Fatalf("clipboard %q, primary %q", clip.text, clip.primary)
+	}
+	press(m, "w") // selects "two"
+	cmdline(m, "primary-clipboard-yank")
+	if clip.primary != "two" {
+		t.Errorf("primary %q", clip.primary)
+	}
+	cmdline(m, "clipboard-paste-after")
+	if txt() != "one twoone \n" {
+		t.Errorf("paste after: %q", txt())
+	}
+	clip.text = "X"
+	press(m, "g h")
+	cmdline(m, "clipboard-paste-before")
+	if !strings.HasPrefix(txt(), "Xone ") {
+		t.Errorf("paste before: %q", txt())
+	}
+	press(m, "%")
+	cmdline(m, "primary-clipboard-paste-replace")
+	if txt() != "two" {
+		t.Errorf("replace with the primary: %q", txt())
+	}
+	// Joined: the selections with a separator.
+	if err := m.b.ed.ApplyEdits([]text.Edit{{From: 0, To: m.b.ed.Text().Len(), Text: "a b c\n"}}); err != nil {
+		t.Fatal(err)
+	}
+	press(m, "% s "+keysOfText("[abc]")+" enter")
+	cmdline(m, "clipboard-yank-join ,")
+	if clip.text != "a,b,c" {
+		t.Errorf("joined %q", clip.text)
+	}
+	cmdline(m, "show-clipboard-provider")
+	if m.message != "*app.memClipboard" {
+		t.Errorf("provider %q", m.message)
+	}
+	if got := clipboardName(&commandClipboard{copy: []string{"pbcopy"}, paste: []string{"pbpaste"}}); got != "pbcopy+pbpaste" {
+		t.Errorf("command clipboard named %q", got)
+	}
+	if got := clipboardName(nil); got != "none" {
+		t.Errorf("no clipboard named %q", got)
+	}
 }
