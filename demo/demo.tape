@@ -1,13 +1,13 @@
-# The demo in README.md and the manual. Record it from the repository's
+# The demo in README.md and the docs. Record it from the repository's
 # root with VHS (https://github.com/charmbracelet/vhs, which needs ttyd
 # and ffmpeg):
 #
-#   vhs docs/demo.tape
+#   vhs demo/demo.tape
 #
-# hang runs on a copy of docs/demo with an empty config, and with only go
+# hang runs on a copy of demo/greet with an empty config, and with only go
 # and gopls on its PATH, so the recording does not depend on the machine.
 
-Output manual/docs/assets/demo.gif
+Output docs/pages/assets/demo.gif
 
 Require go
 
@@ -20,7 +20,7 @@ Set Theme "TokyoNight"
 Set TypingSpeed 80ms
 
 Hide
-Type "export DEMO=$(mktemp -d) && go build -o $DEMO/bin/hang ./cmd/hang && for p in go gopls; do command -v $p >/dev/null && ln -s $(command -v $p) $DEMO/bin/; done; cp -R docs/demo $DEMO/greet && cd $DEMO/greet && export PATH=$DEMO/bin:/usr/bin:/bin XDG_CONFIG_HOME=$DEMO/config XDG_STATE_HOME=$DEMO/state HOME=$DEMO/home GOPATH=$(go env GOPATH) GOCACHE=$(go env GOCACHE) GOMODCACHE=$(go env GOMODCACHE) PS1='$ ' && clear"
+Type "export DEMO=$(mktemp -d) && go build -o $DEMO/bin/hang ./cmd/hang && for p in go gopls; do command -v $p >/dev/null && ln -s $(command -v $p) $DEMO/bin/; done; cp -R demo/greet $DEMO/greet && cd $DEMO/greet && export PATH=$DEMO/bin:/usr/bin:/bin XDG_CONFIG_HOME=$DEMO/config XDG_STATE_HOME=$DEMO/state HOME=$DEMO/home GOPATH=$(go env GOPATH) GOCACHE=$(go env GOCACHE) GOMODCACHE=$(go env GOMODCACHE) PS1='$ ' && clear"
 Enter
 Sleep 15s
 Show

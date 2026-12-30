@@ -14,11 +14,11 @@ import (
 
 var zirricBlock = regexp.MustCompile("(?s)```zirric\n(.*?)```")
 
-// TestManualExamples loads every config the manual shows: each Zirric
+// TestDocsExamples loads every config the docs show: each Zirric
 // block with a configure function, with the other definitions of its
 // page, and the plugin modules it declares as subfolders.
-func TestManualExamples(t *testing.T) {
-	pages, err := filepath.Glob("../../manual/docs/*.md")
+func TestDocsExamples(t *testing.T) {
+	pages, err := filepath.Glob("../../docs/pages/*.md")
 	if err != nil || len(pages) == 0 {
 		t.Fatalf("no pages: %v", err)
 	}

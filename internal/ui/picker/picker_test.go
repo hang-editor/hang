@@ -11,7 +11,7 @@ import (
 func files() []Item {
 	var items []Item
 	for _, f := range []string{"internal/editor/helix.go", "internal/editor/editor.go", "internal/app/app.go",
-		"docs/design.md", "go.mod", "internal/text/rope.go", "README"} {
+		"DESIGN.md", "go.mod", "internal/text/rope.go", "README"} {
 		items = append(items, Item{Label: f, Value: f})
 	}
 	return items

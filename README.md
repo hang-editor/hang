@@ -11,7 +11,7 @@ the selection, an idea it owes to [Kakoune](https://kakoune.org) and
 Protocol out of the box, and its configuration and plugins are one
 [Zirric](https://zirric.knabel.dev) project.
 
-![hang opens a folder, edits every match at once, completes with gopls, runs the tests and shows the command palette](manual/docs/assets/demo.gif)
+![hang opens a folder, edits every match at once, completes with gopls, runs the tests and shows the command palette](docs/pages/assets/demo.gif)
 
 - **Select, then act.** Normal, insert and select mode, multiple cursors,
   `space` and `g` menus, text objects, registers and macros, folding,
@@ -64,13 +64,14 @@ opens your config.
 
 ## Documentation
 
-The user manual is at
+The docs are at
 [hang-editor.github.io/hang](https://hang-editor.github.io/hang/), built
-from [`manual/`](manual/docs/index.md), a [docmd](https://docmd.io) site: `cd manual && npx @docmd/core dev`. The
-design notes are in [`docs/design.md`](docs/design.md).
+from [`docs/`](docs/pages/index.md), a [docmd](https://docmd.io) site:
+`cd docs && npx @docmd/core dev`. The design notes are in
+[`DESIGN.md`](DESIGN.md).
 
 The demo above is recorded with [VHS](https://github.com/charmbracelet/vhs)
-from [`docs/demo.tape`](docs/demo.tape): `vhs docs/demo.tape`.
+from [`demo/demo.tape`](demo/demo.tape): `vhs demo/demo.tape`.
 
 ## License
 

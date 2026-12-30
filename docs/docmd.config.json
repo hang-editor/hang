@@ -6,7 +6,7 @@
     "alt": "hang"
   },
   "favicon": "assets/favicon.svg",
-  "src": "docs",
+  "src": "pages",
   "out": "site",
   "markdown": {
     "breaks": false

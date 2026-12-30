@@ -6,7 +6,7 @@ import (
 )
 
 // commandDoc documents a typable command under all its names, for the
-// manual's commands page (CommandsDoc). A test keeps the names in step
+// docs' commands page (CommandsDoc). A test keeps the names in step
 // with typableCommands and commandAliases.
 type commandDoc struct {
 	names []string // the first is the main one

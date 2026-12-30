@@ -1,4 +1,4 @@
-// Command docgen writes the manual's generated pages, keys.md from hang's
+// Command docgen writes the docs' generated pages, keys.md from hang's
 // default keymaps and commands.md from its command table:
 // go run ./tools/docgen (from the repository root).
 package main
@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	dir := flag.String("o", "manual/docs", "the folder of the manual's pages")
+	dir := flag.String("o", "docs/pages", "the folder of the docs' pages")
 	flag.Parse()
 	pages := map[string]string{
 		"keys.md":     editor.KeymapDoc(editor.HelixModes()),

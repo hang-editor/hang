@@ -9,7 +9,7 @@ import (
 
 // KeymapDoc writes the keys of modes as a docmd page: a table per mode,
 // then one per submap (the space menu, g, ctrl+w…), each key with its
-// command's name and help. The manual's keys page is generated with it
+// command's name and help. The docs' keys page is generated with it
 // (go run ./tools/docgen), so it shows what hang binds.
 func KeymapDoc(modes []*Mode) string {
 	var b strings.Builder

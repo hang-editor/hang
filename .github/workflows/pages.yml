@@ -1,11 +1,11 @@
-# Publishes the manual (manual/, a docmd site) on GitHub Pages whenever
+# Publishes the docs (docs/, a docmd site) on GitHub Pages whenever
 # main changes it.
-name: Manual on GitHub Pages
+name: Docs on GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ["manual/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -26,11 +26,11 @@ jobs:
         with:
           node-version: 22
       - name: Build the site
-        working-directory: manual
+        working-directory: docs
         run: npx --yes @docmd/core@0.11.2 build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: manual/site
+          path: docs/site
 
   deploy:
     needs: build

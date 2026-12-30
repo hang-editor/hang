@@ -131,5 +131,5 @@ ctrl+w v splits the window, ctrl+w q closes a split.
 --------
 
 hang is configured with Zirric: hang config edit opens your config,
-and the manual explains keys, options, language servers and plugins.
+and the docs explain keys, options, language servers and plugins.
 :q! leaves this tutor without saving.

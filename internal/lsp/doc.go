@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// The manual's language server page holds the table of built-in servers
+// The docs' language server page holds the table of built-in servers
 // between these lines; tools/docgen rewrites what is between them.
 const (
 	TableBegin = "<!-- built-in servers: written by go run ./tools/docgen -->"

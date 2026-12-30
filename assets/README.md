@@ -16,5 +16,5 @@ Each logo and mark comes as SVG and PNG in four versions:
 | `black` | black | one-color printing on light |
 | `white` | white | one-color printing on dark |
 
-The manual (`manual/docs/assets`) has copies of the logo's `light` and
+The docs (`docs/pages/assets`) have copies of the logo's `light` and
 `dark` SVGs and of `favicon.svg`.

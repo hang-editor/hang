@@ -6,7 +6,7 @@ CLI reports `devel, go1.27.5`; the sources next to hang were at
 
 ## `@cave.Local` with an absolute path is joined onto the project folder
 
-**Found:** 2026-12-29, while checking the manual's plugin example.
+**Found:** 2026-12-29, while checking the docs' plugin example.
 
 A `Cavefile` dependency with an absolute path:
 
@@ -153,7 +153,7 @@ Workaround: `return [...]`, or no `const` line directly before it.
 
 ## A constant can be used in its own initializer, and printing it crashes
 
-**Found:** 2026-12-30, while writing the manual's styled panel example
+**Found:** 2026-12-30, while writing the docs' styled panel example
 (where the `[`-continuation above turned `const lines = for … { … }`
 and a `[hang.StyledPanel("todos", lines)]` on the next line into one
 initializer naming `lines`).

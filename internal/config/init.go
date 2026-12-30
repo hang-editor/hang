@@ -61,7 +61,7 @@ import strings
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		// Built-in language servers run when they are installed; the
-		// manual's language servers page lists them by name, and
+		// docs' language servers page lists them by name, and
 		// :lsp-info shows those of the current file. hang.Settings
 		// changes a server's settings, a hang.server or hang.global
 		// (every file) adds one, and hang.Unserve keeps one from
@@ -73,7 +73,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		// "tokyonight-day", "ansi") and colors of its roles to change,
 		// as ["blue": "#7aa2f7"].
 		hang.Theme("tokyonight", [:]),
-		// Options take their :set names; the manual's options page lists
+		// Options take their :set names; the docs' options page lists
 		// them all. The two below are hang's defaults, written out to
 		// change. Some to try: "line-number": "relative", "cursorline":
 		// true, "bufferline": "multiple", "indent-guides.render": true,
@@ -85,7 +85,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		// hang.Command binds a key command, hang.execute a : command
 		// line and hang.Binding a function. hang.Unbind removes what keys
 		// do. Keys bound here replace hang's own: the Keys page of the
-		// manual lists those, and space, g or z followed by a wait shows
+		// docs list those, and space, g or z followed by a wait shows
 		// them.
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		hang.execute(hang.normal, "space v", "commit"),

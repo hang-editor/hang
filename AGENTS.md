@@ -7,7 +7,7 @@ the same commit.
 hang is a modal terminal editor in Go. It started from Helix's way of
 moving and selecting and evolves on its own; it speaks the Language
 Server Protocol and is configured with a Zirric project.
-`docs/design.md` explains the design and records its decisions; read
+`DESIGN.md` explains the design and records its decisions; read
 the parts you touch.
 
 ## Layout
@@ -23,13 +23,13 @@ the parts you touch.
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
 | `Cavefile`, `hang.zirr`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, its version in `const version`; `api.go` embeds it). |
-| `manual/` | The user manual, a docmd site (`manual/docs/*.md`). |
-| `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the manual has copies of those it uses. Filenames in English. |
-| `tools/docgen` | Writes the manual's keys and commands pages, and the built-in server table on its language servers page. |
+| `docs/` | The docs, a docmd site (`docs/pages/*.md`). |
+| `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the docs have copies of those they use. Filenames in English. |
+| `tools/docgen` | Writes the docs' keys and commands pages, and the built-in server table on its language servers page. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
-| `.github/workflows/` | CI on every push and pull request (`ci.yml`), the manual on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
+| `.github/workflows/` | CI on every push and pull request (`ci.yml`), the docs on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
 | `.goreleaser.yaml` | How a release is built: macOS, Linux, Windows and FreeBSD archives and checksums. |
-| `docs/demo.tape` | The VHS recording of the manual's and README's GIF. |
+| `demo/` | The VHS recording of the docs' and README's GIF (`demo.tape`) and the project it edits. |
 | `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; language server features `zirric lsp` lacks. |
 
 ## Build and check
@@ -45,7 +45,7 @@ go vet ./...
 go test -race -timeout 400s ./...          # the whole suite, before every commit
 go run ./tools/docgen                      # after changing keys, commands or built-in servers
 zirric test                                # after changing hang.zirr
-(cd manual && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the manual
+(cd docs && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the docs
 ```
 
 Run the whole suite before committing, not just the package you changed:
@@ -86,27 +86,27 @@ golden frames and generated pages fail elsewhere, and a test at the root
 
 - A new key or typable command: its help in `internal/editor` or
   `internal/app/commanddoc.go`, then `go run ./tools/docgen`. Tests fail
-  when `manual/docs/keys.md` or `commands.md` is stale or a command is
+  when `docs/pages/keys.md` or `commands.md` is stale or a command is
   undocumented.
 - A new `:` command also needs its argument kind in `typableCommands`
   (`internal/app/cmdline.go`).
 - A new built-in language server (`lsp.Defaults()`): `go run ./tools/docgen`
   rewrites the table between the marker lines in
-  `manual/docs/language-servers.md`; a test fails when it is stale.
-- User-visible behaviour: the manual page it belongs to.
+  `docs/pages/language-servers.md`; a test fails when it is stale.
+- User-visible behaviour: the docs page it belongs to.
 - A changed default key the tutor teaches: `internal/app/tutor.txt`;
   `TestTutorExercises` does its exercises with the keys it gives.
-- Design decisions: `docs/design.md`.
+- Design decisions: `DESIGN.md`.
   Finished TODO entries leave its TODO list.
-- Zirric configs in the manual are loaded by a test, so they must work.
+- Zirric configs in the docs are loaded by a test, so they must work.
 
 ## Conventions
 
 - Helix's behaviour was the starting point, not a constraint: hang
   evolves independently, and user-facing text describes hang on its own
-  terms rather than by comparison (the README and the manual's home page
+  terms rather than by comparison (the README and the docs' home page
   credit Kakoune and Helix once). Note a difference from Helix in
-  `docs/design.md` when it is a design decision worth explaining, not
+  `DESIGN.md` when it is a design decision worth explaining, not
   as a matter of course.
 - Pure Go, no cgo.
 - The Zirric API (`hang.zirr`): additions bump the minor version;

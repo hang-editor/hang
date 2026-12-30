@@ -1,6 +1,6 @@
 # Checks every push and pull request: build, vet, the whole test suite
-# (gofmt included), the generated manual pages, the hang API's Zirric
-# tests and the manual.
+# (gofmt included), the generated docs pages, the hang API's Zirric
+# tests and the docs.
 name: CI
 
 on:
@@ -55,8 +55,8 @@ jobs:
           GOOS=windows GOARCH=amd64 go vet ./... && GOOS=windows GOARCH=amd64 go build ./...
           GOOS=freebsd GOARCH=amd64 go build ./...
 
-  manual:
-    name: Manual
+  docs:
+    name: Docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,5 +64,5 @@ jobs:
         with:
           node-version: 22
       - name: Validate
-        working-directory: manual
+        working-directory: docs
         run: npx --yes @docmd/core@0.11.2 validate
