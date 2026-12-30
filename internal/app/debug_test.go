@@ -230,3 +230,41 @@ func TestConditionalAndLoggingBreakpoints(t *testing.T) {
 	d.press("space G c")
 	d.until("ended", func() bool { return m.debug == nil })
 }
+
+func TestDebugRestart(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\nd\n", "notes.txt": "x\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("space G r")
+	if !strings.Contains(m.message, "nothing was debugged") {
+		t.Errorf("restart first: %q", m.message)
+	}
+	stoppedAt := func(line int) func() bool {
+		return func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == line }
+	}
+	d.press("j space G b space G l")
+	d.until("stopped", stoppedAt(1))
+	d.press("space G n")
+	d.until("stepped", stoppedAt(2))
+	// Restarting runs it again from the start, in a new session.
+	first := m.debug
+	d.press("space G r")
+	d.until("stopped again", func() bool { return m.debug != first && stoppedAt(1)() })
+	if m.isError {
+		t.Errorf("after restarting: %q", m.message)
+	}
+	// Once it ended, from another file, it debugs the same program.
+	d.press("space G c")
+	d.until("ended", func() bool { return m.debug == nil })
+	cmdline(m, "open "+filepath.Join(dir, "notes.txt"))
+	d.press("space G r")
+	d.until("restarted", stoppedAt(1))
+	if filepath.Base(m.b.path) != "main.prog" {
+		t.Errorf("stopped in %s", m.b.path)
+	}
+}

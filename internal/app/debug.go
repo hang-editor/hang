@@ -52,6 +52,12 @@ const (
 	debugLaunchWait = 2 * time.Minute
 )
 
+// lastDebug is what was debugged last, for :debug-restart.
+type lastDebug struct {
+	d       Debugger
+	program string
+}
+
 // debugSession is a running debug session.
 type debugSession struct {
 	client *dap.Client
@@ -211,6 +217,30 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 		m.fail(err.Error())
 		return nil
 	}
+	return m.launchDebug(d, abs)
+}
+
+// debugRestart is :debug-restart: the last program debugged starts again
+// with its debugger, ending its session if it still runs.
+func (m *Model) debugRestart() tea.Cmd {
+	last := m.lastDebug
+	if last == nil {
+		m.fail("nothing was debugged yet; :debug-start starts")
+		return nil
+	}
+	if m.debugStarting != nil {
+		go m.debugStarting.stop()
+		m.debugStarting = nil
+	}
+	if m.debug != nil {
+		m.endDebug("")
+	}
+	return m.launchDebug(last.d, last.program)
+}
+
+// launchDebug starts debugging program with d.
+func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
+	m.lastDebug = &lastDebug{d, abs}
 	args, _ := fillLaunch(d.Launch, abs).(map[string]any)
 	if d.Dir == "" {
 		d.Dir = filepath.Dir(abs) // where Delve builds, for one

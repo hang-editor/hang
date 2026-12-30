@@ -109,6 +109,8 @@ type Model struct {
 	debug *debugSession
 	// debugStarting is a debug session that is still starting.
 	debugStarting *startingDebug
+	// lastDebug is what :debug-restart starts again.
+	lastDebug *lastDebug
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the

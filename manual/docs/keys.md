@@ -361,6 +361,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space G v` | `dap_variables` | List variables |
 | `space G f` | `dap_switch_stack_frame` | Switch stack frame |
 | `space G e` | `dap_eval` | Evaluate the selection |
+| `space G r` | `dap_restart` | Restart debugging session |
 | `space G ctrl+c` | `dap_edit_condition` | Edit breakpoint condition on current line |
 | `space G ctrl+l` | `dap_edit_log` | Edit breakpoint log message on current line |
 

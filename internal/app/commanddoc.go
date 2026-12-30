@@ -93,6 +93,7 @@ var commandDocs = []commandGroup{
 		{[]string{"debug-step-in"}, "", "Step into the call on the stopped line."},
 		{[]string{"debug-step-out"}, "", "Run until the current function returns."},
 		{[]string{"debug-pause"}, "", "Stop the running program where it is."},
+		{[]string{"debug-restart"}, "", "Debug the last program debugged again, ending its session if it still runs."},
 		{[]string{"debug-stop"}, "", "End the debug session and the program."},
 		{[]string{"debug-variables"}, "", "Show the variables of the stopped frame as a tree; structured values open with right or enter."},
 		{[]string{"debug-frames"}, "", "Pick a frame of the stack to show and inspect with :debug-variables."},

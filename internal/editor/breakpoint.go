@@ -165,5 +165,6 @@ var (
 	DapTerminate = commandAction("dap_terminate", "debug-stop", "End debug session")
 	DapVariables = commandAction("dap_variables", "debug-variables", "List variables")
 	DapFrames    = commandAction("dap_switch_stack_frame", "debug-frames", "Switch stack frame")
+	DapRestart   = commandAction("dap_restart", "debug-restart", "Restart debugging session")
 	DapEval      = commandAction("dap_eval", "debug-eval", "Evaluate the selection")
 )

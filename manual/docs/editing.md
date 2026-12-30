@@ -217,6 +217,7 @@ A condition is an expression in the program's language, such as
 `i is {i}`, which the debugger fills in. Without an argument, either
 command takes the condition or message away.
 | `space G t` | end the session |
+| `space G r` | debug the last program again from the start (`:debug-restart`) |
 
 Where the program stops, hang opens the file at that line and marks it
 `▶`. What the program prints shows in a `[debug]` pane, as does what the

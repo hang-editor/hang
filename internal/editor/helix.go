@@ -757,6 +757,7 @@ func HelixModes() []*Mode {
 	debug.MustBind("v", DapVariables)
 	debug.MustBind("f", DapFrames)
 	debug.MustBind("e", DapEval)
+	debug.MustBind("r", DapRestart)
 	debug.MustBind("ctrl+c", EditBreakpointCondition)
 	debug.MustBind("ctrl+l", EditBreakpointLog)
 	if err := space.BindSubmap("G", debug); err != nil {
