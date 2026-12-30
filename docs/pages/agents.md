@@ -127,6 +127,14 @@ with the change beside it as a diff (or the command it would run);
 `esc` answers nothing, which the agent takes as no. Which tools need
 asking is the agent's own setting.
 
+When the agent asks you a question, as Claude Code does when it wants
+you to choose, hang asks each question in a picker of its choices, with
+what a choice means beside it. "Other…" lets you type your own answer
+instead; for a question that takes several answers, `tab` checks them
+and `enter` answers. A question to answer in words takes what you type,
+and `enter` alone skips it. `esc` declines the questions, and the agent
+goes on without your answers. The pane notes what you answered.
+
 `hang config health` lists the agents hang knows and whether they are
 installed.
 

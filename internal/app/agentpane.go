@@ -408,6 +408,20 @@ func (m *Model) agentMsgOf(msg tea.Msg) tea.Cmd {
 			return nil
 		}
 		m.agentAsk(st, msg.p, msg.reply)
+	case agentForm:
+		st = msg.st
+		if st != m.agent {
+			msg.reply <- formResult{}
+			return nil
+		}
+		m.agentFormAsk(st, msg.f, msg.reply)
+	case agentQuestion:
+		st = msg.st
+		if st != m.agent {
+			msg.q.answers <- askAnswer{choice: -1, closed: true}
+			return nil
+		}
+		m.question(msg.q)
 	}
 	if st != m.agent {
 		return nil // a stopped agent's last words
@@ -739,7 +753,11 @@ func (m *Model) stopAgent(report bool) {
 	close(st.done)
 	m.dropQuestions(func(q question) bool {
 		if q.agent == st {
-			q.reply <- -1
+			if q.answers != nil {
+				q.answers <- askAnswer{choice: -1, closed: true}
+			} else {
+				q.reply <- -1
+			}
 			return true
 		}
 		return false

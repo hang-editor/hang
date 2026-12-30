@@ -53,6 +53,11 @@ type Picker struct {
 	// are set: tab checks or unchecks the selected one and moves on,
 	// ctrl+a all that match. Checked lists them.
 	Checkable bool
+	// Unchecked starts a Checkable picker's items unchecked.
+	Unchecked bool
+	// FreeText takes what is typed as the answer: enter chooses even when
+	// nothing matches, and the program reads Query.
+	FreeText bool
 	// Tree shows the items as a tree while nothing is typed: an item's
 	// children show once it is opened with right, and left closes it or
 	// goes to its parent. A query searches every item, as a list.
@@ -88,7 +93,7 @@ func (p *Picker) SetItems(items []Item) {
 	}
 	p.checks = make([]bool, len(items))
 	for i := range p.checks {
-		p.checks[i] = true
+		p.checks[i] = !p.Unchecked
 	}
 	p.chars = make([]util.Chars, len(items))
 	for i, it := range items {
@@ -411,7 +416,7 @@ func (p *Picker) Key(k string) Outcome {
 	case "esc", "ctrl+c":
 		return Close
 	case "enter":
-		if _, ok := p.Selected(); ok {
+		if _, ok := p.Selected(); ok || p.FreeText {
 			return Choose
 		}
 	case "up", "ctrl+p", "shift+tab", "ctrl+k":

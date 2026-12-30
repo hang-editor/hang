@@ -7,6 +7,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,6 +18,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -70,7 +72,29 @@ type Host interface {
 	// Permission asks the user to choose one of a request's options;
 	// false means the user declined to choose.
 	Permission(ctx context.Context, p Permission) (id string, ok bool)
+	// Ask asks the user to fill in a form: the answers by field key,
+	// fields left out unanswered; false means the user declined.
+	Ask(ctx context.Context, f Form) (answers map[string]any, ok bool)
 }
+
+// Form is what an agent asks the user, such as Claude Code's questions
+// with choices: a message and fields, in order.
+type Form struct {
+	Message string
+	Fields  []Field
+}
+
+// Field is one answer of a form. Kind is "choice" (one of Options),
+// "choices" (any of them), "text", "number", "integer" or "bool".
+type Field struct {
+	Key, Title, Description, Kind string
+	Options                       []Choice
+	Required                      bool
+}
+
+// Choice is an option of a field: Value is the answer, Title what is
+// shown.
+type Choice struct{ Value, Title, Description string }
 
 // Permission is what an agent asks to do: a tool call, with the changes
 // it would make to files and what it would run, so the user can decide.
@@ -537,6 +561,8 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 		// Plans come as plan_update and plan_removed, with IDs, Markdown
 		// plans included.
 		ClientCapabilities: acp.ClientCapabilities{Fs: acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true}, Plan: &acp.PlanCapabilities{},
+			// Questions with choices, as forms (Claude Code's AskUserQuestion).
+			Elicitation: &acp.ElicitationCapabilities{Form: &acp.ElicitationFormCapabilities{}},
 			// Settings that are on or off come as such, not as a choice of
 			// two values.
 			Session: &acp.ClientSessionCapabilities{ConfigOptions: &acp.SessionConfigOptionsCapabilities{Boolean: &acp.BooleanConfigOptionCapabilities{}}}},
@@ -943,8 +969,142 @@ func (c *client) TerminalOutput(context.Context, acp.TerminalOutputRequest) (acp
 func (c *client) WaitForTerminalExit(context.Context, acp.WaitForTerminalExitRequest) (acp.WaitForTerminalExitResponse, error) {
 	return acp.WaitForTerminalExitResponse{}, acp.NewMethodNotFound(acp.ClientMethodTerminalWaitForExit)
 }
-func (c *client) CreateElicitation(context.Context, acp.CreateElicitationRequest) (acp.CreateElicitationResponse, error) {
-	return acp.CreateElicitationResponse{}, acp.NewMethodNotFound(acp.ClientMethodElicitationCreate)
+
+// CreateElicitation asks the user to fill in a form. hang announces
+// forms only, not URLs to open.
+func (c *client) CreateElicitation(ctx context.Context, r acp.CreateElicitationRequest) (acp.CreateElicitationResponse, error) {
+	if r.Form == nil {
+		return acp.CreateElicitationResponse{}, acp.NewInvalidParams("hang answers forms only")
+	}
+	f := formOf(r.Form)
+	answers, ok := c.host.Ask(ctx, f)
+	if ctx.Err() != nil {
+		return acp.CreateElicitationResponse{Cancel: &acp.CreateElicitationCancel{Action: "cancel"}}, nil
+	}
+	if !ok {
+		return acp.CreateElicitationResponse{Decline: &acp.CreateElicitationDecline{Action: "decline"}}, nil
+	}
+	content := map[string]acp.ElicitationContentValue{}
+	for k, v := range answers {
+		var cv acp.ElicitationContentValue
+		switch v := v.(type) {
+		case string:
+			s := acp.ElicitationContentValueString(v)
+			cv.String = &s
+		case bool:
+			b := acp.ElicitationContentValueBoolean(v)
+			cv.Boolean = &b
+		case int64:
+			i := acp.ElicitationContentValueInteger(v)
+			cv.Integer = &i
+		case float64:
+			n := acp.ElicitationContentValueNumber(v)
+			cv.Number = &n
+		case []string:
+			a := acp.ElicitationContentValueStringArray(v)
+			cv.StringArray = &a
+		default:
+			continue
+		}
+		content[k] = cv
+	}
+	return acp.CreateElicitationResponse{Accept: &acp.CreateElicitationAccept{Action: "accept", Content: content}}, nil
+}
+
+// formOf reads a form's schema. Its properties come as a map, so their
+// order is lost: they are sorted by key with numbers in them compared as
+// numbers, which keeps question_2 before question_10.
+func formOf(r *acp.CreateElicitationForm) Form {
+	f := Form{Message: r.Message}
+	keys := make([]string, 0, len(r.RequestedSchema.Properties))
+	for k := range r.RequestedSchema.Properties {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, naturalCompare)
+	val := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+	options := func(os []acp.EnumOption) []Choice {
+		var out []Choice
+		for _, o := range os {
+			out = append(out, Choice{Value: o.Const, Title: o.Title, Description: val(o.Description)})
+		}
+		return out
+	}
+	plain := func(vs []string) []Choice {
+		var out []Choice
+		for _, v := range vs {
+			out = append(out, Choice{Value: v, Title: v})
+		}
+		return out
+	}
+	for _, k := range keys {
+		p := r.RequestedSchema.Properties[k]
+		fd := Field{Key: k, Required: slices.Contains(r.RequestedSchema.Required, k)}
+		switch {
+		case p.String != nil:
+			fd.Title, fd.Description, fd.Kind = val(p.String.Title), val(p.String.Description), "text"
+			if fd.Options = append(options(p.String.OneOf), plain(p.String.Enum)...); len(fd.Options) > 0 {
+				fd.Kind = "choice"
+			}
+		case p.Array != nil:
+			fd.Title, fd.Description, fd.Kind = val(p.Array.Title), val(p.Array.Description), "choices"
+			switch it := p.Array.Items; {
+			case it.Titled != nil:
+				fd.Options = options(it.Titled.AnyOf)
+			case it.String != nil:
+				fd.Options = plain(it.String.Enum)
+			}
+		case p.Boolean != nil:
+			fd.Title, fd.Description, fd.Kind = val(p.Boolean.Title), val(p.Boolean.Description), "bool"
+		case p.Number != nil:
+			fd.Title, fd.Description, fd.Kind = val(p.Number.Title), val(p.Number.Description), "number"
+		case p.Integer != nil:
+			fd.Title, fd.Description, fd.Kind = val(p.Integer.Title), val(p.Integer.Description), "integer"
+		default:
+			continue // a kind hang does not know
+		}
+		if fd.Title == "" {
+			fd.Title = k
+		}
+		f.Fields = append(f.Fields, fd)
+	}
+	return f
+}
+
+// naturalCompare orders strings with runs of digits compared as numbers.
+func naturalCompare(a, b string) int {
+	for a != "" && b != "" {
+		da, db := digits(a), digits(b)
+		if da > 0 && db > 0 {
+			na, nb := strings.TrimLeft(a[:da], "0"), strings.TrimLeft(b[:db], "0")
+			if c := cmp.Compare(len(na), len(nb)); c != 0 {
+				return c
+			}
+			if c := strings.Compare(na, nb); c != 0 {
+				return c
+			}
+			a, b = a[da:], b[db:]
+			continue
+		}
+		if a[0] != b[0] {
+			return cmp.Compare(a[0], b[0])
+		}
+		a, b = a[1:], b[1:]
+	}
+	return cmp.Compare(len(a), len(b))
+}
+
+// digits is how many digits s starts with.
+func digits(s string) int {
+	n := 0
+	for n < len(s) && s[n] >= '0' && s[n] <= '9' {
+		n++
+	}
+	return n
 }
 func (c *client) CompleteElicitation(context.Context, acp.CompleteElicitationNotification) error {
 	return nil

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"strings"
+
 	"github.com/hang-editor/hang/internal/agent"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/ui/picker"
@@ -18,6 +20,23 @@ type question struct {
 	client  *hlsp.Client      // the server asking, if one does
 	agent   *agentState       // the agent asking, if one does
 	perm    *agent.Permission // what the agent asks to do
+	// A form's field asks with answers instead of reply: its choices may
+	// be checked (checkable) or its answer typed (freeText). notes are
+	// shown beside each action, below about.
+	checkable, freeText bool
+	about               string
+	notes               []string
+	answers             chan<- askAnswer
+}
+
+// askAnswer is the answer to a form's field: the action chosen (-1 for
+// none), those checked, and what was typed; closed says the picker was
+// closed without an answer.
+type askAnswer struct {
+	choice  int
+	checked []int
+	text    string
+	closed  bool
 }
 
 // ask queues a server's question.
@@ -40,6 +59,7 @@ func (m *Model) showAsk() {
 	text := q.title
 	m.picker, m.pickerKind = picker.New(text), "ask"
 	m.picker.Ordered = true
+	m.picker.Checkable, m.picker.Unchecked, m.picker.FreeText = q.checkable, q.checkable, q.freeText
 	items := make([]picker.Item, len(q.actions))
 	for i, a := range q.actions {
 		items[i] = picker.Item{Label: a, Value: askChoice(i)}
@@ -53,7 +73,11 @@ func (m *Model) answer(i int) {
 	if len(m.asks) == 0 {
 		return
 	}
-	m.asks[0].reply <- i
+	if a := m.asks[0].answers; a != nil {
+		a <- askAnswer{choice: i, closed: i < 0}
+	} else {
+		m.asks[0].reply <- i
+	}
 	m.asks = m.asks[1:]
 	m.message = ""
 }
@@ -76,4 +100,26 @@ func (m *Model) dropQuestions(drop func(question) bool) {
 	}
 	m.asks = keep
 	m.showAsk()
+}
+
+// answerField answers the shown question of a form's field with what the
+// picker holds.
+func (m *Model) answerField() {
+	a := askAnswer{choice: -1, text: strings.TrimSpace(m.picker.Query())}
+	if it, ok := m.picker.Selected(); ok && !m.picker.Checkable {
+		if c, ok := it.Value.(askChoice); ok {
+			a.choice = int(c)
+		}
+	}
+	if m.picker.Checkable {
+		for _, it := range m.picker.Checked() {
+			if c, ok := it.Value.(askChoice); ok {
+				a.checked = append(a.checked, int(c))
+			}
+		}
+	}
+	m.closePicker()
+	m.asks[0].answers <- a
+	m.asks = m.asks[1:]
+	m.message = ""
 }

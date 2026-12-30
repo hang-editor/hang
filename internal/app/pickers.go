@@ -254,6 +254,10 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		}
 		m.closePicker()
 	case picker.Choose:
+		if m.pickerKind == "ask" && len(m.asks) > 0 && m.asks[0].answers != nil {
+			m.answerField()
+			return nil
+		}
 		if m.pickerKind == "replace" {
 			checked := m.picker.Checked()
 			m.closePicker()

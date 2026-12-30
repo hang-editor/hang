@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -25,6 +26,16 @@ type host struct {
 	allow  bool
 	refuse error
 	asked  agent.Permission
+	// form is the form asked, answered with answers.
+	form    agent.Form
+	answers map[string]any
+}
+
+func (h *host) Ask(ctx context.Context, f agent.Form) (map[string]any, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.form = f
+	return h.answers, h.answers != nil
 }
 
 func (h *host) ReadFile(path string, line, limit int) (string, error) {
@@ -283,5 +294,45 @@ func TestPastSessions(t *testing.T) {
 			user = user || tx.User && tx.Text == "why does the parser fail?"
 			reply = reply || !tx.User && tx.Text == "It skips the last token."
 		}
+	}
+}
+
+func TestAsk(t *testing.T) {
+	h := &host{answers: map[string]any{"question_0": "Redis", "question_1": []string{"vet", "test"}}}
+	s, err := agent.Start(context.Background(), agenttest.Config(), t.TempDir(), h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	evs, _ := prompt(t, s, "ask")
+	if got := messages(evs); got != `answers {"question_0":"Redis","question_1":["vet","test"]}` {
+		t.Errorf("reply %q", got)
+	}
+	h.mu.Lock()
+	f := h.form
+	h.mu.Unlock()
+	var kinds []string
+	for _, fd := range f.Fields {
+		kinds = append(kinds, fd.Key+":"+fd.Kind+":"+fd.Title)
+	}
+	if got := strings.Join(kinds, " "); got != "question_0:choice:Cache question_0_custom:text:Other question_1:choices:Checks question_1_custom:text:Other" {
+		t.Errorf("fields %s", got)
+	}
+	if o := f.Fields[0].Options; len(o) != 2 || o[1].Value != "In memory" || o[1].Description != "no server" {
+		t.Errorf("options %+v", o)
+	}
+	h.mu.Lock()
+	h.answers = nil
+	h.mu.Unlock()
+	if evs, _ := prompt(t, s, "ask"); messages(evs) != "declined" {
+		t.Errorf("declined: %q", messages(evs))
+	}
+}
+
+func TestNaturalOrder(t *testing.T) {
+	keys := []string{"question_10", "question_2", "question_2_custom", "a", "question_1"}
+	slices.SortFunc(keys, agent.NaturalCompare)
+	if got := strings.Join(keys, " "); got != "a question_1 question_2 question_2_custom question_10" {
+		t.Errorf("order %s", got)
 	}
 }

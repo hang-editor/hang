@@ -593,3 +593,38 @@ func TestAgentPlans(t *testing.T) {
 		t.Errorf("transcript:\n%s", pane())
 	}
 }
+
+func TestAgentAsks(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	defer func() {
+		if t.Failed() && m.agent != nil {
+			t.Logf("pane:\n%s", pane())
+		}
+	}()
+	d.press(": " + keysOfText("agent ask") + " enter")
+	d.until("the first question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	if got := strings.Join(m.picker.Matches(), "|"); got != "Redis|In memory|Other…|Skip" || !strings.Contains(m.message, "(Cache): Which cache?") {
+		t.Fatalf("choices %q, message %q", got, m.message)
+	}
+	// Other…, then the typed answer.
+	d.press("down down enter")
+	d.until("the typed answer", func() bool { return m.picker != nil && m.picker.FreeText })
+	d.press(keysOfText("Postgres") + " enter")
+	d.until("the checks", func() bool { return m.picker != nil && m.picker.Checkable })
+	d.press("tab down tab enter")
+	d.until("the answers", func() bool { return strings.Contains(pane(), "answers ") && !m.agent.working })
+	if !strings.Contains(pane(), `answers {"question_0_custom":"Postgres","question_1":["vet","test"]}`) || !strings.Contains(pane(), "→ Cache: Postgres; Checks: vet, test") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+	// Closing a question declines the form.
+	d.press("space i i " + keysOfText("ask") + " enter")
+	d.until("the question again", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	d.press("esc")
+	d.until("declined", func() bool { return strings.Contains(pane(), "\ndeclined") && !m.agent.working })
+	if !strings.Contains(pane(), "→ declined") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+}

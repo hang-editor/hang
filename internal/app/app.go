@@ -728,7 +728,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.runOutput(msg)
 	case agentStarted:
 		return m.agentStartedMsg(msg)
-	case agentEventMsg, agentRead, agentWrite, agentPermission:
+	case agentEventMsg, agentRead, agentWrite, agentPermission, agentForm, agentQuestion:
 		return m.agentMsg(msg)
 	case agentSettingSet:
 		m.agentSettingSetMsg(msg)
@@ -743,6 +743,11 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case agentAnswered:
 		if msg.st == m.agent {
 			m.agentAnsweredMsg(msg)
+			return msg.st.listen()
+		}
+	case agentFormAnswered:
+		if msg.st == m.agent {
+			m.agentAppend(msg.st, "\n→ "+msg.summary, "tool")
 			return msg.st.listen()
 		}
 	case lspSymbols:

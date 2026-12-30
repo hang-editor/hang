@@ -12,6 +12,7 @@ package agenttest
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -140,6 +141,35 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted),
 			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolContent(acp.TextBlock("```console\nok  \tpkg/a\t0.1s\nFAIL\tpkg/b\t0.2s\n```"))})))
 		say(acp.UpdateAgentMessageText("tested"))
+	case len(fields) == 1 && fields[0] == "ask":
+		// Two questions as Claude Code asks them: one choice and one of
+		// several, each with its own "Other" text, then the answers back.
+		str := func(s string) *string { return &s }
+		opt := func(v, d string) acp.EnumOption { return acp.EnumOption{Const: v, Title: v, Description: str(d)} }
+		other := acp.ElicitationPropertySchema{String: &acp.ElicitationPropertySchemaString{Type: "string", Title: str("Other")}}
+		res, err := f.conn.CreateElicitation(ctx, acp.CreateElicitationRequest{Form: &acp.CreateElicitationForm{
+			Mode: "form", Message: "Please answer the following questions.",
+			Session: &acp.ElicitationSessionScope{SessionId: p.SessionId},
+			RequestedSchema: acp.ElicitationSchema{Type: "object", Properties: map[string]acp.ElicitationPropertySchema{
+				"question_0": {String: &acp.ElicitationPropertySchemaString{Type: "string", Title: str("Cache"), Description: str("Which cache?"),
+					OneOf: []acp.EnumOption{opt("Redis", "a server"), opt("In memory", "no server")}}},
+				"question_0_custom": other,
+				"question_1": {Array: &acp.ElicitationPropertySchemaArray{Type: "array", Title: str("Checks"), Description: str("Which checks?"),
+					Items: acp.MultiSelectItems{Titled: &acp.TitledMultiSelectItems{AnyOf: []acp.EnumOption{opt("vet", ""), opt("lint", ""), opt("test", "")}}}}},
+				"question_1_custom": other,
+			}},
+		}})
+		switch {
+		case err != nil:
+			say(acp.UpdateAgentMessageText("no answers: " + err.Error()))
+		case res.Accept != nil:
+			b, _ := json.Marshal(res.Accept.Content)
+			say(acp.UpdateAgentMessageText("answers " + string(b)))
+		case res.Decline != nil:
+			say(acp.UpdateAgentMessageText("declined"))
+		default:
+			say(acp.UpdateAgentMessageText("cancelled"))
+		}
 	case len(fields) == 1 && fields[0] == "plans":
 		// A checklist ticked off, a plan in Markdown, the checklist done.
 		items := func(first acp.PlanEntryStatus) acp.SessionUpdate {

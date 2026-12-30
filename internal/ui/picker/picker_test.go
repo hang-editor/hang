@@ -204,3 +204,25 @@ func TestQueryCursor(t *testing.T) {
 		t.Errorf("cursor column %d", col)
 	}
 }
+
+func TestFreeTextAndUnchecked(t *testing.T) {
+	p := New("answer")
+	p.FreeText = true
+	p.SetItems([]Item{{Label: "Skip"}})
+	for _, k := range []string{"r", "e", "d"} {
+		p.Key(k)
+	}
+	if p.Key("enter") != Choose || p.Query() != "red" {
+		t.Errorf("free text: query %q", p.Query())
+	}
+	c := New("pick")
+	c.Checkable, c.Unchecked = true, true
+	c.SetItems([]Item{{Label: "a"}, {Label: "b"}})
+	if len(c.Checked()) != 0 {
+		t.Errorf("checked %v", c.Checked())
+	}
+	c.Key("tab")
+	if got := c.Checked(); len(got) != 1 || got[0].Label != "a" {
+		t.Errorf("checked %v", got)
+	}
+}

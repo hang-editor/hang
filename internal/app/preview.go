@@ -83,10 +83,21 @@ func (m *Model) previewOf(v any) *preview {
 	case unresolvedSymbol:
 		path = hlsp.Path(v.sym.Location.URI)
 	case askChoice:
-		if len(m.asks) > 0 && m.asks[0].perm != nil {
-			return permissionPreview(m.asks[0].perm)
+		if len(m.asks) == 0 {
+			return nil
 		}
-		return nil
+		q := m.asks[0]
+		if q.perm != nil {
+			return permissionPreview(q.perm)
+		}
+		if q.about == "" && (int(v) >= len(q.notes) || q.notes[v] == "") {
+			return nil
+		}
+		lines := strings.Split(q.about, "\n")
+		if int(v) < len(q.notes) && q.notes[v] != "" {
+			lines = append(lines, "", q.notes[v])
+		}
+		return &preview{title: "question", lines: lines, line: -1}
 	case *buffer:
 		return bufferPreview(v, v.ed.Text().ByteToLine(v.ed.Selection().PrimaryRange().Head))
 	case jumpItem:
