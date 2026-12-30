@@ -302,6 +302,7 @@ func (m *Model) Close() {
 	m.stopJob(false)
 	m.stopPluginWork()
 	m.closeDebug()
+	m.closeMCP()
 	for _, b := range m.bufs {
 		if b.term != nil {
 			b.term.stop()

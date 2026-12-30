@@ -113,6 +113,8 @@ type Model struct {
 	lastDebug *lastDebug
 	// configDebuggers are the debuggers the config adds.
 	configDebuggers []Debugger
+	// mcp is the server agents reach hang through, when listening.
+	mcp *mcpServer
 	// debugTests are the config's test launch arguments, by debugger.
 	debugTests map[string]map[string]any
 	// exceptionChoice are the exception filters :debug-exceptions chose,
@@ -354,6 +356,9 @@ type Options struct {
 	// Theme names the built-in theme to start with; empty is
 	// DefaultTheme.
 	Theme string
+	// MCPSocket is the Unix socket hang listens on for agents (`hang
+	// mcp` connects to it); empty listens on none.
+	MCPSocket string
 }
 
 // Open loads files into a new model, showing the first. A missing file
@@ -536,7 +541,7 @@ func (m *Model) Init() tea.Cmd {
 		m.startPicker = false
 		pick = m.openPicker("files")
 	}
-	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.tickDisk(), m.attachServers(), pick)
+	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.tickDisk(), m.attachServers(), m.startMCP(), pick)
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -702,6 +707,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.debugEvent(msg)
 	case debugStopped:
 		return m.debugStopped(msg)
+	case mcpCall:
+		return m.mcpCalled(msg)
 	case debugTerminalStarted:
 		return m.debugTerminalShown(msg)
 	case debugWatched:
