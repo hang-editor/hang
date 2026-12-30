@@ -158,6 +158,10 @@ func (f *fake) handle(req *dap.Message) bool {
 		if test, ok := args["test"].(string); ok {
 			f.event("output", dap.OutputEvent{Category: "console", Output: "testing " + test + "\n"})
 		}
+		// The program's arguments, folder and environment, as lldb-dap takes them.
+		if argv, ok := args["args"].([]any); ok {
+			f.event("output", dap.OutputEvent{Category: "console", Output: fmt.Sprintf("args %v cwd %v env %v\n", argv, args["cwd"], args["env"])})
+		}
 		// "terminal": the arguments to run in the client's terminal.
 		if argv, ok := args["terminal"].([]any); ok {
 			body, _ := json.Marshal(map[string]any{"kind": "integrated", "title": "fake program", "cwd": filepath.Dir(program),

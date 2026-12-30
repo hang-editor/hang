@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -347,5 +349,61 @@ func TestShowReferencesLens(t *testing.T) {
 	d.press("down enter")
 	if r := m.b.ed.Selection().PrimaryRange(); m.b.ed.Text().ByteToLine(r.Cursor(m.b.ed.Text())) != 2 {
 		t.Errorf("cursor on line %d", m.b.ed.Text().ByteToLine(r.Cursor(m.b.ed.Text())))
+	}
+}
+
+// rust-analyzer's debug lens builds with cargo, without running, then
+// debugs the program cargo built.
+func TestDebugRunnable(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		"lib.rs":   "fn one\n",
+		"prog.bin": "a\nb\nc\n",
+		// A cargo that reports what it was asked and the program it built.
+		"cargo.sh": "#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/asked\"\n" +
+			"echo '{\"reason\":\"compiler-artifact\",\"executable\":null}'\n" +
+			"echo '{\"reason\":\"compiler-artifact\",\"executable\":\"'\"$(dirname \"$0\")\"'/prog.bin\"}'\n" +
+			"echo '{\"reason\":\"build-finished\",\"success\":true}'\n",
+	})
+	cargo := filepath.Join(dir, "cargo.sh")
+	if err := os.Chmod(cargo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dbg := fakeDebugger()
+	dbg.Files = []string{".rs"}
+	m, err := Open([]string{filepath.Join(dir, "lib.rs")}, Options{Debuggers: []Debugger{dbg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 80, 20)
+	runnable, _ := json.Marshal(map[string]any{"label": "test one", "kind": "cargo", "args": map[string]any{
+		"overrideCargo": cargo, "cwd": dir, "environment": map[string]string{"FAKE_RUN": "yes"},
+		"cargoArgs": []string{"test", "--package", "x"}, "executableArgs": []string{"one", "--exact"}}})
+	d.run(m.executeCommand(nil, hlsp.Command{Command: "rust-analyzer.debugSingle", Arguments: []json.RawMessage{runnable}}))
+	d.until("the program's arguments", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "args [one --exact] cwd "+dir+" env [FAKE_RUN=yes]") {
+				return true
+			}
+		}
+		return false
+	})
+	asked, _ := os.ReadFile(filepath.Join(dir, "asked"))
+	if got := strings.TrimSpace(string(asked)); got != "test --package x --no-run --message-format=json" {
+		t.Errorf("cargo was asked %q", got)
+	}
+	if m.lastDebug == nil || m.lastDebug.program != filepath.Join(dir, "prog.bin") {
+		t.Errorf("debugged %+v", m.lastDebug)
+	}
+}
+
+func TestCargoExecutable(t *testing.T) {
+	two := "{\"reason\":\"compiler-artifact\",\"executable\":\"/t/a\"}\n{\"reason\":\"compiler-artifact\",\"executable\":\"/t/b\"}\n"
+	if _, err := cargoExecutable([]byte(two)); err == nil || !strings.Contains(err.Error(), "2 programs (a, b)") {
+		t.Errorf("two: %v", err)
+	}
+	if _, err := cargoExecutable([]byte("{\"reason\":\"build-finished\"}\n")); err == nil {
+		t.Error("none: no error")
 	}
 }
