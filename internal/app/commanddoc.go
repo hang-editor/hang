@@ -102,6 +102,7 @@ var commandDocs = []commandGroup{
 		{[]string{"debug-watch"}, "[expression]", "Watch an expression: it is evaluated at every stop, in the chosen frame, and shown in the [watches] pane. Without one, evaluate the watches again."},
 		{[]string{"debug-unwatch"}, "[expression]", "Stop watching an expression, or every one."},
 		{[]string{"debug-exceptions"}, "[filter…|all|none]", "Say which exceptions the program stops at; with filters (as the debugger names them), all or none, stop at those, in later sessions too."},
+		{[]string{"debug-test"}, "[name]", "Debug one test, the one named or the test function around the cursor, with the debugger of the file shown, if it can run single tests (Delve can)."},
 		{[]string{"debug-breakpoints"}, "", "Pick a breakpoint of the open files, with what it waits for, and go to its line."},
 		{[]string{"debug-threads"}, "", "Pick a thread of the stopped program to show; steps, continue and :debug-frames then act on it."},
 		{[]string{"debug-hits"}, "[count]", "Make the breakpoint on each cursor's line, set where there is none, stop only at the hits given, as the debugger reads them (\"3\", \">= 3\"); without a count, at every hit."},

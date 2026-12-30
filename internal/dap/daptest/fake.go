@@ -155,6 +155,9 @@ func (f *fake) handle(req *dap.Message) bool {
 		f.lines = strings.Count(string(data), "\n")
 		f.stopOnEntry, _ = args["stopOnEntry"].(bool)
 		f.reply(req, nil, "")
+		if test, ok := args["test"].(string); ok {
+			f.event("output", dap.OutputEvent{Category: "console", Output: "testing " + test + "\n"})
+		}
 		// "terminal": the arguments to run in the client's terminal.
 		if argv, ok := args["terminal"].([]any); ok {
 			body, _ := json.Marshal(map[string]any{"kind": "integrated", "title": "fake program", "cwd": filepath.Dir(program),

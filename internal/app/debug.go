@@ -31,6 +31,10 @@ type Debugger struct {
 	// NeedsProgram says the program is a built one that :debug-start must
 	// name, not the source file shown.
 	NeedsProgram bool
+	// TestLaunch, when set, are the launch arguments :debug-test sends to
+	// run one test, {test} being its name; without them the debugger
+	// cannot run single tests.
+	TestLaunch map[string]any
 }
 
 // DefaultDebuggers are the debuggers hang knows, used when installed:
@@ -38,7 +42,8 @@ type Debugger struct {
 func DefaultDebuggers() []Debugger {
 	return []Debugger{
 		{Config: dap.Config{Name: "dlv", Command: []string{"dlv", "dap"}, PortArg: "-l 127.0.0.1:{}"},
-			Files: []string{".go"}, Launch: map[string]any{"mode": "debug", "program": "{dir}"}},
+			Files: []string{".go"}, Launch: map[string]any{"mode": "debug", "program": "{dir}"},
+			TestLaunch: map[string]any{"mode": "test", "program": "{dir}", "args": []any{"-test.run", "^{test}$"}}},
 		{Config: dap.Config{Name: "lldb-dap", Command: []string{"lldb-dap"}},
 			Files:  []string{".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".zig", ".swift"},
 			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true},
@@ -136,19 +141,25 @@ func (m *Model) debuggerFor(path string) (Debugger, bool) {
 
 // fillLaunch puts the program's path into a launch template.
 func fillLaunch(v any, file string) any {
+	return fillStrings(v, strings.NewReplacer("{file}", file, "{dir}", filepath.Dir(file)))
+}
+
+// fillStrings replaces the placeholders in the strings of launch
+// arguments.
+func fillStrings(v any, r *strings.Replacer) any {
 	switch v := v.(type) {
 	case string:
-		return strings.NewReplacer("{file}", file, "{dir}", filepath.Dir(file)).Replace(v)
+		return r.Replace(v)
 	case map[string]any:
 		out := make(map[string]any, len(v))
 		for k, e := range v {
-			out[k] = fillLaunch(e, file)
+			out[k] = fillStrings(e, r)
 		}
 		return out
 	case []any:
 		out := make([]any, len(v))
 		for i, e := range v {
-			out[i] = fillLaunch(e, file)
+			out[i] = fillStrings(e, r)
 		}
 		return out
 	}
@@ -224,9 +235,43 @@ func breakpointSays(b editor.Breakpoint) string {
 // debugStart is :debug-start: it launches the program (the shown file
 // unless named) with the debugger of its kind, the breakpoints set.
 func (m *Model) debugStart(arg string) tea.Cmd {
+	d, abs, ok := m.debuggerToStart(arg)
+	if !ok {
+		return nil
+	}
+	return m.launchDebug(d, abs)
+}
+
+// debugTest is :debug-test: it debugs one test, the one named or the
+// test function around the cursor, with the debugger of the file shown.
+func (m *Model) debugTest(name string) tea.Cmd {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		t := m.b.ed.Text()
+		var ok bool
+		if name, ok = m.b.ed.TestAt(m.b.ed.Selection().PrimaryRange().Cursor(t)); !ok {
+			m.fail("no test around the cursor; :debug-test TestName names one")
+			return nil
+		}
+	}
+	d, abs, ok := m.debuggerToStart("")
+	if !ok {
+		return nil
+	}
+	if d.TestLaunch == nil {
+		m.fail(d.Name + " cannot run a single test")
+		return nil
+	}
+	d.Launch = fillStrings(d.TestLaunch, strings.NewReplacer("{test}", name)).(map[string]any)
+	return m.launchDebug(d, abs)
+}
+
+// debuggerToStart finds the debugger for :debug-start's program (the
+// file shown unless named) and checks it can start.
+func (m *Model) debuggerToStart(arg string) (Debugger, string, bool) {
 	if m.debug != nil || m.debugStarting != nil {
 		m.fail("a debug session is running; :debug-stop ends it")
-		return nil
+		return Debugger{}, "", false
 	}
 	// The debugger of the program named, else of the file shown.
 	d, ok := m.debuggerFor(arg)
@@ -239,16 +284,16 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 			name = filepath.Base(arg)
 		}
 		m.fail("no debugger for " + name + " files")
-		return nil
+		return Debugger{}, "", false
 	}
 	if _, err := exec.LookPath(d.Command[0]); err != nil {
 		m.fail(d.Command[0] + " is not installed; it debugs " + strings.Join(d.Files, " ") + " files")
-		return nil
+		return Debugger{}, "", false
 	}
 	program := arg
 	if program == "" && d.NeedsProgram {
 		m.fail(d.Name + " debugs a built program: :debug-start path/to/program")
-		return nil
+		return Debugger{}, "", false
 	}
 	if program == "" {
 		program = m.b.path
@@ -256,9 +301,9 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 	abs, err := filepath.Abs(program)
 	if err != nil {
 		m.fail(err.Error())
-		return nil
+		return Debugger{}, "", false
 	}
-	return m.launchDebug(d, abs)
+	return d, abs, true
 }
 
 // debugRestart is :debug-restart: the last program debugged starts again

@@ -216,6 +216,7 @@ Helix:
 | `space G v` | the variables where it stopped, as a tree: `right` or `enter` opens a structured value |
 | `space G f` | the stack: choosing a frame shows its line, and `space G v` then lists its variables |
 | `space G s` | the threads: choosing one shows where it is, and the steps, continue and `space G f` then act on it |
+| `space G T` | debug the test function around the cursor (`:debug-test Name` names one), with Delve for Go; needs the language server's symbols to find the test |
 | `space G B` | the breakpoints of the open files, with their conditions, messages and hit counts: choosing one goes to its line |
 | `space G e` | evaluate the selected text in that frame (`:debug-eval [expression]`) |
 | `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |

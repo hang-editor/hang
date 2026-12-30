@@ -566,3 +566,51 @@ func TestDebugBreakpointsPicker(t *testing.T) {
 		t.Errorf("at %s line %d", m.b.path, line)
 	}
 }
+
+func TestDebugTest(t *testing.T) {
+	src := "func TestOne\n  body\nfunc helper\n  x\n"
+	dir := writeFiles(t, map[string]string{"main.prog": src})
+	dbg := fakeDebugger()
+	dbg.TestLaunch = map[string]any{"program": "{file}", "test": "{test}"}
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{dbg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 12)
+	helper := strings.Index(src, "func helper")
+	m.b.ed.SetSymbols(m.b.ed.Version(), []editor.SymbolSpan{
+		{Kind: "function", Name: "TestOne", From: 0, To: helper, NameEnd: 12},
+		{Kind: "function", Name: "helper", From: helper, To: len(src), NameEnd: helper + 11},
+	})
+	debugText := func() string {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" {
+				return b.ed.Text().String()
+			}
+		}
+		return ""
+	}
+	// Not in a test.
+	d.press("j j space G T")
+	if !m.isError || m.message != "no test around the cursor; :debug-test TestName names one" {
+		t.Fatalf("outside a test: %q", m.message)
+	}
+	d.press("g g j space G T")
+	d.until("the test launched", func() bool { return strings.Contains(debugText(), "testing TestOne") })
+	d.until("ended", func() bool { return m.debug == nil && m.debugStarting == nil })
+	// A name given; restarting debugs the same test.
+	d.press(": " + keysOfText("debug-test TestTwo") + " enter")
+	d.until("named", func() bool { return strings.Contains(debugText(), "testing TestTwo") })
+	d.until("ended", func() bool { return m.debug == nil && m.debugStarting == nil })
+	if m.lastDebug == nil || m.lastDebug.d.Launch["test"] != "TestTwo" {
+		t.Errorf("restart would launch %+v", m.lastDebug)
+	}
+	// A debugger that cannot run single tests says so.
+	m.opts.Debuggers = []Debugger{fakeDebugger()}
+	cmdline(m, "debug-test TestOne")
+	if !m.isError || m.message != "fake cannot run a single test" {
+		t.Errorf("without TestLaunch: %q", m.message)
+	}
+}

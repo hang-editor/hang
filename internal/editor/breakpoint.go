@@ -188,5 +188,6 @@ var (
 	DapRestart   = commandAction("dap_restart", "debug-restart", "Restart debugging session")
 	DapEval      = commandAction("dap_eval", "debug-eval", "Evaluate the selection")
 	// DapBreakpoints is hang's: Helix has no list of breakpoints.
+	DapTest        = commandAction("dap_test", "debug-test", "Debug the test around the cursor")
 	DapBreakpoints = commandAction("dap_breakpoints", "debug-breakpoints", "List the breakpoints in open files")
 )

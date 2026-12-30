@@ -167,6 +167,8 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 	case "debug-breakpoints":
 		m.debugBreakpointsPicker()
 		return nil, true
+	case "debug-test":
+		return m.debugTest(arg), true
 	case "debug-threads":
 		return m.debugThreadsPicker(), true
 	case "debug-restart":

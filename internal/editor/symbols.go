@@ -167,3 +167,15 @@ var (
 	GotoNextTest     = symbolJump("goto_next_test", "Goto next test", "test", true)
 	GotoPrevTest     = symbolJump("goto_prev_test", "Goto previous test", "test", false)
 )
+
+// TestAt names the innermost test function around pos, from the
+// document symbols.
+func (e *Editor) TestAt(pos int) (string, bool) {
+	name, size := "", -1
+	for _, s := range e.Symbols() {
+		if s.isTest() && s.From <= pos && pos < s.To && (size < 0 || s.To-s.From < size) {
+			name, size = s.Name, s.To-s.From
+		}
+	}
+	return name, size >= 0
+}
