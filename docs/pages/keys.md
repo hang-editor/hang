@@ -387,6 +387,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space i m` | `agent_mode` | Pick the coding agent's mode |
 | `space i /` | `agent_commands` | Pick one of the coding agent's slash commands |
 | `space i h` | `agent_sessions` | Continue an earlier session of the coding agent |
+| `space i ,` | `agent_set` | Change a setting of the coding agent, such as its model |
 | `space i c` | `agent_cancel` | Stop the coding agent's prompt |
 | `space i q` | `agent_stop` | Stop the coding agent |
 

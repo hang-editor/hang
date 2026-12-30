@@ -354,6 +354,15 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:
 			m.answer(int(v))
+		case agentSettingItem:
+			m.closePicker()
+			return m.agentSet(string(v))
+		case agentValueItem:
+			m.closePicker()
+			if m.agent != nil && m.agent.sess != nil {
+				return m.setAgentSetting(m.agent, v.setting, v.value)
+			}
+			return nil
 		case agentPastItem:
 			m.closePicker()
 			return m.loadAgentSession(agent.Past(v))

@@ -784,6 +784,7 @@ func HelixModes() []*Mode {
 	agentMenu.MustBind("m", AgentMode)
 	agentMenu.MustBind("/", AgentCommands)
 	agentMenu.MustBind("h", AgentSessions)
+	agentMenu.MustBind(",", AgentSet)
 	agentMenu.MustBind("c", AgentCancel)
 	agentMenu.MustBind("q", AgentStop)
 	if err := space.BindSubmap("i", agentMenu); err != nil {

@@ -215,6 +215,110 @@ type Session struct {
 	// canLoad and canList are whether the agent loads earlier sessions
 	// and lists them.
 	canLoad, canList bool
+	// settings are the session's settings, guarded by mu.
+	settings []Setting
+}
+
+// Setting is a setting of the session the agent offers, as the model it
+// uses: a choice of Values, or on or off when Bool.
+type Setting struct {
+	ID, Name, Description string
+	// Category is what it sets, when the agent says: model, mode,
+	// thought_level, ...
+	Category string
+	// Current is the value's id; "true" or "false" when Bool.
+	Current string
+	Values  []Value
+	Bool    bool
+}
+
+// Value is one choice of a Setting.
+type Value struct{ ID, Name, Description string }
+
+// SettingsChanged says the session's settings (Session.Settings) changed.
+type SettingsChanged struct{}
+
+func (SettingsChanged) event() {}
+
+// Settings are the session's settings the agent offers.
+func (s *Session) Settings() []Setting {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.settings
+}
+
+// Set sets one of the session's settings to the value of an id,
+// "true" or "false" for one that is on or off.
+func (s *Session) Set(ctx context.Context, id, value string) error {
+	var req acp.SetSessionConfigOptionRequest
+	var isBool bool
+	for _, o := range s.Settings() {
+		if o.ID == id {
+			isBool = o.Bool
+		}
+	}
+	if isBool {
+		req.Boolean = &acp.SetSessionConfigOptionBoolean{SessionId: s.id, ConfigId: acp.SessionConfigId(id), Type: "boolean", Value: value == "true"}
+	} else {
+		req.ValueId = &acp.SetSessionConfigOptionValueId{SessionId: s.id, ConfigId: acp.SessionConfigId(id), Value: acp.SessionConfigValueId(value)}
+	}
+	res, err := s.conn.SetSessionConfigOption(ctx, req)
+	if err != nil {
+		return fmt.Errorf("%s did not change %s: %w", s.Agent, id, err)
+	}
+	s.setSettings(res.ConfigOptions)
+	return nil
+}
+
+// setSettings takes the settings the agent sent, if it sent any.
+func (s *Session) setSettings(cos []acp.SessionConfigOption) {
+	if cos == nil {
+		return
+	}
+	var out []Setting
+	for _, co := range cos {
+		switch {
+		case co.Select != nil:
+			c := co.Select
+			o := Setting{ID: string(c.Id), Name: c.Name, Current: string(c.CurrentValue)}
+			if c.Description != nil {
+				o.Description = *c.Description
+			}
+			if c.Category != nil {
+				o.Category = fmt.Sprint(*c.Category)
+			}
+			var choices []acp.SessionConfigSelectOption
+			if c.Options.Ungrouped != nil {
+				choices = *c.Options.Ungrouped
+			}
+			if c.Options.Grouped != nil {
+				for _, g := range *c.Options.Grouped {
+					choices = append(choices, g.Options...)
+				}
+			}
+			for _, ch := range choices {
+				v := Value{ID: string(ch.Value), Name: ch.Name}
+				if ch.Description != nil {
+					v.Description = *ch.Description
+				}
+				o.Values = append(o.Values, v)
+			}
+			out = append(out, o)
+		case co.Boolean != nil:
+			c := co.Boolean
+			o := Setting{ID: string(c.Id), Name: c.Name, Bool: true, Current: fmt.Sprint(c.CurrentValue)}
+			if c.Description != nil {
+				o.Description = *c.Description
+			}
+			if c.Category != nil {
+				o.Category = fmt.Sprint(*c.Category)
+			}
+			out = append(out, o)
+		}
+	}
+	s.mu.Lock()
+	s.settings = out
+	s.mu.Unlock()
 }
 
 // Past is an earlier session of the agent's, in the same folder.
@@ -284,6 +388,7 @@ func (s *Session) load(ctx context.Context, id string) error {
 	}
 	s.id = acp.SessionId(id)
 	s.setModes(res.Modes)
+	s.setSettings(res.ConfigOptions)
 	return nil
 }
 
@@ -443,6 +548,7 @@ func (s *Session) open(ctx context.Context) error {
 	}
 	s.id = sess.SessionId
 	s.setModes(sess.Modes)
+	s.setSettings(sess.ConfigOptions)
 	return nil
 }
 
@@ -742,6 +848,9 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 		c.s.commands = cmds
 		c.s.mu.Unlock()
 		c.s.events <- CommandsChanged{}
+	case u.ConfigOptionUpdate != nil:
+		c.s.setSettings(u.ConfigOptionUpdate.ConfigOptions)
+		c.s.events <- SettingsChanged{}
 	case u.CurrentModeUpdate != nil:
 		id := string(u.CurrentModeUpdate.CurrentModeId)
 		c.s.mu.Lock()

@@ -1088,6 +1088,12 @@ func (m *Model) agentMode(arg string) tea.Cmd {
 	}
 	modes, current := st.sess.Modes()
 	if len(modes) == 0 {
+		// Some agents, as opencode, offer their modes as a setting.
+		for _, s := range st.sess.Settings() {
+			if s.Category == "mode" {
+				return m.agentSet(strings.TrimSpace(s.ID + " " + arg))
+			}
+		}
 		m.fail(st.sess.Agent + " offers no modes")
 		return nil
 	}
@@ -1292,4 +1298,172 @@ func (m *Model) loadAgentSession(p agent.Past) tea.Cmd {
 		_ = sess.Load(ctx, p.ID) // the end comes as agent.Loaded
 		return nil
 	}
+}
+
+// agentSettingItem is a setting in :agent-set's picker; agentValueItem
+// one of its values.
+type (
+	agentSettingItem string
+	agentValueItem   struct{ setting, value string }
+)
+
+// agentSettingSet says a setting changed, or why not.
+type agentSettingSet struct {
+	st             *agentState
+	setting, value string
+	err            error
+}
+
+// valueName is the name of a setting's value, else the value.
+func valueName(s agent.Setting, value string) string {
+	if s.Bool {
+		if value == "true" {
+			return "on"
+		}
+		return "off"
+	}
+	for _, v := range s.Values {
+		if v.ID == value {
+			return v.Name
+		}
+	}
+	return value
+}
+
+// boolValues are the values of an on/off setting.
+var boolValues = []agent.Value{{ID: "true", Name: "on"}, {ID: "false", Name: "off"}}
+
+// agentSet is :agent-set [setting [value]]: it changes one of the
+// session's settings, as the model the agent uses; without a value it
+// lists the setting's values, without a setting the settings.
+func (m *Model) agentSet(arg string) tea.Cmd {
+	st := m.agent
+	if st == nil || st.sess == nil || st.starting {
+		m.fail("no agent is running; :agent starts it")
+		return nil
+	}
+	settings := st.sess.Settings()
+	if len(settings) == 0 {
+		m.fail(st.sess.Agent + " offers no settings")
+		return nil
+	}
+	fields := strings.Fields(arg)
+	if len(fields) == 0 {
+		m.picker, m.pickerKind = picker.New(st.sess.Agent+" settings"), "agent_settings"
+		m.picker.Ordered = true
+		items := make([]picker.Item, len(settings))
+		for i, s := range settings {
+			label := s.Name + ": " + valueName(s, s.Current)
+			if s.Description != "" {
+				label += "  " + oneLine(s.Description)
+			}
+			items[i] = picker.Item{Label: label, Value: agentSettingItem(s.ID)}
+		}
+		m.picker.SetItems(items)
+		return nil
+	}
+	var setting *agent.Setting
+	var names []string
+	for i, s := range settings {
+		if strings.EqualFold(s.ID, fields[0]) || strings.EqualFold(s.Name, fields[0]) {
+			setting = &settings[i]
+		}
+		names = append(names, s.ID)
+	}
+	if setting == nil {
+		m.fail(fmt.Sprintf("%s has no setting %q%s; it has %s", st.sess.Agent, fields[0], didYouMean(fields[0], names), strings.Join(names, ", ")))
+		return nil
+	}
+	values := setting.Values
+	if setting.Bool {
+		values = boolValues
+	}
+	if len(fields) == 1 {
+		m.picker, m.pickerKind = picker.New(setting.Name), "agent_values"
+		m.picker.Ordered = true
+		items := make([]picker.Item, len(values))
+		for i, v := range values {
+			label := v.Name
+			if v.ID == setting.Current {
+				label += " (current)"
+			}
+			if v.Description != "" {
+				label += "  " + oneLine(v.Description)
+			}
+			items[i] = picker.Item{Label: label, Value: agentValueItem{setting.ID, v.ID}}
+		}
+		m.picker.SetItems(items)
+		return nil
+	}
+	want := strings.Join(fields[1:], " ")
+	var ids []string
+	for _, v := range values {
+		if strings.EqualFold(v.ID, want) || strings.EqualFold(v.Name, want) {
+			return m.setAgentSetting(st, setting.ID, v.ID)
+		}
+		ids = append(ids, v.ID)
+	}
+	m.fail(fmt.Sprintf("%s has no value %q%s; it is one of %s", setting.Name, want, didYouMean(want, ids), strings.Join(ids, ", ")))
+	return nil
+}
+
+// setAgentSetting asks the agent to change a setting.
+func (m *Model) setAgentSetting(st *agentState, setting, value string) tea.Cmd {
+	sess := st.sess
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		return agentSettingSet{st, setting, value, sess.Set(ctx, setting, value)}
+	}
+}
+
+func (m *Model) agentSettingSetMsg(msg agentSettingSet) {
+	st := msg.st
+	if st != m.agent {
+		return
+	}
+	if msg.err != nil {
+		m.fail(msg.err.Error())
+		return
+	}
+	for _, s := range st.sess.Settings() {
+		if s.ID == msg.setting {
+			line := s.Name + ": " + valueName(s, msg.value)
+			m.agentAppend(st, "\n"+line+"\n", "")
+			m.message = st.sess.Agent + " " + line
+			return
+		}
+	}
+}
+
+// agentSettingNames and agentValueNames complete :agent-set.
+func (m *Model) agentSettingNames() []string {
+	if m.agent == nil || m.agent.sess == nil {
+		return nil
+	}
+	var out []string
+	for _, s := range m.agent.sess.Settings() {
+		out = append(out, s.ID)
+	}
+	return out
+}
+
+func (m *Model) agentValueNames(setting string) []string {
+	if m.agent == nil || m.agent.sess == nil {
+		return nil
+	}
+	for _, s := range m.agent.sess.Settings() {
+		if strings.EqualFold(s.ID, setting) || strings.EqualFold(s.Name, setting) {
+			values := s.Values
+			if s.Bool {
+				values = boolValues
+			}
+			var out []string
+			for _, v := range values {
+				out = append(out, v.ID)
+			}
+			return out
+		}
+	}
+	return nil
 }

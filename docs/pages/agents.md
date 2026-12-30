@@ -93,6 +93,13 @@ completes them with `tab`, and `:agent-commands` (`space i /`) lists them
 with what they do; picking one starts an `:agent` prompt with it, for
 you to add the rest.
 
+Agents have settings for the session, such as Claude Code's model,
+effort and fast mode, or opencode's model: `:agent-set model sonnet`
+changes one (`tab` completes settings and values), `:agent-set model`
+lists the values to pick one, and `:agent-set` alone (`space i ,`) lists
+the settings. An agent that offers its modes as a setting, as opencode
+does, gets them from `:agent-mode` too.
+
 A conversation goes on after hang quits: `:agent-sessions` (`space i h`)
 lists the agent's earlier sessions in this folder, the newest first,
 and picking one continues it in the pane, the agent telling its
@@ -101,7 +108,7 @@ conversation again. Claude Code and opencode keep them.
 The agent's keys are under `space i`: `space i i` writes a prompt,
 `space i s` one that takes the selections along, `space i o` shows the
 pane, `space i p` picks the agent, `space i m` its mode, `space i /` a slash
-command, `space i h` an earlier session, `space i c` stops
+command, `space i h` an earlier session, `space i ,` a setting, `space i c` stops
 the prompt and
 `space i q` the agent.
 

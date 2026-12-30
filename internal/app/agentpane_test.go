@@ -515,3 +515,53 @@ func TestAgentSessions(t *testing.T) {
 	d.press(": " + keysOfText("agent and now?") + " enter")
 	d.until("the answer", func() bool { return strings.Contains(pane(), "You said: and now?") })
 }
+
+func TestAgentSettings(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	cmdline(m, "agent-set")
+	if !strings.Contains(m.message, "no agent is running") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent") + " enter")
+	d.until("the agent", func() bool { return m.agent != nil && m.agent.sess != nil })
+
+	// Completion of settings, then of a setting's values.
+	if _, got := m.completeCommandLine(":", "agent-set m"); strings.Join(got, " ") != "model" {
+		t.Errorf("settings %v", got)
+	}
+	if start, got := m.completeCommandLine(":", "agent-set model l"); start != 16 || strings.Join(got, " ") != "large" {
+		t.Errorf("values %d %v", start, got)
+	}
+	if _, got := m.completeCommandLine(":", "agent-set fast "); strings.Join(got, " ") != "true false" {
+		t.Errorf("on/off values %v", got)
+	}
+
+	// By name, and wrong ones.
+	d.press(": " + keysOfText("agent-set modle large") + " enter")
+	if !strings.Contains(m.message, `no setting "modle"`) || !strings.Contains(m.message, "model") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent-set model huge") + " enter")
+	if !strings.Contains(m.message, `Model has no value "huge"`) {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent-set Model Large") + " enter")
+	d.until("the change", func() bool { return strings.Contains(pane(), "\nModel: Large\n") })
+
+	// space i , picks the setting, then its value.
+	d.press("space i ,")
+	if m.picker == nil || m.pickerKind != "agent_settings" || !strings.Contains(strings.Join(m.picker.Matches(), "|"), "Model: Large") {
+		t.Fatalf("picker %v", m.picker)
+	}
+	d.press("down enter") // Fast
+	if m.picker == nil || m.pickerKind != "agent_values" || !strings.Contains(strings.Join(m.picker.Matches(), "|"), "off (current)") {
+		t.Fatalf("values %v", m.picker)
+	}
+	d.press("enter") // on
+	d.until("fast", func() bool { return strings.Contains(pane(), "\nFast: on\n") })
+	d.press(": " + keysOfText("agent settings?") + " enter")
+	d.until("the agent's settings", func() bool { return strings.Contains(pane(), "model large, fast true") })
+}

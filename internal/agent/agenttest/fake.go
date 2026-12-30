@@ -47,6 +47,8 @@ func Main() {
 }
 
 type fake struct {
+	model    string
+	fast     bool
 	mcp      []string
 	mode     string
 	signedIn bool
@@ -105,7 +107,8 @@ func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.New
 			},
 		}}})
 	}()
-	return acp.NewSessionResponse{SessionId: "s1", Modes: &acp.SessionModeState{
+	f.model, f.fast = "standard", false
+	return acp.NewSessionResponse{SessionId: "s1", ConfigOptions: f.settings(), Modes: &acp.SessionModeState{
 		CurrentModeId:  "default",
 		AvailableModes: []acp.SessionMode{{Id: "default", Name: "Default"}, {Id: "plan", Name: "Plan", Description: &plan}},
 	}}, nil
@@ -137,6 +140,8 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted),
 			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolContent(acp.TextBlock("```console\nok  \tpkg/a\t0.1s\nFAIL\tpkg/b\t0.2s\n```"))})))
 		say(acp.UpdateAgentMessageText("tested"))
+	case len(fields) == 1 && fields[0] == "settings?":
+		say(acp.UpdateAgentMessageText(fmt.Sprintf("model %s, fast %v", f.model, f.fast)))
 	case len(fields) == 1 && fields[0] == "mcp?":
 		say(acp.UpdateAgentMessageText("mcp: " + strings.Join(f.mcp, "; ")))
 	case len(fields) == 1 && fields[0] == "mode?":
@@ -259,7 +264,27 @@ func (f *fake) ResumeSession(ctx context.Context, p acp.ResumeSessionRequest) (a
 	return acp.ResumeSessionResponse{}, nil
 }
 func (f *fake) SetSessionConfigOption(ctx context.Context, p acp.SetSessionConfigOptionRequest) (acp.SetSessionConfigOptionResponse, error) {
-	return acp.SetSessionConfigOptionResponse{}, nil
+	switch {
+	case p.ValueId != nil && p.ValueId.ConfigId == "model" && (p.ValueId.Value == "standard" || p.ValueId.Value == "large"):
+		f.model = string(p.ValueId.Value)
+	case p.Boolean != nil && p.Boolean.ConfigId == "fast":
+		f.fast = p.Boolean.Value
+	default:
+		return acp.SetSessionConfigOptionResponse{}, acp.NewInvalidParams(map[string]any{"setting": "unknown"})
+	}
+	return acp.SetSessionConfigOptionResponse{ConfigOptions: f.settings()}, nil
+}
+
+// settings are the fake's session settings: a model to choose and fast
+// on or off.
+func (f *fake) settings() []acp.SessionConfigOption {
+	big := "Slower, better"
+	model := acp.SessionConfigOptionCategory("model")
+	choices := acp.SessionConfigSelectOptionsUngrouped{{Value: "standard", Name: "Standard"}, {Value: "large", Name: "Large", Description: &big}}
+	return []acp.SessionConfigOption{
+		{Select: &acp.SessionConfigOptionSelect{Id: "model", Name: "Model", Category: &model, Type: "select", CurrentValue: acp.SessionConfigValueId(f.model), Options: acp.SessionConfigSelectOptions{Ungrouped: &choices}}},
+		{Boolean: &acp.SessionConfigOptionBoolean{Id: "fast", Name: "Fast", Type: "boolean", CurrentValue: f.fast}},
+	}
 }
 func (f *fake) SetSessionMode(ctx context.Context, p acp.SetSessionModeRequest) (acp.SetSessionModeResponse, error) {
 	if p.ModeId != "default" && p.ModeId != "plan" {
