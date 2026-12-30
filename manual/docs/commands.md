@@ -88,6 +88,18 @@ with its name when it takes arguments.
 | `:jumplist-clear` |  | Forget the focused window's jumps. |
 | `:session-restore` |  | Reopen the files open when hang last quit in this directory, as hang --restore does. |
 
+## Debugging
+
+| Command | Also | What it does |
+|---|---|---|
+| `:debug-start [program]` |  | Debug the program, the shown file unless named, with the debugger configured for its kind of file; breakpoints are set first. |
+| `:debug-continue` |  | Let the stopped program run on, to the next breakpoint. |
+| `:debug-next` |  | Run the stopped program to the next line. |
+| `:debug-step-in` |  | Step into the call on the stopped line. |
+| `:debug-step-out` |  | Run until the current function returns. |
+| `:debug-pause` |  | Stop the running program where it is. |
+| `:debug-stop` |  | End the debug session and the program. |
+
 ## Shell
 
 | Command | Also | What it does |

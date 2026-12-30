@@ -350,7 +350,14 @@ This menu stays open after a key, until `esc` or a key it does not have.
 
 | Key | Command | What it does |
 |---|---|---|
+| `space G l` | `dap_launch` | Launch debug target |
 | `space G b` | `toggle_breakpoint` | Toggle breakpoint |
+| `space G c` | `dap_continue` | Continue program execution |
+| `space G h` | `dap_pause` | Pause program execution |
+| `space G n` | `dap_next` | Step to next |
+| `space G i` | `dap_step_in` | Step in |
+| `space G o` | `dap_step_out` | Step out |
+| `space G t` | `dap_terminate` | End debug session |
 
 ### Normal `space w`
 

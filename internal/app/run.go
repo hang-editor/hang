@@ -301,6 +301,9 @@ func (m *Model) Close() {
 	_ = m.saveSession()
 	m.stopJob(false)
 	m.stopPluginWork()
+	if m.debug != nil {
+		m.endDebug("")
+	}
 	for _, b := range m.bufs {
 		if b.term != nil {
 			b.term.stop()

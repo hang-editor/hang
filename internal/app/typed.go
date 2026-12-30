@@ -148,6 +148,12 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.runCommand("write"), true
 	case "character-info":
 		m.characterInfo()
+	case "debug-start":
+		return m.debugStart(arg), true
+	case "debug-continue", "debug-next", "debug-step-in", "debug-step-out", "debug-pause":
+		return m.debugControl(name), true
+	case "debug-stop":
+		m.debugStop()
 	case "session-restore":
 		if err := m.restoreSession(); err != nil {
 			m.fail(err.Error())

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
 	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
 	"flag"
 	"os"
@@ -38,6 +39,7 @@ func (c *memClipboard) Write(primary bool, s string) error {
 
 func TestMain(m *testing.M) {
 	lsptest.Main() // the test binary doubles as a fake language server
+	daptest.Main() // and as a fake debug adapter
 	systemClipboard = func() editor.Clipboard { return &memClipboard{} }
 	os.Exit(m.Run())
 }

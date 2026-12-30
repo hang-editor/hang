@@ -126,11 +126,18 @@ func (c *Client) send(m *Message) error {
 // Request sends a request and waits for its response, decoding its body
 // into result when result is not nil.
 func (c *Client) Request(ctx context.Context, command string, args, result any) error {
+	return c.Send(ctx, command, args, result)()
+}
+
+// Send sends a request at once and returns a function that waits for its
+// response, for requests whose answer comes after later requests (launch
+// is answered after configurationDone by some adapters).
+func (c *Client) Send(ctx context.Context, command string, args, result any) func() error {
 	var raw json.RawMessage
 	if args != nil {
 		data, err := json.Marshal(args)
 		if err != nil {
-			return err
+			return func() error { return err }
 		}
 		raw = data
 	}
@@ -138,7 +145,7 @@ func (c *Client) Request(ctx context.Context, command string, args, result any) 
 	c.mu.Lock()
 	if c.exited {
 		c.mu.Unlock()
-		return fmt.Errorf("%s: debug adapter %s exited", command, c.cfg.Name)
+		return func() error { return fmt.Errorf("%s: debug adapter %s exited", command, c.cfg.Name) }
 	}
 	c.seq++
 	m := &Message{Seq: c.seq, Type: "request", Command: command, Arguments: raw}
@@ -146,28 +153,30 @@ func (c *Client) Request(ctx context.Context, command string, args, result any) 
 	err := WriteMessage(c.w, m)
 	c.mu.Unlock()
 	if err != nil {
-		return fmt.Errorf("%s: %w", command, err)
+		return func() error { return fmt.Errorf("%s: %w", command, err) }
 	}
-	select {
-	case resp, ok := <-ch:
-		if !ok {
-			return fmt.Errorf("%s: debug adapter %s exited", command, c.cfg.Name)
-		}
-		if !resp.Success {
-			if resp.Message == "" {
-				resp.Message = "failed"
+	return func() error {
+		select {
+		case resp, ok := <-ch:
+			if !ok {
+				return fmt.Errorf("%s: debug adapter %s exited", command, c.cfg.Name)
 			}
-			return fmt.Errorf("%s: %s", command, resp.Message)
+			if !resp.Success {
+				if resp.Message == "" {
+					resp.Message = "failed"
+				}
+				return fmt.Errorf("%s: %s", command, resp.Message)
+			}
+			if result != nil && len(resp.Body) > 0 {
+				return json.Unmarshal(resp.Body, result)
+			}
+			return nil
+		case <-ctx.Done():
+			c.mu.Lock()
+			delete(c.pend, m.Seq)
+			c.mu.Unlock()
+			return fmt.Errorf("%s: %w", command, ctx.Err())
 		}
-		if result != nil && len(resp.Body) > 0 {
-			return json.Unmarshal(resp.Body, result)
-		}
-		return nil
-	case <-ctx.Done():
-		c.mu.Lock()
-		delete(c.pend, m.Seq)
-		c.mu.Unlock()
-		return fmt.Errorf("%s: %w", command, ctx.Err())
 	}
 }
 

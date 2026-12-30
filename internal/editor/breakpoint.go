@@ -66,3 +66,20 @@ var ToggleBreakpoint = &Action{Name: "toggle_breakpoint", Help: "Toggle breakpoi
 	}
 	e.tidyBreakpoints()
 }}
+
+// commandAction runs a : command line, for commands the program carries
+// out.
+func commandAction(name, line, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(CommandLine{Line: line}) }}
+}
+
+// The debug commands of Helix's debug menu, run by the program.
+var (
+	DapLaunch    = commandAction("dap_launch", "debug-start", "Launch debug target")
+	DapContinue  = commandAction("dap_continue", "debug-continue", "Continue program execution")
+	DapPause     = commandAction("dap_pause", "debug-pause", "Pause program execution")
+	DapNext      = commandAction("dap_next", "debug-next", "Step to next")
+	DapStepIn    = commandAction("dap_step_in", "debug-step-in", "Step in")
+	DapStepOut   = commandAction("dap_step_out", "debug-step-out", "Step out")
+	DapTerminate = commandAction("dap_terminate", "debug-stop", "End debug session")
+)

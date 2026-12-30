@@ -186,6 +186,20 @@ Terminals need macOS, Linux or another Unix for now.
 
 ## Debugging
 
-Debugging is being built. So far, `space G b` sets a breakpoint on each
-cursor's line, or removes it, as Helix's debug menu does. A `◉` in the
-gutter marks it, and it stays with its line as you edit.
+Debugging is being built: hang drives debug adapters, the programs that
+speak the Debug Adapter Protocol, but none is set up out of the box yet,
+and the config cannot add one yet. The keys, under `space G` as in
+Helix:
+
+| Keys | What they do |
+|---|---|
+| `space G b` | set or remove a breakpoint on each cursor's line, marked `◉` |
+| `space G l` | start debugging the shown file (`:debug-start [program]`) |
+| `space G c` | continue to the next breakpoint |
+| `space G n`, `i`, `o` | step to the next line, into a call, out of the function |
+| `space G h` | pause the running program |
+| `space G t` | end the session |
+
+Where the program stops, hang opens the file at that line and marks it
+`▶`. What the program prints shows in a `[debug]` pane. Breakpoints set
+while debugging take effect at once.

@@ -105,6 +105,8 @@ type Model struct {
 	// statusLeft, statusCenter and statusRight are the status line\'s
 	// elements (the statusline options).
 	statusLeft, statusCenter, statusRight []string
+	// debug is the running debug session, or nil.
+	debug *debugSession
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
@@ -322,6 +324,8 @@ type Options struct {
 	// StateDir is where hang remembers where the cursor was in each file;
 	// "" remembers nothing.
 	StateDir string
+	// Debuggers are the debug adapters :debug-start can use.
+	Debuggers []Debugger
 	// Restore reopens the files open when hang last quit in the working
 	// directory (hang --restore).
 	Restore bool
@@ -530,7 +534,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers(), m.syncBreakpoints())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -669,6 +673,16 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.recoveryWritten(msg)
 	case baseLoaded:
 		m.baseLoaded(msg)
+	case debugStarted:
+		return m.debugStarted(msg)
+	case debugEvent:
+		return m.debugEvent(msg)
+	case debugStopped:
+		m.debugStopped(msg)
+	case debugDone:
+		if msg.err != nil {
+			m.fail("debug: " + oneLine(msg.err.Error()))
+		}
 	case diffed:
 		m.diffedResult(msg)
 	case tea.PasteMsg:

@@ -54,7 +54,7 @@ func TestSession(t *testing.T) {
 		t.Error("capabilities not kept")
 	}
 	next(t, c, "initialized")
-	if err := c.Launch(ctx, map[string]any{"program": program}); err != nil {
+	if err := c.Launch(ctx, map[string]any{"program": program})(); err != nil {
 		t.Fatal(err)
 	}
 	bps, err := c.SetBreakpoints(ctx, program, []dap.SourceBreakpoint{{Line: 3}})

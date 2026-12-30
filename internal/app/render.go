@@ -225,6 +225,9 @@ func gutterWidth(b *buffer) int {
 // diagnostics and breakpoints.
 func signColumn(b *buffer) bool { return len(b.docs) > 0 || b.ed.HasBreakpoints() }
 
+// stopSign marks the line where the debugged program stopped.
+const stopSign = "▶"
+
 // breakpointSign marks a line with a breakpoint; ● is an error's.
 const breakpointSign = "◉"
 
@@ -481,7 +484,9 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	numWidth := gw - 1
 	if signColumn(win.b) {
 		numWidth--
-		if win.b.ed.HasBreakpoint(line) {
+		if m.isStopLine(win.b, line) {
+			r.add(stopSign, &styleModified, 1)
+		} else if win.b.ed.HasBreakpoint(line) {
 			r.add(breakpointSign, &styleError, 1)
 		} else if worst != 0 {
 			sign := severityStyle(worst)

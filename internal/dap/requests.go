@@ -88,9 +88,11 @@ func (c *Client) Initialize(ctx context.Context) error {
 	}, &c.Capabilities)
 }
 
-// Launch starts the program with adapter-specific arguments.
-func (c *Client) Launch(ctx context.Context, args map[string]any) error {
-	return c.Request(ctx, "launch", args, nil)
+// Launch starts the program with adapter-specific arguments. The request
+// is sent at once; the returned function waits for the answer, which some
+// adapters give only after configurationDone.
+func (c *Client) Launch(ctx context.Context, args map[string]any) func() error {
+	return c.Send(ctx, "launch", args, nil)
 }
 
 // SetBreakpoints replaces the breakpoints in a file.

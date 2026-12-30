@@ -86,6 +86,15 @@ var commandDocs = []commandGroup{
 		{[]string{"jumplist-clear"}, "", "Forget the focused window's jumps."},
 		{[]string{"session-restore"}, "", "Reopen the files open when hang last quit in this directory, as hang --restore does."},
 	}},
+	{"Debugging", []commandDoc{
+		{[]string{"debug-start"}, "[program]", "Debug the program, the shown file unless named, with the debugger configured for its kind of file; breakpoints are set first."},
+		{[]string{"debug-continue"}, "", "Let the stopped program run on, to the next breakpoint."},
+		{[]string{"debug-next"}, "", "Run the stopped program to the next line."},
+		{[]string{"debug-step-in"}, "", "Step into the call on the stopped line."},
+		{[]string{"debug-step-out"}, "", "Run until the current function returns."},
+		{[]string{"debug-pause"}, "", "Stop the running program where it is."},
+		{[]string{"debug-stop"}, "", "End the debug session and the program."},
+	}},
 	{"Shell", []commandDoc{
 		{[]string{"pipe", "|"}, "command", "Replace the selections with what a shell command makes of them."},
 		{[]string{"pipe-to"}, "command", "Feed the selections to a shell command, ignoring what it prints."},
