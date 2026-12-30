@@ -99,6 +99,7 @@ func applyTheme(t Theme) {
 	styleBorder = fg(t.Selection)
 	styleHint = fg(t.Muted).Italic(true)
 	rulerColor = col(t.Surface)
+	cursorLineColor = col(t.StatusBg)
 	styleJumpLabel = fg(t.Pink).Bold(true)
 	styleError = fg(t.Red)
 	stylePopup = popup

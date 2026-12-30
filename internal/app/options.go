@@ -74,6 +74,7 @@ var options = map[string]option{
 	"mouse":            boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
 	"inline-blame":     boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
 	"line-number":      choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
+	"cursorline":       boolOption(func(m *Model) *bool { return &m.cursorLine }, nil),
 	"auto-pairs":       boolOption(func(m *Model) *bool { return &m.shared.AutoPairs }, nil),
 	"lsp.display-inlay-hints": boolOption(func(m *Model) *bool { return &m.inlayHints }, func(m *Model) {
 		for _, b := range m.bufs {

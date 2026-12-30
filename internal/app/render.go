@@ -35,6 +35,7 @@ var (
 	styleBorder         lipgloss.Style
 	styleHint           lipgloss.Style
 	rulerColor          color.Color // the background of ruler columns
+	cursorLineColor     color.Color // the background of lines with a cursor
 	styleJumpLabel      lipgloss.Style
 	styleError          lipgloss.Style
 	stylePopup          lipgloss.Style
@@ -345,6 +346,13 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 	sel := win.b.ed.ViewSelection(win.id)
 	primary := sel.PrimaryRange().Cursor(t)
 	primaryLine := t.ByteToLine(primary)
+	var cursorLines map[int]bool
+	if m.cursorLine && win == m.win {
+		cursorLines = map[int]bool{}
+		for _, r := range sel.Ranges {
+			cursorLines[t.ByteToLine(r.Cursor(t))] = true
+		}
+	}
 	cursors := map[int]bool{}
 	for _, r := range sel.Ranges {
 		cursors[r.Cursor(t)] = true
@@ -398,7 +406,8 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			gw: gw, textWidth: textWidth, wrap: wrap, marks: marks, labels: labels,
 			rulers: rulers, lastRuler: lastRuler,
 			from: skip, until: skip + height - len(lines),
-			relative: m.lineNumber == "relative" && win == m.win && !win.b.ed.Mode().Insert,
+			relative:    m.lineNumber == "relative" && win == m.win && !win.b.ed.Mode().Insert,
+			cursorLines: cursorLines,
 		})
 		if cy >= skip && cx >= 0 {
 			if y := len(lines) + cy - skip; y < height {
@@ -430,6 +439,8 @@ type lineContext struct {
 	labels               map[int]string
 	// relative numbers lines by their distance from the primary cursor's.
 	relative bool
+	// cursorLines are the lines with a cursor, highlighted (cursorline).
+	cursorLines map[int]bool
 	// from and until are the rows of the line the window shows: rows
 	// before from are left empty, and drawing stops at until (0: all).
 	from, until int
@@ -452,6 +463,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		gs = &styleGutterCurrent
 	}
 	start, end := t.LineStart(line), t.LineStart(line+1)
+	onCursorLine := c.cursorLines[line]
 	lineDiags, worst := diagnosticsIn(win.b.ed.Diagnostics(), start, max(end-1, start))
 	numWidth := gw - 1
 	if len(win.b.docs) > 0 {
@@ -519,6 +531,9 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			if w == 1 && c.rulers[col-left] {
 				st = rulerStyle(st)
 			}
+			if onCursorLine {
+				st = cursorLineStyle(st)
+			}
 			r.add(g, st, w)
 		}
 		col += w
@@ -526,7 +541,11 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	}
 	// fill draws blanks up to the last ruler, at the end of a row.
 	fill := func() {
-		for col-left < c.lastRuler && draw(" ", &stylePlain, 1) {
+		end := c.lastRuler
+		if onCursorLine {
+			end = textWidth // the highlight reaches the window's edge
+		}
+		for col-left < end && draw(" ", &stylePlain, 1) {
 		}
 	}
 	// put draws text that is not part of the document.
@@ -923,6 +942,16 @@ func rulerStyle(st *lipgloss.Style) *lipgloss.Style {
 		return st
 	}
 	r := st.Background(rulerColor)
+	return &r
+}
+
+// cursorLineStyle is st on a line with a cursor: with the cursorline
+// background unless st has one, as a selection or a ruler does.
+func cursorLineStyle(st *lipgloss.Style) *lipgloss.Style {
+	if _, none := st.GetBackground().(lipgloss.NoColor); !none && st.GetBackground() != nil {
+		return st
+	}
+	r := st.Background(cursorLineColor)
 	return &r
 }
 

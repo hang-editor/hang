@@ -23,6 +23,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `cursor-blink` | `false` | let the terminal blink the cursor |
 | `mouse` | `true` | clicks, drags and the wheel; off leaves the mouse to the terminal |
 | `line-number` | `absolute` | `relative` numbers the lines by their distance from the cursor's, as a count before `j` or `k` takes it (folded lines left out); the cursor's line, insert mode and other windows keep their own numbers |
+| `cursorline` | `false` | give the lines with a cursor a background, in the focused window (the theme's `statusBg`) |
 | `auto-pairs` | `true` | typing `(`, `[`, `{` or a quote types its closer too, typing the closer steps over it, and `backspace` between the two deletes both |
 | `inline-blame` | `false` | show who last changed the cursor line, when and why, after it (from git) |
 | `lsp.display-inlay-hints` | `true` | show the language server's inlay hints |

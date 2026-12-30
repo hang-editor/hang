@@ -94,6 +94,8 @@ type Model struct {
 	softWrap bool
 	// lineNumber is "absolute" or "relative" (the line-number option).
 	lineNumber string
+	// cursorLine highlights the lines with a cursor (the cursorline option).
+	cursorLine bool
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
