@@ -5,17 +5,20 @@ description: "Build hang, open files and folders, and find your way around."
 
 # Getting started
 
-## Build hang
+## Install hang
 
-hang is written in Go and needs Go 1.26 or newer. It is built from source
-for now, next to the Zirric sources it compiles your config with:
+Download hang for macOS, Linux, Windows or FreeBSD from the
+[releases](https://github.com/hang-editor/hang/releases) and put `hang`
+on your `PATH`. Or build it with Go 1.26 or newer:
 
 ```bash
-git clone https://code.knabel.dev/zirric-lang/zirric
-git clone https://github.com/hang-editor/hang
-cd hang
-go build -o ~/.local/bin/hang ./cmd/hang
+GOPRIVATE=code.knabel.dev/zirric-lang go install github.com/hang-editor/hang/cmd/hang@latest
 ```
+
+`GOPRIVATE` lets Go fetch Zirric, which hang compiles your config with,
+straight from its host, since Google's module proxy cannot. From a
+checkout, `go build -o ~/.local/bin/hang ./cmd/hang` does the same.
+`hang --version` says which version you have.
 
 ::: callout tip
 The language servers hang knows are started only when they are

@@ -52,7 +52,7 @@ not yet, this manual says so.
 
 ## Where to go next
 
-- [Getting started](/getting-started): build hang, open your first files, take the tutor.
+- [Getting started](/getting-started): install hang, open your first files, take the tutor.
 - [Editing](/editing): modes, movement, selections, git, programs, terminals and debugging.
 - [Language servers](/language-servers): what works out of the box, and adding your own.
 - [The config project](/configuration): make hang yours.

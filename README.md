@@ -45,25 +45,29 @@ project.
   Plugins react to files being opened and saved, run programs and web requests in the background, show
   pickers and panes, and bring modes of their own.
 
-## Build
+## Install
 
-hang needs Go 1.26 or newer and is built from source, next to the Zirric
-sources it compiles your config with:
+Download hang for macOS, Linux, Windows or FreeBSD from the
+[releases](https://github.com/hang-editor/hang/releases) and put `hang`
+on your `PATH`. Or build it with Go 1.26 or newer:
 
 ```bash
-git clone https://code.knabel.dev/zirric-lang/zirric
-git clone https://github.com/hang-editor/hang
-cd hang
-go build -o ~/.local/bin/hang ./cmd/hang
+GOPRIVATE=code.knabel.dev/zirric-lang go install github.com/hang-editor/hang/cmd/hang@latest
 ```
+
+`GOPRIVATE` lets Go fetch Zirric, which hang compiles your config with,
+straight from its host, since Google's module proxy cannot. From a
+checkout, `go build -o ~/.local/bin/hang ./cmd/hang` does the same.
+`hang --version` says which version you have.
 
 Then `hang .` opens the file picker on a folder, and `hang config edit`
 opens your config.
 
 ## Documentation
 
-The user manual is in [`manual/`](manual/docs/index.md), a
-[docmd](https://docmd.io) site: `cd manual && npx @docmd/core dev`. The
+The user manual is at
+[hang-editor.github.io/hang](https://hang-editor.github.io/hang/), built
+from [`manual/`](manual/docs/index.md), a [docmd](https://docmd.io) site: `cd manual && npx @docmd/core dev`. The
 design notes are in [`docs/design.md`](docs/design.md).
 
 The demo above is recorded with [VHS](https://github.com/charmbracelet/vhs)

@@ -26,6 +26,8 @@ and deliberate difference from Helix; read the parts you touch.
 | `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the manual has copies of those it uses. Filenames in English. |
 | `tools/docgen` | Writes the manual's keys and commands pages, and the built-in server table on its language servers page. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
+| `.github/workflows/` | CI on every push and pull request (`ci.yml`), the manual on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
+| `.goreleaser.yaml` | How a release is built: macOS, Linux, Windows and FreeBSD archives and checksums. |
 | `docs/demo.tape` | The VHS recording of the manual's and README's GIF. |
 | `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; language server features `zirric lsp` lacks. |
 
@@ -112,6 +114,17 @@ golden frames and generated pages fail elsewhere, and a test at the root
 - A bug found in Zirric goes into `ZIRRIC_BUGS.md` with a minimal
   reproduction, expected and actual; a language server feature hang could
   use for Zirric files into `ZIRRIC_FEATURES.md`.
+
+## Releases
+
+A tag `vX.Y.Z` is hang's version and the hang API's at once: configs pin
+the API with `@cave.Version("vX.Y.Z")`, and `hang --version` prints
+`hang.zirr`'s `const version`. To release, bump that version (the minor
+for API additions, else the patch), commit, and tag the commit with the
+same version; `release.yml` refuses a tag that differs, then GoReleaser
+publishes the release. Tag and push only when the user says to.
+`goreleaser release --snapshot --clean` builds a release locally into
+`dist/` (ignored).
 
 ## Commits
 

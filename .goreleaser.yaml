@@ -1,0 +1,48 @@
+# Releases hang for macOS, Linux, Windows and FreeBSD. hang is pure Go, so
+# every build is a cross-compile with nothing else needed. Its version is
+# the tag's, which hang --version reads from hang.zirr.
+version: 2
+
+project_name: hang
+
+builds:
+  - main: ./cmd/hang
+    binary: hang
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows, freebsd]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: freebsd
+        goarch: arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  use: git
+  sort: asc
+  filters:
+    exclude:
+      - "^Merge "
+
+release:
+  github:
+    owner: hang-editor
+    name: hang
+  footer: |
+    The manual: https://hang-editor.github.io/hang/

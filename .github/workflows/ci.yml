@@ -1,0 +1,71 @@
+# Checks every push and pull request: build, vet, the whole test suite
+# (gofmt included), the generated manual pages, the hang API's Zirric
+# tests and the manual.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # Google's module proxy cannot fetch Zirric from code.knabel.dev, so Go
+  # fetches it directly; go.sum holds its hashes.
+  GOPRIVATE: code.knabel.dev/zirric-lang
+  ZIRRIC_VERSION: v0.2.0
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race -timeout 900s ./...
+      - name: Generated pages are current
+        run: |
+          go run ./tools/docgen
+          git diff --exit-code
+      - name: Zirric tests of the hang API
+        run: |
+          go install code.knabel.dev/zirric-lang/zirric/cmd/zirric@${ZIRRIC_VERSION}
+          zirric test
+
+  cross:
+    name: Builds for other systems
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Windows, FreeBSD
+        run: |
+          GOOS=windows GOARCH=amd64 go vet ./... && GOOS=windows GOARCH=amd64 go build ./...
+          GOOS=freebsd GOARCH=amd64 go build ./...
+
+  manual:
+    name: Manual
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate
+        working-directory: manual
+        run: npx --yes @docmd/core@0.11.2 validate
