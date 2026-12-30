@@ -261,7 +261,7 @@ func (m *Model) lspPrepared(msg lspPrepared) {
 		m.fail("this cannot be renamed")
 	case msg.d.b != m.b || m.b.ed.Version() != msg.version:
 	default:
-		m.b.ed.OpenPromptWith("rename-to: ", msg.placeholder, func(e *editor.Editor, name string) {
+		m.b.ed.OpenPromptWith("rename-to:", msg.placeholder, func(e *editor.Editor, name string) {
 			e.Emit(renameTo{msg.d, msg.version, msg.pos, name})
 		})
 	}

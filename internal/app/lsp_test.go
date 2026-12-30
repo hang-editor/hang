@@ -447,6 +447,9 @@ func TestRenameAndCodeActions(t *testing.T) {
 	if _, input, _ := m.b.ed.Prompt(); input != "thing" {
 		t.Errorf("placeholder %q", input)
 	}
+	if got := m.promptLine(); got != "rename-to: thing" {
+		t.Errorf("prompt %q", got)
+	}
 	d.press("ctrl+u o b j e c t enter")
 	d.until("renamed", func() bool { return txt(m.bufs[1]) == "use object\n" })
 	if txt(m.bufs[0]) != "object bad\n" || m.b != m.bufs[0] {
