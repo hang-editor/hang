@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -122,6 +123,8 @@ type Model struct {
 	// exceptionChoice are the exception filters :debug-exceptions chose,
 	// nil for the debugger\'s defaults.
 	exceptionChoice *[]string
+	// debugEnding are the sessions being ended in the background.
+	debugEnding sync.WaitGroup
 	// watches are the expressions evaluated at every stop.
 	watches []string
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
@@ -719,6 +722,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.startChild(msg)
 	case debugChildStarted:
 		return m.debugChildShown(msg)
+	case debugNotSetDue:
+		m.notSetShown(msg)
 	case pickChildren:
 		m.pickChildrenShown(msg)
 	case debugSlow:

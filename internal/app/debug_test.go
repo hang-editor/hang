@@ -743,9 +743,9 @@ func TestUnverifiedBreakpoints(t *testing.T) {
 		}
 		return ""
 	}
-	if !strings.Contains(debugText(), "[hang] the breakpoint at line 2 is not set: no code on this line") {
-		t.Errorf("[debug]: %q", debugText())
-	}
+	d.until("the note", func() bool {
+		return strings.Contains(debugText(), "[hang] the breakpoint at line 2 is not set: no code on this line")
+	})
 	rows := strings.Split(frame(m), "\n")
 	if !strings.HasPrefix(rows[1], unverifiedSign) {
 		t.Errorf("no %s on line 2:\n%s", unverifiedSign, frame(m))
@@ -887,11 +887,17 @@ func TestDebugChildSession(t *testing.T) {
 		}
 		d := drive(t, m)
 		sized(m, 60, 12)
+		due := time.Now().Add(debugNoteDelay) // the note is due after this
 		d.press("j space G b space G l")
 		d.until("the child stopped", func() bool {
 			return m.debug != nil && m.debug.parent != nil && m.debug.stopped && m.debug.stopLine == 1
 		})
 		root := m.debug.root()
+		// The parent's breakpoints are not set, the child's are: no note.
+		d.until("the note's time", func() bool { return time.Now().After(due) })
+		if strings.Contains(m.message, "not set") || strings.Contains(frame(m), "Unbound") {
+			t.Errorf("tcp %v: noted the parent's provisional breakpoints: %q", tcp, m.message)
+		}
 		// A breakpoint set now reaches the child too: continue stops there.
 		d.press("j j space G b space G c")
 		d.until("at the new breakpoint", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 3 })

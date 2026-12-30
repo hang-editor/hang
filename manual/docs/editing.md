@@ -199,7 +199,7 @@ Terminals need macOS, Linux or another Unix for now.
 ## Debugging
 
 hang drives debug adapters, the programs that speak the Debug Adapter
-Protocol. Three are built in and used when installed:
+Protocol. Four are built in and used when installed:
 
 - **Go:** [Delve](https://github.com/go-delve/delve) (`dlv`) builds and
   debugs the package of the shown file. On macOS, debugging needs
@@ -215,11 +215,18 @@ Protocol. Three are built in and used when installed:
   command line tools') lldb-dap is used through `xcrun` when none is on
   the `PATH`; it needs Developer Mode as Delve does. rust-analyzer's
   Debug lenses build and debug a test for you.
+- **JavaScript and TypeScript:**
+  [js-debug](https://github.com/microsoft/vscode-js-debug), VS Code's
+  Node debugger, as `js-debug-adapter` (the name Mason installs it
+  under; or unpack its `js-debug-dap` release and add it in the config
+  with `node …/js-debug/src/dapDebugServer.js`). It runs the shown file
+  with Node in a terminal split.
 
-Some debuggers, such as js-debug for JavaScript and TypeScript, run
-each program in a child session they ask hang to start. hang starts it
-in the same debugger and shows its stops; the debug keys act on the
-session that stopped last, and `:debug-stop` ends them all.
+Some debuggers, js-debug among them, run each program in a child
+session they ask hang to start. hang starts it in the same debugger
+and shows its stops; the debug keys act on the session that stopped
+last, and `:debug-stop` ends them all. A breakpoint that is still not
+set a moment after the start is said in the `[debug]` pane.
 
 Add other debuggers, or change these, in the config (see
 [Debuggers](/configuration#debuggers)). The keys, under `space G` as in

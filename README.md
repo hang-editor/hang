@@ -25,8 +25,8 @@ project.
   counting ones too, stepping, threads, the stack, variables as a tree,
   watches, evaluating the selection and debugging the test under the
   cursor, over the Debug Adapter Protocol: Delve for Go, debugpy for
-  Python and lldb-dap are used when installed, and the config adds
-  others.
+  Python, lldb-dap and js-debug for Node are used when installed, and
+  the config adds others.
 - **Agents can read along.** `hang mcp` lets an AI agent read the files
   you have open, unsaved changes included, your selections and the
   language servers' diagnostics, over the Model Context Protocol.

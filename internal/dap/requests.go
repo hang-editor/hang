@@ -204,13 +204,14 @@ func (c *Client) Variables(ctx context.Context, ref int) ([]Variable, error) {
 	return res.Variables, err
 }
 
-// Evaluate evaluates an expression in a frame (0 for none).
+// Evaluate evaluates an expression in a frame (-1 for none; adapters
+// such as js-debug number frames from 0).
 func (c *Client) Evaluate(ctx context.Context, expr string, frame int) (string, error) {
 	var res struct {
 		Result string `json:"result"`
 	}
 	args := map[string]any{"expression": expr, "context": "repl"}
-	if frame > 0 {
+	if frame >= 0 {
 		args["frameId"] = frame
 	}
 	err := c.Request(ctx, "evaluate", args, &res)

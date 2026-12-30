@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -77,6 +78,10 @@ func DefaultDebuggers() []Debugger {
 		{Config: dap.Config{Name: "lldb-dap", Command: []string{"lldb-dap"}},
 			Files:  []string{".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".zig", ".swift"},
 			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true, Fallback: lldbFallback()},
+		// js-debug runs each program in a child session it asks for.
+		{Config: dap.Config{Name: "js-debug", Command: []string{"js-debug-adapter"}, PortArg: "{} 127.0.0.1"},
+			Files:  []string{".js", ".mjs", ".cjs", ".ts", ".mts", ".cts"},
+			Launch: map[string]any{"type": "pwa-node", "program": "{file}", "cwd": "{dir}", "console": "integratedTerminal"}},
 	}
 }
 
@@ -108,7 +113,7 @@ type debugSession struct {
 	stopPath string
 	stopLine int
 	// frame is the frame :debug-variables shows: where the program
-	// stopped, or one :debug-frames chose.
+	// stopped, or one :debug-frames chose; -1 while it runs.
 	frame  int
 	output strings.Builder
 	// filters are the kinds of exceptions the adapter can stop at, and
@@ -139,7 +144,7 @@ type debugSession struct {
 // newSession is a session on c, whose requests for children arrive on
 // asked.
 func newSession(c *dap.Client, name string, terminals chan *terminal, asked chan dap.StartDebuggingArgs) *debugSession {
-	return &debugSession{client: c, name: name, stopLine: -1, sent: map[string][]editor.Breakpoint{}, terminals: terminals, asked: asked}
+	return &debugSession{client: c, name: name, stopLine: -1, frame: -1, sent: map[string][]editor.Breakpoint{}, terminals: terminals, asked: asked}
 }
 
 // askChildren is a startDebugging handler that hands the request to the
@@ -796,7 +801,7 @@ func (m *Model) startChild(msg debugChildAsked) tea.Cmd {
 func (m *Model) debugChildShown(msg debugChildStarted) tea.Cmd {
 	if !m.ours(msg.parent) {
 		if msg.child != nil && msg.err == nil {
-			go msg.child.end() // its parent ended meanwhile
+			m.endLater(msg.child.end) // its parent ended meanwhile
 		}
 		return nil
 	}
@@ -808,10 +813,10 @@ func (m *Model) debugChildShown(msg debugChildStarted) tea.Cmd {
 	child.parent = msg.parent
 	msg.parent.children = append(msg.parent.children, child)
 	m.debug = child
-	if msg.notSet != "" {
-		m.debugNote(child, msg.notSet)
-	}
 	var cmds []tea.Cmd
+	if msg.notSet != "" {
+		cmds = append(cmds, notSetLater(child))
+	}
 	for _, ev := range msg.early {
 		cmds = append(cmds, m.debugEventCmd(child, ev))
 	}
@@ -829,7 +834,7 @@ func (m *Model) childEnded(s *debugSession) {
 	if m.debug != nil && m.debug.ended {
 		m.debug = p
 	}
-	go s.endTree()
+	m.endLater(s.endTree)
 }
 
 type debugTerminalStarted struct {
@@ -914,10 +919,10 @@ func (m *Model) debugStarted(msg debugStarted) tea.Cmd {
 	}
 	m.debug = msg.s
 	m.message = "debugging with " + msg.s.name
-	if msg.notSet != "" {
-		m.debugNote(msg.s, msg.notSet)
-	}
 	var cmds []tea.Cmd
+	if msg.notSet != "" {
+		cmds = append(cmds, notSetLater(msg.s))
+	}
 	for _, ev := range msg.early {
 		cmds = append(cmds, m.debugEventCmd(msg.s, ev))
 	}
@@ -985,7 +990,7 @@ func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 			return debugStopped{s: s, reason: reason, frame: &frames[0], detail: exceptionDetail(ctx, s.client, thread, reason, body)}
 		}
 	case "continued":
-		s.stopped, s.stopLine = false, -1
+		s.stopped, s.stopLine, s.frame = false, -1, -1
 	case "output":
 		var body dap.OutputEvent
 		_ = json.Unmarshal(ev.Body, &body)
@@ -1133,7 +1138,7 @@ func (m *Model) endDebug(message string) {
 	for _, c := range s.tree() {
 		c.ended = true
 	}
-	go s.endTree()
+	m.endLater(s.endTree)
 }
 
 // endTree ends a session's children, then the session.
@@ -1153,8 +1158,20 @@ func (s *debugSession) end() {
 	stopTerminals(s.terminals)
 }
 
-// closeDebug ends any debug session before hang exits, waiting for it.
+// endLater ends a session off the update loop; closeDebug waits for it,
+// so that quitting right after a session ended leaves no adapter running.
+func (m *Model) endLater(end func()) {
+	m.debugEnding.Add(1)
+	go func() {
+		defer m.debugEnding.Done()
+		end()
+	}()
+}
+
+// closeDebug ends any debug session before hang exits, waiting for it
+// and for those ending.
 func (m *Model) closeDebug() {
+	defer m.debugEnding.Wait()
 	if m.debugStarting != nil {
 		m.debugStarting.stop()
 		m.debugStarting = nil
@@ -1312,10 +1329,43 @@ func (m *Model) focusSourceWindow(b *buffer) {
 // joined with "; " take a line each there.
 func (m *Model) debugNote(s *debugSession, says string) {
 	m.message = says
+	out := &s.root().output
 	for _, note := range strings.Split(says, "; ") {
-		s.output.WriteString("[hang] " + note + "\n")
+		out.WriteString("[hang] " + note + "\n")
 	}
-	m.showPanel(config.Panel{Title: "debug", Text: s.output.String()})
+	m.showPanel(config.Panel{Title: "debug", Text: out.String()})
+}
+
+// debugNoteDelay is how long hang waits before it says which breakpoints
+// a session could not set as it started: js-debug answers the parent
+// session's breakpoints as not set, and its child sets them; other
+// adapters verify some later, once the code is loaded.
+var debugNoteDelay = 1500 * time.Millisecond
+
+// debugNotSetDue is the time to say which breakpoints a session could not
+// set as it started.
+type debugNotSetDue struct{ s *debugSession }
+
+func notSetLater(s *debugSession) tea.Cmd {
+	return tea.Tick(debugNoteDelay, func(time.Time) tea.Msg { return debugNotSetDue{s} })
+}
+
+// notSetShown says which breakpoints the session still could not set,
+// unless a child session runs the program instead.
+func (m *Model) notSetShown(msg debugNotSetDue) {
+	s := msg.s
+	if !m.ours(s) || len(s.children) > 0 {
+		return
+	}
+	var says []string
+	for _, path := range slices.Sorted(maps.Keys(s.unverified)) {
+		for _, line := range slices.Sorted(maps.Keys(s.unverified[path])) {
+			says = append(says, s.unverified[path][line])
+		}
+	}
+	if len(says) > 0 {
+		m.debugNote(s, strings.Join(says, "; "))
+	}
 }
 
 // lldbFallback runs lldb-dap through xcrun on macOS, where Xcode and its

@@ -226,6 +226,15 @@ func (c *Client) Events() <-chan Event { return c.events }
 // Done is closed when the adapter has exited.
 func (c *Client) Done() <-chan struct{} { return c.done }
 
+// Pid is the adapter's process id, or 0 for a child session that only
+// connects to its parent's adapter.
+func (c *Client) Pid() int {
+	if c.cmd == nil || c.cmd.Process == nil {
+		return 0
+	}
+	return c.cmd.Process.Pid
+}
+
 func (c *Client) read(r *bufio.Reader) {
 	defer func() {
 		if c.cmd == nil { // a child's connection

@@ -212,6 +212,9 @@ func (f *fake) handle(req *dap.Message) bool {
 		var out []dap.Breakpoint
 		for i, b := range a.Breakpoints {
 			bp := dap.Breakpoint{ID: i + 1, Verified: true, Line: b.Line}
+			if f.parentOnly { // as js-debug's: its child sets them
+				bp.Verified, bp.Message = false, "Unbound breakpoint"
+			}
 			if b.Line-1 < len(f.text) && strings.TrimSpace(f.text[b.Line-1]) == "" {
 				bp.Verified, bp.Message = false, "no code on this line"
 			}
@@ -249,12 +252,12 @@ func (f *fake) handle(req *dap.Message) bool {
 		frames := f.frames()
 		if id, _ := args["threadId"].(float64); id == 2 && f.line > 0 {
 			// The worker waits on the last line.
-			frames = []dap.StackFrame{{ID: 3, Name: "work", Source: &dap.Source{Path: f.program}, Line: f.lines, Column: 1}}
+			frames = []dap.StackFrame{{ID: 2, Name: "work", Source: &dap.Source{Path: f.program}, Line: f.lines, Column: 1}}
 		}
 		f.reply(req, map[string]any{"stackFrames": frames, "totalFrames": len(frames)}, "")
 	case "scopes":
 		id, _ := args["frameId"].(float64)
-		f.reply(req, map[string]any{"scopes": []dap.Scope{{Name: "Locals", VariablesReference: int(id) * 10}}}, "")
+		f.reply(req, map[string]any{"scopes": []dap.Scope{{Name: "Locals", VariablesReference: (int(id) + 1) * 10}}}, "")
 	case "variables":
 		ref, _ := args["variablesReference"].(float64)
 		vars := []dap.Variable{}
@@ -262,7 +265,7 @@ func (f *fake) handle(req *dap.Message) bool {
 			vars = append(vars, dap.Variable{Name: "name", Value: fmt.Sprintf("%q", filepath.Base(f.program)), Type: "string"})
 		} else {
 			for _, fr := range f.frames() {
-				if fr.ID*10 == int(ref) {
+				if (fr.ID+1)*10 == int(ref) {
 					vars = append(vars, dap.Variable{Name: "line", Value: fmt.Sprint(fr.Line), Type: "int"},
 						dap.Variable{Name: "program", Value: "{...}", Type: "Program", VariablesReference: 1000})
 				}
@@ -271,11 +274,15 @@ func (f *fake) handle(req *dap.Message) bool {
 		f.reply(req, map[string]any{"variables": vars}, "")
 	case "evaluate":
 		expr, _ := args["expression"].(string)
-		id, _ := args["frameId"].(float64)
+		id, inFrame := args["frameId"].(float64)
 		result := "evaluated " + expr
 		switch expr {
 		case "line": // the line of the frame asked about
+			result = "no frame was given"
 			for _, fr := range f.frames() {
+				if !inFrame {
+					break
+				}
 				if fr.ID == int(id) {
 					result = fmt.Sprint(fr.Line)
 				}
@@ -314,10 +321,10 @@ func (f *fake) handle(req *dap.Message) bool {
 func (f *fake) frames() []dap.StackFrame {
 	frames := []dap.StackFrame{}
 	if f.line > 0 {
-		frames = append(frames, dap.StackFrame{ID: 1, Name: "main", Source: &dap.Source{Path: f.program}, Line: f.line, Column: 1})
+		frames = append(frames, dap.StackFrame{ID: 0, Name: "main", Source: &dap.Source{Path: f.program}, Line: f.line, Column: 1})
 	}
 	if f.line > 1 {
-		frames = append(frames, dap.StackFrame{ID: 2, Name: "start", Source: &dap.Source{Path: f.program}, Line: 1, Column: 1})
+		frames = append(frames, dap.StackFrame{ID: 1, Name: "start", Source: &dap.Source{Path: f.program}, Line: 1, Column: 1})
 	}
 	return frames
 }
