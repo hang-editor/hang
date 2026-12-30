@@ -227,6 +227,11 @@ command takes the condition or message away.
 | `space G t` | end the session |
 | `space G r` | debug the last program again from the start (`:debug-restart`) |
 
+`:debug-watch expression` watches an expression: at every stop, hang
+evaluates it in the frame shown and lists it with its value in a
+`[watches]` pane; `:debug-unwatch expression` stops that, and
+`:debug-unwatch` alone forgets every watch.
+
 `:debug-exceptions` says which exceptions the program stops at, by the
 debugger's own names for them (such as `raised` and `uncaught`);
 `:debug-exceptions raised`, `all` or `none` changes that, for later

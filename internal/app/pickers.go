@@ -326,7 +326,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		case workspaceCommand:
 			return m.runWorkspaceCommand(v)
 		case frameItem:
-			m.chooseFrame(v)
+			return m.chooseFrame(v)
 		case threadItem:
 			return m.chooseThread(v)
 		case *variableNode:

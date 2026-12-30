@@ -499,27 +499,27 @@ func exceptionDetail(ctx context.Context, c *dap.Client, thread int, reason stri
 	return cmp.Or(body.Text, body.Description)
 }
 
-func (m *Model) debugStopped(msg debugStopped) {
+func (m *Model) debugStopped(msg debugStopped) tea.Cmd {
 	s := msg.s
 	if s != m.debug {
-		return
+		return nil
 	}
 	if msg.err != nil || msg.frame == nil {
 		m.message = "stopped (" + msg.reason + "), but where is unknown"
 		if msg.err != nil {
 			m.message += ": " + oneLine(msg.err.Error())
 		}
-		return
+		return nil
 	}
 	f := msg.frame
 	if f.Source == nil || f.Source.Path == "" {
 		m.message = fmt.Sprintf("stopped (%s) in %s, which has no source file", msg.reason, f.Name)
-		return
+		return nil
 	}
 	b, err := m.openFile(f.Source.Path)
 	if err != nil {
 		m.fail(err.Error())
-		return
+		return nil
 	}
 	m.show(b)
 	goToLine(b, f.Line, f.Column)
@@ -530,6 +530,7 @@ func (m *Model) debugStopped(msg debugStopped) {
 	if msg.detail != "" {
 		m.message += ": " + oneLine(msg.detail)
 	}
+	return m.evalWatches(s)
 }
 
 // isStopLine reports whether a buffer's line is where the program stopped.

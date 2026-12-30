@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -97,27 +98,29 @@ func (m *Model) debugFramesShown(msg debugFrames) {
 	}
 }
 
-// chooseFrame shows a frame and makes it the one :debug-variables shows.
-func (m *Model) chooseFrame(v frameItem) {
+// chooseFrame shows a frame and makes it the one :debug-variables and
+// the watches use.
+func (m *Model) chooseFrame(v frameItem) tea.Cmd {
 	if v.s != m.debug {
 		m.fail("that debug session ended")
-		return
+		return nil
 	}
 	v.s.frame = v.f.ID
 	if v.f.Source == nil || v.f.Source.Path == "" {
 		m.message = v.f.Name + " has no source file"
-		return
+		return m.evalWatches(v.s)
 	}
 	b, err := m.openFile(v.f.Source.Path)
 	if err != nil {
 		m.fail(err.Error())
-		return
+		return nil
 	}
 	m.b.ed.PushJump()
 	m.show(b)
 	goToLine(b, v.f.Line, v.f.Column)
 	m.scroll()
 	m.message = fmt.Sprintf("frame %s at line %d", v.f.Name, v.f.Line)
+	return m.evalWatches(v.s)
 }
 
 // debugVariablesPicker is :debug-variables: the scopes of the chosen
@@ -325,7 +328,8 @@ func (m *Model) chooseThread(v threadItem) tea.Cmd {
 	}
 }
 
-func (m *Model) debugThreadChosenShown(msg debugThreadChosen) {
+func (m *Model) debugThreadChosenShown(msg debugThreadChosen) tea.Cmd {
+	var cmd tea.Cmd
 	switch {
 	case msg.s != m.debug:
 	case msg.err != nil:
@@ -334,9 +338,76 @@ func (m *Model) debugThreadChosenShown(msg debugThreadChosen) {
 		m.message = "thread " + msg.thread.Name + " has no frames"
 	default:
 		f := msg.frames[0]
-		m.chooseFrame(frameItem{msg.s, f})
+		cmd = m.chooseFrame(frameItem{msg.s, f})
 		if !m.isError && f.Source != nil && f.Source.Path != "" {
 			m.message = fmt.Sprintf("thread %s, in %s at line %d", msg.thread.Name, f.Name, f.Line)
 		}
 	}
+	return cmd
+}
+
+type debugWatched struct {
+	s     *debugSession
+	lines []string
+}
+
+// evalWatches evaluates the watched expressions in the chosen frame, for
+// the [watches] pane.
+func (m *Model) evalWatches(s *debugSession) tea.Cmd {
+	if len(m.watches) == 0 || s == nil || !s.stopped {
+		return nil
+	}
+	exprs, frame := slices.Clone(m.watches), s.frame
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
+		defer cancel()
+		lines := make([]string, len(exprs))
+		for i, e := range exprs {
+			v, err := s.client.Evaluate(ctx, e, frame)
+			if err != nil {
+				v = "(" + oneLine(err.Error()) + ")"
+			}
+			lines[i] = e + " = " + oneLine(v)
+		}
+		return debugWatched{s, lines}
+	}
+}
+
+func (m *Model) debugWatchedShown(msg debugWatched) {
+	if msg.s == m.debug {
+		m.showPanel(config.Panel{Title: "watches", Text: strings.Join(msg.lines, "\n") + "\n"})
+	}
+}
+
+// debugWatch is :debug-watch: it adds an expression to evaluate at every
+// stop, and evaluates the watches now if the program is stopped.
+func (m *Model) debugWatch(expr string) tea.Cmd {
+	expr = strings.TrimSpace(expr)
+	if expr != "" && !slices.Contains(m.watches, expr) {
+		m.watches = append(m.watches, expr)
+	}
+	if len(m.watches) == 0 {
+		m.fail(":debug-watch needs an expression to watch")
+		return nil
+	}
+	m.message = "watching " + strings.Join(m.watches, ", ")
+	return m.evalWatches(m.debug)
+}
+
+// debugUnwatch is :debug-unwatch: it stops watching an expression, or
+// all of them.
+func (m *Model) debugUnwatch(expr string) tea.Cmd {
+	expr = strings.TrimSpace(expr)
+	switch {
+	case expr == "":
+		m.watches = nil
+		m.message = "watching nothing"
+		return nil
+	case !slices.Contains(m.watches, expr):
+		m.fail("not watching " + expr)
+		return nil
+	}
+	m.watches = slices.DeleteFunc(m.watches, func(w string) bool { return w == expr })
+	m.message = "stopped watching " + expr
+	return m.evalWatches(m.debug)
 }

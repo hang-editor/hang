@@ -116,6 +116,8 @@ type Model struct {
 	// exceptionChoice are the exception filters :debug-exceptions chose,
 	// nil for the debugger\'s defaults.
 	exceptionChoice *[]string
+	// watches are the expressions evaluated at every stop.
+	watches []string
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
@@ -615,7 +617,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case debugThreads:
 		m.debugThreadsShown(msg)
 	case debugThreadChosen:
-		m.debugThreadChosenShown(msg)
+		return m.debugThreadChosenShown(msg)
 	case debugEvaluated:
 		m.debugEvaluatedShown(msg)
 	case debugFrames:
@@ -697,7 +699,9 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 	case debugEvent:
 		return m.debugEvent(msg)
 	case debugStopped:
-		m.debugStopped(msg)
+		return m.debugStopped(msg)
+	case debugWatched:
+		m.debugWatchedShown(msg)
 	case debugDone:
 		if msg.err != nil {
 			m.fail("debug: " + oneLine(msg.err.Error()))

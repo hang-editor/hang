@@ -104,6 +104,8 @@ with its name when it takes arguments.
 | `:debug-frames` |  | Pick a frame of the stack to show and inspect with :debug-variables. |
 | `:debug-condition [condition]` |  | Make the breakpoint on each cursor's line, set where there is none, stop only when the condition holds; without one, always. |
 | `:debug-log [message]` |  | Make the breakpoint on each cursor's line log the message, its {expressions} filled in, instead of stopping; without one, stop again. |
+| `:debug-watch [expression]` |  | Watch an expression: it is evaluated at every stop, in the chosen frame, and shown in the [watches] pane. Without one, evaluate the watches again. |
+| `:debug-unwatch [expression]` |  | Stop watching an expression, or every one. |
 | `:debug-exceptions [filter…\|all\|none]` |  | Say which exceptions the program stops at; with filters (as the debugger names them), all or none, stop at those, in later sessions too. |
 | `:debug-threads` |  | Pick a thread of the stopped program to show; steps, continue and :debug-frames then act on it. |
 | `:debug-eval [expression]` |  | Evaluate the expression, or the selected text, in the stopped frame and show its value. |

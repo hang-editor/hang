@@ -418,3 +418,46 @@ func TestExceptionDetailWithoutExceptionInfo(t *testing.T) {
 		}
 	}
 }
+
+func TestDebugWatches(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\nd\ne\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 14)
+	watches := func() string {
+		for _, b := range m.bufs {
+			if b.title == "[watches]" {
+				return b.ed.Text().String()
+			}
+		}
+		return ""
+	}
+	// Watched before the session: evaluated at the first stop.
+	d.press(": " + keysOfText("debug-watch line") + " enter")
+	if m.message != "watching line" {
+		t.Errorf("message %q", m.message)
+	}
+	d.press("j space G b space G l")
+	d.until("evaluated at the stop", func() bool { return watches() == "line = 2\n" })
+	// Added while stopped: evaluated at once; a failure shows in place.
+	d.press(": " + keysOfText("debug-watch bad") + " enter")
+	d.until("both", func() bool { return strings.HasPrefix(watches(), "line = 2\nbad = (") })
+	// Every stop evaluates them again.
+	d.press("space G n")
+	d.until("after the step", func() bool { return strings.HasPrefix(watches(), "line = 3\n") })
+	// In the frame chosen: the caller is on the first line.
+	d.press("space G f")
+	d.until("frames", func() bool { return m.picker != nil && m.pickerKind == "debug_frames" })
+	d.press("down enter")
+	d.until("in the caller", func() bool { return strings.HasPrefix(watches(), "line = 1\n") })
+	d.press(": " + keysOfText("debug-unwatch bad") + " enter")
+	d.until("one left", func() bool { return watches() == "line = 1\n" })
+	d.press(": " + keysOfText("debug-unwatch nope") + " enter")
+	if !m.isError || m.message != "not watching nope" {
+		t.Errorf("unwatching what is not watched: %q", m.message)
+	}
+}
