@@ -31,7 +31,7 @@ the parts you touch.
 | `.github/workflows/` | CI on every push and pull request (`ci.yml`), the docs on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
 | `.goreleaser.yaml` | How a release is built: macOS, Linux, Windows and FreeBSD archives and checksums. |
 | `demo/` | The VHS recording of the docs' and README's GIF (`demo.tape`) and the project it edits. |
-| `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; language server features `zirric lsp` lacks. |
+| `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; Zirric features hang could use: language server features `zirric lsp` lacks, and language features built-in commands need to move into Zirric. |
 
 ## Build and check
 
@@ -124,7 +124,8 @@ golden frames and generated pages fail elsewhere, and a test at the root
   what to do next.
 - A bug found in Zirric goes into `ZIRRIC_BUGS.md` with a minimal
   reproduction, expected and actual; a language server feature hang could
-  use for Zirric files into `ZIRRIC_FEATURES.md`.
+  use for Zirric files, or a language feature a built-in command needs
+  to be written in Zirric, into `ZIRRIC_FEATURES.md`.
 
 ## Releases
 

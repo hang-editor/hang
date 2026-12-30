@@ -567,6 +567,35 @@ const builtins = [
 	ClientCommand("rust-analyzer.debugSingle", _rustDebugSingle),
 ]
 
+// Built-in commands hang carries out in Zirric, by name: their keys and
+// help are hang's, as for every built-in command, and running one calls
+// its function here with the context and the command's arguments.
+const builtinCommands = [
+	"switch-case": _switchCase,
+	"switch-to-lowercase": _switchToLowercase,
+	"switch-to-uppercase": _switchToUppercase,
+]
+
+// Lower-cases the upper-case letters of the selections and upper-cases
+// the others.
+fn _switchCase(ctx: Context, args: [Any]) -> [Effect] {
+	return replaceEach(ctx, fn(s) {
+		const chars = for c <- s.chars() {
+			const lower = strings.toLower(c)
+			if lower != c { lower } else { strings.toUpper(c) }
+		}
+		strings.join(chars, "")
+	})
+}
+
+fn _switchToLowercase(ctx: Context, args: [Any]) -> [Effect] {
+	return replaceEach(ctx, strings.toLower)
+}
+
+fn _switchToUppercase(ctx: Context, args: [Any]) -> [Effect] {
+	return replaceEach(ctx, strings.toUpper)
+}
+
 // zirric.debugTest's argument is ["test": name, "cwd": folder]: a test,
 // or a test module, run in the project's folder.
 fn _zirricDebugTest(ctx: Context, args: [Any]) -> [Effect] {

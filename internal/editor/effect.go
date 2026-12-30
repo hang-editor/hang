@@ -37,6 +37,22 @@ type CallPlugin struct {
 	Filled map[int]string
 }
 
+// CallBuiltin asks the program to carry out a built-in command written
+// in Zirric (hang.builtinCommands), with the keys' count and register.
+type CallBuiltin struct {
+	Name string
+	Ctx  Ctx
+}
+
+// builtinAction is a built-in command hang carries out in Zirric; it
+// leaves select mode, as the editor's own changes do.
+func builtinAction(name, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {
+		e.Emit(CallBuiltin{Name: name, Ctx: c})
+		e.exitSelectMode()
+	}}
+}
+
 // PluginAction returns an action that asks the program to run plugin.
 func PluginAction(name, help string, plugin any) *Action {
 	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {

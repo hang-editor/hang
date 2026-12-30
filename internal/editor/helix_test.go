@@ -1,7 +1,11 @@
 package editor
 
 import (
+	"sync"
+
 	"encoding/json"
+	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/diff"
 	"github.com/hang-editor/hang/internal/shell"
 	"os"
@@ -102,6 +106,10 @@ func TestMatchesHelix(t *testing.T) {
 // the app otherwise runs.
 func runCommandLines(e *Editor) {
 	for _, eff := range e.TakeEffects() {
+		if b, ok := eff.(CallBuiltin); ok {
+			runBuiltin(e, b)
+			continue
+		}
 		cl, ok := eff.(CommandLine)
 		if !ok {
 			continue
@@ -145,5 +153,45 @@ func TestExtendLineAbove(t *testing.T) {
 		if got := markCursors(e.Text(), e.Selection()); got != c.cursors {
 			t.Errorf("%q: cursors %q, want %q", c.keys, got, c.cursors)
 		}
+	}
+}
+
+// builtinHost runs hang's default config, for the built-in commands
+// written in Zirric.
+var builtinHost = sync.OnceValues(func() (*config.Host, error) {
+	h, _, err := config.LoadDefault(config.Options{RegistryFS: memfs.New()})
+	return h, err
+})
+
+// runBuiltin carries out a built-in command written in Zirric as the app
+// does: it calls hang.builtinCommands and applies the edits and
+// selections the command answers with.
+func runBuiltin(e *Editor, b CallBuiltin) {
+	h, err := builtinHost()
+	if err != nil {
+		panic(err)
+	}
+	p := h.Builtin(b.Name)
+	if p == nil {
+		panic("no built-in command " + b.Name)
+	}
+	r := <-h.Call(p, config.Snapshot{Text: e.Text(), Selection: e.Selection(), Mode: e.Mode().Name, Count: b.Ctx.Count, Register: b.Ctx.Register, Answer: config.Arguments{}})
+	if r.Err != nil {
+		panic(r.Err)
+	}
+	for _, eff := range r.Effects {
+		switch eff := eff.(type) {
+		case config.Edit:
+			if err := e.ApplyEdits(eff.Edits); err != nil {
+				panic(err)
+			}
+		case config.Select:
+			if err := e.SelectRanges(eff.Ranges); err != nil {
+				panic(err)
+			}
+		}
+	}
+	if !e.Mode().Insert {
+		e.Commit()
 	}
 }

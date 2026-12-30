@@ -148,6 +148,30 @@ type Host struct {
 	m     *vm.VM
 	calls chan func()
 	done  chan struct{}
+	// builtins are hang.builtinCommands, by command name.
+	builtins map[string]*Plugin
+}
+
+// Builtin is the built-in command name hang carries out in Zirric, or
+// nil: call it with its arguments as the Snapshot's Answer (Arguments).
+func (h *Host) Builtin(name string) *Plugin { return h.builtins[name] }
+
+// builtinCommands reads hang.builtinCommands.
+func builtinCommands(m *vm.VM) (map[string]*Plugin, error) {
+	v, err := m.ResolveModuleMember("hang", "builtinCommands")
+	if err != nil {
+		return nil, err
+	}
+	d, ok := v.(rt.Dict)
+	if !ok {
+		return nil, fmt.Errorf("hang.builtinCommands is a %s, not a dict", rt.TypeName(v))
+	}
+	out := map[string]*Plugin{}
+	for k, fn := range d {
+		name := str(k)
+		out[name] = &Plugin{fn: fn, Name: name}
+	}
+	return out, nil
 }
 
 // Load compiles the config in dir, runs `configure` and starts the host.
@@ -280,7 +304,11 @@ func loadProject(project billy.Filesystem, cavefile string, opts Options) (*Host
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
 
-	h := &Host{m: m, calls: make(chan func(), 1), done: make(chan struct{})}
+	commands, err := builtinCommands(m)
+	if err != nil {
+		return nil, nil, fmt.Errorf("the built-in commands: %w", err)
+	}
+	h := &Host{m: m, calls: make(chan func(), 1), done: make(chan struct{}), builtins: commands}
 	go h.loop()
 	return h, cfg, nil
 }

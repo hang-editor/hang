@@ -1,4 +1,10 @@
-# Language server features hang uses that `zirric lsp` lacks
+# Zirric features hang could use
+
+Two kinds: language server features `zirric lsp` lacks, and language or
+standard library features hang's built-in commands need to move from
+Go into Zirric (`hang.builtinCommands` in `hang.zirr`).
+
+## Language server features
 
 hang speaks most of the Language Server Protocol. This lists what it
 could show for Zirric files if `zirric lsp` offered it, most useful
@@ -33,3 +39,13 @@ the text on save.
 Declaration (`g D`, Zirric has no separate declarations), document
 colors, linked editing and inline completion are features hang uses for
 other languages that have no clear meaning for Zirric.
+
+## Language and standard library features
+
+Checked 2026-12-30 against Zirric v0.2.2, by running the snippets with
+`zirric run`.
+
+| Feature | What hang would move to Zirric |
+|---|---|
+| Comparing strings with a function, as `strings.compare(a, b) -> Int` (`<` and `>` stay undefined for `String` and `Char` on purpose), or the code point of a `Char` (`Char(codePoint)` builds one; nothing gives it back) | `:sort`, which orders the selections' texts, optionally ignoring case. |
+| General sorting helpers: a list sorted by a comparison function, as `arrays.sortBy(list, compare)`, stable | `:sort` without a hand-written merge sort; also `:sort` by a key. |

@@ -941,6 +941,8 @@ func (m *Model) effects() tea.Cmd {
 			cmds = append(cmds, m.runCommandWith(eff))
 		case editor.CallPlugin:
 			cmds = append(cmds, m.callPlugin(eff))
+		case editor.CallBuiltin:
+			cmds = append(cmds, m.callBuiltin(eff.Name, eff.Ctx, nil))
 		case editor.SwitchBuffer:
 			m.switchBuffer(eff.Delta)
 		case editor.OpenFiles:

@@ -323,3 +323,15 @@ fn testRustDebugSingleWhenCargoFails() -> Result {
 	const notify = spawn.done(fakeContext(["", ""]), hang.Output(101, "", "Compiling\nerror: could not compile\n"))[0]
 	return assert.equal("cargo failed: error: could not compile", notify.message)
 }
+
+@tests.Test()
+fn testSwitchCase() -> Result {
+	const effects = hang.builtinCommands["switch-case"](fakeContext(["aB1", "Öl ß"]), [])
+	return assert.equal([hang.Edit([hang.Change(0, 3, "Ab1"), hang.Change(5, 9, "öL ß")])], effects)
+}
+
+@tests.Test()
+fn testSwitchToUppercase() -> Result {
+	const effects = hang.builtinCommands["switch-to-uppercase"](fakeContext(["aB1", "öl"]), [])
+	return assert.equal([hang.Edit([hang.Change(0, 3, "AB1"), hang.Change(5, 9, "ÖL")])], effects)
+}

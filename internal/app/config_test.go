@@ -939,3 +939,33 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf(":goto prompt %q", label)
 	}
 }
+
+// Some built-in commands are written in Zirric (hang.builtinCommands):
+// they work with the default config, and with a config that does not
+// load, for which hang falls back to the default one.
+func TestBuiltinCommandsInZirric(t *testing.T) {
+	for name, dir := range map[string]string{
+		"default": t.TempDir(),
+		"broken":  configDir(t, "fn configure(config: hang.Config) -> hang.Config { return nope }\n"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			files := writeFiles(t, map[string]string{"a.txt": "Hello World\n"})
+			m, err := Open([]string{filepath.Join(files, "a.txt")}, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name == "broken" && (m.configErr == nil || !strings.Contains(m.message, "config:")) {
+				t.Errorf("the config's error: %v, %q", m.configErr, m.message)
+			}
+			d := drive(t, m)
+			d.press("x ~")
+			if got := m.b.ed.Text().String(); got != "hELLO wORLD\n" {
+				t.Errorf("~: %q, %q", got, m.message)
+			}
+			d.press("alt+`")
+			if got := m.b.ed.Text().String(); got != "HELLO WORLD\n" {
+				t.Errorf("alt+`: %q", got)
+			}
+		})
+	}
+}

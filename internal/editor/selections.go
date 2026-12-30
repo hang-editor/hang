@@ -84,14 +84,8 @@ var (
 			return text.Range{Anchor: start, Head: end}.WithDirection(r.Forward())
 		}))
 	}}
-	SwitchToLowercase = &Action{Name: "switch-to-lowercase", Help: "Switch to lowercase", Run: func(e *Editor, c Ctx) {
-		e.replaceEach(strings.ToLower)
-		e.exitSelectMode()
-	}}
-	SwitchToUppercase = &Action{Name: "switch-to-uppercase", Help: "Switch to uppercase", Run: func(e *Editor, c Ctx) {
-		e.replaceEach(strings.ToUpper)
-		e.exitSelectMode()
-	}}
+	SwitchToLowercase     = builtinAction("switch-to-lowercase", "Switch to lowercase")
+	SwitchToUppercase     = builtinAction("switch-to-uppercase", "Switch to uppercase")
 	DeleteSelectionNoYank = &Action{Name: "delete-selection-noyank", Help: "Delete selection without yanking", Run: func(e *Editor, c Ctx) {
 		e.deleteSelection(c, false)
 		e.exitSelectMode()

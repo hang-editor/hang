@@ -58,8 +58,12 @@ func (m *Model) loadConfig() {
 	if err != nil {
 		err = suggestServer(err, m.opts.Servers)
 		m.configErr = err
-		m.fail("config: " + oneLine(err.Error()))
-		return
+		// The default config instead, so what hang writes in Zirric
+		// still works; the error stays shown.
+		defer m.fail("config: " + oneLine(err.Error()))
+		if host, cfg, err = config.LoadDefault(opts); err != nil {
+			return
+		}
 	}
 	m.host = host
 	m.serverConfigs = cfg.Servers
@@ -216,6 +220,24 @@ func (m *Model) askFill(c editor.CallPlugin, f config.Fill) {
 		return
 	}
 	ed.AwaitOr(func(key string) { again(ed, key) }, func() {})
+}
+
+// callBuiltin carries out a built-in command written in Zirric
+// (hang.builtinCommands) with its arguments.
+func (m *Model) callBuiltin(name string, c editor.Ctx, args []string) tea.Cmd {
+	var p *config.Plugin
+	if m.host != nil {
+		p = m.host.Builtin(name)
+	}
+	if p == nil {
+		m.fail(name + " is written in Zirric, and no config is loaded to run it")
+		return nil
+	}
+	answer := make(config.Arguments, len(args))
+	for i, a := range args {
+		answer[i] = a
+	}
+	return m.callHost(name, c, answer, nil, func(s config.Snapshot) <-chan config.Result { return m.host.Call(p, s) })
 }
 
 // callPluginCommand runs a command of the config's own as typed after

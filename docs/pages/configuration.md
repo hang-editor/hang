@@ -233,8 +233,8 @@ debugs from a lens: see [Adding debuggers](/debugging#adding-debuggers).
 
 ## When the config is wrong
 
-hang still starts, with its defaults, and says what went wrong in the
-status line. `:config-error` shows the whole message, `:config-open`
+hang still starts, with its defaults (the commands hang writes in Zirric
+included), and says what went wrong in the status line. `:config-error` shows the whole message, `:config-open`
 opens the config, and `:config-reload` tries again.
 
 ::: callout tip "Test your config"

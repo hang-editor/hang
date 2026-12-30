@@ -2,7 +2,6 @@ package editor
 
 import (
 	"strings"
-	"unicode"
 
 	"github.com/hang-editor/hang/internal/keys"
 	"github.com/hang-editor/hang/internal/text"
@@ -223,18 +222,8 @@ var (
 	SelectAll = &Action{Name: "select-all", Help: "Select whole document", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(text.Single(0, e.text.Len()))
 	}}
-	SwitchCase = &Action{Name: "switch-case", Help: "Switch (toggle) case", Run: func(e *Editor, c Ctx) {
-		e.replaceEach(func(s string) string {
-			return strings.Map(func(r rune) rune {
-				if unicode.IsUpper(r) {
-					return unicode.ToLower(r)
-				}
-				return unicode.ToUpper(r)
-			}, s)
-		})
-		e.exitSelectMode()
-	}}
-	Replace = &Action{Name: "replace-char", Help: "Replace with new char", Arg: true, Run: func(e *Editor, c Ctx) {
+	SwitchCase = builtinAction("switch-case", "Switch (toggle) case")
+	Replace    = &Action{Name: "replace-char", Help: "Replace with new char", Arg: true, Run: func(e *Editor, c Ctx) {
 		e.replaceEach(func(s string) string {
 			var b strings.Builder
 			for _, g := range graphemes(s) {
