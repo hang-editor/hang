@@ -45,6 +45,22 @@ var classNames = [...]string{"none", "keyword", "type", "function", "variable", 
 
 func (c Class) String() string { return classNames[c] }
 
+// ClassNamed is the class with a name, as String gives it; "" is None.
+func ClassNamed(name string) (Class, bool) {
+	if name == "" {
+		return None, true
+	}
+	for i, n := range classNames {
+		if n == name {
+			return Class(i), true
+		}
+	}
+	return None, false
+}
+
+// ClassNames are the classes' names, None's left out.
+func ClassNames() []string { return classNames[1:] }
+
 // Span colors the bytes From up to To.
 type Span struct {
 	From, To int

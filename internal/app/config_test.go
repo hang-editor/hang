@@ -4,6 +4,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/hang-editor/hang/internal/config"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/syntax"
 )
 
 const testCavefile = "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n"
@@ -470,6 +472,51 @@ fn configure(config: hang.Config) -> hang.Config {
 	press(m, "ctrl+w j i x esc")
 	if panel.ed.Text().String() != "third" {
 		t.Errorf("the panel is read-only: %q", panel.ed.Text().String())
+	}
+}
+
+// A styled panel colors its pieces, and enter on a line runs its function
+// in the window the panel was shown from.
+func TestStyledPanels(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	const found = hang.Line([hang.Piece("main.go", "string"), hang.Piece(":3", "")], fn(ctx) { [hang.Edit([hang.Change(0, 0, "chosen ")])] })
+	const done = hang.Line([hang.Piece("done", "comment")], hang.nothing)
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space o", "Results", fn(ctx) { [hang.StyledPanel("results", [found, done])] }),
+		hang.Binding(hang.normal, "space O", "Bad", fn(ctx) { [hang.StyledPanel("bad", [hang.Line([hang.Piece("x", "red")], hang.nothing)])] }),
+	])
+}
+`), "text")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	sized(m, 60, 16)
+	press(m, "space o")
+	if len(m.windows()) != 2 || m.b.path != "test.txt" {
+		t.Fatalf("windows %d, focused %q", len(m.windows()), m.b.name())
+	}
+	panel := m.windows()[1].b
+	want := []syntax.Span{{From: 0, To: 7, Class: syntax.String}, {From: 10, To: 14, Class: syntax.Comment}}
+	if panel.ed.Text().String() != "main.go:3\ndone" || !slices.Equal(panel.hl.Spans, want) {
+		t.Errorf("text %q, spans %v", panel.ed.Text().String(), panel.hl.Spans)
+	}
+	press(m, "ctrl+w j j enter")
+	if m.b.path != "test.txt" || m.b.ed.Text().String() != "text" || m.isError {
+		t.Errorf("enter on a line that does nothing: focused %q, text %q, %q", m.b.name(), m.b.ed.Text().String(), m.message)
+	}
+	press(m, "ctrl+w j k enter")
+	if m.b.path != "test.txt" || m.b.ed.Text().String() != "chosen text" {
+		t.Errorf("enter on a line: focused %q, text %q (%s)", m.b.name(), m.b.ed.Text().String(), m.message)
+	}
+	press(m, "space o")
+	if panel.hl.Spans == nil || len(m.windows()) != 2 {
+		t.Errorf("shown again: spans %v, %d windows", panel.hl.Spans, len(m.windows()))
+	}
+
+	press(m, "space O")
+	if !m.isError || !strings.Contains(m.message, `there is no style "red"; styles are keyword, type`) {
+		t.Errorf("a style that does not exist: %q", m.message)
 	}
 }
 

@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.18.0"
+const version = "0.19.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -69,6 +69,10 @@ union Effect {
 	// Shows text in a read-only pane below the focused window, titled
 	// [title]; showing a title again replaces its text.
 	data Panel { title: String, text: String }
+	// Shows lines in a pane as Panel shows text, each in colors, and
+	// enter on a line runs its function in the window the pane was
+	// opened from, as choosing in a Pick does.
+	data StyledPanel { title: String, lines: [Line] }
 	// Enters a mode: a built-in one, or a plugin's, made by binding keys
 	// in it. esc leaves a plugin's mode.
 	data Enter { mode: String }
@@ -132,6 +136,28 @@ data Branch {
 	depth: Int
 	run: fn(Context) -> [Effect]
 	children: fn(Context) -> [AnyChoice]
+}
+
+// A line of a StyledPanel: its pieces, one after another, and what enter
+// on it does (hang.nothing for nothing).
+data Line {
+	pieces: [Piece]
+	run: fn(Context) -> [Effect]
+}
+
+// Part of a Line: its text, without line breaks, and its color, named as
+// the theme colors syntax: "keyword", "type", "function", "variable",
+// "constant", "string", "escape", "number", "comment", "operator",
+// "punctuation", "attribute", "namespace", "tag", "invalid", or "" for
+// the text's own color.
+data Piece {
+	text: String
+	style: String
+}
+
+// Does nothing: the run of a Line enter does nothing on.
+fn nothing(ctx: Context) -> [Effect] {
+	return []
 }
 
 // What a Pick lists: Choices and Branches.

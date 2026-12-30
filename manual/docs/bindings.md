@@ -71,6 +71,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Run(command)` | run a built-in command by name |
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
 | `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |
+| `hang.StyledPanel(title, lines)` | show `hang.Line`s in such a pane, in colors; `enter` on a line runs its function |
 | `hang.Enter(mode)` | enter a mode: a built-in one or your own |
 | `hang.Pick(title, choices)` | open a picker of `hang.Choice` and `hang.Branch` entries; choosing one runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
@@ -174,6 +175,50 @@ fn configure(config: hang.Config) -> hang.Config {
 	])
 }
 ```
+
+`hang.StyledPanel(title, lines)` shows lines instead, each a
+`hang.Line(pieces, run)`. A `hang.Piece(text, style)` is a run of text in
+one of the colors the theme gives syntax: `"keyword"`, `"type"`,
+`"function"`, `"variable"`, `"constant"`, `"string"`, `"escape"`,
+`"number"`, `"comment"`, `"operator"`, `"punctuation"`, `"attribute"`,
+`"namespace"`, `"tag"`, `"invalid"`, or `""` for the text's own color.
+`enter` on a line goes back to the window the pane was shown from and
+runs the line's function there, as choosing in a picker does;
+`hang.nothing` is the function of a line that does nothing. The todos
+again, each opening where it is:
+
+```zirric
+// A line of git grep -n's answer, file:line:text, as a Line that opens
+// the file there.
+fn todoLine(found: String) -> hang.Line {
+	const parts = strings.split(found, ":")
+	if len(parts) < 3 {
+		return hang.Line([hang.Piece(found, "")], hang.nothing)
+	}
+	const file = parts[0]
+	const line = parts[1]
+	return hang.Line(
+		[hang.Piece(file, "string"), hang.Piece(strings.trimPrefix(found, file), "comment")],
+		fn(ctx) { [hang.Execute("open " + file), hang.Execute("goto " + line)] },
+	)
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space T", "Todos", fn(ctx) {
+			[hang.Spawn(["git", "grep", "-n", "TODO"], "", fn(later, out) {
+				const lines = for found <- strings.split(out.stdout, "\n") {
+					if found == "" { continue } else { todoLine(found) }
+				}
+				return [hang.StyledPanel("todos", lines)]
+			})]
+		}),
+	])
+}
+```
+
+The list is the function's `return` value here: a line starting with `[`
+right after the `for` would be read as an index into it (a Zirric bug).
 
 `hang.Request` does the same for HTTP: `done` gets a `hang.Response`
 with `status`, `headers` (by lowercase name), `body`, and `error`, set

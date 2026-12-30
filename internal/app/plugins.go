@@ -19,6 +19,7 @@ import (
 	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/dap"
 	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -215,6 +216,8 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			m.openPick(eff)
 		case config.Panel:
 			m.showPanel(eff)
+		case config.StyledPanel:
+			m.showStyledPanel(eff)
 		case config.Enter:
 			switch ed := m.b.ed; {
 			case !ed.HasMode(eff.Mode):
@@ -463,6 +466,61 @@ func (m *Model) answeredPlugin(a answered) tea.Cmd {
 // showPanel shows a plugin's text in a read-only buffer titled [title],
 // in a window below the focused one unless one shows it; the focus stays.
 func (m *Model) showPanel(p config.Panel) {
+	b := m.panelBuffer(p.Title, p.Text)
+	b.hl, b.panelRuns = syntax.Highlights{Version: b.ed.Version()}, nil
+}
+
+// showStyledPanel shows a plugin's lines as showPanel shows text, each
+// piece in its class's color; enter on a line runs its function.
+func (m *Model) showStyledPanel(p config.StyledPanel) {
+	var sb strings.Builder
+	var spans []syntax.Span
+	runs := make([]*config.Plugin, len(p.Lines))
+	for i, l := range p.Lines {
+		if i > 0 {
+			sb.WriteByte('\n')
+		}
+		for _, pc := range l.Pieces {
+			if pc.Class != syntax.None && pc.Text != "" {
+				spans = append(spans, syntax.Span{From: sb.Len(), To: sb.Len() + len(pc.Text), Class: pc.Class})
+			}
+			sb.WriteString(pc.Text)
+		}
+		runs[i] = l.Run
+	}
+	b := m.panelBuffer(p.Title, sb.String())
+	b.hl, b.panelRuns = syntax.Highlights{Version: b.ed.Version(), Spans: spans}, runs
+}
+
+// choosePanelLine runs the function of the styled panel's line under the
+// cursor in the window the panel was shown from, focusing it, as
+// choosing in a picker runs in the window behind it.
+func (m *Model) choosePanelLine() tea.Cmd {
+	b := m.b
+	line := b.ed.Text().ByteToLine(b.ed.Selection().PrimaryRange().Cursor(b.ed.Text()))
+	if line >= len(b.panelRuns) {
+		return nil
+	}
+	run := b.panelRuns[line]
+	target := b.panelFrom
+	if target == nil || !slices.Contains(m.windows(), target) || target.b == b {
+		target = nil
+		for _, w := range m.windows() {
+			if w.b != b {
+				target = w
+				break
+			}
+		}
+	}
+	if target != nil {
+		m.focus(target)
+	}
+	return m.callPlugin(editor.CallPlugin{Plugin: run, Ctx: editor.Ctx{Count: 1}})
+}
+
+// panelBuffer is the panel titled [title], made or given text, and shown.
+func (m *Model) panelBuffer(name, txt string) *buffer {
+	p := config.Panel{Title: name, Text: txt}
 	title := "[" + p.Title + "]"
 	var b *buffer
 	for _, o := range m.bufs {
@@ -478,6 +536,9 @@ func (m *Model) showPanel(p config.Panel) {
 		b.ed.Commit()
 		b.saved = b.ed.Revision()
 	}
+	if m.win.b != b {
+		b.panelFrom = m.win
+	}
 	if !m.visible(b) {
 		focused, current := m.win, m.b
 		m.split(false)
@@ -485,6 +546,7 @@ func (m *Model) showPanel(p config.Panel) {
 		m.focus(focused)
 		m.b = current
 	}
+	return b
 }
 
 // pluginContext is the context of the config's background work: reloading

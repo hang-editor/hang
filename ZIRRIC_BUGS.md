@@ -150,3 +150,40 @@ function body in Zirric (`fn(ctx) { [effect] }`), so a subscript should
 not continue across a line break, as a call's `(` does not in Go.
 
 Workaround: `return [...]`, or no `const` line directly before it.
+
+## A constant can be used in its own initializer, and printing it crashes
+
+**Found:** 2026-12-30, while writing the manual's styled panel example
+(where the `[`-continuation above turned `const lines = for … { … }`
+and a `[hang.StyledPanel("todos", lines)]` on the next line into one
+initializer naming `lines`).
+
+```zirric
+import fmt
+import os
+
+data Box { value: Any }
+
+const make = fn() {
+	const b = Box(b)
+	b
+}
+fmt.fprintln(os.stdout(), make())
+```
+
+Expected: an error before the program runs, that `b` is used before it
+has a value, as with any other unknown name.
+
+Actual: the program runs, `b` holds nothing inside its own initializer,
+and printing the result crashes zirric:
+
+```text
+panic: runtime error: invalid memory address or nil pointer dereference
+code.knabel.dev/zirric-lang/zirric/pkg/runtime.(*DataValue).Inspect
+	pkg/runtime/value-instance.go:40
+```
+
+Reading the field instead (`b.value`) reports `Box has no member
+"value"`, which points away from the cause. Error messages that print a
+value (`errWrongType`) crash the same way, so a plugin with this mistake
+reports only "nil pointer dereference".

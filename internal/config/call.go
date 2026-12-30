@@ -3,9 +3,11 @@ package config
 import (
 	"fmt"
 	"sort"
+	"strings"
 
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 
+	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -72,6 +74,25 @@ type Execute struct{ Line string }
 // Panel shows text in a pane of its own.
 type Panel struct{ Title, Text string }
 
+// StyledPanel shows lines in colors in a pane of its own; enter on one
+// runs its function.
+type StyledPanel struct {
+	Title string
+	Lines []StyledLine
+}
+
+// StyledLine is a line of a StyledPanel.
+type StyledLine struct {
+	Pieces []Piece
+	Run    *Plugin
+}
+
+// Piece is part of a StyledLine, in a syntax class's color.
+type Piece struct {
+	Text  string
+	Class syntax.Class
+}
+
 // Enter enters a mode.
 type Enter struct{ Mode string }
 
@@ -127,6 +148,39 @@ func (h *Host) children(p *Plugin, s Snapshot) ([]Choice, error) {
 }
 
 // convertChoices reads a list of hang.Choice and hang.Branch.
+func convertStyledPanel(e rt.RuntimeValue) (StyledPanel, error) {
+	p := StyledPanel{Title: str(e.Lookup("title"))}
+	lines, ok := e.Lookup("lines").(rt.Array)
+	if !ok {
+		return p, fmt.Errorf("lines is not a list")
+	}
+	for j, l := range lines {
+		if kind := rt.TypeName(l); kind != "Line" {
+			return p, fmt.Errorf("line %d is a %s, not a hang.Line", j+1, kind)
+		}
+		pieces, ok := l.Lookup("pieces").(rt.Array)
+		if !ok {
+			return p, fmt.Errorf("line %d: pieces is not a list", j+1)
+		}
+		line := StyledLine{Run: &Plugin{fn: l.Lookup("run"), Name: p.Title + " line"}}
+		for k, pc := range pieces {
+			if kind := rt.TypeName(pc); kind != "Piece" {
+				return p, fmt.Errorf("line %d, piece %d is a %s, not a hang.Piece", j+1, k+1, kind)
+			}
+			style := str(pc.Lookup("style"))
+			class, ok := syntax.ClassNamed(style)
+			if !ok {
+				return p, fmt.Errorf("line %d, piece %d: there is no style %q; styles are %s, or \"\"",
+					j+1, k+1, style, strings.Join(syntax.ClassNames(), ", "))
+			}
+			text := strings.ReplaceAll(str(pc.Lookup("text")), "\n", " ")
+			line.Pieces = append(line.Pieces, Piece{Text: text, Class: class})
+		}
+		p.Lines = append(p.Lines, line)
+	}
+	return p, nil
+}
+
 func convertChoices(list rt.Array) ([]Choice, error) {
 	var out []Choice
 	for j, c := range list {
@@ -362,6 +416,12 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			out = append(out, req)
 		case "Panel":
 			out = append(out, Panel{Title: str(e.Lookup("title")), Text: str(e.Lookup("text"))})
+		case "StyledPanel":
+			p, err := convertStyledPanel(e)
+			if err != nil {
+				return nil, fmt.Errorf("effect %d: %w", i, err)
+			}
+			out = append(out, p)
 		case "Enter":
 			out = append(out, Enter{Mode: str(e.Lookup("mode"))})
 		case "Pick":

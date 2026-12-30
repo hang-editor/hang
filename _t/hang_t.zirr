@@ -127,6 +127,27 @@ fn testPanel() -> Result {
 	}
 }
 
+@tests.Test()
+fn testStyledPanel() -> Result {
+	const line = hang.Line([hang.Piece("main.go", "string"), hang.Piece(":3", "")], fn(ctx) { [hang.Execute("open main.go:3")] })
+	const panel = hang.StyledPanel("results", [line, hang.Line([hang.Piece("done", "comment")], hang.nothing)])
+	const ctx = fakeContext(["", ""])
+	const checks = [
+		assert.equal(2, len(panel.lines)),
+		assert.equal([hang.Execute("open main.go:3")], line.run(ctx)),
+		assert.equal([], panel.lines[1].run(ctx)),
+	]
+	for c <- checks {
+		switch c {
+		case is Err:
+			return c
+		case _:
+			continue
+		}
+	}
+	return Ok(void)
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

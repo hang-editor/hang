@@ -223,6 +223,10 @@ type hierarchyState struct {
 type buffer struct {
 	// panel marks a plugin's hang.Panel buffer, found by its title.
 	panel bool
+	// panelRuns are a hang.StyledPanel's lines' functions, which enter
+	// runs in the window panelFrom (the one focused when it was shown).
+	panelRuns []*config.Plugin
+	panelFrom *window
 	// announced is set once the open hooks have been told of the file.
 	announced bool
 	// encoding is how the file holds the text (encUTF8 and the others),
@@ -777,6 +781,11 @@ func (m *Model) key(k string) tea.Cmd {
 	}
 	if m.tree != nil && m.tree.focused {
 		return m.treeKey(k)
+	}
+	if k == "enter" && len(m.b.panelRuns) > 0 && !m.b.ed.Mode().Insert && len(m.b.ed.PendingKeys()) == 0 {
+		if _, _, open := m.b.ed.Prompt(); !open {
+			return m.choosePanelLine()
+		}
 	}
 	if t := m.b.term; t != nil {
 		if _, _, open := m.b.ed.Prompt(); !open {
