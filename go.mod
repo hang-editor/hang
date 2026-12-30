@@ -7,6 +7,7 @@ require (
 	charm.land/cvt v1.1.0
 	charm.land/lipgloss/v2 v2.1.2
 	github.com/alecthomas/chroma/v2 v2.27.0
+	github.com/coder/acp-go-sdk v0.20.0
 	github.com/creack/pty v1.1.24
 	github.com/go-git/go-billy/v5 v5.9.1
 	github.com/junegunn/fzf v0.77.0

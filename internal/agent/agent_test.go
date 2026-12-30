@@ -1,0 +1,187 @@
+package agent_test
+
+import (
+	"context"
+	"errors"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/hang-editor/hang/internal/agent"
+	"github.com/hang-editor/hang/internal/agent/agenttest"
+)
+
+func TestMain(m *testing.M) {
+	agenttest.Main() // the test binary doubles as a fake agent
+	os.Exit(m.Run())
+}
+
+// host keeps files in memory and answers permissions as told.
+type host struct {
+	mu      sync.Mutex
+	files   map[string]string
+	allow   bool
+	refuse  error
+	options []agent.Option
+}
+
+func (h *host) ReadFile(path string, line, limit int) (string, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	t, ok := h.files[path]
+	if !ok {
+		return "", errors.New("no such file")
+	}
+	return t, nil
+}
+
+func (h *host) WriteFile(ctx context.Context, path, text string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.refuse != nil {
+		return h.refuse
+	}
+	h.files[path] = text
+	return nil
+}
+
+func (h *host) Permission(ctx context.Context, tool string, options []agent.Option) (string, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.options = options
+	if !h.allow {
+		return "reject", true
+	}
+	return "allow", true
+}
+
+// prompt sends text and collects the events up to Done.
+func prompt(t *testing.T, s *agent.Session, text string) ([]agent.Event, agent.Done) {
+	t.Helper()
+	if err := s.Prompt(text); err != nil {
+		t.Fatal(err)
+	}
+	var events []agent.Event
+	timeout := time.After(10 * time.Second)
+	for {
+		select {
+		case e := <-s.Events():
+			if d, ok := e.(agent.Done); ok {
+				return events, d
+			}
+			events = append(events, e)
+		case <-timeout:
+			t.Fatalf("no end of %q; events %v", text, events)
+		}
+	}
+}
+
+func messages(events []agent.Event) string {
+	var sb strings.Builder
+	for _, e := range events {
+		if t, ok := e.(agent.Text); ok && !t.Thought {
+			sb.WriteString(t.Text)
+		}
+	}
+	return sb.String()
+}
+
+func TestSession(t *testing.T) {
+	h := &host{files: map[string]string{"/w/a.txt": "alpha\nbeta\n"}}
+	s, err := agent.Start(context.Background(), agenttest.Config(), t.TempDir(), h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if s.Agent != "fake-agent 1.0" {
+		t.Errorf("agent %q", s.Agent)
+	}
+
+	// Replies stream in pieces, with thoughts and a plan.
+	events, done := prompt(t, s, "hello there")
+	if done.Err != nil || done.Reason != "end_turn" {
+		t.Errorf("done %+v", done)
+	}
+	if got := messages(events); got != "You said: hello there" {
+		t.Errorf("message %q", got)
+	}
+	var thought, plan bool
+	for _, e := range events {
+		switch e := e.(type) {
+		case agent.Text:
+			thought = thought || e.Thought && e.Text == "thinking"
+		case agent.Plan:
+			plan = len(e.Entries) == 1 && e.Entries[0].Content == "answer" && e.Entries[0].Status == "in_progress"
+		}
+	}
+	if !thought || !plan {
+		t.Errorf("thought %v, plan %v: %v", thought, plan, events)
+	}
+
+	// The agent reads through the host, with a tool call around it.
+	events, _ = prompt(t, s, "read /w/a.txt")
+	if got := messages(events); got != "first line: alpha" {
+		t.Errorf("read: %q", got)
+	}
+	var statuses []string
+	for _, e := range events {
+		if c, ok := e.(agent.ToolCall); ok {
+			statuses = append(statuses, c.Status)
+			if c.Title != "" && c.Title != "Read /w/a.txt" {
+				t.Errorf("tool title %q", c.Title)
+			}
+		}
+	}
+	if strings.Join(statuses, " ") != "pending completed" {
+		t.Errorf("tool statuses %q", statuses)
+	}
+
+	// Writing asks for permission; rejected, nothing is written.
+	events, _ = prompt(t, s, "write /w/b.txt new text")
+	if got := messages(events); got != "not allowed" || h.files["/w/b.txt"] != "" || len(h.options) != 2 || h.options[0].Kind != "allow_once" {
+		t.Errorf("rejected: %q, %q, %+v", got, h.files["/w/b.txt"], h.options)
+	}
+	h.allow = true
+	events, _ = prompt(t, s, "write /w/b.txt new text")
+	if got := messages(events); got != "wrote /w/b.txt" || h.files["/w/b.txt"] != "new text\n" {
+		t.Errorf("allowed: %q, %q", got, h.files["/w/b.txt"])
+	}
+	// The host may refuse the write, as when the user rejects the change.
+	h.refuse = errors.New("the user rejected the change")
+	events, _ = prompt(t, s, "write /w/c.txt more")
+	if got := messages(events); !strings.Contains(got, "write refused") || !strings.Contains(got, "rejected the change") {
+		t.Errorf("refused: %q", got)
+	}
+
+	// One prompt at a time; cancelling ends the running one.
+	if err := s.Prompt("slow"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Prompt("again"); err == nil {
+		t.Error("a second prompt while one runs")
+	}
+	for e := range s.Events() {
+		if txt, ok := e.(agent.Text); ok && txt.Text == "working" {
+			break
+		}
+	}
+	s.Cancel()
+	select {
+	case e := <-s.Events():
+		if d, ok := e.(agent.Done); !ok || d.Reason != "cancelled" {
+			t.Errorf("after cancel: %#v", e)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("cancel did not end the prompt")
+	}
+}
+
+func TestStartFails(t *testing.T) {
+	cfg := agent.Config{Name: "broken", Command: []string{"sh", "-c", "echo not signed in >&2; exit 3"}}
+	_, err := agent.Start(context.Background(), cfg, t.TempDir(), &host{})
+	if err == nil || !strings.Contains(err.Error(), "broken starting") || !strings.Contains(err.Error(), "not signed in") {
+		t.Errorf("err %v", err)
+	}
+}

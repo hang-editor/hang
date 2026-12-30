@@ -1,0 +1,145 @@
+// Package agenttest is a fake ACP agent for tests. A test binary that
+// calls Main in its TestMain runs as the agent when started with
+// Config's command, so tests exercise real processes and pipes.
+//
+// Its prompts are a script: "read PATH" reads a file through the client
+// and says its first line, "write PATH TEXT" asks for permission and
+// then writes TEXT through the client, "slow" works until cancelled, and
+// anything else is echoed back as "You said: ..." in two pieces, after a
+// thought.
+package agenttest
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+
+	acp "github.com/coder/acp-go-sdk"
+
+	"github.com/hang-editor/hang/internal/agent"
+)
+
+const envVar = "HANG_FAKE_AGENT"
+
+// Config returns an agent config that runs the fake.
+func Config() agent.Config {
+	exe, err := os.Executable()
+	if err != nil {
+		panic(err)
+	}
+	return agent.Config{Name: "fake", Command: []string{exe, "-test.run=^$"}, Env: []string{envVar + "=1"}}
+}
+
+// Main runs the fake agent and exits when the environment asks for it;
+// otherwise it returns at once.
+func Main() {
+	if os.Getenv(envVar) == "" {
+		return
+	}
+	f := &fake{}
+	f.conn = acp.NewAgentSideConnection(f, os.Stdout, os.Stdin)
+	<-f.conn.Done()
+	os.Exit(0)
+}
+
+type fake struct {
+	conn *acp.AgentSideConnection
+	n    int
+}
+
+func (f *fake) Initialize(ctx context.Context, p acp.InitializeRequest) (acp.InitializeResponse, error) {
+	return acp.InitializeResponse{ProtocolVersion: acp.ProtocolVersionNumber, AgentInfo: &acp.Implementation{Name: "fake-agent", Version: "1.0"}}, nil
+}
+
+func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+	return acp.NewSessionResponse{SessionId: "s1"}, nil
+}
+
+func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptResponse, error) {
+	var text strings.Builder
+	for _, b := range p.Prompt {
+		if b.Text != nil {
+			text.WriteString(b.Text.Text)
+		}
+	}
+	say := func(u acp.SessionUpdate) {
+		_ = f.conn.SessionUpdate(ctx, acp.SessionNotification{SessionId: p.SessionId, Update: u})
+	}
+	fields := strings.Fields(text.String())
+	f.n++
+	tool := acp.ToolCallId(fmt.Sprintf("t%d", f.n))
+	switch {
+	case len(fields) >= 2 && fields[0] == "read":
+		say(acp.StartReadToolCall(tool, "Read "+fields[1], fields[1]))
+		r, err := f.conn.ReadTextFile(ctx, acp.ReadTextFileRequest{SessionId: p.SessionId, Path: fields[1]})
+		if err != nil {
+			say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusFailed)))
+			say(acp.UpdateAgentMessageText("could not read: " + err.Error()))
+			break
+		}
+		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted)))
+		first, _, _ := strings.Cut(r.Content, "\n")
+		say(acp.UpdateAgentMessageText("first line: " + first))
+	case len(fields) >= 3 && fields[0] == "write":
+		path, content := fields[1], strings.Join(fields[2:], " ")+"\n"
+		say(acp.StartEditToolCall(tool, "Write "+path, path, content))
+		perm, err := f.conn.RequestPermission(ctx, acp.RequestPermissionRequest{
+			SessionId: p.SessionId,
+			ToolCall:  acp.ToolCallUpdate{ToolCallId: tool, Title: acp.PatchSet("Write " + path)},
+			Options: []acp.PermissionOption{
+				{OptionId: "allow", Name: "Allow", Kind: acp.PermissionOptionKindAllowOnce},
+				{OptionId: "reject", Name: "Reject", Kind: acp.PermissionOptionKindRejectOnce},
+			},
+		})
+		if err != nil || perm.Outcome.Selected == nil || perm.Outcome.Selected.OptionId != "allow" {
+			say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusFailed)))
+			say(acp.UpdateAgentMessageText("not allowed"))
+			break
+		}
+		if _, err := f.conn.WriteTextFile(ctx, acp.WriteTextFileRequest{SessionId: p.SessionId, Path: path, Content: content}); err != nil {
+			say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusFailed)))
+			say(acp.UpdateAgentMessageText("write refused: " + err.Error()))
+			break
+		}
+		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted)))
+		say(acp.UpdateAgentMessageText("wrote " + path))
+	case len(fields) == 1 && fields[0] == "slow":
+		say(acp.UpdateAgentMessageText("working"))
+		<-ctx.Done()
+		return acp.PromptResponse{StopReason: acp.StopReasonCancelled}, nil
+	default:
+		say(acp.UpdateAgentThoughtText("thinking"))
+		say(acp.UpdatePlan(acp.PlanEntry{Content: "answer", Status: acp.PlanEntryStatusInProgress, Priority: acp.PlanEntryPriorityMedium}))
+		say(acp.UpdateAgentMessageText("You said: "))
+		say(acp.UpdateAgentMessageText(text.String()))
+	}
+	return acp.PromptResponse{StopReason: acp.StopReasonEndTurn}, nil
+}
+
+func (f *fake) Cancel(ctx context.Context, p acp.CancelNotification) error { return nil }
+
+func (f *fake) Authenticate(ctx context.Context, p acp.AuthenticateRequest) (acp.AuthenticateResponse, error) {
+	return acp.AuthenticateResponse{}, nil
+}
+func (f *fake) Logout(ctx context.Context, p acp.LogoutRequest) (acp.LogoutResponse, error) {
+	return acp.LogoutResponse{}, nil
+}
+func (f *fake) CloseSession(ctx context.Context, p acp.CloseSessionRequest) (acp.CloseSessionResponse, error) {
+	return acp.CloseSessionResponse{}, nil
+}
+func (f *fake) DeleteSession(ctx context.Context, p acp.DeleteSessionRequest) (acp.DeleteSessionResponse, error) {
+	return acp.DeleteSessionResponse{}, nil
+}
+func (f *fake) ListSessions(ctx context.Context, p acp.ListSessionsRequest) (acp.ListSessionsResponse, error) {
+	return acp.ListSessionsResponse{}, nil
+}
+func (f *fake) ResumeSession(ctx context.Context, p acp.ResumeSessionRequest) (acp.ResumeSessionResponse, error) {
+	return acp.ResumeSessionResponse{}, nil
+}
+func (f *fake) SetSessionConfigOption(ctx context.Context, p acp.SetSessionConfigOptionRequest) (acp.SetSessionConfigOptionResponse, error) {
+	return acp.SetSessionConfigOptionResponse{}, nil
+}
+func (f *fake) SetSessionMode(ctx context.Context, p acp.SetSessionModeRequest) (acp.SetSessionModeResponse, error) {
+	return acp.SetSessionModeResponse{}, nil
+}

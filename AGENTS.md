@@ -19,6 +19,7 @@ the parts you touch.
 | `internal/app` | The Bubble Tea model: windows, rendering, pickers, language servers, git, `:` commands. |
 | `internal/lsp` | The language server client; `lsptest` is a fake server for tests. |
 | `internal/dap` | The debug adapter client; `daptest` is a fake adapter for tests. |
+| `internal/agent` | Running coding agents over the Agent Client Protocol (ACP); `agenttest` is a fake agent for tests. |
 | `internal/mcp` | A Model Context Protocol server (newline-delimited JSON-RPC), for agents to use hang's tools. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
