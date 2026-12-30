@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -109,5 +110,24 @@ func BenchmarkLexLargeGo(b *testing.B) {
 		if _, err := Lex(l, src, i); err != nil {
 			b.Fatal(err)
 		}
+	}
+}
+
+func TestReplaceAPartOfTheHighlights(t *testing.T) {
+	h := Highlights{Spans: []Span{{0, 4, Keyword}, {6, 20, Comment}, {22, 25, String}}}
+	part := Highlights{Spans: []Span{{10, 12, Number}}}
+	got := h.Replace(8, 14, part).Spans
+	want := []Span{{0, 4, Keyword}, {6, 8, Comment}, {10, 12, Number}, {14, 20, Comment}, {22, 25, String}}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v\nwant %v", got, want)
+	}
+}
+
+func TestLexAtOffsets(t *testing.T) {
+	l := Lexer("a.go", "")
+	whole, _ := Lex(l, "x := 1\n// c\n", 0)
+	part, _ := LexAt(l, "// c\n", 7, 0)
+	if got, want := part.Spans, whole.In(7, 12); !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }

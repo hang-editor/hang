@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -87,5 +89,42 @@ func TestPlainTextHasNoLexer(t *testing.T) {
 	m := New("notes.txt", "hello", Options{})
 	if m.b.lexer != nil || m.syncHighlights() != nil {
 		t.Error("plain text needs no lexer")
+	}
+}
+
+// A large text is lexed around the lines shown, and again where the
+// window goes; colors elsewhere stay.
+func TestLargeTextsAreLexedWhereShown(t *testing.T) {
+	var sb strings.Builder
+	sb.WriteString("package big\n\n")
+	for i := 0; i < 10000; i++ {
+		fmt.Fprintf(&sb, "func f%d(x int) int { return x + %d }\n", i, i)
+	}
+	src := sb.String()
+	if len(src) <= wholeLexLimit {
+		t.Fatal("the text should be large")
+	}
+	m := New("big.go", src, Options{})
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	run(m, cmd)
+	if classAt(m, 0) != syntax.Keyword {
+		t.Fatalf("package is a keyword: %+v", m.b.hl.In(0, 8))
+	}
+	t0 := m.b.ed.Text()
+	last := t0.LineStart(t0.LenLines() - 2) // the last function
+	if m.b.lexTo >= last {
+		t.Fatalf("the whole text was lexed (to %d of %d)", m.b.lexTo, t0.Len())
+	}
+	if len(m.b.hl.In(last, last+4)) != 0 {
+		t.Fatal("the end is not lexed yet")
+	}
+	d := drive(t, m)
+	d.press("g e")
+	d.until("the end to be lexed", func() bool { return classAt(m, last) == syntax.Keyword })
+	if classAt(m, 0) != syntax.Keyword {
+		t.Errorf("the colors at the top stay: %+v", m.b.hl.In(0, 8))
+	}
+	if m.syncHighlights() != nil {
+		t.Error("nothing changed, so nothing to lex")
 	}
 }

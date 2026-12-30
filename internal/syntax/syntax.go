@@ -72,9 +72,10 @@ func (h Highlights) In(from, to int) []Span {
 // its class; a span that was deleted disappears.
 func (h Highlights) Map(c text.ChangeSet, version int) Highlights {
 	out := make([]Span, 0, len(h.Spans))
+	m := c.Mapper() // the spans are sorted, so one pass maps them all
 	for _, s := range h.Spans {
-		from := c.MapPos(s.From, text.After)
-		to := c.MapPos(s.To, text.Before)
+		from := m.Map(s.From, text.After)
+		to := m.Map(s.To, text.Before)
 		if from < to {
 			out = append(out, Span{from, to, s.Class})
 		}
@@ -113,6 +114,12 @@ func Lexer(path, contents string) chroma.Lexer {
 
 // Lex colors src with a Chroma lexer.
 func Lex(l chroma.Lexer, src string, version int) (Highlights, error) {
+	return LexAt(l, src, 0, version)
+}
+
+// LexAt colors src, a part of a text starting at offset, as if it began
+// the text: the spans are positions in the whole text.
+func LexAt(l chroma.Lexer, src string, offset, version int) (Highlights, error) {
 	h := Highlights{Version: version}
 	it, err := l.Tokenise(nil, src)
 	if err != nil {
@@ -122,10 +129,10 @@ func Lex(l chroma.Lexer, src string, version int) (Highlights, error) {
 	for tok := it(); tok != chroma.EOF; tok = it() {
 		end := min(pos+len(tok.Value), len(src))
 		if c := classOf(tok.Type); c != None && pos < end {
-			if n := len(h.Spans); n > 0 && h.Spans[n-1].To == pos && h.Spans[n-1].Class == c {
-				h.Spans[n-1].To = end
+			if n := len(h.Spans); n > 0 && h.Spans[n-1].To == offset+pos && h.Spans[n-1].Class == c {
+				h.Spans[n-1].To = offset + end
 			} else {
-				h.Spans = append(h.Spans, Span{pos, end, c})
+				h.Spans = append(h.Spans, Span{offset + pos, offset + end, c})
 			}
 		}
 		pos = end
@@ -194,4 +201,21 @@ func LanguageNames() []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+// Replace returns h with the spans in [from, to) taken from part, which
+// colors that range of the same version.
+func (h Highlights) Replace(from, to int, part Highlights) Highlights {
+	var before, after []Span
+	for _, s := range h.Spans {
+		if s.From < from {
+			before = append(before, Span{s.From, min(s.To, from), s.Class})
+		}
+		if s.To > to {
+			after = append(after, Span{max(s.From, to), s.To, s.Class})
+		}
+	}
+	out := make([]Span, 0, len(before)+len(part.Spans)+len(after))
+	out = append(append(append(out, before...), part.Spans...), after...)
+	return Highlights{Version: h.Version, Spans: out}
 }

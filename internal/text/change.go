@@ -259,6 +259,16 @@ func (c ChangeSet) MapPos(pos int, assoc Assoc) int {
 	return m.mapPos(pos, assoc)
 }
 
+// Mapper maps positions through a change set in one pass when they are
+// given in order (see posMapper).
+type Mapper struct{ m posMapper }
+
+// Mapper returns a Mapper for the changes.
+func (c ChangeSet) Mapper() *Mapper { return &Mapper{posMapper{c: c}} }
+
+// Map returns where pos ends up after the changes.
+func (m *Mapper) Map(pos int, assoc Assoc) int { return m.m.mapPos(pos, assoc) }
+
 // posMapper maps positions through a change set, resuming where the last
 // position was found: positions given in order cost one pass over the
 // changes in all, rather than one pass each. A position before the last

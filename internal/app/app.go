@@ -213,10 +213,12 @@ type buffer struct {
 
 	// Highlighting: hl moves with every edit; lexed is the version last
 	// lexed, and lexing is true while a lexer runs.
-	lexer  chroma.Lexer
-	hl     syntax.Highlights
-	lexed  int
-	lexing bool
+	lexer chroma.Lexer
+	hl    syntax.Highlights
+	lexed int
+	// lexFrom and lexTo are the part of a large text lexed at version lexed.
+	lexFrom, lexTo int
+	lexing         bool
 	// sem are the language server's classes, drawn over hl; semAsked is
 	// the version last asked for, semBusy is true while a request runs.
 	sem      syntax.Highlights
