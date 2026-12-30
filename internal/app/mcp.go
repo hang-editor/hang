@@ -1,15 +1,19 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -57,6 +61,11 @@ func (m *Model) startMCP() tea.Cmd {
 		return nil
 	}
 	_ = os.Chmod(path, 0o600)
+	// Beside it, the folder this hang works in, for hang mcp to choose.
+	root, _ := filepath.Abs(m.opts.Root)
+	if info, err := json.Marshal(mcpInstance{Dir: root, PID: os.Getpid()}); err == nil {
+		_ = os.WriteFile(path+".json", info, 0o600)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &mcpServer{listener: l, path: path, calls: make(chan mcpCall), cancel: cancel}
 	m.mcp = s
@@ -129,6 +138,101 @@ func (m *Model) closeMCP() {
 	s.listener.Close()
 	s.conns.Wait()
 	_ = os.Remove(s.path)
+	_ = os.Remove(s.path + ".json")
+}
+
+// mcpInstance describes a running hang beside its socket.
+type mcpInstance struct {
+	Dir string `json:"dir"`
+	PID int    `json:"pid"`
+}
+
+// MCPSocketDir is where running hangs put their sockets: the runtime
+// folder, else a folder of the user's in the temporary one.
+func MCPSocketDir() string {
+	if d := os.Getenv("XDG_RUNTIME_DIR"); d != "" {
+		return filepath.Join(d, "hang")
+	}
+	return filepath.Join(os.TempDir(), fmt.Sprintf("hang-%d", os.Getuid()))
+}
+
+// MCPSocket is the socket of the hang with this process id.
+func MCPSocket(pid int) string {
+	return filepath.Join(MCPSocketDir(), fmt.Sprintf("%d.sock", pid))
+}
+
+// findHang picks the running hang for an agent working in dir: the one
+// working in dir or the nearest folder above it, else the one started
+// last. Sockets nothing listens on, left by a hang that crashed, are
+// skipped.
+func findHang(socketDir, dir string) (net.Conn, error) {
+	entries, _ := os.ReadDir(socketDir)
+	type found struct {
+		path  string
+		depth int // the length of the folder that holds dir; -1 none
+		mod   int64
+	}
+	var all []found
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".sock") {
+			continue
+		}
+		path := filepath.Join(socketDir, e.Name())
+		f := found{path: path, depth: -1}
+		if info, err := e.Info(); err == nil {
+			f.mod = info.ModTime().UnixNano()
+		}
+		var inst mcpInstance
+		if data, err := os.ReadFile(path + ".json"); err == nil && json.Unmarshal(data, &inst) == nil {
+			if rel, err := filepath.Rel(inst.Dir, dir); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+				f.depth = len(inst.Dir)
+			}
+		}
+		all = append(all, f)
+	}
+	slices.SortFunc(all, func(a, b found) int {
+		if a.depth != b.depth {
+			return b.depth - a.depth
+		}
+		return cmp.Compare(b.mod, a.mod)
+	})
+	for _, f := range all {
+		if conn, err := net.Dial("unix", f.path); err == nil {
+			return conn, nil
+		}
+	}
+	return nil, errors.New("hang is not running; start it, then try again")
+}
+
+// mcpCallWait is how long `hang mcp` waits for hang to answer a call.
+const mcpCallWait = 30 * time.Second
+
+// ServeMCPBridge is `hang mcp`: it speaks MCP with an agent on r and w
+// and forwards each tool call to the running hang that works in dir, or
+// nearest to it, found anew for each call, so hang may start after the
+// agent and restart.
+func ServeMCPBridge(ctx context.Context, r io.Reader, w io.Writer, socketDir, dir string) error {
+	specs := mcpTools(nil)
+	tools := make([]mcp.Tool, len(specs))
+	for i, t := range specs {
+		name := t.Name
+		t.Call = func(ctx context.Context, args json.RawMessage) (string, error) {
+			conn, err := findHang(socketDir, dir)
+			if err != nil {
+				return "", err
+			}
+			defer conn.Close()
+			ctx, cancel := context.WithTimeout(ctx, mcpCallWait)
+			defer cancel()
+			text, err := mcp.Call(ctx, conn, name, args)
+			if ctx.Err() != nil {
+				return "", fmt.Errorf("hang did not answer within %s", mcpCallWait)
+			}
+			return text, err
+		}
+		tools[i] = t
+	}
+	return mcp.Serve(ctx, r, w, mcpInfo, tools)
 }
 
 // mcpTools are the tools hang offers agents; each reads the model on the

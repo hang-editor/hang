@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"strings"
 	"testing"
 )
@@ -123,5 +124,26 @@ func TestServeUnknownVersion(t *testing.T) {
 	c.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"1999-01-01"}}`)
 	if v := c.answer()["result"].(map[string]any)["protocolVersion"]; v != ProtocolVersion {
 		t.Errorf("version %v", v)
+	}
+}
+
+func TestCall(t *testing.T) {
+	tools := []Tool{
+		{Name: "hello", Call: func(context.Context, json.RawMessage) (string, error) { return "hi there", nil }},
+		{Name: "broken", Call: func(context.Context, json.RawMessage) (string, error) { return "", errors.New("it broke") }},
+	}
+	for _, tc := range []struct{ tool, text, err string }{
+		{"hello", "hi there", ""}, {"broken", "", "it broke"}, {"nope", "", `there is no tool "nope"`},
+	} {
+		a, b := net.Pipe()
+		go func() {
+			_ = Serve(context.Background(), b, b, Info{Name: "s"}, tools)
+			b.Close()
+		}()
+		text, err := Call(context.Background(), a, tc.tool, nil)
+		a.Close()
+		if text != tc.text || (err == nil) != (tc.err == "") || err != nil && err.Error() != tc.err {
+			t.Errorf("%s: %q, %v", tc.tool, text, err)
+		}
 	}
 }

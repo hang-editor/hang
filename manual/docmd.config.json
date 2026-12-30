@@ -33,6 +33,10 @@
           "path": "/language-servers"
         },
         {
+          "title": "Agents",
+          "path": "/agents"
+        },
+        {
           "title": "Commands",
           "path": "/commands"
         },

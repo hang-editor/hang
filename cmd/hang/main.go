@@ -2,6 +2,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"github.com/charmbracelet/x/term"
@@ -32,9 +33,18 @@ const usage = `usage:
   hang --restore       reopen the files open when hang last quit here
   hang --tutor         learn hang's keys in a short course
   hang config init     create the config in %[1]s
-  hang config edit     edit the config project in %[1]s, creating it if needed`
+  hang config edit     edit the config project in %[1]s, creating it if needed
+  hang mcp             let an agent read the running hang (an MCP server on
+                       standard input and output, for the agent to start)`
 
 func run(args []string) error {
+	if len(args) == 1 && args[0] == "mcp" {
+		dir, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		return app.ServeMCPBridge(context.Background(), os.Stdin, os.Stdout, app.MCPSocketDir(), dir)
+	}
 	if len(args) == 2 && args[0] == "config" && args[1] == "init" {
 		dir := config.Dir()
 		if err := config.Init(dir); err != nil {
@@ -85,7 +95,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME"), MCPSocket: app.MCPSocket(os.Getpid())})
 	if err != nil {
 		return err
 	}

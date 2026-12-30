@@ -2,8 +2,10 @@ package app
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
@@ -118,5 +120,80 @@ func TestMCPTools(t *testing.T) {
 	m.Close()
 	if _, err := os.Stat(sock); !os.IsNotExist(err) {
 		t.Errorf("the socket is left after closing: %v", err)
+	}
+}
+
+func TestMCPBridge(t *testing.T) {
+	sockets := filepath.Dir(mcpSocket(t))
+	project := writeFiles(t, map[string]string{"main.go": "package main\n"})
+	other := writeFiles(t, map[string]string{"notes.txt": "elsewhere\n"})
+	open := func(dir, file, sock string) (*Model, *driver) {
+		m, err := Open([]string{filepath.Join(dir, file)}, Options{MCPSocket: filepath.Join(sockets, sock), Root: dir})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := drive(t, m)
+		sized(m, 40, 8)
+		d.run(m.Init())
+		return m, d
+	}
+	m1, d1 := open(project, "main.go", "1.sock")
+	defer m1.Close()
+	m2, d2 := open(other, "notes.txt", "2.sock")
+	defer m2.Close()
+	// A socket left by a hang that crashed is skipped.
+	if err := os.WriteFile(filepath.Join(sockets, "3.sock"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	// The agent works in a folder of the project's.
+	agentDir := filepath.Join(project, "sub")
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	go func() { _ = ServeMCPBridge(context.Background(), inR, outW, sockets, agentDir); outW.Close() }()
+	defer inW.Close()
+	out := bufio.NewScanner(outR)
+	ask := func(d *driver, line string) map[string]any {
+		t.Helper()
+		fmt.Fprintln(inW, line)
+		got := make(chan map[string]any, 1)
+		go func() {
+			var a map[string]any
+			if out.Scan() {
+				_ = json.Unmarshal(out.Bytes(), &a)
+			}
+			got <- a
+			d.msgs <- struct{}{}
+		}()
+		var a map[string]any
+		d.until("the answer", func() bool {
+			select {
+			case a = <-got:
+				return true
+			default:
+				return false
+			}
+		})
+		return a
+	}
+	ask(d1, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`)
+	a := ask(d1, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_buffers"}}`)
+	text := a["result"].(map[string]any)["content"].([]any)[0].(map[string]any)["text"].(string)
+	if !strings.HasPrefix(text, filepath.Join(project, "main.go")) {
+		t.Errorf("the bridge reached the wrong hang: %q", text)
+	}
+	_ = d2
+
+	// Without a hang, a call fails and says so.
+	m1.Close()
+	m2.Close()
+	inR2, inW2 := io.Pipe()
+	outR2, outW2 := io.Pipe()
+	go func() { _ = ServeMCPBridge(context.Background(), inR2, outW2, sockets, agentDir); outW2.Close() }()
+	defer inW2.Close()
+	fmt.Fprintln(inW2, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_buffers"}}`)
+	out2 := bufio.NewScanner(outR2)
+	if !out2.Scan() || !strings.Contains(out2.Text(), "hang is not running") {
+		t.Errorf("without a hang: %s", out2.Text())
 	}
 }

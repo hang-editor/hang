@@ -27,6 +27,9 @@ project.
   cursor, over the Debug Adapter Protocol: Delve for Go, debugpy for
   Python and lldb-dap are used when installed, and the config adds
   others.
+- **Agents can read along.** `hang mcp` lets an AI agent read the files
+  you have open, unsaved changes included, your selections and the
+  language servers' diagnostics, over the Model Context Protocol.
 - **Picks up where you left off.** Files open where the cursor was, with
   their breakpoints, `hang --restore` brings back the files and splits you had, and unsaved
   changes survive a crash.
