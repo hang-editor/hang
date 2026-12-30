@@ -25,7 +25,7 @@ var defaultBlockComment = []BlockComment{{"/*", "*/"}}
 
 // The comment commands, ported from Helix 25.07 (helix-core comment.rs).
 var (
-	ToggleComments = &Action{Name: "toggle_comments", Help: "Comment/uncomment selections", Run: func(e *Editor, c Ctx) {
+	ToggleComments = &Action{Name: "toggle-comments", Help: "Comment/uncomment selections", Run: func(e *Editor, c Ctx) {
 		e.toggleComments(func(line string, block []BlockComment) (text.ChangeSet, *text.Selection) {
 			t, sel := e.text, e.sel
 			if line != "" && block == nil {
@@ -53,7 +53,7 @@ var (
 			return toggleLineComments(t, sel, line), nil
 		})
 	}}
-	ToggleLineComments = &Action{Name: "toggle_line_comments", Help: "Line comment/uncomment selections", Run: func(e *Editor, c Ctx) {
+	ToggleLineComments = &Action{Name: "toggle-line-comments", Help: "Line comment/uncomment selections", Run: func(e *Editor, c Ctx) {
 		e.toggleComments(func(line string, block []BlockComment) (text.ChangeSet, *text.Selection) {
 			if line == "" && block != nil {
 				return toggleBlockComments(e.text, splitLinesOfSelection(e.text, e.sel), block)
@@ -61,7 +61,7 @@ var (
 			return toggleLineComments(e.text, e.sel, line), nil
 		})
 	}}
-	ToggleBlockComments = &Action{Name: "toggle_block_comments", Help: "Block comment/uncomment selections", Run: func(e *Editor, c Ctx) {
+	ToggleBlockComments = &Action{Name: "toggle-block-comments", Help: "Block comment/uncomment selections", Run: func(e *Editor, c Ctx) {
 		e.toggleComments(func(line string, block []BlockComment) (text.ChangeSet, *text.Selection) {
 			if line != "" && block == nil {
 				return toggleLineComments(e.text, e.sel, line), nil

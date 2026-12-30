@@ -72,7 +72,7 @@ func TestPickerPreview(t *testing.T) {
 	}
 	d.press("enter")
 	d.until("the results", func() bool {
-		return m.picker != nil && m.pickerKind == "global_search" && m.picker.Len() > 1 && !m.picker.Loading
+		return m.picker != nil && m.pickerKind == "global-search" && m.picker.Len() > 1 && !m.picker.Loading
 	})
 	it, _ := m.picker.Selected()
 	g := it.Value.(grepItem)

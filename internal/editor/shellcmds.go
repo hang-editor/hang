@@ -21,15 +21,15 @@ const (
 
 // The shell commands, as Helix's: they run synchronously.
 var (
-	ShellPipe = &Action{Name: "shell_pipe", Help: "Pipe selections through shell command",
+	ShellPipe = &Action{Name: "shell-pipe", Help: "Pipe selections through shell command",
 		Run: shellPrompt("pipe:", shellReplace)}
-	ShellPipeTo = &Action{Name: "shell_pipe_to", Help: "Pipe selections into shell command ignoring output",
+	ShellPipeTo = &Action{Name: "shell-pipe-to", Help: "Pipe selections into shell command ignoring output",
 		Run: shellPrompt("pipe-to:", shellIgnore)}
-	ShellInsertOutput = &Action{Name: "shell_insert_output", Help: "Insert shell command output before selections",
+	ShellInsertOutput = &Action{Name: "shell-insert-output", Help: "Insert shell command output before selections",
 		Run: shellPrompt("insert-output:", shellInsert)}
-	ShellAppendOutput = &Action{Name: "shell_append_output", Help: "Append shell command output after selections",
+	ShellAppendOutput = &Action{Name: "shell-append-output", Help: "Append shell command output after selections",
 		Run: shellPrompt("append-output:", shellAppend)}
-	ShellKeepPipe = &Action{Name: "shell_keep_pipe", Help: "Filter selections with shell predicate", Run: func(e *Editor, c Ctx) {
+	ShellKeepPipe = &Action{Name: "shell-keep-pipe", Help: "Filter selections with shell predicate", Run: func(e *Editor, c Ctx) {
 		e.OpenPrompt("keep-pipe:", func(e *Editor, input string) {
 			if input == "" {
 				return

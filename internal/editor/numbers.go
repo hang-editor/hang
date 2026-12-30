@@ -10,13 +10,13 @@ import (
 
 // More Helix commands: columns, the last change, paragraphs and numbers.
 var (
-	GotoColumn = &Motion{Name: "goto_column", Help: "Goto column", Move: func(in MotionInput) (text.Range, bool) {
+	GotoColumn = &Motion{Name: "goto-column", Help: "Goto column", Move: func(in MotionInput) (text.Range, bool) {
 		t := in.Text
 		line := in.Range.CursorLine(t)
 		pos := min(text.NthNextGraphemeBoundary(t, t.LineStart(line), in.Ctx.Count-1), t.LineEnd(line))
 		return in.Range.PutCursor(t, pos, in.Extend), true
 	}}
-	GotoLastModification = &Action{Name: "goto_last_modification", Help: "Goto last modification", Run: func(e *Editor, c Ctx) {
+	GotoLastModification = &Action{Name: "goto-last-modification", Help: "Goto last modification", Run: func(e *Editor, c Ctx) {
 		pos, ok := e.history.LastEditPos()
 		if !ok {
 			return
@@ -24,10 +24,10 @@ var (
 		extend := e.Mode().Name == "select"
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range { return r.PutCursor(e.text, pos, extend) }))
 	}}
-	GotoNextParagraph = &Action{Name: "goto_next_paragraph", Help: "Goto next paragraph", Repeatable: true, Run: func(e *Editor, c Ctx) {
+	GotoNextParagraph = &Action{Name: "goto-next-paragraph", Help: "Goto next paragraph", Repeatable: true, Run: func(e *Editor, c Ctx) {
 		e.paragraph(c, true)
 	}}
-	GotoPrevParagraph = &Action{Name: "goto_prev_paragraph", Help: "Goto previous paragraph", Repeatable: true, Run: func(e *Editor, c Ctx) {
+	GotoPrevParagraph = &Action{Name: "goto-prev-paragraph", Help: "Goto previous paragraph", Repeatable: true, Run: func(e *Editor, c Ctx) {
 		e.paragraph(c, false)
 	}}
 	Increment = &Action{Name: "increment", Help: "Increment item under cursor", Run: func(e *Editor, c Ctx) { e.increment(c, 1) }}

@@ -944,15 +944,15 @@ func (m *Model) effects() tea.Cmd {
 			switch eff.Name {
 			case "completion":
 				cmds = append(cmds, m.complete("", true))
-			case "format_selections":
+			case "format-selections":
 				cmds = append(cmds, m.formatCommand(true))
 			case "rename":
 				cmds = append(cmds, m.renameSymbol())
-			case "code_action":
+			case "code-action":
 				cmds = append(cmds, m.codeActions())
-			case "code_lens":
+			case "code-lens":
 				cmds = append(cmds, m.runLens())
-			case "expand_selection":
+			case "expand-selection":
 				cmds = append(cmds, m.expandSelection())
 			default:
 				cmds = append(cmds, m.lspRequest(eff.Name))
@@ -1129,7 +1129,12 @@ func (m *Model) runCommand(line string) tea.Cmd {
 		if cmd, ok := m.typedCommand(name, args); ok {
 			return cmd
 		}
-		m.fail(fmt.Sprintf("no command %q%s", name, didYouMean(name, typedCommandNames())))
+		// Every command a key can run can be typed, too.
+		if c, ok := editor.CommandByName(name); ok && len(args) == 0 {
+			m.b.ed.Execute(c, editor.Ctx{Count: 1})
+			return nil
+		}
+		m.fail(fmt.Sprintf("no command %q%s", name, didYouMean(name, commandNames())))
 	}
 	return nil
 }

@@ -30,20 +30,20 @@ func TestLastPickerAndPalette(t *testing.T) {
 	if m.picker == nil || m.pickerKind != "commands" {
 		t.Fatal("no command palette")
 	}
-	press(m, "g o t o _ l a s t _ l i n e")
-	if got := m.picker.Matches(); len(got) == 0 || !strings.HasPrefix(got[0], "goto_last_line") || !strings.HasSuffix(got[0], "(g e)") {
+	press(m, "g o t o - l a s t - l i n e")
+	if got := m.picker.Matches(); len(got) == 0 || !strings.HasPrefix(got[0], "goto-last-line") || !strings.HasSuffix(got[0], "(g e)") {
 		t.Fatalf("matches %q", got)
 	}
 	press(m, "esc")
 	// space ' reopens it as it was.
 	press(m, "space '")
-	if m.picker == nil || m.picker.Query() != "goto_last_line" {
+	if m.picker == nil || m.picker.Query() != "goto-last-line" {
 		t.Fatalf("last picker %v", m.picker)
 	}
 	press(m, "enter")
 	tx := m.b.ed.Text()
 	if l := tx.ByteToLine(m.b.ed.Selection().PrimaryRange().Cursor(tx)); l != 1 {
-		t.Errorf("palette did not run goto_last_line: line %d", l)
+		t.Errorf("palette did not run goto-last-line: line %d", l)
 	}
 }
 

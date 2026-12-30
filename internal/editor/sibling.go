@@ -2,7 +2,7 @@ package editor
 
 import "github.com/hang-editor/hang/internal/text"
 
-// siblingAction is Helix's select_next_sibling and select_prev_sibling,
+// siblingAction is Helix's select-next-sibling and select-prev-sibling,
 // without a syntax tree. A selection in a comma list (arguments,
 // parameters, list items) goes to the next or previous entry of that
 // list; elsewhere, it goes to the next or previous symbol of the
@@ -87,6 +87,6 @@ func (e *Editor) symbolSibling(r text.Range, forward bool) (text.Range, bool) {
 }
 
 var (
-	SelectNextSibling = siblingAction("select_next_sibling", "Select next sibling in the syntax tree", true)
-	SelectPrevSibling = siblingAction("select_prev_sibling", "Select previous sibling in the syntax tree", false)
+	SelectNextSibling = siblingAction("select-next-sibling", "Select next sibling in the syntax tree", true)
+	SelectPrevSibling = siblingAction("select-prev-sibling", "Select previous sibling in the syntax tree", false)
 )

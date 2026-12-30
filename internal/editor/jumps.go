@@ -118,13 +118,13 @@ func (e *Editor) jump(j Jump, ok bool) {
 }
 
 var (
-	JumpBackward = &Action{Name: "jump_backward", Help: "Jump backward on jumplist", Run: func(e *Editor, c Ctx) {
+	JumpBackward = &Action{Name: "jump-backward", Help: "Jump backward on jumplist", Run: func(e *Editor, c Ctx) {
 		e.jump(e.Jumps.Backward(e.here(), c.Count))
 	}}
-	JumpForward = &Action{Name: "jump_forward", Help: "Jump forward on jumplist", Run: func(e *Editor, c Ctx) {
+	JumpForward = &Action{Name: "jump-forward", Help: "Jump forward on jumplist", Run: func(e *Editor, c Ctx) {
 		e.jump(e.Jumps.Forward(c.Count))
 	}}
-	SaveSelection = &Action{Name: "save_selection", Help: "Save current selection to jumplist", Run: func(e *Editor, c Ctx) {
+	SaveSelection = &Action{Name: "save-selection", Help: "Save current selection to jumplist", Run: func(e *Editor, c Ctx) {
 		e.PushJump()
 	}}
 )

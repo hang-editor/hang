@@ -142,7 +142,7 @@ func TestFrames(t *testing.T) {
 		{"insert", "j j o x space : = space 1"},
 		{"goto_popup", "g"},
 		{"command_line", ": w q"},
-		{"select_all", "%"},
+		{"select-all", "%"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := sized(New("main.go", sample, Options{}), 40, 10)

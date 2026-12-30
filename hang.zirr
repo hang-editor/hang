@@ -65,7 +65,7 @@ union Effect {
 	data Select { spans: [Span] }
 	// Shows a message in the status line.
 	data Notify { message: String }
-	// Runs a built-in command by name, such as "move_next_word_start".
+	// Runs a built-in command by name, such as "move-next-word-start".
 	data Run { command: String }
 	// Runs a command line as typed after `:`, such as "terminal lazygit"
 	// or "commit".
@@ -512,7 +512,7 @@ union Setup {
 
 // Applies changes to a config in order, as
 // `hang.apply(config, [hang.Theme("ansi", [:]), hang.Options(["scrolloff": 5]),
-// hang.Command(hang.normal, "space n", "goto_next_buffer")])`: later ones
+// hang.Command(hang.normal, "space n", "buffer-next")])`: later ones
 // win for the same keys, server or option.
 fn apply(config: Config, changes: [Setup]) -> Config {
 	var out = config

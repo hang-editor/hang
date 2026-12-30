@@ -17,7 +17,7 @@ import (
 	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
-// searchRegexp compiles a search pattern as global_search does: by line
+// searchRegexp compiles a search pattern as global-search does: by line
 // (^ and $ match at line breaks), case-insensitive unless it has an
 // upper-case letter.
 func searchRegexp(pattern string) (*regexp.Regexp, error) {
@@ -70,7 +70,7 @@ func (m *Model) replaceCommand(name, rest string) tea.Cmd {
 	}
 }
 
-// filesMatching lists the workspace's text files (as global_search
+// filesMatching lists the workspace's text files (as global-search
 // searches them) whose contents on disk match.
 func filesMatching(root string, re *regexp.Regexp) ([]string, error) {
 	files, err := listFiles(root)

@@ -459,8 +459,8 @@ func isASCIIAlnum(c rune) bool {
 	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
 }
 
-// textObject returns the action of Helix's select_textobject_inner or
-// select_textobject_around.
+// textObject returns the action of Helix's select-textobject-inner or
+// select-textobject-around.
 func textObject(name, help string, around bool) *Action {
 	return &Action{Name: name, Help: help, Arg: true, Repeatable: true, Run: func(e *Editor, c Ctx) {
 		ch := []rune(c.Arg)[0]
@@ -490,9 +490,9 @@ func textObject(name, help string, around bool) *Action {
 }
 
 var (
-	SelectTextobjectInner  = textObject("select_textobject_inner", "Select inside object", false)
-	SelectTextobjectAround = textObject("select_textobject_around", "Select around object", true)
-	MatchBrackets          = &Action{Name: "match_brackets", Help: "Goto matching bracket", Run: func(e *Editor, c Ctx) {
+	SelectTextobjectInner  = textObject("select-textobject-inner", "Select inside object", false)
+	SelectTextobjectAround = textObject("select-textobject-around", "Select around object", true)
+	MatchBrackets          = &Action{Name: "match-brackets", Help: "Goto matching bracket", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		extend := e.Mode().Name == "select"
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {

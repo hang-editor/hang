@@ -76,7 +76,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(hang.apply(config, hang.defaults), [
 		hang.Theme("tokyonight", [:]),
 		hang.Options(["scrolloff": 5, "soft-wrap.enable": false]),
-		hang.Command(hang.normal, "space n", "goto_next_buffer"),
+		hang.Command(hang.normal, "space n", "buffer-next"),
 		hang.execute(hang.normal, "space v", "commit"),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])

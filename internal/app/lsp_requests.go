@@ -253,7 +253,7 @@ type lspHighlights struct {
 }
 
 // lspHighlights selects every use of the symbol, as Helix's
-// select_references_to_symbol_under_cursor: the use under the cursor is
+// select-references-to-symbol-under-cursor: the use under the cursor is
 // the primary selection.
 func (m *Model) lspHighlights(msg lspHighlights) {
 	switch {

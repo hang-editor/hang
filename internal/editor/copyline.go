@@ -4,7 +4,7 @@ import "github.com/hang-editor/hang/internal/text"
 
 // copySelectionOnLine adds a copy of each range count lines below (or
 // above) it, at the same columns, skipping lines too short to hold it, as
-// Helix's copy_selection_on_next_line.
+// Helix's copy-selection-on-next-line.
 func (e *Editor) copySelectionOnLine(count int, down bool) {
 	t := e.text
 	lines := t.LenLines()
@@ -55,10 +55,10 @@ func (e *Editor) copySelectionOnLine(count int, down bool) {
 }
 
 var (
-	CopySelectionOnNextLine = &Action{Name: "copy_selection_on_next_line", Help: "Copy selection on next line", Run: func(e *Editor, c Ctx) {
+	CopySelectionOnNextLine = &Action{Name: "copy-selection-on-next-line", Help: "Copy selection on next line", Run: func(e *Editor, c Ctx) {
 		e.copySelectionOnLine(c.Count, true)
 	}}
-	CopySelectionOnPrevLine = &Action{Name: "copy_selection_on_prev_line", Help: "Copy selection on previous line", Run: func(e *Editor, c Ctx) {
+	CopySelectionOnPrevLine = &Action{Name: "copy-selection-on-prev-line", Help: "Copy selection on previous line", Run: func(e *Editor, c Ctx) {
 		e.copySelectionOnLine(c.Count, false)
 	}}
 )

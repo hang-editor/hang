@@ -219,3 +219,19 @@ func TestClipboardCommands(t *testing.T) {
 		t.Errorf("no clipboard named %q", got)
 	}
 }
+
+// Every command a key runs can be typed, too; a mistyped one suggests
+// the nearest of all.
+func TestTypedKeyCommands(t *testing.T) {
+	m := sized(New("a.txt", "one\ntwo\n", Options{}), 40, 8)
+	d := drive(t, m)
+	d.press(": " + keysOfText("select-all") + " enter")
+	if r := m.b.ed.Selection().PrimaryRange(); r.From() != 0 || r.To() != m.b.ed.Text().Len() {
+		t.Errorf("selected %v", r)
+	}
+	d.press(": " + keysOfText("collapse-selection") + " enter")
+	d.press(": " + keysOfText("goto-last-lin") + " enter")
+	if !m.isError || !strings.Contains(m.message, "did you mean goto-last-line?") {
+		t.Errorf("message %q", m.message)
+	}
+}

@@ -9,13 +9,13 @@ import (
 
 // Insert mode commands and other Helix commands ported from helix-term.
 var (
-	DeleteCharForward = &Action{Name: "delete_char_forward", Help: "Delete next char", Run: func(e *Editor, c Ctx) {
+	DeleteCharForward = &Action{Name: "delete-char-forward", Help: "Delete next char", Run: func(e *Editor, c Ctx) {
 		e.deleteInsert(func(t text.Rope, r text.Range) (int, int) {
 			pos := r.Cursor(t)
 			return pos, text.NthNextGraphemeBoundary(t, pos, c.Count)
 		}, true)
 	}}
-	DeleteWordBackward = &Action{Name: "delete_word_backward", Help: "Delete previous word", Run: func(e *Editor, c Ctx) {
+	DeleteWordBackward = &Action{Name: "delete-word-backward", Help: "Delete previous word", Run: func(e *Editor, c Ctx) {
 		e.deleteInsert(func(t text.Rope, r text.Range) (int, int) {
 			anchor := WordMove(t, r, c.Count, PrevWordStart).From()
 			next := text.Range{Anchor: anchor, Head: r.Cursor(t)}
@@ -26,12 +26,12 @@ var (
 			return next.From(), next.To()
 		}, false)
 	}}
-	DeleteWordForward = &Action{Name: "delete_word_forward", Help: "Delete next word", Run: func(e *Editor, c Ctx) {
+	DeleteWordForward = &Action{Name: "delete-word-forward", Help: "Delete next word", Run: func(e *Editor, c Ctx) {
 		e.deleteInsert(func(t text.Rope, r text.Range) (int, int) {
 			return r.Cursor(t), WordMove(t, r, c.Count, NextWordEnd).To()
 		}, true)
 	}}
-	KillToLineStart = &Action{Name: "kill_to_line_start", Help: "Delete till start of line", Run: func(e *Editor, c Ctx) {
+	KillToLineStart = &Action{Name: "kill-to-line-start", Help: "Delete till start of line", Run: func(e *Editor, c Ctx) {
 		e.deleteInsert(func(t text.Rope, r text.Range) (int, int) {
 			anchor := r.Cursor(t)
 			line := t.ByteToLine(anchor)
@@ -48,7 +48,7 @@ var (
 			}
 		}, false)
 	}}
-	KillToLineEnd = &Action{Name: "kill_to_line_end", Help: "Delete till end of line", Run: func(e *Editor, c Ctx) {
+	KillToLineEnd = &Action{Name: "kill-to-line-end", Help: "Delete till end of line", Run: func(e *Editor, c Ctx) {
 		e.deleteInsert(func(t text.Rope, r text.Range) (int, int) {
 			pos := r.Cursor(t)
 			line := t.ByteToLine(pos)
@@ -58,7 +58,7 @@ var (
 			return pos, t.LineStart(min(line+1, t.LenLines()))
 		}, true)
 	}}
-	InsertTabUnit = &Action{Name: "insert_tab", Help: "Insert tab char", Run: func(e *Editor, c Ctx) {
+	InsertTabUnit = &Action{Name: "insert-tab", Help: "Insert tab char", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		var edits []text.Edit
 		for _, r := range e.sel.Cursors(t).Ranges {
@@ -67,17 +67,17 @@ var (
 		}
 		e.Apply(text.NewChangeSet(t.Len(), mergeEdits(edits)), nil)
 	}}
-	CommitUndoCheckpoint = &Action{Name: "commit_undo_checkpoint", Help: "Commit changes to new checkpoint", Run: func(e *Editor, c Ctx) {
+	CommitUndoCheckpoint = &Action{Name: "commit-undo-checkpoint", Help: "Commit changes to new checkpoint", Run: func(e *Editor, c Ctx) {
 		e.Commit()
 	}}
-	GotoLineEndNewline = &Motion{Name: "goto_line_end_newline", Help: "Goto newline at line end", Move: func(in MotionInput) (text.Range, bool) {
+	GotoLineEndNewline = &Motion{Name: "goto-line-end-newline", Help: "Goto newline at line end", Move: func(in MotionInput) (text.Range, bool) {
 		t := in.Text
 		return in.Range.PutCursor(t, t.LineEnd(in.Range.CursorLine(t)), in.Extend), true
 	}}
-	AddNewlineAbove  = &Action{Name: "add_newline_above", Help: "Add newline above", Run: func(e *Editor, c Ctx) { e.addNewline(c, true) }}
-	AddNewlineBelow  = &Action{Name: "add_newline_below", Help: "Add newline below", Run: func(e *Editor, c Ctx) { e.addNewline(c, false) }}
-	KeepSelections   = &Action{Name: "keep_selections", Help: "Keep selections matching regex", Run: regexPrompt("keep:", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, false) })}
-	RemoveSelections = &Action{Name: "remove_selections", Help: "Remove selections matching regex", Run: regexPrompt("remove:", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, true) })}
+	AddNewlineAbove  = &Action{Name: "add-newline-above", Help: "Add newline above", Run: func(e *Editor, c Ctx) { e.addNewline(c, true) }}
+	AddNewlineBelow  = &Action{Name: "add-newline-below", Help: "Add newline below", Run: func(e *Editor, c Ctx) { e.addNewline(c, false) }}
+	KeepSelections   = &Action{Name: "keep-selections", Help: "Keep selections matching regex", Run: regexPrompt("keep:", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, false) })}
+	RemoveSelections = &Action{Name: "remove-selections", Help: "Remove selections matching regex", Run: regexPrompt("remove:", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, true) })}
 )
 
 // deleteInsert deletes what f gives for each range, as Helix's

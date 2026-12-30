@@ -63,7 +63,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			})
 		}), true
 	case "vsplit-new", "hsplit-new":
-		m.windowCommand(map[string]string{"vsplit-new": "vsplit_new", "hsplit-new": "hsplit_new"}[name], 1)
+		m.windowCommand(map[string]string{"vsplit-new": "vsplit-new", "hsplit-new": "hsplit-new"}[name], 1)
 	case "buffer-close-others", "buffer-close-others!", "buffer-close-all", "buffer-close-all!":
 		m.closeBuffers(strings.HasPrefix(name, "buffer-close-all"), strings.HasSuffix(name, "!"))
 	case "write!", "write-quit!", "write-all!", "write-quit-all!", "write-buffer-close!":

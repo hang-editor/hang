@@ -88,8 +88,8 @@ func (e *Editor) gotoDiag(which string) {
 }
 
 var (
-	GotoNextDiag  = &Action{Name: "goto_next_diag", Help: "Goto next diagnostic", Repeatable: true, Run: func(e *Editor, c Ctx) { e.gotoDiag("next") }}
-	GotoPrevDiag  = &Action{Name: "goto_prev_diag", Help: "Goto previous diagnostic", Repeatable: true, Run: func(e *Editor, c Ctx) { e.gotoDiag("prev") }}
-	GotoFirstDiag = &Action{Name: "goto_first_diag", Help: "Goto first diagnostic", Run: func(e *Editor, c Ctx) { e.gotoDiag("first") }}
-	GotoLastDiag  = &Action{Name: "goto_last_diag", Help: "Goto last diagnostic", Run: func(e *Editor, c Ctx) { e.gotoDiag("last") }}
+	GotoNextDiag  = &Action{Name: "goto-next-diag", Help: "Goto next diagnostic", Repeatable: true, Run: func(e *Editor, c Ctx) { e.gotoDiag("next") }}
+	GotoPrevDiag  = &Action{Name: "goto-prev-diag", Help: "Goto previous diagnostic", Repeatable: true, Run: func(e *Editor, c Ctx) { e.gotoDiag("prev") }}
+	GotoFirstDiag = &Action{Name: "goto-first-diag", Help: "Goto first diagnostic", Run: func(e *Editor, c Ctx) { e.gotoDiag("first") }}
+	GotoLastDiag  = &Action{Name: "goto-last-diag", Help: "Goto last diagnostic", Run: func(e *Editor, c Ctx) { e.gotoDiag("last") }}
 )

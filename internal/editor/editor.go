@@ -115,8 +115,8 @@ type Editor struct {
 	// text of symbolsVersion.
 	symbols        []SymbolSpan
 	symbolsVersion int
-	// expansions are the selections before each expand_selection, for
-	// shrink_selection.
+	// expansions are the selections before each expand-selection, for
+	// shrink-selection.
 	expansions []text.Selection
 	// awaitCancel runs when the awaited key types nothing, such as esc.
 	awaitCancel func()
@@ -237,7 +237,7 @@ func (e *Editor) PushOperator(mode string, op *Action, c Ctx) {
 }
 
 // LeaveMode returns from a mode a plugin entered.
-var LeaveMode = &Action{Name: "leave_mode", Help: "Leave a plugin's mode", Run: func(e *Editor, c Ctx) { e.PopMode() }}
+var LeaveMode = &Action{Name: "leave-mode", Help: "Leave a plugin's mode", Run: func(e *Editor, c Ctx) { e.PopMode() }}
 
 // PluginMode makes a mode for a plugin's keys: motions select as in
 // normal mode, counts and registers work, and esc leaves it.
@@ -565,7 +565,7 @@ func (e *Editor) runAction(a *Action, c Ctx) {
 }
 
 // RepeatLastMotion repeats the last repeatable motion count times.
-var RepeatLastMotion = &Action{Name: "repeat_last_motion", Help: "Repeat last motion", Run: func(e *Editor, c Ctx) {
+var RepeatLastMotion = &Action{Name: "repeat-last-motion", Help: "Repeat last motion", Run: func(e *Editor, c Ctx) {
 	if m := e.lastMotion; m != nil {
 		for i := 0; i < max(c.Count, 1); i++ {
 			m(e)

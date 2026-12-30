@@ -58,7 +58,7 @@ func surroundChar(arg string) (rune, bool) {
 }
 
 var (
-	SurroundAdd = &Action{Name: "surround_add", Help: "Surround add", Arg: true, Run: func(e *Editor, c Ctx) {
+	SurroundAdd = &Action{Name: "surround-add", Help: "Surround add", Arg: true, Run: func(e *Editor, c Ctx) {
 		ch := []rune(c.Arg)[0]
 		if ch == '\t' {
 			return
@@ -82,7 +82,7 @@ var (
 		e.Apply(text.NewChangeSet(t.Len(), mergeEdits(edits)), &text.Selection{Ranges: ranges, Primary: e.sel.Primary})
 		e.exitSelectMode()
 	}}
-	SurroundDelete = &Action{Name: "surround_delete", Help: "Surround delete", Arg: true, Run: func(e *Editor, c Ctx) {
+	SurroundDelete = &Action{Name: "surround-delete", Help: "Surround delete", Arg: true, Run: func(e *Editor, c Ctx) {
 		ch, ok := surroundChar(c.Arg)
 		if !ok {
 			return
@@ -101,7 +101,7 @@ var (
 		e.Apply(text.NewChangeSet(t.Len(), mergeEdits(edits)), nil)
 		e.exitSelectMode()
 	}}
-	SurroundReplace = &Action{Name: "surround_replace", Help: "Surround replace", Arg: true, Run: func(e *Editor, c Ctx) {
+	SurroundReplace = &Action{Name: "surround-replace", Help: "Surround replace", Arg: true, Run: func(e *Editor, c Ctx) {
 		ch, ok := surroundChar(c.Arg)
 		if !ok {
 			return

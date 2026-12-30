@@ -230,7 +230,7 @@ func (e *Editor) indentFold(line int) (header, first, last int, ok bool) {
 }
 
 var (
-	ToggleFold = &Action{Name: "toggle_fold", Help: "Fold or unfold the block at the cursor", Run: func(e *Editor, c Ctx) {
+	ToggleFold = &Action{Name: "toggle-fold", Help: "Fold or unfold the block at the cursor", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		line := t.ByteToLine(e.sel.PrimaryRange().Cursor(t))
 		if _, ok := e.FoldAfter(line); ok {
@@ -256,10 +256,10 @@ var (
 			e.SetSelection(text.Selection{Ranges: []text.Range{text.Point(t.LineStart(header) + max(e.lineIndent(header), 0))}})
 		}
 	}}
-	OpenAllFolds = &Action{Name: "open_all_folds", Help: "Unfold every fold", Run: func(e *Editor, c Ctx) {
+	OpenAllFolds = &Action{Name: "open-all-folds", Help: "Unfold every fold", Run: func(e *Editor, c Ctx) {
 		e.folds = nil
 	}}
-	CloseAllFolds = &Action{Name: "close_all_folds", Help: "Fold every outermost block", Run: func(e *Editor, c Ctx) {
+	CloseAllFolds = &Action{Name: "close-all-folds", Help: "Fold every outermost block", Run: func(e *Editor, c Ctx) {
 		e.folds = nil
 		for _, b := range e.outerBlocks() {
 			e.FoldLines(b[0]+1, b[1])

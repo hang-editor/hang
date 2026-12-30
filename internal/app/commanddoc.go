@@ -199,6 +199,11 @@ they take (files, options, themes, languages); ` + "`up`" + ` and ` + "`down`" +
 the history. ` + "`space ?`" + ` lists these commands too, after the commands keys
 run (see [Keys](/keys)): choosing one runs it, or starts the command line
 with its name when it takes arguments.
+
+Every command a key runs can be typed, too, under the name the
+[Keys](/keys) page gives it: ` + "`:select-all`" + `, ` + "`:goto-last-line`" + `. Where a
+key and a typed command do the same, they share one name, as
+` + "`:buffer-next`" + ` (` + "`g n`" + `) and ` + "`:debug-continue`" + ` (` + "`space G c`" + `).
 `)
 	for _, g := range commandDocs {
 		fmt.Fprintf(&b, "\n## %s\n\n| Command | Also | What it does |\n|---|---|---|\n", g.title)

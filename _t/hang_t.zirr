@@ -33,7 +33,7 @@ fn testReplaceEach() -> Result {
 
 @tests.Test()
 fn testBind() -> Result {
-	const config = hang.apply(hang.Config([], [], noTheme(), ["scrolloff": 1], []), [hang.Command("normal", "space w", "move_next_word_start")])
+	const config = hang.apply(hang.Config([], [], noTheme(), ["scrolloff": 1], []), [hang.Command("normal", "space w", "move-next-word-start")])
 	return assert.equal(1, len(config.bindings))
 }
 
@@ -261,7 +261,7 @@ fn testApply() -> Result {
 		hang.AutoFormat("a", true),
 		hang.Unserve("b"),
 		server("c", "three"),
-		hang.Command(hang.normal, "space n", "goto_next_buffer"),
+		hang.Command(hang.normal, "space n", "buffer-next"),
 		hang.Unbind(hang.normal, "w"),
 		hang.Agent("codex", ["codex-acp", "--local"]),
 		hang.Agent("mine", ["my-agent"]),

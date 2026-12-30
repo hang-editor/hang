@@ -99,7 +99,7 @@ func TestInitLoadsAndRuns(t *testing.T) {
 			t.Errorf("the template binds %q in %s, which is hang's %s", b.Keys, b.Mode, what)
 		}
 	}
-	if b := cfg.Bindings[2]; b.Mode != "normal" || b.Keys != "space n" || b.Command != "goto_next_buffer" {
+	if b := cfg.Bindings[2]; b.Mode != "normal" || b.Keys != "space n" || b.Command != "buffer-next" {
 		t.Errorf("first binding: %+v", b)
 	}
 	commit := cfg.Bindings[3]
@@ -140,7 +140,7 @@ fn effects(ctx: hang.Context) -> [hang.Effect] {
 	return [
 		hang.Notify(ctx.mode + " " + ctx.text(first) + " " + strings.repeat("I", ctx.count)),
 		hang.Select([hang.Span(4, 2)]),
-		hang.Run("delete_selection"),
+		hang.Run("delete-selection"),
 	]
 }
 `)))
@@ -156,7 +156,7 @@ fn effects(ctx: hang.Context) -> [hang.Effect] {
 	if r.Err != nil {
 		t.Fatal(r.Err)
 	}
-	want := []Effect{Notify{"normal ab III"}, Select{[]text.Range{{Anchor: 4, Head: 2}}}, Run{"delete_selection"}}
+	want := []Effect{Notify{"normal ab III"}, Select{[]text.Range{{Anchor: 4, Head: 2}}}, Run{"delete-selection"}}
 	if !reflect.DeepEqual(r.Effects, want) {
 		t.Errorf("effects %+v", r.Effects)
 	}

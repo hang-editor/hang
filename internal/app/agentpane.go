@@ -1248,7 +1248,7 @@ func (m *Model) agentCommands() tea.Cmd {
 		m.fail(st.sess.Agent + " offers no slash commands")
 		return nil
 	}
-	m.picker, m.pickerKind = picker.New(st.sess.Agent+" commands"), "agent_commands"
+	m.picker, m.pickerKind = picker.New(st.sess.Agent+" commands"), "agent-commands"
 	items := make([]picker.Item, len(cmds))
 	for i, c := range cmds {
 		label := "/" + c.Name
@@ -1309,7 +1309,7 @@ func (m *Model) agentPastListedMsg(msg agentPastListed) {
 		return
 	}
 	m.message = ""
-	m.picker, m.pickerKind = picker.New(st.sess.Agent+" sessions"), "agent_sessions"
+	m.picker, m.pickerKind = picker.New(st.sess.Agent+" sessions"), "agent-sessions"
 	m.picker.Ordered = true
 	items := make([]picker.Item, len(msg.past))
 	for i, p := range msg.past {

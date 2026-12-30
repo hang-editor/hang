@@ -32,10 +32,10 @@ type searchResults struct {
 }
 
 // globalSearchQuery searches the files again when the pattern changed, as
-// Helix's global_search: the pattern is a regex, case-insensitive unless
+// Helix's global-search: the pattern is a regex, case-insensitive unless
 // it has an upper-case letter.
 func (m *Model) globalSearchQuery() tea.Cmd {
-	if m.picker == nil || m.pickerKind != "global_search" || m.picker.Query() == m.searchQuery {
+	if m.picker == nil || m.pickerKind != "global-search" || m.picker.Query() == m.searchQuery {
 		return nil
 	}
 	m.searchQuery = m.picker.Query()
@@ -53,7 +53,7 @@ func (m *Model) globalSearchQuery() tea.Cmd {
 }
 
 func (m *Model) searchResults(msg searchResults) {
-	if msg.seq != m.searchSeq || m.picker == nil || m.pickerKind != "global_search" {
+	if msg.seq != m.searchSeq || m.picker == nil || m.pickerKind != "global-search" {
 		return
 	}
 	m.picker.Loading = false
@@ -153,7 +153,7 @@ type changedList struct {
 }
 
 // changedFiles lists what git status reports, as Helix's
-// changed_file_picker: modified, added (or untracked), deleted, renamed
+// changed-file-picker: modified, added (or untracked), deleted, renamed
 // and conflicted files.
 func changedFiles(root string) tea.Msg {
 	dir := root

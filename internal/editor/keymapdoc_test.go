@@ -17,7 +17,7 @@ func TestKeymapDocIsCurrent(t *testing.T) {
 	if string(got) != want {
 		t.Error("docs/pages/keys.md is out of date: run go run ./tools/docgen")
 	}
-	for _, s := range []string{"## Normal mode", "### Normal `space`", "| `space f` | `file_picker` |", "## Insert mode", "Every key of normal mode works here too"} {
+	for _, s := range []string{"## Normal mode", "### Normal `space`", "| `space f` | `file-picker` |", "## Insert mode", "Every key of normal mode works here too"} {
 		if !strings.Contains(want, s) {
 			t.Errorf("the page lacks %q", s)
 		}

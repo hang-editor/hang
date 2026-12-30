@@ -17,43 +17,43 @@ func (m *Model) margin(h int) int { return min(m.scrolloff, (h-1)/2) }
 func (m *Model) scrollView(name string, count int) {
 	h := m.textHeight()
 	switch name {
-	case "page_up":
+	case "page-up":
 		m.scrollBy(-h, false)
-	case "page_down":
+	case "page-down":
 		m.scrollBy(h, false)
-	case "half_page_up":
+	case "half-page-up":
 		m.scrollBy(-h/2, false)
-	case "half_page_down":
+	case "half-page-down":
 		m.scrollBy(h/2, false)
-	case "page_cursor_up":
+	case "page-cursor-up":
 		m.scrollBy(-h, true)
-	case "page_cursor_down":
+	case "page-cursor-down":
 		m.scrollBy(h, true)
-	case "page_cursor_half_up":
+	case "page-cursor-half-up":
 		m.scrollBy(-h/2, true)
-	case "page_cursor_half_down":
+	case "page-cursor-half-down":
 		m.scrollBy(h/2, true)
-	case "scroll_up":
+	case "scroll-up":
 		m.scrollBy(-max(count, 1), false)
-	case "scroll_down":
+	case "scroll-down":
 		m.scrollBy(max(count, 1), false)
-	case "align_view_top", "align_view_center", "align_view_bottom":
+	case "align-view-top", "align-view-center", "align-view-bottom":
 		w := m.win
 		t := w.b.ed.Text()
 		cur := m.vposOf(w, w.b.ed.Selection().PrimaryRange().Cursor(t))
 		rel := 0
 		switch name {
-		case "align_view_center":
+		case "align-view-center":
 			rel = (h - 1) / 2
-		case "align_view_bottom":
+		case "align-view-bottom":
 			rel = h - 1
 		}
 		top, _ := m.step(w, cur, -rel)
 		w.setTop(top)
 		m.scroll() // the margin still holds
-	case "goto_window_top", "goto_window_center", "goto_window_bottom":
+	case "goto-window-top", "goto-window-center", "goto-window-bottom":
 		m.gotoWindow(name, count)
-	case "align_view_middle":
+	case "align-view-middle":
 		w := m.win
 		t := w.b.ed.Text()
 		pos := w.b.ed.Selection().PrimaryRange().Cursor(t)
@@ -219,9 +219,9 @@ func (m *Model) gotoWindow(name string, count int) {
 	n := max(count, 1) - 1
 	var row int
 	switch name {
-	case "goto_window_top":
+	case "goto-window-top":
 		row = mg + n
-	case "goto_window_center":
+	case "goto-window-center":
 		row = last / 2
 	default:
 		row = max(last-(mg+n), 0)

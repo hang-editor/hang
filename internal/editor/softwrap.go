@@ -435,7 +435,7 @@ func (l Layout) PosAt(row, col int) int {
 func (l Layout) RowOf(pos int) int { r, _ := l.visualRowCol(pos); return r }
 
 // MoveVisually moves a range count rows down or up, as Helix's
-// move_visual_line_down/up: rows of soft-wrapped lines count, and the
+// move-visual-line-down/up: rows of soft-wrapped lines count, and the
 // goal is the column within a row. Without wrapping (width 0) it is
 // MoveVertically.
 func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal, tab, width int) (text.Range, int) {
@@ -485,11 +485,11 @@ func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, g
 }
 
 var (
-	MoveVisualLineDown = &Motion{Name: "move_visual_line_down", Help: "Move down", Vertical: true, Linewise: true,
+	MoveVisualLineDown = &Motion{Name: "move-visual-line-down", Help: "Move down", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
 			return MoveVisually(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth, in.WrapWidth)
 		}}
-	MoveVisualLineUp = &Motion{Name: "move_visual_line_up", Help: "Move up", Vertical: true, Linewise: true,
+	MoveVisualLineUp = &Motion{Name: "move-visual-line-up", Help: "Move up", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
 			return MoveVisually(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth, in.WrapWidth)
 		}}

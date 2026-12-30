@@ -11,13 +11,13 @@ import (
 // Selection commands of Helix that change which text is selected, or
 // reorder or reshape it, ported from helix-term's commands.rs.
 var (
-	JoinSelections = &Action{Name: "join_selections", Help: "Join lines inside selection", Run: func(e *Editor, c Ctx) {
+	JoinSelections = &Action{Name: "join-selections", Help: "Join lines inside selection", Run: func(e *Editor, c Ctx) {
 		e.joinSelections(false)
 	}}
-	JoinSelectionsSpace = &Action{Name: "join_selections_space", Help: "Join lines inside selection and select spaces", Run: func(e *Editor, c Ctx) {
+	JoinSelectionsSpace = &Action{Name: "join-selections-space", Help: "Join lines inside selection and select spaces", Run: func(e *Editor, c Ctx) {
 		e.joinSelections(true)
 	}}
-	RemovePrimarySelection = &Action{Name: "remove_primary_selection", Help: "Remove primary selection", Run: func(e *Editor, c Ctx) {
+	RemovePrimarySelection = &Action{Name: "remove-primary-selection", Help: "Remove primary selection", Run: func(e *Editor, c Ctx) {
 		if len(e.sel.Ranges) == 1 {
 			e.Fail("no selections remaining")
 			return
@@ -27,47 +27,47 @@ var (
 		// Helix's Selection::remove makes the previous range primary.
 		e.SetSelection(text.Selection{Ranges: ranges, Primary: max(i-1, 0)})
 	}}
-	AlignSelections = &Action{Name: "align_selections", Help: "Align selections in column", Run: func(e *Editor, c Ctx) {
+	AlignSelections = &Action{Name: "align-selections", Help: "Align selections in column", Run: func(e *Editor, c Ctx) {
 		e.alignSelections()
 	}}
-	TrimSelections = &Action{Name: "trim_selections", Help: "Trim whitespace from selections", Run: func(e *Editor, c Ctx) {
+	TrimSelections = &Action{Name: "trim-selections", Help: "Trim whitespace from selections", Run: func(e *Editor, c Ctx) {
 		e.trimSelections()
 	}}
-	RotateSelectionsBackward = &Action{Name: "rotate_selections_backward", Help: "Rotate selections backward", Run: func(e *Editor, c Ctx) {
+	RotateSelectionsBackward = &Action{Name: "rotate-selections-backward", Help: "Rotate selections backward", Run: func(e *Editor, c Ctx) {
 		n := len(e.sel.Ranges)
 		s := e.sel
 		s.Primary = (s.Primary + (max(n-c.Count, 0) % n)) % n
 		e.SetSelection(s)
 	}}
-	RotateSelectionsForward = &Action{Name: "rotate_selections_forward", Help: "Rotate selections forward", Run: func(e *Editor, c Ctx) {
+	RotateSelectionsForward = &Action{Name: "rotate-selections-forward", Help: "Rotate selections forward", Run: func(e *Editor, c Ctx) {
 		s := e.sel
 		s.Primary = (s.Primary + c.Count) % len(s.Ranges)
 		e.SetSelection(s)
 	}}
-	RotateSelectionContentsBackward = &Action{Name: "rotate_selection_contents_backward", Help: "Rotate selections contents backward", Run: func(e *Editor, c Ctx) {
+	RotateSelectionContentsBackward = &Action{Name: "rotate-selection-contents-backward", Help: "Rotate selections contents backward", Run: func(e *Editor, c Ctx) {
 		e.reorderContents(c, false)
 	}}
-	RotateSelectionContentsForward = &Action{Name: "rotate_selection_contents_forward", Help: "Rotate selection contents forward", Run: func(e *Editor, c Ctx) {
+	RotateSelectionContentsForward = &Action{Name: "rotate-selection-contents-forward", Help: "Rotate selection contents forward", Run: func(e *Editor, c Ctx) {
 		e.reorderContents(c, true)
 	}}
-	EnsureSelectionsForward = &Action{Name: "ensure_selections_forward", Help: "Ensure all selections face forward", Run: func(e *Editor, c Ctx) {
+	EnsureSelectionsForward = &Action{Name: "ensure-selections-forward", Help: "Ensure all selections face forward", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range { return r.WithDirection(true) }))
 	}}
-	MergeSelections = &Action{Name: "merge_selections", Help: "Merge selections", Run: func(e *Editor, c Ctx) {
+	MergeSelections = &Action{Name: "merge-selections", Help: "Merge selections", Run: func(e *Editor, c Ctx) {
 		rs := e.sel.Ranges
 		e.SetSelection(text.Selection{Ranges: []text.Range{helixMerge(rs[0], rs[len(rs)-1])}})
 	}}
-	MergeConsecutiveSelections = &Action{Name: "merge_consecutive_selections", Help: "Merge consecutive selections", Run: func(e *Editor, c Ctx) {
+	MergeConsecutiveSelections = &Action{Name: "merge-consecutive-selections", Help: "Merge consecutive selections", Run: func(e *Editor, c Ctx) {
 		e.mergeConsecutive()
 	}}
-	ExtendToLineBounds = &Action{Name: "extend_to_line_bounds", Help: "Extend selection to line bounds", Run: func(e *Editor, c Ctx) {
+	ExtendToLineBounds = &Action{Name: "extend-to-line-bounds", Help: "Extend selection to line bounds", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
 			first, last := r.LineRange(t)
 			return text.Range{Anchor: t.LineStart(first), Head: t.LineStart(min(last+1, t.LenLines()))}.WithDirection(r.Forward())
 		}))
 	}}
-	ShrinkToLineBounds = &Action{Name: "shrink_to_line_bounds", Help: "Shrink selection to line bounds", Run: func(e *Editor, c Ctx) {
+	ShrinkToLineBounds = &Action{Name: "shrink-to-line-bounds", Help: "Shrink selection to line bounds", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
 			first, last := r.LineRange(t)
@@ -84,19 +84,19 @@ var (
 			return text.Range{Anchor: start, Head: end}.WithDirection(r.Forward())
 		}))
 	}}
-	SwitchToLowercase = &Action{Name: "switch_to_lowercase", Help: "Switch to lowercase", Run: func(e *Editor, c Ctx) {
+	SwitchToLowercase = &Action{Name: "switch-to-lowercase", Help: "Switch to lowercase", Run: func(e *Editor, c Ctx) {
 		e.replaceEach(strings.ToLower)
 		e.exitSelectMode()
 	}}
-	SwitchToUppercase = &Action{Name: "switch_to_uppercase", Help: "Switch to uppercase", Run: func(e *Editor, c Ctx) {
+	SwitchToUppercase = &Action{Name: "switch-to-uppercase", Help: "Switch to uppercase", Run: func(e *Editor, c Ctx) {
 		e.replaceEach(strings.ToUpper)
 		e.exitSelectMode()
 	}}
-	DeleteSelectionNoYank = &Action{Name: "delete_selection_noyank", Help: "Delete selection without yanking", Run: func(e *Editor, c Ctx) {
+	DeleteSelectionNoYank = &Action{Name: "delete-selection-noyank", Help: "Delete selection without yanking", Run: func(e *Editor, c Ctx) {
 		e.deleteSelection(c, false)
 		e.exitSelectMode()
 	}}
-	ChangeSelectionNoYank = &Action{Name: "change_selection_noyank", Help: "Change selection without yanking", Run: func(e *Editor, c Ctx) {
+	ChangeSelectionNoYank = &Action{Name: "change-selection-noyank", Help: "Change selection without yanking", Run: func(e *Editor, c Ctx) {
 		linewise := e.selectionIsLinewise()
 		e.deleteSelection(c, false)
 		if linewise {

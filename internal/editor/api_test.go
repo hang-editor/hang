@@ -11,8 +11,8 @@ func TestCommandsHaveUniqueNames(t *testing.T) {
 	if got, want := len(CommandNames()), len(builtinCommands()); got != want {
 		t.Errorf("%d names for %d commands", got, want)
 	}
-	if c, ok := CommandByName("move_next_word_start"); !ok || c != MoveNextWordStart {
-		t.Error("move_next_word_start not found")
+	if c, ok := CommandByName("move-next-word-start"); !ok || c != MoveNextWordStart {
+		t.Error("move-next-word-start not found")
 	}
 }
 

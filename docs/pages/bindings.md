@@ -12,7 +12,7 @@ four kinds:
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		// keys → a built-in command, by the name the Keys page lists
-		hang.Command(hang.normal, "space n", "goto_next_buffer"),
+		hang.Command(hang.normal, "space n", "buffer-next"),
 		// keys → a Zirric function, with a help text for menus
 		hang.Binding(hang.normal, "space u", "Parenthesize selections", parens),
 		// keys → a command line, as typed after `:`
@@ -31,7 +31,7 @@ fn configure(config: hang.Config) -> hang.Config {
   spaces: `space g s`. Binding a sequence creates the menus on the way.
 - Later bindings win over earlier ones for the same keys.
 - **Sequences in insert mode**, as `hang.Command(hang.insert, "j k",
-  "normal_mode")`, wait for the rest of the keys: if another key comes
+  "normal-mode")`, wait for the rest of the keys: if another key comes
   instead, or none within the `key-timeout` option's milliseconds (1000;
   0 waits for ever), the keys are typed as text.
 
@@ -100,10 +100,10 @@ with `hang.Enter`; the status line shows its name, only its keys work
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space W", "Window mode", fn(ctx) { [hang.Enter("window")] }),
-		hang.Command("window", "h", "jump_view_left"),
-		hang.Command("window", "l", "jump_view_right"),
-		hang.Command("window", ">", "grow_view_width"),
-		hang.Command("window", "<", "shrink_view_width"),
+		hang.Command("window", "h", "jump-view-left"),
+		hang.Command("window", "l", "jump-view-right"),
+		hang.Command("window", ">", "grow-view-width"),
+		hang.Command("window", "<", "shrink-view-width"),
 	])
 }
 ```

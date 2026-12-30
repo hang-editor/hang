@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/hang-editor/hang/internal/editor"
 	"github.com/hang-editor/hang/internal/syntax"
 )
 
@@ -73,7 +74,8 @@ var typableCommands = map[string]argKind{
 	"yank-diagnostic": argNone, "line-ending": argNone, "indent-style": argNone, "encoding": argEncoding,
 }
 
-// commandNames lists every name a typable command answers to, sorted.
+// commandNames lists every name : takes, sorted: the typable commands,
+// their aliases and the commands keys run.
 func commandNames() []string {
 	names := make([]string, 0, len(typableCommands)+len(commandAliases))
 	for n := range typableCommands {
@@ -81,6 +83,11 @@ func commandNames() []string {
 	}
 	for n := range commandAliases {
 		names = append(names, n)
+	}
+	for _, n := range editor.CommandNames() {
+		if _, ok := typableCommands[n]; !ok {
+			names = append(names, n)
+		}
 	}
 	sort.Strings(names)
 	return names

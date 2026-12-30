@@ -503,7 +503,7 @@ func TestAgentSessions(t *testing.T) {
 	// space i h lists the earlier sessions, the newest first, without
 	// the open one.
 	d.press("space i h")
-	d.until("the sessions", func() bool { return m.picker != nil && m.pickerKind == "agent_sessions" })
+	d.until("the sessions", func() bool { return m.picker != nil && m.pickerKind == "agent-sessions" })
 	got := strings.Join(m.picker.Matches(), "|")
 	if m.picker.Len() != 2 || !strings.Contains(got, "Fixing the parser") || strings.Index(got, "Fixing") > strings.Index(got, "Older work") {
 		t.Fatalf("picker %q", got)

@@ -114,7 +114,7 @@ func (e *Editor) symbolObject(r text.Range, kind string, around bool) text.Range
 	return text.Range{Anchor: best.From, Head: best.To}
 }
 
-// symbolJump is Helix's goto_next_function and friends: it selects the
+// symbolJump is Helix's goto-next-function and friends: it selects the
 // count-th symbol of kind starting after (or before) the selection.
 func symbolJump(name, help, kind string, forward bool) *Action {
 	return &Action{Name: name, Help: help, Jump: true, Repeatable: true, Run: func(e *Editor, c Ctx) {
@@ -160,12 +160,12 @@ func symbolJump(name, help, kind string, forward bool) *Action {
 }
 
 var (
-	GotoNextFunction = symbolJump("goto_next_function", "Goto next function", "function", true)
-	GotoPrevFunction = symbolJump("goto_prev_function", "Goto previous function", "function", false)
-	GotoNextClass    = symbolJump("goto_next_class", "Goto next type definition", "type", true)
-	GotoPrevClass    = symbolJump("goto_prev_class", "Goto previous type definition", "type", false)
-	GotoNextTest     = symbolJump("goto_next_test", "Goto next test", "test", true)
-	GotoPrevTest     = symbolJump("goto_prev_test", "Goto previous test", "test", false)
+	GotoNextFunction = symbolJump("goto-next-function", "Goto next function", "function", true)
+	GotoPrevFunction = symbolJump("goto-prev-function", "Goto previous function", "function", false)
+	GotoNextClass    = symbolJump("goto-next-class", "Goto next type definition", "type", true)
+	GotoPrevClass    = symbolJump("goto-prev-class", "Goto previous type definition", "type", false)
+	GotoNextTest     = symbolJump("goto-next-test", "Goto next test", "test", true)
+	GotoPrevTest     = symbolJump("goto-prev-test", "Goto previous test", "test", false)
 )
 
 // TestAt names the innermost test function around pos, from the

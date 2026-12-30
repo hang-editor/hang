@@ -14,7 +14,7 @@ type FileTarget struct {
 	Cursor int
 }
 
-// OpenFiles asks the program to open targets, as Helix's goto_file.
+// OpenFiles asks the program to open targets, as Helix's goto-file.
 // Split is "", "hsplit" or "vsplit": each file opens in a new split.
 type OpenFiles struct {
 	Targets []FileTarget
@@ -23,12 +23,12 @@ type OpenFiles struct {
 
 // GotoFile opens the file (or URL) each selection names: a one-character
 // selection names the path around it, a longer one its own text.
-var GotoFile = &Action{Name: "goto_file", Help: "Goto files/URLs in selections", Run: func(e *Editor, c Ctx) { e.gotoFile("") }}
+var GotoFile = &Action{Name: "goto-file", Help: "Goto files/URLs in selections", Run: func(e *Editor, c Ctx) { e.gotoFile("") }}
 
 // GotoFileHSplit and GotoFileVSplit open them in splits.
 var (
-	GotoFileHSplit = &Action{Name: "goto_file_hsplit", Help: "Goto files in selections (hsplit)", Run: func(e *Editor, c Ctx) { e.gotoFile("hsplit") }}
-	GotoFileVSplit = &Action{Name: "goto_file_vsplit", Help: "Goto files in selections (vsplit)", Run: func(e *Editor, c Ctx) { e.gotoFile("vsplit") }}
+	GotoFileHSplit = &Action{Name: "goto-file-hsplit", Help: "Goto files in selections (hsplit)", Run: func(e *Editor, c Ctx) { e.gotoFile("hsplit") }}
+	GotoFileVSplit = &Action{Name: "goto-file-vsplit", Help: "Goto files in selections (vsplit)", Run: func(e *Editor, c Ctx) { e.gotoFile("vsplit") }}
 )
 
 func (e *Editor) gotoFile(split string) {

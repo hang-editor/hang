@@ -240,7 +240,7 @@ func (m *Model) swap(dx, dy int) {
 }
 
 // transpose turns the split holding the focused window from side by side
-// to stacked or back, as Helix's transpose_view.
+// to stacked or back, as Helix's transpose-view.
 func (m *Model) transpose() {
 	if p := m.nodeOf(m.win).parent; p != nil {
 		p.vertical = !p.vertical
@@ -296,7 +296,7 @@ func outside(p, from, to int) int {
 // windowCommand runs a window action from the keymap.
 func (m *Model) windowCommand(name string, count int) {
 	switch name {
-	case "grow_view_width", "shrink_view_width", "grow_view_height", "shrink_view_height":
+	case "grow-view-width", "shrink-view-width", "grow-view-height", "shrink-view-height":
 		d := count
 		if strings.HasPrefix(name, "shrink") {
 			d = -d
@@ -304,7 +304,7 @@ func (m *Model) windowCommand(name string, count int) {
 		if !m.resize(strings.HasSuffix(name, "width"), d) {
 			m.fail("no window beside this one to take the room from")
 		}
-	case "equalize_views":
+	case "equalize-views":
 		var even func(n *node)
 		even = func(n *node) {
 			n.size = 0
@@ -314,7 +314,7 @@ func (m *Model) windowCommand(name string, count int) {
 		}
 		even(m.root)
 		m.layout()
-	case "goto_last_accessed_file":
+	case "goto-last-accessed-file":
 		w := m.win
 		for len(w.accessed) > 0 {
 			b := w.accessed[len(w.accessed)-1]
@@ -325,7 +325,7 @@ func (m *Model) windowCommand(name string, count int) {
 			}
 		}
 		m.fail("no last accessed buffer")
-	case "goto_last_modified_file":
+	case "goto-last-modified-file":
 		for _, b := range m.win.modified {
 			if b != nil && b != m.win.b && m.bufferIndex(b) >= 0 {
 				m.showOnly(b)
@@ -337,7 +337,7 @@ func (m *Model) windowCommand(name string, count int) {
 		m.split(true)
 	case "hsplit":
 		m.split(false)
-	case "rotate_view":
+	case "rotate-view":
 		m.rotate()
 	case "wclose":
 		if !m.closeWindow(m.win) {
@@ -345,26 +345,26 @@ func (m *Model) windowCommand(name string, count int) {
 		}
 	case "wonly":
 		m.only()
-	case "jump_view_left":
+	case "jump-view-left":
 		m.jump(-1, 0)
-	case "jump_view_right":
+	case "jump-view-right":
 		m.jump(1, 0)
-	case "jump_view_up":
+	case "jump-view-up":
 		m.jump(0, -1)
-	case "jump_view_down":
+	case "jump-view-down":
 		m.jump(0, 1)
-	case "swap_view_left":
+	case "swap-view-left":
 		m.swap(-1, 0)
-	case "swap_view_right":
+	case "swap-view-right":
 		m.swap(1, 0)
-	case "swap_view_up":
+	case "swap-view-up":
 		m.swap(0, -1)
-	case "swap_view_down":
+	case "swap-view-down":
 		m.swap(0, 1)
-	case "transpose_view":
+	case "transpose-view":
 		m.transpose()
-	case "hsplit_new", "vsplit_new":
-		m.split(name == "vsplit_new")
+	case "hsplit-new", "vsplit-new":
+		m.split(name == "vsplit-new")
 		m.show(m.addBuffer("", ""))
 	}
 }

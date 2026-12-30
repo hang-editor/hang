@@ -123,7 +123,7 @@ type macro struct {
 }
 
 var (
-	RecordMacro = &Action{Name: "record_macro", Help: "Record macro", Run: func(e *Editor, c Ctx) {
+	RecordMacro = &Action{Name: "record-macro", Help: "Record macro", Run: func(e *Editor, c Ctx) {
 		if m := e.shared.recording; m != nil {
 			e.shared.recording = nil
 			k := m.keys[:max(len(m.keys)-1, 0)] // drop the key that stopped the recording
@@ -135,7 +135,7 @@ var (
 		e.shared.recording = &macro{register: reg}
 		e.Message = fmt.Sprintf("Recording to register [%s]", reg)
 	}}
-	ReplayMacro = &Action{Name: "replay_macro", Help: "Replay macro", Run: func(e *Editor, c Ctx) {
+	ReplayMacro = &Action{Name: "replay-macro", Help: "Replay macro", Run: func(e *Editor, c Ctx) {
 		reg := registerOr(c, MacroRegister)
 		if e.shared.replaying[reg] {
 			e.Fail(fmt.Sprintf("Cannot replay from register [%s] because already replaying from same register", reg))
@@ -160,25 +160,25 @@ var (
 		}
 	}}
 
-	ReplaceWithYanked = &Action{Name: "replace_with_yanked", Help: "Replace with yanked text", Run: func(e *Editor, c Ctx) {
+	ReplaceWithYanked = &Action{Name: "replace-with-yanked", Help: "Replace with yanked text", Run: func(e *Editor, c Ctx) {
 		e.replaceWith(registerOr(c, DefaultRegister), c.Count)
 		e.exitSelectMode()
 	}}
-	ReplaceSelectionsWithClipboard = &Action{Name: "replace_selections_with_clipboard", Help: "Replace selections by clipboard content", Run: func(e *Editor, c Ctx) {
+	ReplaceSelectionsWithClipboard = &Action{Name: "clipboard-paste-replace", Help: "Replace selections by clipboard content", Run: func(e *Editor, c Ctx) {
 		e.replaceWith(ClipboardRegister, c.Count)
 		e.exitSelectMode()
 	}}
-	YankToClipboard = &Action{Name: "yank_to_clipboard", Help: "Yank selections to clipboard", Run: func(e *Editor, c Ctx) {
+	YankToClipboard = &Action{Name: "clipboard-yank", Help: "Yank selections to clipboard", Run: func(e *Editor, c Ctx) {
 		e.SetRegister(ClipboardRegister, e.sel.Fragments(e.text))
 		e.exitSelectMode()
 	}}
-	YankMainSelectionToClipboard = &Action{Name: "yank_main_selection_to_clipboard", Help: "Yank main selection to clipboard", Run: func(e *Editor, c Ctx) {
+	YankMainSelectionToClipboard = &Action{Name: "yank-main-selection-to-clipboard", Help: "Yank main selection to clipboard", Run: func(e *Editor, c Ctx) {
 		e.SetRegister(ClipboardRegister, []string{e.sel.PrimaryRange().Fragment(e.text)})
 		e.exitSelectMode()
 	}}
-	PasteClipboardAfter  = &Action{Name: "paste_clipboard_after", Help: "Paste clipboard after selections", Run: func(e *Editor, c Ctx) { e.pasteFrom(ClipboardRegister, pasteAfter, c.Count) }}
-	PasteClipboardBefore = &Action{Name: "paste_clipboard_before", Help: "Paste clipboard before selections", Run: func(e *Editor, c Ctx) { e.pasteFrom(ClipboardRegister, pasteBefore, c.Count) }}
-	InsertRegister       = &Action{Name: "insert_register", Help: "Insert register", Arg: true, Run: func(e *Editor, c Ctx) {
+	PasteClipboardAfter  = &Action{Name: "clipboard-paste-after", Help: "Paste clipboard after selections", Run: func(e *Editor, c Ctx) { e.pasteFrom(ClipboardRegister, pasteAfter, c.Count) }}
+	PasteClipboardBefore = &Action{Name: "clipboard-paste-before", Help: "Paste clipboard before selections", Run: func(e *Editor, c Ctx) { e.pasteFrom(ClipboardRegister, pasteBefore, c.Count) }}
+	InsertRegister       = &Action{Name: "insert-register", Help: "Insert register", Arg: true, Run: func(e *Editor, c Ctx) {
 		e.pasteFrom(c.Arg, pasteCursor, c.Count)
 	}}
 )

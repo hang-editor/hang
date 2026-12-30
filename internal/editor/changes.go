@@ -96,16 +96,16 @@ func (e *Editor) gotoChangeAt(last bool) {
 }
 
 var (
-	GotoNextChange = &Action{Name: "goto_next_change", Help: "Goto next change", Repeatable: true, Run: func(e *Editor, c Ctx) {
+	GotoNextChange = &Action{Name: "goto-next-change", Help: "Goto next change", Repeatable: true, Run: func(e *Editor, c Ctx) {
 		e.gotoChange(c, true)
 	}}
-	GotoPrevChange = &Action{Name: "goto_prev_change", Help: "Goto previous change", Repeatable: true, Run: func(e *Editor, c Ctx) {
+	GotoPrevChange = &Action{Name: "goto-prev-change", Help: "Goto previous change", Repeatable: true, Run: func(e *Editor, c Ctx) {
 		e.gotoChange(c, false)
 	}}
-	GotoFirstChange = &Action{Name: "goto_first_change", Help: "Goto first change", Run: func(e *Editor, c Ctx) {
+	GotoFirstChange = &Action{Name: "goto-first-change", Help: "Goto first change", Run: func(e *Editor, c Ctx) {
 		e.gotoChangeAt(false)
 	}}
-	GotoLastChange = &Action{Name: "goto_last_change", Help: "Goto last change", Run: func(e *Editor, c Ctx) {
+	GotoLastChange = &Action{Name: "goto-last-change", Help: "Goto last change", Run: func(e *Editor, c Ctx) {
 		e.gotoChangeAt(true)
 	}}
 )

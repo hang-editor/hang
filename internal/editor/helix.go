@@ -11,53 +11,53 @@ import (
 // Motions shared by every preset. They follow Helix: each returns the range
 // Helix's normal mode selects.
 var (
-	MoveCharLeft = &Motion{Name: "move_char_left", Help: "Move left", Move: func(in MotionInput) (text.Range, bool) {
+	MoveCharLeft = &Motion{Name: "move-char-left", Help: "Move left", Move: func(in MotionInput) (text.Range, bool) {
 		return text.Point(text.NthPrevGraphemeBoundary(in.Text, in.Range.Cursor(in.Text), in.Ctx.Count)), true
 	}}
-	MoveCharRight = &Motion{Name: "move_char_right", Help: "Move right", Move: func(in MotionInput) (text.Range, bool) {
+	MoveCharRight = &Motion{Name: "move-char-right", Help: "Move right", Move: func(in MotionInput) (text.Range, bool) {
 		return text.Point(text.NthNextGraphemeBoundary(in.Text, in.Range.Cursor(in.Text), in.Ctx.Count)), true
 	}}
-	MoveLineDown = &Motion{Name: "move_line_down", Help: "Move down", Vertical: true, Linewise: true,
+	MoveLineDown = &Motion{Name: "move-line-down", Help: "Move down", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
 			return MoveVertically(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth)
 		}}
-	MoveLineUp = &Motion{Name: "move_line_up", Help: "Move up", Vertical: true, Linewise: true,
+	MoveLineUp = &Motion{Name: "move-line-up", Help: "Move up", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
 			return MoveVertically(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth)
 		}}
 
-	MoveNextWordStart     = wordMotion("move_next_word_start", "Move to start of next word", NextWordStart, false)
-	MovePrevWordStart     = wordMotion("move_prev_word_start", "Move to start of previous word", PrevWordStart, false)
-	MoveNextWordEnd       = wordMotion("move_next_word_end", "Move to end of next word", NextWordEnd, true)
-	MoveNextLongWordStart = wordMotion("move_next_long_word_start", "Move to start of next WORD", NextLongWordStart, false)
-	MovePrevLongWordStart = wordMotion("move_prev_long_word_start", "Move to start of previous WORD", PrevLongWordStart, false)
-	MoveNextLongWordEnd   = wordMotion("move_next_long_word_end", "Move to end of next WORD", NextLongWordEnd, true)
+	MoveNextWordStart     = wordMotion("move-next-word-start", "Move to start of next word", NextWordStart, false)
+	MovePrevWordStart     = wordMotion("move-prev-word-start", "Move to start of previous word", PrevWordStart, false)
+	MoveNextWordEnd       = wordMotion("move-next-word-end", "Move to end of next word", NextWordEnd, true)
+	MoveNextLongWordStart = wordMotion("move-next-long-word-start", "Move to start of next WORD", NextLongWordStart, false)
+	MovePrevLongWordStart = wordMotion("move-prev-long-word-start", "Move to start of previous WORD", PrevLongWordStart, false)
+	MoveNextLongWordEnd   = wordMotion("move-next-long-word-end", "Move to end of next WORD", NextLongWordEnd, true)
 
-	FindTillChar = findMotion("find_till_char", "Move till next occurrence of char", true, false)
-	FindNextChar = findMotion("find_next_char", "Move to next occurrence of char", true, true)
-	TillPrevChar = findMotion("till_prev_char", "Move till previous occurrence of char", false, false)
-	FindPrevChar = findMotion("find_prev_char", "Move to previous occurrence of char", false, true)
+	FindTillChar = findMotion("find-till-char", "Move till next occurrence of char", true, false)
+	FindNextChar = findMotion("find-next-char", "Move to next occurrence of char", true, true)
+	TillPrevChar = findMotion("till-prev-char", "Move till previous occurrence of char", false, false)
+	FindPrevChar = findMotion("find-prev-char", "Move to previous occurrence of char", false, true)
 
-	GotoLineStart = &Motion{Name: "goto_line_start", Help: "Goto line start", Move: func(in MotionInput) (text.Range, bool) {
+	GotoLineStart = &Motion{Name: "goto-line-start", Help: "Goto line start", Move: func(in MotionInput) (text.Range, bool) {
 		return text.Point(in.Text.LineStart(in.Range.CursorLine(in.Text))), true
 	}}
-	GotoLineEnd = &Motion{Name: "goto_line_end", Help: "Goto line end", Inclusive: true, Move: func(in MotionInput) (text.Range, bool) {
+	GotoLineEnd = &Motion{Name: "goto-line-end", Help: "Goto line end", Inclusive: true, Move: func(in MotionInput) (text.Range, bool) {
 		line := in.Range.CursorLine(in.Text)
 		start := in.Text.LineStart(line)
 		return text.Point(max(text.PrevGraphemeBoundary(in.Text, in.Text.LineEnd(line)), start)), true
 	}}
-	GotoFirstNonWhitespace = &Motion{Name: "goto_first_nonwhitespace", Help: "Goto first non-blank in line", Move: func(in MotionInput) (text.Range, bool) {
+	GotoFirstNonWhitespace = &Motion{Name: "goto-first-nonwhitespace", Help: "Goto first non-blank in line", Move: func(in MotionInput) (text.Range, bool) {
 		pos, ok := FirstNonWhitespace(in.Text, in.Range.CursorLine(in.Text))
 		return text.Point(pos), ok
 	}}
-	GotoFileStart = &Motion{Name: "goto_file_start", Help: "Goto line number <n> else file start", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
+	GotoFileStart = &Motion{Name: "goto-file-start", Help: "Goto line number <n> else file start", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
 		if in.Ctx.HasCount {
 			line := min(in.Ctx.Count-1, in.Text.LenLines()-1)
 			return text.Point(in.Text.LineStart(line)), true
 		}
 		return text.Point(0), true
 	}}
-	GotoLastLine = &Motion{Name: "goto_last_line", Help: "Goto last line", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
+	GotoLastLine = &Motion{Name: "goto-last-line", Help: "Goto last line", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
 		line := in.Text.LenLines() - 1
 		if in.Text.LineStart(line) == in.Text.Len() && line > 0 {
 			line-- // a trailing empty line is not a line to go to
@@ -67,7 +67,7 @@ var (
 )
 
 // GotoLine goes to line <n>; without a count it does nothing, as in Helix.
-var GotoLine = &Motion{Name: "goto_line", Help: "Goto line", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
+var GotoLine = &Motion{Name: "goto-line", Help: "Goto line", Linewise: true, Jump: true, Move: func(in MotionInput) (text.Range, bool) {
 	if !in.Ctx.HasCount {
 		return in.Range, false
 	}
@@ -94,7 +94,7 @@ func findMotion(name, help string, forward, inclusive bool) *Motion {
 
 // Actions of the Helix preset.
 var (
-	NormalMode = &Action{Name: "normal_mode", Help: "Enter normal mode", Run: func(e *Editor, c Ctx) {
+	NormalMode = &Action{Name: "normal-mode", Help: "Enter normal mode", Run: func(e *Editor, c Ctx) {
 		if e.Mode().Insert && e.restoreCursor {
 			t := e.text
 			e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
@@ -108,7 +108,7 @@ var (
 		e.restoreCursor = false
 		e.SetMode("normal")
 	}}
-	SelectMode = &Action{Name: "select_mode", Help: "Enter selection extend mode", Run: func(e *Editor, c Ctx) {
+	SelectMode = &Action{Name: "select-mode", Help: "Enter selection extend mode", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
 			if r.IsEmpty() && r.Head == t.Len() {
@@ -118,11 +118,11 @@ var (
 		}))
 		e.SetMode("select")
 	}}
-	InsertMode = &Action{Name: "insert_mode", Help: "Insert before selection", Run: func(e *Editor, c Ctx) {
+	InsertMode = &Action{Name: "insert-mode", Help: "Insert before selection", Run: func(e *Editor, c Ctx) {
 		e.SetMode("insert")
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range { return text.Range{Anchor: r.To(), Head: r.From()} }))
 	}}
-	AppendMode = &Action{Name: "append_mode", Help: "Append after selection", Run: func(e *Editor, c Ctx) {
+	AppendMode = &Action{Name: "append-mode", Help: "Append after selection", Run: func(e *Editor, c Ctx) {
 		e.SetMode("insert")
 		e.restoreCursor = true
 		last := e.sel.Ranges[len(e.sel.Ranges)-1]
@@ -134,7 +134,7 @@ var (
 			return text.Range{Anchor: r.From(), Head: text.NextGraphemeBoundary(t, r.To())}
 		}))
 	}}
-	InsertAtLineStart = &Action{Name: "insert_at_line_start", Help: "Insert at start of line", Run: func(e *Editor, c Ctx) {
+	InsertAtLineStart = &Action{Name: "insert-at-line-start", Help: "Insert at start of line", Run: func(e *Editor, c Ctx) {
 		e.SetMode("insert")
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
@@ -146,19 +146,19 @@ var (
 			return text.Point(pos)
 		}))
 	}}
-	InsertAtLineEnd = &Action{Name: "insert_at_line_end", Help: "Insert at end of line", Run: func(e *Editor, c Ctx) {
+	InsertAtLineEnd = &Action{Name: "insert-at-line-end", Help: "Insert at end of line", Run: func(e *Editor, c Ctx) {
 		e.SetMode("insert")
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range { return text.Point(t.LineEnd(r.CursorLine(t))) }))
 	}}
-	OpenBelow = &Action{Name: "open_below", Help: "Open new line below selection", Run: func(e *Editor, c Ctx) { e.open(c, true) }}
-	OpenAbove = &Action{Name: "open_above", Help: "Open new line above selection", Run: func(e *Editor, c Ctx) { e.open(c, false) }}
+	OpenBelow = &Action{Name: "open-below", Help: "Open new line below selection", Run: func(e *Editor, c Ctx) { e.open(c, true) }}
+	OpenAbove = &Action{Name: "open-above", Help: "Open new line above selection", Run: func(e *Editor, c Ctx) { e.open(c, false) }}
 
-	DeleteSelection = &Action{Name: "delete_selection", Help: "Delete selection", Run: func(e *Editor, c Ctx) {
+	DeleteSelection = &Action{Name: "delete-selection", Help: "Delete selection", Run: func(e *Editor, c Ctx) {
 		e.deleteSelection(c, true)
 		e.exitSelectMode()
 	}}
-	ChangeSelection = &Action{Name: "change_selection", Help: "Change selection", Run: func(e *Editor, c Ctx) {
+	ChangeSelection = &Action{Name: "change-selection", Help: "Change selection", Run: func(e *Editor, c Ctx) {
 		linewise := e.selectionIsLinewise()
 		e.deleteSelection(c, true)
 		if linewise {
@@ -171,14 +171,14 @@ var (
 		e.SetRegister(register(c), e.sel.Fragments(e.text))
 		e.exitSelectMode()
 	}}
-	PasteAfter  = &Action{Name: "paste_after", Help: "Paste after selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteAfter, c.Count) }}
-	PasteBefore = &Action{Name: "paste_before", Help: "Paste before selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteBefore, c.Count) }}
+	PasteAfter  = &Action{Name: "paste-after", Help: "Paste after selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteAfter, c.Count) }}
+	PasteBefore = &Action{Name: "paste-before", Help: "Paste before selection", Run: func(e *Editor, c Ctx) { e.pasteFrom(register(c), pasteBefore, c.Count) }}
 	UndoAction  = &Action{Name: "undo", Help: "Undo change", Run: func(e *Editor, c Ctx) { e.Undo(c.Count) }}
 	RedoAction  = &Action{Name: "redo", Help: "Redo change", Run: func(e *Editor, c Ctx) { e.Redo(c.Count) }}
 	Earlier     = &Action{Name: "earlier", Help: "Move backward in history", Run: func(e *Editor, c Ctx) { e.Earlier(c.Count) }}
 	Later       = &Action{Name: "later", Help: "Move forward in history", Run: func(e *Editor, c Ctx) { e.Later(c.Count) }}
 
-	ExtendLineBelow = &Action{Name: "extend_line_below", Help: "Select current line, if already selected, extend to next line", Run: func(e *Editor, c Ctx) {
+	ExtendLineBelow = &Action{Name: "extend-line-below", Help: "Select current line, if already selected, extend to next line", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
 			first, last := r.LineRange(t)
@@ -193,7 +193,7 @@ var (
 	// ExtendLineAbove is x upwards, as Helix's (unbound there): it selects
 	// the line, or extends whole selected lines by the line above, with
 	// the cursor on top.
-	ExtendLineAbove = &Action{Name: "extend_line_above", Help: "Select current line, if already selected, extend to previous line", Run: func(e *Editor, c Ctx) {
+	ExtendLineAbove = &Action{Name: "extend-line-above", Help: "Select current line, if already selected, extend to previous line", Run: func(e *Editor, c Ctx) {
 		t := e.text
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range {
 			first, last := r.LineRange(t)
@@ -207,23 +207,23 @@ var (
 	}}
 	// InsertCompletion enters insert mode before the selections and asks
 	// for completions, for ctrl+space in normal mode (hang's own).
-	InsertCompletion = &Action{Name: "insert_completion", Help: "Insert before selection and invoke completion popup", Run: func(e *Editor, c Ctx) {
+	InsertCompletion = &Action{Name: "insert-completion", Help: "Insert before selection and invoke completion popup", Run: func(e *Editor, c Ctx) {
 		InsertMode.Run(e, c)
 		e.Emit(LSPRequest{"completion"})
 	}}
-	CollapseSelection = &Action{Name: "collapse_selection", Help: "Collapse selection into single cursor", Run: func(e *Editor, c Ctx) {
+	CollapseSelection = &Action{Name: "collapse-selection", Help: "Collapse selection into single cursor", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(e.sel.Cursors(e.text))
 	}}
-	FlipSelections = &Action{Name: "flip_selections", Help: "Flip selection cursor and anchor", Run: func(e *Editor, c Ctx) {
+	FlipSelections = &Action{Name: "flip-selections", Help: "Flip selection cursor and anchor", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(e.sel.Transform(text.Range.Flip))
 	}}
-	KeepPrimarySelection = &Action{Name: "keep_primary_selection", Help: "Keep primary selection", Run: func(e *Editor, c Ctx) {
+	KeepPrimarySelection = &Action{Name: "keep-primary-selection", Help: "Keep primary selection", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(text.Selection{Ranges: []text.Range{e.sel.PrimaryRange()}})
 	}}
-	SelectAll = &Action{Name: "select_all", Help: "Select whole document", Run: func(e *Editor, c Ctx) {
+	SelectAll = &Action{Name: "select-all", Help: "Select whole document", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(text.Single(0, e.text.Len()))
 	}}
-	SwitchCase = &Action{Name: "switch_case", Help: "Switch (toggle) case", Run: func(e *Editor, c Ctx) {
+	SwitchCase = &Action{Name: "switch-case", Help: "Switch (toggle) case", Run: func(e *Editor, c Ctx) {
 		e.replaceEach(func(s string) string {
 			return strings.Map(func(r rune) rune {
 				if unicode.IsUpper(r) {
@@ -234,7 +234,7 @@ var (
 		})
 		e.exitSelectMode()
 	}}
-	Replace = &Action{Name: "replace", Help: "Replace with new char", Arg: true, Run: func(e *Editor, c Ctx) {
+	Replace = &Action{Name: "replace-char", Help: "Replace with new char", Arg: true, Run: func(e *Editor, c Ctx) {
 		e.replaceEach(func(s string) string {
 			var b strings.Builder
 			for _, g := range graphemes(s) {
@@ -250,13 +250,13 @@ var (
 	}}
 
 	// Insert mode.
-	DeleteCharBackward = &Action{Name: "delete_char_backward", Help: "Delete previous char", Run: func(e *Editor, c Ctx) {
+	DeleteCharBackward = &Action{Name: "delete-char-backward", Help: "Delete previous char", Run: func(e *Editor, c Ctx) {
 		e.deleteBackward(c)
 	}}
-	InsertNewline = &Action{Name: "insert_newline", Help: "Insert newline char", Run: func(e *Editor, c Ctx) {
+	InsertNewline = &Action{Name: "insert-newline", Help: "Insert newline char", Run: func(e *Editor, c Ctx) {
 		e.insertNewline()
 	}}
-	InsertTab = &Action{Name: "smart_tab", Help: "Insert tab if all cursors have all whitespace to their left", Run: func(e *Editor, c Ctx) {
+	InsertTab = &Action{Name: "smart-tab", Help: "Insert tab if all cursors have all whitespace to their left", Run: func(e *Editor, c Ctx) {
 		e.smartTab()
 	}}
 )
@@ -695,7 +695,7 @@ func HelixModes() []*Mode {
 		{"alt+-", MergeSelections},
 		{"alt+_", MergeConsecutiveSelections},
 		// Not Helix's: X is x upwards, as hang's user asked; Helix's X,
-		// extend_to_line_bounds, stays a command without a key.
+		// extend-to-line-bounds, stays a command without a key.
 		{"X", ExtendLineAbove},
 		{"alt+x", ShrinkToLineBounds},
 		{"`", SwitchToLowercase},

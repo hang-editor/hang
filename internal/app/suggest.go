@@ -54,16 +54,6 @@ func editDistance(a, b string) int {
 	return d[len(ra)][len(rb)]
 }
 
-// typedCommandNames are the names of the : commands.
-func typedCommandNames() []string {
-	names := make([]string, 0, len(typableCommands))
-	for n := range typableCommands {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	return names
-}
-
 // noServer is hang.zirr's panic for a server name no server has.
 var noServer = regexp.MustCompile(`no language server is named (\S+)`)
 

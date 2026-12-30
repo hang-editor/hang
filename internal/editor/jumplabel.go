@@ -27,8 +27,8 @@ func (e *Editor) SetViewport(first, last int) { e.viewport = [2]int{first, last 
 func (e *Editor) JumpLabels() []JumpLabel { return e.jumpLabels }
 
 // GotoWord labels the visible words; typing a label's two characters
-// selects that word, as Helix's goto_word (extend_to_word in select mode).
-var GotoWord = &Action{Name: "goto_word", Help: "Jump to a two-character label", Run: func(e *Editor, c Ctx) {
+// selects that word, as Helix's goto-word (extend_to_word in select mode).
+var GotoWord = &Action{Name: "goto-word", Help: "Jump to a two-character label", Run: func(e *Editor, c Ctx) {
 	e.jumpToLabel(e.wordCandidates(), e.Mode().Name == "select")
 }}
 

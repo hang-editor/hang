@@ -6,15 +6,15 @@ import (
 	"github.com/hang-editor/hang/internal/text"
 )
 
-// Helix's expand_selection and shrink_selection. Without a syntax tree,
+// Helix's expand-selection and shrink-selection. Without a syntax tree,
 // the app asks the language server for selection ranges, or the editor
 // grows through brackets, quotes, the line and the whole text.
 
 var (
 	// ExpandSelection asks the app to grow every selection: LSP
 	// selectionRange when a server offers it, else ExpandByBrackets.
-	ExpandSelection = lspAction("expand_selection", "expand_selection", "Expand selection to parent syntax node")
-	ShrinkSelection = &Action{Name: "shrink_selection", Help: "Shrink selection to previously expanded syntax node", Run: func(e *Editor, c Ctx) {
+	ExpandSelection = lspAction("expand-selection", "expand-selection", "Expand selection to parent syntax node")
+	ShrinkSelection = &Action{Name: "shrink-selection", Help: "Shrink selection to previously expanded syntax node", Run: func(e *Editor, c Ctx) {
 		n := len(e.expansions)
 		if n == 0 {
 			return
@@ -30,7 +30,7 @@ var (
 )
 
 // ExpandTo selects sel, remembering the current selection for
-// shrink_selection, unless nothing changes.
+// shrink-selection, unless nothing changes.
 func (e *Editor) ExpandTo(sel text.Selection) {
 	sel = sel.EnsureInvariants(e.text)
 	if slices.Equal(sel.Ranges, e.sel.Ranges) && sel.Primary == e.sel.Primary {

@@ -59,7 +59,7 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 			dir = filepath.Dir(m.b.path)
 		}
 		return m.filePicker(dir)
-	case "file_tree":
+	case "file-tree":
 		m.toggleTree()
 	case "explorer":
 		root := m.opts.Root
@@ -77,7 +77,7 @@ func (m *Model) openPicker(kind string) tea.Cmd {
 		return m.fileExplorer(dir)
 	case "jumps":
 		m.jumplistPicker()
-	case "global_search":
+	case "global-search":
 		m.picker, m.pickerKind = picker.New("Global search"), kind
 		m.picker.Unfiltered = true
 		m.searchQuery = ""
@@ -120,7 +120,7 @@ func (m *Model) closePicker() {
 type jumpItem struct{ j editor.Jump }
 
 // jumplistPicker lists the window's jumps, newest first, as Helix's
-// jumplist_picker.
+// jumplist-picker.
 func (m *Model) jumplistPicker() {
 	m.picker, m.pickerKind = picker.New("Jumplist"), "jumps"
 	m.picker.Ordered = true
@@ -146,7 +146,7 @@ func (m *Model) jumplistPicker() {
 type commandItem struct{ cmd keys.Command }
 
 // commandPalette lists every built-in command with its help, as Helix's
-// command_palette; choosing one runs it.
+// command-palette; choosing one runs it.
 // typedItem is a : command in the command palette.
 type typedItem struct{ doc commandDoc }
 
@@ -156,6 +156,9 @@ func (m *Model) commandPalette() {
 	var items []picker.Item
 	var rows [][]string
 	for _, name := range editor.CommandNames() {
+		if _, typed := typableCommands[name]; typed {
+			continue // listed with the : commands, under the same name
+		}
 		c, _ := editor.CommandByName(name)
 		help := ""
 		switch c := c.(type) {
@@ -229,7 +232,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 	if k == "alt+s" && m.pickerKind == "changed_files" {
 		return m.toggleStaged()
 	}
-	if k == "alt+r" && m.pickerKind == "global_search" {
+	if k == "alt+r" && m.pickerKind == "global-search" {
 		m.replaceFromSearch()
 		return nil
 	}
@@ -469,7 +472,7 @@ type explorerItem struct {
 }
 
 // fileExplorer lists dir's entries, folders first, with .. on top, as
-// Helix's file_explorer; choosing a folder lists it instead.
+// Helix's file-explorer; choosing a folder lists it instead.
 func (m *Model) fileExplorer(dir string) tea.Cmd {
 	dir, _ = filepath.Abs(dir)
 	entries, err := readDir(dir)
