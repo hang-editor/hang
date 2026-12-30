@@ -122,10 +122,19 @@ type Done struct {
 	Err    error
 }
 
-func (Text) event()     {}
-func (ToolCall) event() {}
-func (Plan) event()     {}
-func (Done) event()     {}
+// ModeChanged says the agent changed its mode by itself, as leaving a
+// planning mode once the plan is agreed.
+type ModeChanged struct{ ID string }
+
+// Mode is a way of working an agent offers, such as asking before every
+// edit, or planning without changing files.
+type Mode struct{ ID, Name, Description string }
+
+func (ModeChanged) event() {}
+func (Text) event()        {}
+func (ToolCall) event()    {}
+func (Plan) event()        {}
+func (Done) event()        {}
 
 // Session is a running agent with one session open.
 type Session struct {
@@ -145,6 +154,29 @@ type Session struct {
 	// embedded is whether the agent takes files' text in prompts as
 	// resources; else it goes into the prompt's text.
 	embedded bool
+	// modes are the session's ways of working, mode the current one's
+	// id; guarded by mu.
+	modes []Mode
+	mode  string
+}
+
+// Modes are the ways of working the session offers, and the current
+// one's id; none when the agent offers no choice.
+func (s *Session) Modes() ([]Mode, string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.modes, s.mode
+}
+
+// SetMode changes the session's way of working.
+func (s *Session) SetMode(ctx context.Context, id string) error {
+	if _, err := s.conn.SetSessionMode(ctx, acp.SetSessionModeRequest{SessionId: s.id, ModeId: acp.SessionModeId(id)}); err != nil {
+		return fmt.Errorf("%s did not change its mode: %w", s.Agent, err)
+	}
+	s.mu.Lock()
+	s.mode = id
+	s.mu.Unlock()
+	return nil
 }
 
 // Resource is text of a file given with a prompt: all of it, or lines
@@ -256,6 +288,18 @@ func (s *Session) open(ctx context.Context) error {
 		return err
 	}
 	s.id = sess.SessionId
+	if ms := sess.Modes; ms != nil {
+		s.mu.Lock()
+		s.modes, s.mode = nil, string(ms.CurrentModeId)
+		for _, m := range ms.AvailableModes {
+			mode := Mode{ID: string(m.Id), Name: m.Name}
+			if m.Description != nil {
+				mode.Description = *m.Description
+			}
+			s.modes = append(s.modes, mode)
+		}
+		s.mu.Unlock()
+	}
 	return nil
 }
 
@@ -514,6 +558,12 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 			p.Entries = append(p.Entries, PlanEntry{Content: e.Content, Status: string(e.Status)})
 		}
 		c.s.events <- p
+	case u.CurrentModeUpdate != nil:
+		id := string(u.CurrentModeUpdate.CurrentModeId)
+		c.s.mu.Lock()
+		c.s.mode = id
+		c.s.mu.Unlock()
+		c.s.events <- ModeChanged{ID: id}
 	}
 	return nil
 }

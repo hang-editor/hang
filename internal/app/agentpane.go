@@ -348,6 +348,9 @@ func (m *Model) agentStartedMsg(msg agentStarted) tea.Cmd {
 		}
 	}()
 	m.agentAppend(st, st.sess.Agent+" is ready. Type a prompt here in insert mode, or :agent prompt.\n", "")
+	if modes, current := st.sess.Modes(); len(modes) > 1 {
+		m.agentAppend(st, "Mode: "+modeName(modes, current)+"; :agent-mode changes it.\n", "")
+	}
 	m.message = st.sess.Agent + " is ready"
 	var cmd tea.Cmd
 	if st.queued != "" {
@@ -452,6 +455,10 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 		case !done && e.Title != old.Title:
 			m.agentToolLine(st, e.ID, "⚙ "+e.Title)
 		}
+	case agent.ModeChanged:
+		modes, _ := st.sess.Modes()
+		m.agentAppend(st, "\nMode: "+modeName(modes, e.ID)+"\n", "")
+		m.message = st.sess.Agent + " is in the mode " + modeName(modes, e.ID) + " now"
 	case agent.Plan:
 		var sb strings.Builder
 		sb.WriteString("\nPlan:")
@@ -1010,4 +1017,87 @@ func (m *Model) agentToolLineLast(st *agentState) bool {
 		end -= len(st.typed) + len("› ")
 	}
 	return st.toolLine.to == end
+}
+
+// modeName is the name of the mode of an id, else the id.
+func modeName(modes []agent.Mode, id string) string {
+	for _, md := range modes {
+		if md.ID == id {
+			return md.Name
+		}
+	}
+	return id
+}
+
+// agentModeItem is a mode in :agent-mode's picker.
+type agentModeItem string
+
+// agentModeSet says the agent changed its mode, or why not.
+type agentModeSet struct {
+	st  *agentState
+	id  string
+	err error
+}
+
+// agentMode is :agent-mode [mode]: it changes the agent's way of working
+// to the mode of a name or id, or lists the modes to pick one.
+func (m *Model) agentMode(arg string) tea.Cmd {
+	st := m.agent
+	if st == nil || st.sess == nil || st.starting {
+		m.fail("no agent is running; :agent starts it")
+		return nil
+	}
+	modes, current := st.sess.Modes()
+	if len(modes) == 0 {
+		m.fail(st.sess.Agent + " offers no modes")
+		return nil
+	}
+	if arg == "" {
+		m.picker, m.pickerKind = picker.New(st.sess.Agent+" modes"), "agent_modes"
+		m.picker.Ordered = true
+		items := make([]picker.Item, len(modes))
+		for i, md := range modes {
+			label := md.Name
+			if md.ID == current {
+				label += " (current)"
+			}
+			if md.Description != "" {
+				label += "  " + md.Description
+			}
+			items[i] = picker.Item{Label: label, Value: agentModeItem(md.ID)}
+		}
+		m.picker.SetItems(items)
+		return nil
+	}
+	var names []string
+	for _, md := range modes {
+		if strings.EqualFold(md.ID, arg) || strings.EqualFold(md.Name, arg) {
+			return m.setAgentMode(st, md.ID)
+		}
+		names = append(names, md.ID)
+	}
+	m.fail(fmt.Sprintf("%s has no mode %q%s; it has %s", st.sess.Agent, arg, didYouMean(arg, names), strings.Join(names, ", ")))
+	return nil
+}
+
+// setAgentMode asks the agent to change its mode.
+func (m *Model) setAgentMode(st *agentState, id string) tea.Cmd {
+	sess := st.sess
+	return func() tea.Msg {
+		return agentModeSet{st, id, sess.SetMode(context.Background(), id)}
+	}
+}
+
+func (m *Model) agentModeSetMsg(msg agentModeSet) {
+	st := msg.st
+	if st != m.agent {
+		return
+	}
+	if msg.err != nil {
+		m.fail(msg.err.Error())
+		return
+	}
+	modes, _ := st.sess.Modes()
+	m.agentAppend(st, "\nMode: "+modeName(modes, msg.id)+"\n", "")
+	m.message = st.sess.Agent + " is in the mode " + modeName(modes, msg.id) + " now"
 }

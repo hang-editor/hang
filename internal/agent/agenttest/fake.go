@@ -45,6 +45,7 @@ func Main() {
 }
 
 type fake struct {
+	mode     string
 	signedIn bool
 	conn     *acp.AgentSideConnection
 	n        int
@@ -77,7 +78,11 @@ func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.New
 	if os.Getenv(signedOut) != "" && !f.signedIn {
 		return acp.NewSessionResponse{}, acp.NewAuthRequired(nil)
 	}
-	return acp.NewSessionResponse{SessionId: "s1"}, nil
+	plan := "Plans without changing files"
+	return acp.NewSessionResponse{SessionId: "s1", Modes: &acp.SessionModeState{
+		CurrentModeId:  "default",
+		AvailableModes: []acp.SessionMode{{Id: "default", Name: "Default"}, {Id: "plan", Name: "Plan", Description: &plan}},
+	}}, nil
 }
 
 func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptResponse, error) {
@@ -99,6 +104,13 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 	f.n++
 	tool := acp.ToolCallId(fmt.Sprintf("t%d", f.n))
 	switch {
+	case len(fields) == 1 && fields[0] == "mode?":
+		say(acp.UpdateAgentMessageText("mode: " + f.mode))
+	case len(fields) == 2 && fields[0] == "switch":
+		// The agent changes its mode by itself.
+		f.mode = fields[1]
+		say(acp.SessionUpdate{CurrentModeUpdate: &acp.SessionCurrentModeUpdate{CurrentModeId: acp.SessionModeId(fields[1]), SessionUpdate: "current_mode_update"}})
+		say(acp.UpdateAgentMessageText("switched"))
 	case len(fields) >= 3 && fields[0] == "edit":
 		// An edit made by the agent itself, as real agents mostly do.
 		path := fields[1]
@@ -191,5 +203,9 @@ func (f *fake) SetSessionConfigOption(ctx context.Context, p acp.SetSessionConfi
 	return acp.SetSessionConfigOptionResponse{}, nil
 }
 func (f *fake) SetSessionMode(ctx context.Context, p acp.SetSessionModeRequest) (acp.SetSessionModeResponse, error) {
+	if p.ModeId != "default" && p.ModeId != "plan" {
+		return acp.SetSessionModeResponse{}, acp.NewInvalidParams(map[string]any{"mode": p.ModeId})
+	}
+	f.mode = string(p.ModeId)
 	return acp.SetSessionModeResponse{}, nil
 }

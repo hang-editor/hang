@@ -349,3 +349,41 @@ func TestAgentKeys(t *testing.T) {
 		t.Errorf("space i q left the agent running")
 	}
 }
+
+func TestAgentModes(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	cmdline(m, "agent-mode")
+	if !strings.Contains(m.message, "no agent is running") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent") + " enter")
+	d.until("the agent", func() bool { return m.agent != nil && m.agent.sess != nil })
+	if !strings.Contains(pane(), "Mode: Default; :agent-mode changes it.") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+
+	// By name, and a wrong one.
+	d.press(": " + keysOfText("agent-mode plna") + " enter")
+	if !strings.Contains(m.message, `has no mode "plna"`) || !strings.Contains(m.message, "plan") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent-mode Plan") + " enter")
+	d.until("the mode", func() bool { return strings.Contains(pane(), "\nMode: Plan\n") })
+	d.press(": " + keysOfText("agent mode?") + " enter")
+	d.until("the agent's mode", func() bool { return strings.Contains(pane(), "mode: plan") && !m.agent.working })
+
+	// space i m picks one.
+	d.press("space i m")
+	if m.picker == nil || m.picker.Len() != 2 {
+		t.Fatalf("picker %v", m.picker)
+	}
+	d.press("enter") // Default
+	d.until("the mode", func() bool { _, cur := m.agent.sess.Modes(); return cur == "default" })
+
+	// The agent changes it by itself.
+	d.press(": " + keysOfText("agent switch plan") + " enter")
+	d.until("the change", func() bool { return strings.Count(pane(), "\nMode: Plan\n") == 2 && !m.agent.working })
+}

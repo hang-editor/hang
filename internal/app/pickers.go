@@ -354,6 +354,12 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.runRunnable([]json.RawMessage{v.raw})
 		case askChoice:
 			m.answer(int(v))
+		case agentModeItem:
+			m.closePicker()
+			if m.agent != nil && m.agent.sess != nil {
+				return m.setAgentMode(m.agent, string(v))
+			}
+			return nil
 		case agentItem:
 			m.closePicker()
 			return m.pickAgent(agent.Config(v))

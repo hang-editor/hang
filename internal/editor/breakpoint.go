@@ -190,6 +190,7 @@ var (
 	AgentPromptSelection = promptAction("agent_prompt_selection", "agent-selection", "Write a prompt for the coding agent, given the selections or the file")
 	AgentShow            = commandAction("agent_show", "agent", "Show the coding agent's pane, starting the agent")
 	AgentPick            = commandAction("agent_pick", "agent-pick", "Pick the coding agent")
+	AgentMode            = commandAction("agent_mode", "agent-mode", "Pick the coding agent's mode")
 	AgentCancel          = commandAction("agent_cancel", "agent-cancel", "Stop the coding agent's prompt")
 	AgentStop            = commandAction("agent_stop", "agent-stop", "Stop the coding agent")
 	DapPause             = commandAction("dap_pause", "debug-pause", "Pause program execution")

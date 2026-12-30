@@ -719,6 +719,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.agentStartedMsg(msg)
 	case agentEventMsg, agentRead, agentWrite, agentPermission:
 		return m.agentMsg(msg)
+	case agentModeSet:
+		m.agentModeSetMsg(msg)
 	case agentTick:
 		return m.agentTickMsg(msg)
 	case agentSignInChosen:

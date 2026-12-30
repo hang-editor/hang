@@ -183,6 +183,42 @@ func TestSession(t *testing.T) {
 	}
 }
 
+func TestModes(t *testing.T) {
+	s, err := agent.Start(context.Background(), agenttest.Config(), t.TempDir(), &host{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	modes, current := s.Modes()
+	if len(modes) != 2 || current != "default" || modes[1].Name != "Plan" || modes[1].Description == "" {
+		t.Fatalf("modes %+v, current %q", modes, current)
+	}
+	if err := s.SetMode(context.Background(), "nope"); err == nil {
+		t.Error("an unknown mode was taken")
+	}
+	if err := s.SetMode(context.Background(), "plan"); err != nil {
+		t.Fatal(err)
+	}
+	if _, current := s.Modes(); current != "plan" {
+		t.Errorf("current %q", current)
+	}
+	if err := s.Prompt("switch default"); err != nil {
+		t.Fatal(err)
+	}
+	var changed bool
+	for e := range s.Events() {
+		if c, ok := e.(agent.ModeChanged); ok && c.ID == "default" {
+			changed = true
+		}
+		if _, ok := e.(agent.Done); ok {
+			break
+		}
+	}
+	if _, current := s.Modes(); !changed || current != "default" {
+		t.Errorf("the agent's own change: %v, %q", changed, current)
+	}
+}
+
 func TestSignIn(t *testing.T) {
 	s, err := agent.Start(context.Background(), agenttest.SignedOut(), t.TempDir(), &host{})
 	var need *agent.SignInNeeded

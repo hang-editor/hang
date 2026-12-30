@@ -384,6 +384,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space i s` | `agent_prompt_selection` | Write a prompt for the coding agent, given the selections or the file |
 | `space i o` | `agent_show` | Show the coding agent's pane, starting the agent |
 | `space i p` | `agent_pick` | Pick the coding agent |
+| `space i m` | `agent_mode` | Pick the coding agent's mode |
 | `space i c` | `agent_cancel` | Stop the coding agent's prompt |
 | `space i q` | `agent_stop` | Stop the coding agent |
 

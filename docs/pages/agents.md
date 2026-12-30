@@ -77,9 +77,17 @@ selected, each selection with its file and lines, or with the whole
 file when nothing is selected; as you have it in hang, unsaved changes
 included. Without a prompt, the next one you give takes them along.
 
+Agents may offer modes, ways of working: Claude Code asks before every
+change in Manual, plans without changing files in Plan, and decides on
+permissions itself in Auto. The pane says the mode the agent starts in;
+`:agent-mode plan` changes it, `:agent-mode` alone (or `space i m`)
+lists them to pick one, and the pane notes when the agent changes it
+by itself.
+
 The agent's keys are under `space i`: `space i i` writes a prompt,
 `space i s` one that takes the selections along, `space i o` shows the
-pane, `space i p` picks the agent, `space i c` stops the prompt and
+pane, `space i p` picks the agent, `space i m` its mode, `space i c` stops
+the prompt and
 `space i q` the agent.
 
 The agent mostly works in your files itself: when one of its tool calls
