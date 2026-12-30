@@ -38,9 +38,10 @@ fn testBind() -> Result {
 }
 
 @tests.Test()
-fn testDebugCommand() -> Result {
-	const command = hang.DebugCommand("x.debug", "zirric", fn(args) { ["test": args[0]] })
-	return assert.equal(["test": "t"], command.launch(["t"]))
+fn testClientCommand() -> Result {
+	const command = hang.ClientCommand("x.debug", fn(ctx, args) { [hang.Debug("zirric", ["test": args[0]])] })
+	const effects = command.run(hang.Context(fn() { [] }, fn(span) { "" }, "normal", 1, "", ""), ["t"])
+	return assert.equal("t", effects[0].launch["test"])
 }
 
 @tests.Test()

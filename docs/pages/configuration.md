@@ -100,7 +100,8 @@ same keys, server or option. A change is one of these:
 | `hang.AutoFormat(server, enabled)` | format before writing with a language server, or not |
 | a `hang.server(…)`, `hang.global(…)` or `hang.LanguageServer(…)` | add a language server, or replace one of the same name |
 | `hang.Unserve(server)` | remove a language server; a name hang does not know is an error |
-| `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)`, `hang.DebugCommand(…)` | add a debugger, change how one runs tests, or debug with a lens command |
+| `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
+| `hang.ClientCommand(command, run)` | carry out a language server's command, such as a lens's, in place of the server |
 | `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |
 
 See [Options and themes](/options-and-themes),
@@ -216,9 +217,9 @@ the new ones; other changes apply to servers started afterwards
 
 ## Debuggers
 
-`hang.debugger`, `hang.Debugger`, `hang.DebugTests` and
-`hang.DebugCommand` add debuggers and say how they run tests and debug
-lenses: see [Adding debuggers](/debugging#adding-debuggers).
+`hang.debugger`, `hang.Debugger` and `hang.DebugTests` add debuggers
+and say how they run tests, and `hang.ClientCommand` with `hang.Debug`
+debugs from a lens: see [Adding debuggers](/debugging#adding-debuggers).
 
 ## When the config is wrong
 

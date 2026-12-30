@@ -39,7 +39,7 @@ func (m *Model) loadConfig() {
 	}()
 
 	m.host.Close()
-	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers, m.debugTests, m.debugCommands = nil, "", nil, nil, nil, nil, nil
+	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers, m.debugTests, m.clientCommands = nil, "", nil, nil, nil, nil, nil
 	m.stopPluginWork()
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	m.agents = m.opts.Agents
@@ -84,11 +84,11 @@ func (m *Model) loadConfig() {
 			m.hooks[b.Event] = append(m.hooks[b.Event], b.Plugin)
 			continue
 		}
-		if c := b.DebugCommand; c != nil {
-			if m.debugCommands == nil {
-				m.debugCommands = map[string]*config.DebugCommand{}
+		if c := b.ClientCommand; c != nil {
+			if m.clientCommands == nil {
+				m.clientCommands = map[string]*config.ClientCommand{}
 			}
-			m.debugCommands[c.Command] = c
+			m.clientCommands[c.Command] = c
 			continue
 		}
 		if t := b.DebugTests; t != nil {
@@ -168,8 +168,9 @@ type pluginDone struct {
 
 func (m *Model) callPlugin(c editor.CallPlugin) tea.Cmd { return m.callPluginWith(c, nil) }
 
-// callPluginWith calls a plugin, with an answer (a *config.Output or
-// *config.Response) as its second argument when it is set.
+// callPluginWith calls a plugin, with an answer (a *config.Output,
+// *config.Response or config.Arguments) as its second argument when it
+// is set.
 func (m *Model) callPluginWith(c editor.CallPlugin, answer any) tea.Cmd {
 	p, ok := c.Plugin.(*config.Plugin)
 	if !ok || m.host == nil {
@@ -239,6 +240,11 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			m.showPanel(eff)
 		case config.StyledPanel:
 			m.showStyledPanel(eff)
+		case config.Debug:
+			var cmd tea.Cmd
+			if cmd, err = m.debugEffect(eff); err == nil {
+				cmds = append(cmds, cmd)
+			}
 		case config.Enter:
 			switch ed := m.b.ed; {
 			case !ed.HasMode(eff.Mode):

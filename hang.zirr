@@ -81,6 +81,12 @@ union Effect {
 	// level deeper, and shows once the parent is opened. Choices may also
 	// be Branches, whose children are asked for when they are opened.
 	data Pick { title: String, choices: [AnyChoice] }
+	// Starts debugging with the debugger of that name, a built-in one
+	// too, or with the shown file's debugger for "": launch are the
+	// launch request's arguments, in place of the debugger's own; in
+	// strings, {file} is the shown file and {dir} its folder. A "cwd"
+	// among them is also the folder the debugger runs in.
+	data Debug { debugger: String, launch: Dict }
 	// Runs a program, as ["sort", "-u"], in the workspace's folder
 	// without holding up the editor, with input on its standard input.
 	// When it ends, done gets the context then and what it printed.
@@ -225,16 +231,15 @@ union Bind {
 		debugger: String
 		launch: Dict
 	}
-	// Carries out a command of lenses and code actions that debugs, such
-	// as zirric lsp's "zirric.debugTest", instead of asking the server:
-	// launch gets the command's arguments and returns the launch
-	// request's arguments for the debugger of that name, a built-in one
-	// too. A "cwd" among them is also the folder the debugger runs in.
-	// It replaces how hang carries out a command of that name.
-	data DebugCommand {
+	// Carries out a command of lenses and code actions instead of asking
+	// the language server, such as zirric lsp's "zirric.debugTest": run
+	// gets the context and the command's arguments, and its effects
+	// apply, as a Binding's do. hang tells servers it carries out the
+	// command, as some offer a lens only then. It replaces how hang
+	// carries out a command of that name.
+	data ClientCommand {
 		command: String
-		debugger: String
-		launch: fn([Any]) -> Dict
+		run: fn(Context, [Any]) -> [Effect]
 	}
 }
 

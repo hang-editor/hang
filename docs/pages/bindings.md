@@ -73,6 +73,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |
 | `hang.StyledPanel(title, lines)` | show `hang.Line`s in such a pane, in colors; `enter` on a line runs its function |
 | `hang.Enter(mode)` | enter a mode: a built-in one or your own |
+| `hang.Debug(debugger, launch)` | debug with the debugger of that name, or the file's for `""`, with these launch arguments (see [Debugging](/debugging#commands-of-language-servers)) |
 | `hang.Pick(title, choices)` | open a picker of `hang.Choice` and `hang.Branch` entries; choosing one runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
 | `hang.Request(method, url, headers, body, done)` | send an HTTP request in the background; `done` gets the response |

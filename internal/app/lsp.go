@@ -152,7 +152,7 @@ func (b *buffer) hasServer(name string) bool {
 
 func (m *Model) startServer(srv *server) tea.Cmd {
 	cfg, root, events := srv.cfg, srv.root, m.lspEvents
-	for name := range m.debugCommands {
+	for name := range m.clientCommands {
 		if !slices.Contains(hlsp.ClientCommands, name) {
 			cfg.Commands = append(cfg.Commands, name)
 		}

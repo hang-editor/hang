@@ -179,25 +179,30 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 ```
 
-## Debug lenses from a config
+## Commands of language servers
 
 Language servers offer lenses and code actions whose command debugs,
 such as `zirric lsp`'s "⚙ Debug tests" (`zirric.debugTest`) or
 rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). hang carries
-those two out itself; `hang.DebugCommand` adds others, or replaces how
-hang carries out one of them: it names the command, the debugger, and a
-function that makes the launch arguments from the command's arguments.
-A `"cwd"` among them is also the folder the debugger runs in. hang tells
-language servers it carries out the command, since some offer a lens
-only then; a server started before the config changed learns it when
-`:lsp-restart` starts it again.
+those two out itself. `hang.ClientCommand` carries out others, or
+replaces how hang carries out one of them: it names the command and a
+function that gets the context and the command's arguments, and
+answers with effects, as a key binding does. `hang.Debug` starts the
+debugger of a name, or the shown file's for `""`, with the launch
+arguments given in place of its own; a `"cwd"` among them is also the
+folder the debugger runs in. To build first, answer with a
+`hang.Spawn` whose `done` answers with `hang.Debug`.
+
+hang tells language servers it carries out the command, since some
+offer a lens only then; a server started before the config changed
+learns it when `:lsp-restart` starts it again.
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	// zirric.debugTest's argument is ["test": name, "cwd": folder].
-	return hang.apply(config, [hang.DebugCommand("zirric.debugTest", "zirric", fn(args) {
+	return hang.apply(config, [hang.ClientCommand("zirric.debugTest", fn(ctx, args) {
 		const arg = args[0]
-		return ["test": arg["test"], "cwd": arg["cwd"], "stopOnEntry": true]
+		return [hang.Debug("zirric", ["test": arg["test"], "cwd": arg["cwd"], "stopOnEntry": true])]
 	})])
 }
 ```

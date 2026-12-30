@@ -16,6 +16,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/hang-editor/hang/internal/config"
+	"github.com/hang-editor/hang/internal/editor"
 )
 
 // lensDebuggers are the lens and code action commands that debug, by
@@ -35,32 +36,41 @@ type lensDebugger struct {
 	prepare        func(args []json.RawMessage) (lensLaunch, error)
 }
 
-// configLensDebugger is a hang.DebugCommand of the config: its launch
-// function, called off the update loop, makes the launch arguments, in
-// place of the debugger's own; their "cwd" is where the debugger runs.
-func (m *Model) configLensDebugger(c *config.DebugCommand) lensDebugger {
-	host := m.host
-	return lensDebugger{debugger: c.Debugger, prepare: func(raw []json.RawMessage) (lensLaunch, error) {
-		args := make([]any, len(raw))
-		for i, r := range raw {
-			if err := json.Unmarshal(r, &args[i]); err != nil {
-				return lensLaunch{}, fmt.Errorf("argument %d: %w", i+1, err)
-			}
+// configCommand carries out a server's command with the config's
+// hang.ClientCommand, which gets the command's arguments.
+func (m *Model) configCommand(cc *config.ClientCommand, raw []json.RawMessage) tea.Cmd {
+	args := make(config.Arguments, len(raw))
+	for i, r := range raw {
+		if err := json.Unmarshal(r, &args[i]); err != nil {
+			m.fail(fmt.Sprintf("%s: argument %d: %s", cc.Command, i+1, err))
+			return nil
 		}
-		build := func(ctx context.Context) (lensLaunch, error) {
-			select {
-			case r := <-host.DebugLaunch(c.Launch, args):
-				if r.Err != nil {
-					return lensLaunch{}, r.Err
-				}
-				dir, _ := r.Args["cwd"].(string)
-				return lensLaunch{launch: r.Args, replace: true, dir: dir}, nil
-			case <-ctx.Done():
-				return lensLaunch{}, fmt.Errorf("%s: the config did not answer", c.Command)
-			}
+	}
+	return m.callPluginWith(editor.CallPlugin{Plugin: cc.Run, Ctx: editor.Ctx{Count: 1}}, args)
+}
+
+// debugEffect carries out hang.Debug: the debugger of its name, or the
+// shown file's, launched with its arguments in place of the debugger's
+// own; their "cwd" is also where the debugger runs, and {file} the
+// shown file.
+func (m *Model) debugEffect(e config.Debug) (tea.Cmd, error) {
+	if m.debug != nil || m.debugStarting != nil {
+		return nil, errors.New("a debug session is running; :debug-stop ends it")
+	}
+	var d Debugger
+	var ok bool
+	if e.Debugger != "" {
+		if d, ok = m.debuggerNamed(e.Debugger); !ok {
+			return nil, errors.New("there is no debugger " + e.Debugger)
 		}
-		return lensLaunch{build: build, doing: "asking the config how to debug " + c.Command + "…"}, nil
-	}}
+	} else if d, ok = m.debuggerFor(m.b.path); !ok {
+		return nil, errors.New("no debugger for " + filepath.Base(m.b.path))
+	}
+	if d, ok = d.installed(); !ok {
+		return nil, errors.New(d.Command[0] + " is not installed")
+	}
+	dir, _ := e.Launch["cwd"].(string)
+	return m.launchLens(d, lensLaunch{launch: e.Launch, replace: true, dir: dir, program: m.b.path}), nil
 }
 
 // lensLaunch is what a debugging command debugs.

@@ -987,14 +987,14 @@ func TestZirricDebugLens(t *testing.T) {
 	d.until("the test", func() bool { return strings.Contains(debugText(), "testing testAdds file "+path+"\n") })
 }
 
-func TestDebugCommandFromTheConfig(t *testing.T) {
+func TestClientCommandReplacesABuiltInOne(t *testing.T) {
 	cfg := daptest.Config()
 	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")
 	// The config's command replaces the built-in one of its name.
 	dir := configDir(t, fmt.Sprintf(`
 fn configure(config: hang.Config) -> hang.Config {
 	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
-	const debugTest = hang.DebugCommand("zirric.debugTest", "fake", fn(args) { ["test": "my." + args[0], "cwd": args[1]] })
+	const debugTest = hang.ClientCommand("zirric.debugTest", fn(ctx, args) { [hang.Debug("fake", ["test": "my." + args[0], "cwd": args[1]])] })
 	return hang.apply(config, [fake, debugTest])
 }
 `, cfg.Command[0], cfg.Command[1]))
@@ -1024,27 +1024,27 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 }
 
-func TestBrokenDebugCommandInTheConfig(t *testing.T) {
+func TestBrokenClientCommandInTheConfig(t *testing.T) {
 	dir := configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(config, [hang.DebugCommand("x.debug", "", fn(args) { [:] })])
+	return hang.apply(config, [hang.ClientCommand("", fn(ctx, args) { [] })])
 }
 `)
 	m := withPlugins(t, dir, "")
-	if !m.isError || !strings.Contains(m.message, `DebugCommand "x.debug" needs a debugger's name`) {
+	if !m.isError || !strings.Contains(m.message, `ClientCommand needs a command's name`) {
 		t.Errorf("message %q", m.message)
 	}
 }
 
-// A config's debug command is announced to servers, which then offer its
-// lens; choosing the lens debugs as the config says.
-func TestDebugCommandLens(t *testing.T) {
+// A config's client command is announced to servers, which then offer
+// its lens; choosing the lens debugs as the config says.
+func TestClientCommandLens(t *testing.T) {
 	cfg := daptest.Config()
 	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")
 	dir := configDir(t, fmt.Sprintf(`
 fn configure(config: hang.Config) -> hang.Config {
 	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
-	return hang.apply(config, [fake, hang.DebugCommand("fake.debug", "fake", fn(args) { ["test": args[0]] })])
+	return hang.apply(config, [fake, hang.ClientCommand("fake.debug", fn(ctx, args) { [hang.Debug("fake", ["test": args[0]])] })])
 }
 `, cfg.Command[0], cfg.Command[1]))
 	files := writeFiles(t, map[string]string{"a.fake": "fn one\nx\n"})
@@ -1076,6 +1076,37 @@ fn configure(config: hang.Config) -> hang.Config {
 	d.until("the test launched", func() bool {
 		for _, b := range m.bufs {
 			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "testing one") {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// hang.Debug from a key binding debugs with the shown file's debugger
+// when it names none, {file} standing for the file.
+func TestDebugEffect(t *testing.T) {
+	cfg := daptest.Config()
+	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")
+	dir := configDir(t, fmt.Sprintf(`
+fn configure(config: hang.Config) -> hang.Config {
+	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
+	return hang.apply(config, [fake, hang.Binding(hang.normal, "space z", "Debug", fn(ctx) { [hang.Debug("", ["test": "{file}"])] })])
+}
+`, cfg.Command[0], cfg.Command[1]))
+	files := writeFiles(t, map[string]string{"main.prog": "a\n"})
+	main := filepath.Join(files, "main.prog")
+	m, err := Open([]string{main}, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 80, 20)
+	d.press("space z")
+	d.until("the test launched", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "testing "+main) {
 				return true
 			}
 		}

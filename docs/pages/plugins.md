@@ -21,6 +21,8 @@ describes each:
 | let the user choose, from a list or a tree | `hang.Pick` with `hang.Choice` and `hang.Branch` |
 | run a program or ask a web service | `hang.Spawn`, `hang.Request` |
 | have keys of its own | a mode, entered with `hang.Enter` |
+| start debugging | `hang.Debug` |
+| carry out a language server's command | `hang.ClientCommand` |
 | react to files opened and saved | `hang.On` |
 
 A whole plugin, that runs the tests whenever a file is saved and shows
