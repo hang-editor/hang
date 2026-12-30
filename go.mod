@@ -48,7 +48,7 @@ require (
 )
 
 require (
-	code.knabel.dev/zirric-lang/zirric v0.1.0
+	code.knabel.dev/zirric-lang/zirric v0.2.0
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f
@@ -65,5 +65,3 @@ require (
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/sys v0.47.0
 )
-
-replace code.knabel.dev/zirric-lang/zirric => ../zirric
