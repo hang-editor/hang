@@ -66,6 +66,7 @@ type Picker struct {
 	items   []Item
 	chars   []util.Chars
 	query   []rune
+	at      int // the text cursor in query, in runes
 	matches []match
 	cursor  int
 }
@@ -113,6 +114,24 @@ func (p *Picker) Query() string { return string(p.query) }
 // SetQuery replaces what was typed.
 func (p *Picker) SetQuery(q string) {
 	p.query = []rune(q)
+	p.at = len(p.query)
+	p.filter()
+}
+
+// insert types r at the text cursor.
+func (p *Picker) insert(r rune) {
+	p.query = append(p.query[:p.at], append([]rune{r}, p.query[p.at:]...)...)
+	p.at++
+	p.filter()
+}
+
+// cut deletes the query's runes from..to.
+func (p *Picker) cut(from, to int) {
+	if from >= to {
+		return
+	}
+	p.query = append(p.query[:from], p.query[to:]...)
+	p.at = from
 	p.filter()
 }
 
@@ -407,18 +426,31 @@ func (p *Picker) Key(k string) Outcome {
 		p.cursor = 0
 	case "end":
 		p.cursor = max(len(p.matches)-1, 0)
+	case "left", "ctrl+b":
+		p.at = max(p.at-1, 0)
+	case "right", "ctrl+f":
+		p.at = min(p.at+1, len(p.query))
+	case "alt+left", "ctrl+left", "alt+b":
+		p.at = wordStart(p.query, p.at)
+	case "alt+right", "ctrl+right", "alt+f":
+		p.at = wordEnd(p.query, p.at)
+	case "ctrl+e":
+		p.at = len(p.query)
 	case "backspace":
-		if len(p.query) > 0 {
-			p.query = p.query[:len(p.query)-1]
-			p.filter()
+		if p.at > 0 {
+			p.cut(p.at-1, p.at)
 		}
+	case "delete", "ctrl+delete":
+		if p.at < len(p.query) {
+			p.cut(p.at, p.at+1)
+		}
+	case "ctrl+w", "alt+backspace":
+		p.cut(wordStart(p.query, p.at), p.at)
 	case "space":
-		p.query = append(p.query, ' ')
-		p.filter()
+		p.insert(' ')
 	default:
 		if r := []rune(k); len(r) == 1 {
-			p.query = append(p.query, r[0])
-			p.filter()
+			p.insert(r[0])
 		}
 	}
 	return Stay
@@ -497,7 +529,7 @@ func (p *Picker) View(width, height int) (string, int) {
 		b.WriteString("\n")
 	}
 	box := styleBox.Width(width).Render(b.String())
-	return box, 2 + 2 + uniseg.StringWidth(string(p.query))
+	return box, 2 + 2 + uniseg.StringWidth(string(p.query[:p.at]))
 }
 
 // row draws one label, cut to width, with its matched runes highlighted.
@@ -607,4 +639,27 @@ func Columns(rows [][]string) []string {
 		out[n] = b.String()
 	}
 	return out
+}
+
+// wordStart is where the word before at starts, past the spaces before
+// it.
+func wordStart(q []rune, at int) int {
+	for at > 0 && q[at-1] == ' ' {
+		at--
+	}
+	for at > 0 && q[at-1] != ' ' {
+		at--
+	}
+	return at
+}
+
+// wordEnd is where the word after at ends.
+func wordEnd(q []rune, at int) int {
+	for at < len(q) && q[at] == ' ' {
+		at++
+	}
+	for at < len(q) && q[at] != ' ' {
+		at++
+	}
+	return at
 }

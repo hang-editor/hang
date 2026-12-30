@@ -452,3 +452,16 @@ func TestAgentCommands(t *testing.T) {
 		t.Errorf("prompt %q %v", input, open)
 	}
 }
+
+func TestPickerQueryCursor(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{}), 80, 20)
+	d := drive(t, m)
+	d.press("space ?") // the command picker
+	if m.picker == nil {
+		t.Fatal("no picker")
+	}
+	d.press("w r t left left i")
+	if q := m.picker.Query(); q != "wirt" {
+		t.Errorf("query %q", q)
+	}
+}

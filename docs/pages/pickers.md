@@ -28,6 +28,11 @@ stop at the first and last item, where `up` and `down` wrap around,
 `home` and `end` to the first and last item, `enter` opens and `esc`
 closes. The mouse wheel moves too.
 
+What you type filters the items. `left` and `right` (or `ctrl+b` and
+`ctrl+f`) move in the search, `alt+left` and `alt+right` by a word,
+`ctrl+e` to its end; `backspace` and `delete` delete before and after
+the cursor, `ctrl+w` the word before it.
+
 ## Symbols as a tree
 
 `space s` shows the file's symbols as a tree when the language server

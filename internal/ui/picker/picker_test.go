@@ -167,3 +167,40 @@ func TestPageKeys(t *testing.T) {
 		t.Errorf("up at the top wraps: %s", at())
 	}
 }
+
+func TestQueryCursor(t *testing.T) {
+	p := New("t")
+	p.SetItems([]Item{{Label: "alpha beta"}, {Label: "gamma"}})
+	keys := func(ks ...string) {
+		for _, k := range ks {
+			p.Key(k)
+		}
+	}
+	keys("a", "c", "left", "b") // a|c → abc
+	if p.Query() != "abc" {
+		t.Errorf("query %q", p.Query())
+	}
+	keys("right", "right", "d", "left", "left", "backspace") // abcd, cursor after b → acd
+	if p.Query() != "acd" {
+		t.Errorf("query %q", p.Query())
+	}
+	keys("delete") // acd with the cursor after a → ad
+	if p.Query() != "ad" {
+		t.Errorf("query %q", p.Query())
+	}
+	p.SetQuery("one two three")
+	keys("alt+left", "ctrl+w") // before "three": delete "two "
+	if p.Query() != "one three" {
+		t.Errorf("query %q", p.Query())
+	}
+	keys("alt+right", "x")
+	if p.Query() != "one threex" {
+		t.Errorf("query %q", p.Query())
+	}
+	// The terminal's cursor stands at the text cursor.
+	p.SetQuery("ab")
+	keys("left")
+	if _, col := p.View(40, 10); col != 2+2+1 {
+		t.Errorf("cursor column %d", col)
+	}
+}
