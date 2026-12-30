@@ -49,7 +49,8 @@ func (m *Model) debugRunnable(args []json.RawMessage) tea.Cmd {
 		m.fail("no debugger for .rs files")
 		return nil
 	}
-	if _, err := exec.LookPath(d.Command[0]); err != nil {
+	d, ok = d.installed()
+	if !ok {
 		m.fail(d.Command[0] + " is not installed; it debugs Rust programs")
 		return nil
 	}

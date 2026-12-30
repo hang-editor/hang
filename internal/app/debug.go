@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -40,6 +41,24 @@ type Debugger struct {
 	// (debugpy); Missing then says how to install it.
 	Check   []string
 	Missing string
+	// Fallback, when set, is the command used when Command's program is
+	// not installed (macOS has lldb-dap only through xcrun).
+	Fallback []string
+}
+
+// installed returns d with the command that is installed, its own or
+// its fallback, or false.
+func (d Debugger) installed() (Debugger, bool) {
+	if _, err := exec.LookPath(d.Command[0]); err == nil {
+		return d, true
+	}
+	if len(d.Fallback) > 0 {
+		if _, err := exec.LookPath(d.Fallback[0]); err == nil {
+			d.Command = d.Fallback
+			return d, true
+		}
+	}
+	return d, false
 }
 
 // DefaultDebuggers are the debuggers hang knows, used when installed:
@@ -57,7 +76,7 @@ func DefaultDebuggers() []Debugger {
 			Check:      []string{"python3", "-c", "import debugpy"}, Missing: "python3 -m pip install debugpy"},
 		{Config: dap.Config{Name: "lldb-dap", Command: []string{"lldb-dap"}},
 			Files:  []string{".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".zig", ".swift"},
-			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true},
+			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true, Fallback: lldbFallback()},
 	}
 }
 
@@ -423,7 +442,8 @@ func (m *Model) debuggerToStart(arg string) (Debugger, string, bool) {
 		m.fail("no debugger for " + name + " files")
 		return Debugger{}, "", false
 	}
-	if _, err := exec.LookPath(d.Command[0]); err != nil {
+	d, ok = d.installed()
+	if !ok {
 		m.fail(d.Command[0] + " is not installed; it debugs " + strings.Join(d.Files, " ") + " files")
 		return Debugger{}, "", false
 	}
@@ -1059,4 +1079,13 @@ func (m *Model) debugNote(s *debugSession, says string) {
 		s.output.WriteString("[hang] " + note + "\n")
 	}
 	m.showPanel(config.Panel{Title: "debug", Text: s.output.String()})
+}
+
+// lldbFallback runs lldb-dap through xcrun on macOS, where Xcode and its
+// command line tools have it without putting it on the PATH.
+func lldbFallback() []string {
+	if runtime.GOOS == "darwin" {
+		return []string{"xcrun", "lldb-dap"}
+	}
+	return nil
 }

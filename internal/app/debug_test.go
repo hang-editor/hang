@@ -815,3 +815,33 @@ func TestDebugAnswersAfterTheProgramWentOn(t *testing.T) {
 		t.Error("a current answer was dropped")
 	}
 }
+
+// A debugger whose program is not installed starts with its fallback.
+func TestDebuggerFallback(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
+	dbg := fakeDebugger()
+	dbg.Fallback = dbg.Command
+	dbg.Command = []string{"hang-test-no-such-adapter"}
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{dbg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("j space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 1 })
+
+	// Without either, it says the debugger's own program is missing.
+	m2, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{{Config: dap.Config{Name: "x", Command: []string{"hang-test-no-such-adapter"}},
+		Files: []string{".prog"}, Fallback: []string{"hang-test-no-such-fallback"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m2.Close()
+	sized(m2, 60, 12)
+	press(m2, "space G l")
+	if !strings.Contains(m2.message, "hang-test-no-such-adapter is not installed") {
+		t.Errorf("message %q", m2.message)
+	}
+}

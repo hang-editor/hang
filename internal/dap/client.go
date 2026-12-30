@@ -330,6 +330,11 @@ func (c *Client) Send(ctx context.Context, command string, args, result any) fun
 // Close ends the adapter: it closes its input and, when it has not
 // exited a second later, kills it.
 func (c *Client) Close() {
+	// What it started, before it exits and they lose their parent.
+	var started []int
+	if c.cmd != nil && c.cmd.Process != nil {
+		started = descendants(c.cmd.Process.Pid)
+	}
 	_ = c.w.Close()
 	select {
 	case <-c.done:
@@ -337,6 +342,7 @@ func (c *Client) Close() {
 		killGroup(c.cmd)
 		<-c.done
 	}
+	killAll(started)
 }
 
 // errorText is what a failed response says: its message and the details

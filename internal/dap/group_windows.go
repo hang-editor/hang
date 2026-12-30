@@ -11,3 +11,9 @@ func killGroup(cmd *exec.Cmd) {
 		_ = cmd.Process.Kill()
 	}
 }
+
+// descendants finds nothing on Windows.
+func descendants(pid int) []int { return nil }
+
+// killAll does nothing on Windows.
+func killAll(pids []int) {}

@@ -210,7 +210,10 @@ Protocol. Three are built in and used when installed:
   split, so it can read what you type; `space G T` runs one test with
   pytest.
 - **C, C++, Rust, Zig and Swift:** `lldb-dap`, which debugs a built
-  program: `:debug-start target/debug/app`.
+  program: `:debug-start target/debug/app`. On macOS, Xcode's (or its
+  command line tools') lldb-dap is used through `xcrun` when none is on
+  the `PATH`; it needs Developer Mode as Delve does. rust-analyzer's
+  Debug lenses build and debug a test for you.
 
 Add other debuggers, or change these, in the config (see
 [Debuggers](/configuration#debuggers)). The keys, under `space G` as in
