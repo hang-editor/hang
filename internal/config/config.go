@@ -63,6 +63,16 @@ type Bind struct {
 	Debugger *Debugger
 	// DebugTests is set for hang.DebugTests, how a debugger runs one test.
 	DebugTests *DebugTests
+	// DebugCommand is set for hang.DebugCommand, a command that debugs.
+	DebugCommand *DebugCommand
+}
+
+// DebugCommand is a command of lenses and code actions that the debugger
+// of that name carries out, launched as Launch makes of its arguments
+// (Host.DebugLaunch).
+type DebugCommand struct {
+	Command, Debugger string
+	Launch            *Plugin
 }
 
 // DebugTests are the launch arguments the debugger of that name gets to
@@ -292,6 +302,18 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig, defaultAgents
 				return nil, fmt.Errorf("bindings[%d]: debugger %q: %w", i, str(b.Lookup("name")), err)
 			}
 			cfg.Bindings = append(cfg.Bindings, Bind{Debugger: d})
+			continue
+		}
+		if rt.TypeName(b) == "DebugCommand" {
+			c := &DebugCommand{Command: str(b.Lookup("command")), Debugger: str(b.Lookup("debugger"))}
+			switch {
+			case c.Command == "":
+				return nil, fmt.Errorf("bindings[%d]: DebugCommand needs a command's name", i)
+			case c.Debugger == "":
+				return nil, fmt.Errorf("bindings[%d]: DebugCommand %q needs a debugger's name", i, c.Command)
+			}
+			c.Launch = &Plugin{fn: b.Lookup("launch"), Name: c.Command}
+			cfg.Bindings = append(cfg.Bindings, Bind{DebugCommand: c})
 			continue
 		}
 		if rt.TypeName(b) == "DebugTests" {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -983,4 +984,53 @@ func TestZirricDebugLens(t *testing.T) {
 	// :debug-test sends the test's short name with its file.
 	d.press(": " + keysOfText("debug-test testAdds") + " enter")
 	d.until("the test", func() bool { return strings.Contains(debugText(), "testing testAdds file "+path+"\n") })
+}
+
+func TestDebugCommandFromTheConfig(t *testing.T) {
+	cfg := daptest.Config()
+	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")
+	// The config's command replaces the built-in one of its name.
+	dir := configDir(t, fmt.Sprintf(`
+fn configure(config: hang.Config) -> hang.Config {
+	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
+	const debugTest = hang.DebugCommand("zirric.debugTest", "fake", fn(args) { ["test": "my." + args[0], "cwd": args[1]] })
+	return hang.bindAll(config, [fake, debugTest])
+}
+`, cfg.Command[0], cfg.Command[1]))
+	files := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
+	m, err := Open([]string{filepath.Join(files, "main.prog")}, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	sized(m, 80, 12)
+	args := []json.RawMessage{json.RawMessage(`"testAdds"`), json.RawMessage(strconv.Quote(files))}
+	d.run(m.executeCommand(nil, hlsp.Command{Command: "zirric.debugTest", Arguments: args}))
+	d.until("the test launched", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "testing my.testAdds cwd "+files+"\n") {
+				return true
+			}
+		}
+		return false
+	})
+	if m.lastDebug.d.Dir != files {
+		t.Errorf("ran in %q", m.lastDebug.d.Dir)
+	}
+}
+
+func TestBrokenDebugCommandInTheConfig(t *testing.T) {
+	dir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.DebugCommand("x.debug", "", fn(args) { [:] }))
+}
+`)
+	m := withPlugins(t, dir, "")
+	if !m.isError || !strings.Contains(m.message, `DebugCommand "x.debug" needs a debugger's name`) {
+		t.Errorf("message %q", m.message)
+	}
 }

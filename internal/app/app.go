@@ -132,6 +132,9 @@ type Model struct {
 	mcpFailed bool
 	// debugTests are the config's test launch arguments, by debugger.
 	debugTests map[string]map[string]any
+	// debugCommands are the config's commands that debug, by name
+	// (hang.DebugCommand), before the built-in lensDebuggers.
+	debugCommands map[string]*config.DebugCommand
 	// exceptionChoice are the exception filters :debug-exceptions chose,
 	// nil for the debugger\'s defaults.
 	exceptionChoice *[]string

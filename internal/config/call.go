@@ -440,3 +440,46 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 	}
 	return out, nil
 }
+
+// Launch is the answer of a DebugCommand's launch function.
+type Launch struct {
+	Args map[string]any
+	Err  error
+}
+
+// DebugLaunch calls a DebugCommand's launch function with the command's
+// arguments on the host's goroutine, as Call does.
+func (h *Host) DebugLaunch(p *Plugin, args []any) <-chan Launch {
+	ch := make(chan Launch, 1)
+	h.calls <- func() {
+		launch, err := h.debugLaunch(p, args)
+		if err != nil {
+			err = fmt.Errorf("%s: %w", p.Name, err)
+		}
+		ch <- Launch{launch, err}
+	}
+	return ch
+}
+
+func (h *Host) debugLaunch(p *Plugin, args []any) (map[string]any, error) {
+	za, err := toZirric(args)
+	if err != nil {
+		return nil, err
+	}
+	if za == nil {
+		za = rt.Array{}
+	}
+	answer, err := callSafely(h.m, p.fn, za)
+	if err != nil {
+		return nil, err
+	}
+	launch, err := fromZirric(answer)
+	if err != nil {
+		return nil, fmt.Errorf("launch: %w", err)
+	}
+	m, ok := launch.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("launch returned a %s, not a Dict", rt.TypeName(answer))
+	}
+	return m, nil
+}

@@ -358,6 +358,18 @@ func (m *Model) debuggerFor(path string) (Debugger, bool) {
 	return Debugger{}, false
 }
 
+// debuggerNamed is the debugger of a name, the config's before the
+// built-in ones.
+func (m *Model) debuggerNamed(name string) (Debugger, bool) {
+	ds := m.debuggers()
+	for i := len(ds) - 1; i >= 0; i-- {
+		if ds[i].Name == name {
+			return ds[i], true
+		}
+	}
+	return Debugger{}, false
+}
+
 // fillLaunch puts the program's path into a launch template.
 func fillLaunch(v any, file string) any {
 	return fillStrings(v, strings.NewReplacer("{file}", file, "{dir}", filepath.Dir(file)))

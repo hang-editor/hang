@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/hang-editor/hang/internal/config"
 )
 
 // lensDebuggers are the lens and code action commands that debug, by
@@ -26,10 +28,39 @@ var lensDebuggers = map[string]lensDebugger{
 }
 
 // lensDebugger is how hang carries out a command that debugs: with the
-// debugger of file's kind, launched as prepare reads the arguments.
+// debugger of file's kind, or of the name debugger, launched as prepare
+// reads the arguments.
 type lensDebugger struct {
-	file    string
-	prepare func(args []json.RawMessage) (lensLaunch, error)
+	file, debugger string
+	prepare        func(args []json.RawMessage) (lensLaunch, error)
+}
+
+// configLensDebugger is a hang.DebugCommand of the config: its launch
+// function, called off the update loop, makes the launch arguments, in
+// place of the debugger's own; their "cwd" is where the debugger runs.
+func (m *Model) configLensDebugger(c *config.DebugCommand) lensDebugger {
+	host := m.host
+	return lensDebugger{debugger: c.Debugger, prepare: func(raw []json.RawMessage) (lensLaunch, error) {
+		args := make([]any, len(raw))
+		for i, r := range raw {
+			if err := json.Unmarshal(r, &args[i]); err != nil {
+				return lensLaunch{}, fmt.Errorf("argument %d: %w", i+1, err)
+			}
+		}
+		build := func(ctx context.Context) (lensLaunch, error) {
+			select {
+			case r := <-host.DebugLaunch(c.Launch, args):
+				if r.Err != nil {
+					return lensLaunch{}, r.Err
+				}
+				dir, _ := r.Args["cwd"].(string)
+				return lensLaunch{launch: r.Args, replace: true, dir: dir}, nil
+			case <-ctx.Done():
+				return lensLaunch{}, fmt.Errorf("%s: the config did not answer", c.Command)
+			}
+		}
+		return lensLaunch{build: build, doing: "asking the config how to debug " + c.Command + "…"}, nil
+	}}
 }
 
 // lensLaunch is what a debugging command debugs.
@@ -42,9 +73,9 @@ type lensLaunch struct {
 	program, dir string
 	// build, when set, makes the program first, off the update loop,
 	// as cargo builds a test: it returns the launch in place of this
-	// one. label names what is built.
+	// one. doing says what it does meanwhile.
 	build func(ctx context.Context) (lensLaunch, error)
-	label string
+	doing string
 }
 
 // lensBuilt is the answer of a debugging command's build.
@@ -65,21 +96,32 @@ func (m *Model) debugLens(name string, ld lensDebugger, args []json.RawMessage) 
 		m.fail(name + ": " + err.Error())
 		return nil
 	}
-	ext := filepath.Ext(ld.file)
-	d, ok := m.debuggerFor(ld.file)
-	if !ok {
-		m.fail("no debugger for " + ext + " files")
-		return nil
-	}
-	d, ok = d.installed()
-	if !ok {
-		m.fail(d.Command[0] + " is not installed; it debugs " + ext + " files")
-		return nil
+	var d Debugger
+	var ok bool
+	if ld.debugger != "" {
+		if d, ok = m.debuggerNamed(ld.debugger); !ok {
+			m.fail(name + ": there is no debugger " + ld.debugger)
+			return nil
+		}
+		if d, ok = d.installed(); !ok {
+			m.fail(d.Command[0] + " is not installed; it carries out " + name)
+			return nil
+		}
+	} else {
+		ext := filepath.Ext(ld.file)
+		if d, ok = m.debuggerFor(ld.file); !ok {
+			m.fail("no debugger for " + ext + " files")
+			return nil
+		}
+		if d, ok = d.installed(); !ok {
+			m.fail(d.Command[0] + " is not installed; it debugs " + ext + " files")
+			return nil
+		}
 	}
 	if ll.build == nil {
 		return m.launchLens(d, ll)
 	}
-	m.message = "building " + ll.label + " for the debugger…"
+	m.message = ll.doing
 	ctx, cancel := context.WithTimeout(context.Background(), debugLaunchWait)
 	return func() tea.Msg {
 		defer cancel()
@@ -190,7 +232,7 @@ func prepareCargo(args []json.RawMessage) (lensLaunch, error) {
 		}
 		return lensLaunch{launch: launch, program: program}, nil
 	}
-	return lensLaunch{build: build, label: r.Label}, nil
+	return lensLaunch{build: build, doing: "building " + r.Label + " for the debugger…"}, nil
 }
 
 // toAny makes strings a JSON array of a launch request.

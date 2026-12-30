@@ -100,7 +100,7 @@ same keys, server or option. A change is one of these:
 | `hang.AutoFormat(server, enabled)` | format before writing with a language server, or not |
 | a `hang.server(…)`, `hang.global(…)` or `hang.LanguageServer(…)` | add a language server, or replace one of the same name |
 | `hang.Unserve(server)` | remove a language server; a name hang does not know is an error |
-| `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
+| `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)`, `hang.DebugCommand(…)` | add a debugger, change how one runs tests, or debug with a lens command |
 | `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |
 
 A config is a value of `hang.Config`, and each change has a helper that
@@ -277,6 +277,24 @@ fn configure(config: hang.Config) -> hang.Config {
 		hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"]),
 		hang.DebugTests("debugpy", pytest),
 	])
+}
+```
+
+Language servers offer lenses and code actions whose command debugs,
+such as `zirric lsp`'s "⚙ Debug tests" (`zirric.debugTest`) or
+rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). hang carries
+those two out itself; `hang.DebugCommand` adds others, or replaces how
+hang carries out one of them: it names the command, the debugger, and a
+function that makes the launch arguments from the command's arguments.
+A `"cwd"` among them is also the folder the debugger runs in.
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	// zirric.debugTest's argument is ["test": name, "cwd": folder].
+	return hang.bind(config, hang.DebugCommand("zirric.debugTest", "zirric", fn(args) {
+		const arg = args[0]
+		return ["test": arg["test"], "cwd": arg["cwd"], "stopOnEntry": true]
+	}))
 }
 ```
 

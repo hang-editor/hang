@@ -28,6 +28,9 @@ func (m *Model) executeCommand(c *hlsp.Client, cmd hlsp.Command) tea.Cmd {
 // runServerCommand is executeCommand; a quiet command, as a completion's,
 // does not say when it finished.
 func (m *Model) runServerCommand(c *hlsp.Client, cmd hlsp.Command, quiet bool) tea.Cmd {
+	if c, ok := m.debugCommands[cmd.Command]; ok && m.host != nil {
+		return m.debugLens(cmd.Command, m.configLensDebugger(c), cmd.Arguments)
+	}
 	if ld, ok := lensDebuggers[cmd.Command]; ok {
 		return m.debugLens(cmd.Command, ld, cmd.Arguments)
 	}

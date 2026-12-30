@@ -38,6 +38,12 @@ fn testBind() -> Result {
 }
 
 @tests.Test()
+fn testDebugCommand() -> Result {
+	const command = hang.DebugCommand("x.debug", "zirric", fn(args) { ["test": args[0]] })
+	return assert.equal(["test": "t"], command.launch(["t"]))
+}
+
+@tests.Test()
 fn testDebugger() -> Result {
 	const d = hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"])
 	const config = hang.bind(hang.Config([], [], noTheme(), [:], []), d)
