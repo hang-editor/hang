@@ -67,8 +67,8 @@ func (d Debugger) installed() (Debugger, bool) {
 func DefaultDebuggers() []Debugger {
 	return []Debugger{
 		{Config: dap.Config{Name: "dlv", Command: []string{"dlv", "dap"}, PortArg: "-l 127.0.0.1:{}"},
-			Files: []string{".go"}, Launch: map[string]any{"mode": "debug", "program": "{dir}"},
-			TestLaunch: map[string]any{"mode": "test", "program": "{dir}", "args": []any{"-test.run", "^{test}$"}}},
+			Files: []string{".go"}, Launch: map[string]any{"mode": "debug", "program": "{dir}", "outputMode": "remote"},
+			TestLaunch: map[string]any{"mode": "test", "program": "{dir}", "args": []any{"-test.run", "^{test}$"}, "outputMode": "remote"}},
 		{Config: dap.Config{Name: "debugpy", Command: []string{"python3", "-m", "debugpy.adapter"}},
 			Files: []string{".py"},
 			// The program in a terminal of hang's, so it can read input.
@@ -914,7 +914,7 @@ func (m *Model) debugStarted(msg debugStarted) tea.Cmd {
 		if out.Len() > 0 {
 			m.showPanel(config.Panel{Title: "debug", Text: out.String()})
 		}
-		m.fail("debug: " + oneLine(msg.err.Error()))
+		m.fail("debug: " + oneLine(msg.err.Error()) + debugHint(msg.err))
 		return nil
 	}
 	m.debug = msg.s
@@ -959,7 +959,10 @@ func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 		var body dap.BreakpointEvent
 		_ = json.Unmarshal(ev.Body, &body)
 		if says := s.breakpointChanged(body); says != "" {
-			m.debugNote(s, says)
+			// Said if it stays so: lldb-dap takes breakpoints back for a
+			// moment while it loads the program.
+			at := s.ids[body.Breakpoint.ID]
+			return tea.Tick(debugNoteDelay, func(time.Time) tea.Msg { return debugNotSetDue{s, &at, says} })
 		}
 	case "stopped":
 		var body dap.StoppedEvent
@@ -1343,11 +1346,15 @@ func (m *Model) debugNote(s *debugSession, says string) {
 var debugNoteDelay = 1500 * time.Millisecond
 
 // debugNotSetDue is the time to say which breakpoints a session could not
-// set as it started.
-type debugNotSetDue struct{ s *debugSession }
+// set as it started, or, with at, that the adapter took one back.
+type debugNotSetDue struct {
+	s    *debugSession
+	at   *breakpointAt
+	says string
+}
 
 func notSetLater(s *debugSession) tea.Cmd {
-	return tea.Tick(debugNoteDelay, func(time.Time) tea.Msg { return debugNotSetDue{s} })
+	return tea.Tick(debugNoteDelay, func(time.Time) tea.Msg { return debugNotSetDue{s: s} })
 }
 
 // notSetShown says which breakpoints the session still could not set,
@@ -1355,6 +1362,12 @@ func notSetLater(s *debugSession) tea.Cmd {
 func (m *Model) notSetShown(msg debugNotSetDue) {
 	s := msg.s
 	if !m.ours(s) || len(s.children) > 0 {
+		return
+	}
+	if at := msg.at; at != nil {
+		if s.unverified[at.path][at.line] == msg.says {
+			m.debugNote(s, msg.says)
+		}
 		return
 	}
 	var says []string
@@ -1366,6 +1379,15 @@ func (m *Model) notSetShown(msg debugNotSetDue) {
 	if len(says) > 0 {
 		m.debugNote(s, strings.Join(says, "; "))
 	}
+}
+
+// debugHint says what to do about a debugger's failure to start, when
+// hang knows: "; …" or "".
+func debugHint(err error) string {
+	if strings.Contains(err.Error(), "Version of Delve is too old") {
+		return "; update it: go install github.com/go-delve/delve/cmd/dlv@latest"
+	}
+	return ""
 }
 
 // lldbFallback runs lldb-dap through xcrun on macOS, where Xcode and its

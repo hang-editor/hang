@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -774,9 +775,27 @@ func TestUnverifiedBreakpoints(t *testing.T) {
 			id = i
 		}
 	}
-	if says := s.breakpointChanged(dap.BreakpointEvent{Reason: "changed", Breakpoint: dap.Breakpoint{ID: id, Verified: true}}); says != "" || m.isUnverified(m.b, 3) {
-		t.Errorf("still unverified: %q", says)
+	event := func(verified bool) tea.Cmd {
+		body, _ := json.Marshal(dap.BreakpointEvent{Reason: "changed", Breakpoint: dap.Breakpoint{ID: id, Verified: verified}})
+		return m.debugEventCmd(s, dap.Event{Name: "breakpoint", Body: body})
 	}
+	d.run(event(true))
+	if m.isUnverified(m.b, 3) {
+		t.Error("still unverified")
+	}
+	// Taken back for a moment, as lldb-dap does while loading the
+	// program: not said. Taken back for good: said.
+	m.message = ""
+	due := time.Now().Add(debugNoteDelay)
+	taken := event(false)
+	d.run(event(true))
+	d.run(taken)
+	d.until("the moment", func() bool { return time.Now().After(due) })
+	if strings.Contains(m.message, "not set") || m.isUnverified(m.b, 3) {
+		t.Errorf("a moment's change was said: %q", m.message)
+	}
+	d.run(event(false))
+	d.until("said", func() bool { return strings.Contains(m.message, "the breakpoint at line 4 is not set") })
 	// Without a session, breakpoints are plain.
 	d.press("space G t")
 	d.until("ended", func() bool { return m.debug == nil })

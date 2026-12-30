@@ -208,6 +208,8 @@ Protocol. Four are built in and used when installed:
   Developer Mode (`sudo DevToolsSecurity -enable`) or approving the
   system's prompt the first time; when starting takes over 15 seconds,
   hang says whether Developer Mode is off. `:debug-stop` gives up.
+  Delve has to be as new as your Go; when it is not, hang says how to
+  update it.
 - **Python:** [debugpy](https://github.com/microsoft/debugpy)
   (`python3 -m pip install debugpy`) runs the shown file in a terminal
   split, so it can read what you type; `space G T` runs one test with

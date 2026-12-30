@@ -210,7 +210,9 @@ func (c *Client) Evaluate(ctx context.Context, expr string, frame int) (string, 
 	var res struct {
 		Result string `json:"result"`
 	}
-	args := map[string]any{"expression": expr, "context": "repl"}
+	// "watch", not "repl": in lldb-dap's console a name can be an lldb
+	// command, and the answer is lldb's printout.
+	args := map[string]any{"expression": expr, "context": "watch"}
 	if frame >= 0 {
 		args["frameId"] = frame
 	}
