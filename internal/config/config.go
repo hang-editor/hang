@@ -29,7 +29,7 @@ import (
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
 
-	hangapi "code.knabel.dev/zirric-lang/hang/zirric"
+	hangapi "code.knabel.dev/zirric-lang/hang"
 )
 
 // ErrNoConfig means the config folder has no Cavefile: hang runs with its

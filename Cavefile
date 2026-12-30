@@ -4,6 +4,6 @@ mod hang
 import cave
 
 @cave.Package()
-@cave.Git("https://code.knabel.dev/zirric-lang/hang-api")
+@cave.Git("https://code.knabel.dev/zirric-lang/hang")
 @cave.Description("The configuration and plugin API of the hang editor.")
 data Hang {}

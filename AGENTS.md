@@ -21,7 +21,7 @@ and deliberate difference from Helix; read the parts you touch.
 | `internal/mcp` | A Model Context Protocol server (newline-delimited JSON-RPC), for agents to use hang's tools. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
-| `zirric/` | The `hang` Zirric API package (`hang.zirr`, its version in `const version`). |
+| `Cavefile`, `hang.zirr`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, its version in `const version`; `api.go` embeds it). |
 | `manual/` | The user manual, a docmd site (`manual/docs/*.md`). |
 | `tools/docgen` | Writes the manual's keys and commands pages, and the built-in server table on its language servers page. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
@@ -38,7 +38,7 @@ go build ./...
 go vet ./...
 go test -race -timeout 400s ./...          # the whole suite, before every commit
 go run ./tools/docgen                      # after changing keys, commands or built-in servers
-(cd zirric && zirric test)                 # after changing hang.zirr
+zirric test                                # after changing hang.zirr
 (cd manual && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the manual
 ```
 
@@ -99,7 +99,7 @@ golden frames and generated pages fail elsewhere, and a test at the root
 - Helix's behaviour is the starting point, not a constraint: deliberate
   differences are fine; note each in `docs/design.md`.
 - Pure Go, no cgo.
-- The Zirric API (`zirric/hang.zirr`): additions bump the minor version;
+- The Zirric API (`hang.zirr`): additions bump the minor version;
   ask before a breaking change.
 - Comments and messages in plain English; messages say what happened and
   what to do next.

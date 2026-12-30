@@ -1,5 +1,5 @@
-// Package hang_test holds checks over the whole repository.
-package hang_test
+// Package hangapi_test holds checks over the whole repository.
+package hangapi_test
 
 import (
 	"bytes"

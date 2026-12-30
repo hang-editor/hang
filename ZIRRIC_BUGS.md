@@ -87,7 +87,7 @@ the line at fault. It took bisecting the module to find it.
 **Found:** 2026-12-29, while listing what `zirric lsp` offers for
 ZIRRIC_FEATURES.md.
 
-In a package (here hang's `zirric/`, whose Cavefile says `mod hang`),
+In a package (here hang's API package, whose Cavefile says `mod hang`),
 open a document that does not exist on disk, as an editor does for a new
 file before its first save:
 

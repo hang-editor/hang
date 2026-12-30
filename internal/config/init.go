@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	hangapi "code.knabel.dev/zirric-lang/hang/zirric"
+	hangapi "code.knabel.dev/zirric-lang/hang"
 )
 
 // Init creates a config in dir: a Cavefile that lists the hang API, and a
@@ -40,7 +40,7 @@ import cave
 
 @cave.Package()
 data Config {
-	@cave.Git("https://code.knabel.dev/zirric-lang/hang-api")
+	@cave.Git("https://code.knabel.dev/zirric-lang/hang")
 	@cave.Version("v%s")
 	hang
 }

@@ -56,7 +56,7 @@ Agent support (section 10), DAP debugging (a first part is built: `internal/dap`
 TODO:
 
 - License hang under MPL-2.0 (the user's choice, for later): a LICENSE file with its text, and the README and manual saying so.
-- The repository's home is https://code.knabel.dev/zirric-lang/hang-editor.git (already `origin`; push only when the user says to). For later: the module path (`code.knabel.dev/zirric-lang/hang`) does not match it, and `go.mod`'s `replace ../zirric` keeps `go install` from working outside a checkout next to Zirric's; decide the path, point the README's and manual's install instructions and links at the repository.
+- Publishing at https://code.knabel.dev/zirric-lang/hang.git (`origin`; push only when the user says to): tag the API's versions (`v0.18.0`, …) so configs' `@cave.Version` finds them, and make `go install` work outside a checkout next to Zirric's, which `go.mod`'s `replace ../zirric` prevents.
 - Terminals on Windows (ConPTY).
 - Built-in defaults for the language servers langserver.org lists. Done: Lithia, then a first batch with Helix's commands (bash, clojure, C#, Dart, Docker, Elixir, Elm, Erlang, Gleam, Haskell, Java, JSON, Kotlin, LaTeX, Lua, Markdown, OCaml, Zig, YAML, Terraform, Ruby, Scala, Swift, CSS, HTML, TOML). One server per kind of file, enforced by a test, so two defaults never compete (pick another in the config with `hang.serve`/`hang.unserve`); servers with a canonical formatter (Dart, Gleam, Zig) format on write. Root markers may be patterns (`*.csproj`). Second batch: Nix (nil), PureScript, F#, D, Crystal, Perl, PHP (intelephense, as Helix), Vala, V, Standard ML, Fennel, Jsonnet, Ada, GLSL, Odin. Left out on purpose: Julia, R and Racket, whose servers are packages their interpreter runs (`julia` being installed says nothing about LanguageServer.jl, so hang would start a server that keeps failing); Helm, whose server is for YAML files in chart folders, which hang tells from other YAML by name only. Third batch, with commands from each server's README: SystemVerilog (svls; `.v` stays V's), VimScript, GraphQL (`graphql-lsp server -m stream`), Nextflow. Not built in until their own docs state a start command: XML (LemMinX), Rego (Regal), reStructuredText (Esbonio), Veryl, Robot Framework, Gherkin; nor the archived, proprietary, VS Code-only or second-per-language servers langserver.org lists, nor Snyk and SonarLint, which serve every file and send code to a service.
 - Tree views: hierarchical results shown as a tree you expand step by step. Done: the picker's `Tree` mode (items in tree order with a depth; `right` opens, `left` closes or goes to the parent; a query searches all items as a flat ranked list) and `space s` using it for nested document symbols, opened at the innermost symbol around the cursor (`Reveal`). Call and type hierarchies are trees too: entries are `Lazy`, `right` returns `Expand`, the app asks the same question about that entry (`hierarchyStep`) and `AddChildren` puts the answer under it (no answer makes it a leaf). Panels (API 0.15.0): `hang.Panel(title, text)` shows text in a read-only scratch buffer titled `[title]`, found again by that title, so a plugin updates its pane instead of stacking new ones; it opens below the focused window the way `:run`'s output does, keeps the focus, and is never marked modified. Styled panels (colors, clickable lines) are not built. Plugin modes (API 0.14.0): keys bound in a mode hang does not have make it (`editor.PluginMode`: motions select as in normal mode, counts and registers work, unbound keys do nothing, `esc` is `leave_mode`), so no separate declaration is needed; `hang.Enter(mode)` pushes it on the mode stack, while entering a built-in mode replaces the stack. Kakoune's user modes and Helix's sticky submaps are the models; a mode differs from a sticky submap in showing its name and keeping counts and registers. The cost: a typo in a mode name makes a mode nothing enters instead of an error; `hang.normal` and the other constants avoid it for the built-in ones. Events (API 0.11.0): `hang.On(event, run)` is a fourth kind of `hang.Bind`, so configs add hooks with `hang.bindAll` and `hang.Config` keeps its fields. Events so far: `open` (`hang.opened`: the first time a file's buffer is shown, so files replace-all opens in the background wait until they are looked at) and `save` (`hang.saved`: after a successful write). Events are queued where they happen and the hooks run at the end of `Update`, each on its event's buffer (`m.on`), as a key's plugin would, slow ones included; events that hooks cause are not queued, so a save hook that writes cannot loop. Neovim's autocommands and Helix's (planned) events are the models; more events (mode changes, buffer closes, focus) can be added when a plugin needs them. Plugins get trees too (API 0.10.0): the `hang.Pick(title, choices)` effect opens a picker of `hang.Choice(label, depth, run)`, a tree when any depth is above 0, and choosing one calls its `run` as a key binding's function is called (so the plugin's answer applies to the buffer shown then); `hang.choose(label, line)` makes a choice that runs a `:` line. A `hang.Branch(label, depth, run, children)` (API 0.18.0) is a lazy entry: opening it calls `children` on the plugin host, off the update loop, and its answer goes one level below, as hierarchies' entries do (a failure leaves it a leaf). `Pick.choices` became `[AnyChoice]`, a union of `Choice` and `Branch`, since Zirric checks list type hints when a value is constructed; a `[Choice]` still fits, so configs keep working.
@@ -195,13 +195,13 @@ import cave
 
 @cave.Package()
 data Config {
-	@cave.Git("https://code.knabel.dev/zirric-lang/hang-api")
+	@cave.Git("https://code.knabel.dev/zirric-lang/hang")
 	@cave.Version("v1.0.0")
 	hang
 }
 ```
 
-The API is its own Git repository, `hang-api`, tagged with the same versions as hang. Its root module declares `const version`. At load, hang compares that version with its own and refuses a different major version, naming the tag to put in the `Cavefile`. A newer minor version of hang still loads an older API.
+The API is a Zirric package at the root of hang's own repository (`Cavefile`, `hang.zirr`, `_t/`), since Zirric takes a Git package from its repository's root; it was planned as a repository of its own, `hang-api`, and moved there before any was published. hang's tags are the API's versions. Its root module declares `const version`. At load, hang compares that version with its own and refuses a different major version, naming the tag to put in the `Cavefile`. A newer minor version of hang still loads an older API.
 
 The field must be called `hang`, because the dependency's field name is the import path, and plugins import `hang`.
 
@@ -263,7 +263,7 @@ Mistyped names in the config and on the command line (options, themes, color rol
 
 `Command` binds keys to a built-in command by name, so pressing them never calls into Zirric. Helpers such as `hang.bind` and `hang.replaceEach` are plain Zirric in the same module.
 
-**Built (M3):** the module lives in hang's `zirric/` folder and is embedded into the binary. hang compiles every config against its embedded copy with a read-only resolver, so loading never touches the network; the `hang` dependency in the config's `Cavefile` serves `zirric test`, `zirric fmt` and the language server, and its major version is checked at load. Publishing the folder as the `hang-api` repository is still to do.
+**Built (M3):** the module lives at the root of hang's repository and is embedded into the binary (`api.go`). hang compiles every config against its embedded copy with a read-only resolver, so loading never touches the network; the `hang` dependency in the config's `Cavefile` serves `zirric test`, `zirric fmt` and the language server, and its major version is checked at load. Publishing the folder as the `hang-api` repository is still to do.
 
 **Checked** with a Go host against an unmodified Zirric:
 
@@ -420,11 +420,11 @@ Both share `jsonrpc`, run on their own goroutines and change text only through `
 | --- | --- |
 | M1 | `text` and `keys`, with Helix and Vim key sequences passing as table tests |
 | M2 | Bubble Tea app: open, edit and save one file, undo, submap popup, real cursor |
-| M3 | Zirric config and plugins, the `hang-api` repository, `hang config init`, reload, a stuck plugin handled |
+| M3 | Zirric config and plugins, the `hang` API package, `hang config init`, reload, a stuck plugin handled |
 | M4 | Splits, buffers, pickers, search, registers, macros, git markers, recovery, Chroma highlighting, indentation |
 | M5 | LSP part 1: lifecycle, sync, diagnostics, semantic tokens, completion with snippets, hover, signatures, navigation, symbols, LSP movements from section 5, formatting, rename, code actions, workspace edits |
 | M6 | LSP part 2: every remaining row of section 7, the conformance suite complete |
-| M7 | Freeze the plugin API and tag `hang-api` v1.0.0 |
+| M7 | Freeze the plugin API and tag hang v1.0.0 |
 | M8 | ACP, then the MCP server |
 | later | tree-sitter builds, a Vim-like preset |
 
@@ -440,7 +440,7 @@ The Vim-style test preset runs from M1 on, so the key engine does not drift into
 | `keys` | Tables of start text, keys and expected text with selections, for the Helix keymap and the Vim-style test preset. Cases are checked against Helix's own behavior. |
 | `app` | Messages fed to `Update`; rendered frames compared with golden files. |
 | `lsp` | The fake server and recorded sessions from section 7. |
-| Zirric API | `zirric test` in hang's own `zirric/` folder, plus an example config tested in CI. |
+| Zirric API | `zirric test` at the root of hang's repository, plus an example config tested in CI. |
 
 ## 13. Decisions
 
@@ -448,5 +448,5 @@ The Vim-style test preset runs from M1 on, so the key engine does not drift into
 | --- | --- |
 | Highlighting | LSP semantic tokens first, Chroma as fallback, no cgo. tree-sitter later as an optional cgo build for selected platforms. |
 | Plugin rights | Full rights, as in Neovim. |
-| Distributing the Zirric API | Its own Git repository, `hang-api`, versioned with hang. |
+| Distributing the Zirric API | A package at the root of hang's repository, versioned with hang. |
 | Vim | Helix movements for 1.0. The engine supports Vim's order; a Vim-like preset comes later, without ex commands. |
