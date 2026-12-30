@@ -93,8 +93,8 @@ func (m *Model) syncDiff() tea.Cmd {
 
 func (m *Model) baseLoaded(msg baseLoaded) {
 	b := msg.b
-	if msg.text != nil && b.cr { // git holds the file's carriage returns
-		s, _ := fromCR(*msg.text, "cr")
+	if msg.text != nil { // git holds the file's bytes
+		s := b.format().text(*msg.text)
 		msg.text = &s
 	}
 	b.baseState, b.base, b.diffed, b.branch = baseKnown, msg.text, -1, msg.branch

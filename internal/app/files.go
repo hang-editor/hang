@@ -167,3 +167,31 @@ func fromCR(s, eol string) (string, bool) {
 // toCR turns the buffer's line feeds back into the file's carriage
 // returns.
 func toCR(s string) string { return strings.ReplaceAll(s, "\n", "\r") }
+
+// fileFormat is how a buffer's text is held in its file: the encoding
+// and whether lines break with lone carriage returns. git's copies of the
+// file are in it too.
+type fileFormat struct {
+	encoding string
+	cr       bool
+}
+
+func (b *buffer) format() fileFormat { return fileFormat{b.encoding, b.cr} }
+
+// text turns a copy of the file, as git holds it, into buffer text.
+func (f fileFormat) text(raw string) string {
+	s, _ := decode([]byte(raw), f.encoding)
+	if f.cr {
+		s, _ = fromCR(s, "cr")
+	}
+	return s
+}
+
+// file turns buffer text into the file's bytes.
+func (f fileFormat) file(s string) (string, error) {
+	if f.cr {
+		s = toCR(s)
+	}
+	data, err := encode(s, f.encoding)
+	return string(data), err
+}

@@ -202,3 +202,39 @@ func TestCRFileInGit(t *testing.T) {
 		t.Errorf("search: %v %v", labels, err)
 	}
 }
+
+// A file in another encoding diffs and stages in it: git holds its bytes.
+func TestEncodedFileInGit(t *testing.T) {
+	dir := commitRepo(t)
+	write := func(name, enc, s string) {
+		data, err := encode(s, enc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("wide.txt", encUTF16LE, "eins\nzwei\ndrei\n")
+	git(t, dir, "add", "wide.txt")
+	git(t, dir, "commit", "-q", "-m", "wide")
+	m, err := Open([]string{filepath.Join(dir, "wide.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 10})
+	d.run(cmd)
+	d.press("j A " + keysOfText("!") + " esc")
+	d.until("the diff", func() bool { return m.b.base != nil && m.b.diffed == m.b.ed.Version() })
+	if h := m.b.ed.Diff(); len(h) != 1 || h[0].After.Start != 1 || h[0].After.End != 2 {
+		t.Errorf("hunks %+v", h)
+	}
+	d.press(": " + keysOfText("stage-hunk") + " enter")
+	d.until("staged", func() bool { return strings.HasPrefix(m.message, "Staged") })
+	out, err := exec.Command("git", "-C", dir, "show", ":wide.txt").Output()
+	want, _ := encode("eins\nzwei!\ndrei\n", encUTF16LE)
+	if err != nil || string(out) != string(want) {
+		t.Errorf("index %q %v", out, err)
+	}
+}

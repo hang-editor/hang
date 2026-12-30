@@ -1062,16 +1062,12 @@ func (m *Model) write(args []string) bool {
 	m.b.ed.Commit()
 	m.fixWhitespace(m.b)
 	_, statErr := os.Stat(m.b.path)
-	contents := m.b.ed.Text().String()
-	if m.b.cr {
-		contents = toCR(contents)
-	}
-	data, err := encode(contents, m.b.encoding)
+	data, err := m.b.format().file(m.b.ed.Text().String())
 	if err != nil {
 		m.fail(err.Error())
 		return false
 	}
-	if err := writeFile(m.b.path, string(data)); err != nil {
+	if err := writeFile(m.b.path, data); err != nil {
 		m.fail(err.Error())
 		return false
 	}

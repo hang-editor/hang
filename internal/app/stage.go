@@ -35,9 +35,9 @@ func (m *Model) stageHunk(unstage bool) tea.Cmd {
 		first, last := r.LineRange(t)
 		lines = append(lines, [2]int{first, last})
 	}
-	path, after, cr := b.path, t.String(), b.cr
+	path, after, format := b.path, t.String(), b.format()
 	return func() tea.Msg {
-		n, err := stageLines(path, after, lines, unstage, cr)
+		n, err := stageLines(path, after, lines, unstage, format)
 		return staged{n, unstage, err}
 	}
 }
@@ -45,9 +45,9 @@ func (m *Model) stageHunk(unstage bool) tea.Cmd {
 // stageLines writes into git's index the hunks between the index's text
 // of path and after that touch the given line ranges of after; with
 // unstage, it takes back the staged hunks (between HEAD and the index)
-// at those lines instead. With cr, the file breaks lines with carriage
-// returns, which git's copies have and after holds as line feeds.
-func stageLines(path, after string, lines [][2]int, unstage, cr bool) (int, error) {
+// at those lines instead. git's copies are in the file's format, which
+// after, buffer text, is not.
+func stageLines(path, after string, lines [][2]int, unstage bool, format fileFormat) (int, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return 0, err
@@ -90,13 +90,7 @@ func stageLines(path, after string, lines [][2]int, unstage, cr bool) (int, erro
 			return 0, err
 		}
 	}
-	lf := func(s string) string {
-		if cr {
-			s, _ = fromCR(s, "cr")
-		}
-		return s
-	}
-	before = lf(before)
+	before = format.text(before)
 	index, buf := diff.SplitLines(before), diff.SplitLines(after)
 	var out []string
 	n := 0
@@ -108,7 +102,7 @@ func stageLines(path, after string, lines [][2]int, unstage, cr bool) (int, erro
 		if head, err = git("", "show", "HEAD:"+rel); err != nil {
 			head, inHead = "", false
 		}
-		head = lf(head)
+		head = format.text(head)
 		// The selected lines of the buffer, as lines of the index.
 		toIndex := diff.CompareLines(index, buf)
 		var mapped [][2]int
@@ -124,9 +118,9 @@ func stageLines(path, after string, lines [][2]int, unstage, cr bool) (int, erro
 	if n == 0 {
 		return 0, nil
 	}
-	staged := strings.Join(out, "")
-	if cr {
-		staged = toCR(staged)
+	staged, err := format.file(strings.Join(out, ""))
+	if err != nil {
+		return 0, err
 	}
 	hash, err := git(staged, "hash-object", "-w", "--stdin", "--path", rel)
 	if err != nil {
