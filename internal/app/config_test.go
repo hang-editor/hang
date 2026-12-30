@@ -136,7 +136,7 @@ func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
 		t.Fatal(err)
 	}
 	press(m, ": c o n f i g - r e l o a d enter")
-	if !m.isError || !strings.Contains(m.message, `no mode "nope"`) {
+	if !m.isError || !strings.Contains(m.message, `no command "what"`) {
 		t.Errorf("message %q", m.message)
 	}
 }
@@ -396,5 +396,46 @@ fn configure(config: hang.Config) -> hang.Config {
 	d.press("k") // after the timeout k is a letter again
 	if m.b.ed.Text().String() != "ajk" || m.b.ed.Mode().Name != "insert" {
 		t.Errorf("text %q mode %s", m.b.ed.Text().String(), m.b.ed.Mode().Name)
+	}
+}
+
+func TestPluginModes(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space m", "Words mode", fn(ctx) { [hang.Enter("words")] }),
+		hang.Command("words", "n", "move_next_word_start"),
+		hang.Binding("words", "i", "Insert", fn(ctx) { [hang.Enter(hang.insert)] }),
+		hang.Binding(hang.normal, "space z", "Nowhere", fn(ctx) { [hang.Enter("nowhere")] }),
+	])
+}
+`), "one two three four")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	sized(m, 60, 6)
+	press(m, "space m")
+	if m.b.ed.Mode().Name != "words" || !strings.Contains(frame(m), "WORDS") {
+		t.Fatalf("mode %s:\n%s", m.b.ed.Mode().Name, frame(m))
+	}
+	press(m, "2 n")
+	if r := m.b.ed.Selection().PrimaryRange(); r.From() != 4 {
+		t.Errorf("2 n selects %+v", r)
+	}
+	press(m, "x") // not bound in words: nothing happens
+	if m.b.ed.Mode().Name != "words" || m.b.ed.Text().String() != "one two three four" {
+		t.Errorf("x in words: %s %q", m.b.ed.Mode().Name, m.b.ed.Text().String())
+	}
+	press(m, "esc")
+	if m.b.ed.Mode().Name != "normal" {
+		t.Errorf("esc leaves to %s", m.b.ed.Mode().Name)
+	}
+	press(m, "space m i")
+	if m.b.ed.Mode().Name != "insert" || m.b.ed.Depth() != 0 {
+		t.Errorf("entering insert: %s, %d modes on top", m.b.ed.Mode().Name, m.b.ed.Depth())
+	}
+	press(m, "esc space z")
+	if !m.isError || !strings.Contains(m.message, `there is no mode "nowhere"`) {
+		t.Errorf("message %q", m.message)
 	}
 }

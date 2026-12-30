@@ -218,12 +218,35 @@ func (e *Editor) SetMode(name string) {
 	e.stack[len(e.stack)-1] = frame{mode: e.modeNamed(name)}
 }
 
+// ResetMode leaves every mode entered on top and makes name the only one.
+func (e *Editor) ResetMode(name string) { e.stack = []frame{{mode: e.modeNamed(name)}} }
+
+// Depth is how many modes are entered on top of the first.
+func (e *Editor) Depth() int { return len(e.stack) - 1 }
+
 // PushMode enters a mode on top of the current one; PopMode returns.
 func (e *Editor) PushMode(name string) { e.stack = append(e.stack, frame{mode: e.modeNamed(name)}) }
 
 // PushOperator enters an Operate mode that runs op on the next motion.
 func (e *Editor) PushOperator(mode string, op *Action, c Ctx) {
 	e.stack = append(e.stack, frame{mode: e.modeNamed(mode), operator: op, opCtx: c})
+}
+
+// LeaveMode returns from a mode a plugin entered.
+var LeaveMode = &Action{Name: "leave_mode", Help: "Leave a plugin's mode", Run: func(e *Editor, c Ctx) { e.PopMode() }}
+
+// PluginMode makes a mode for a plugin's keys: motions select as in
+// normal mode, counts and registers work, and esc leaves it.
+func PluginMode(name string) *Mode {
+	k := keys.New(name)
+	k.MustBind("esc", LeaveMode)
+	return &Mode{Name: name, Keys: k, Motion: Select, Counts: true, RegisterKey: `"`}
+}
+
+// HasMode reports whether the editor knows a mode by that name.
+func (e *Editor) HasMode(name string) bool {
+	_, ok := e.modes[name]
+	return ok
 }
 
 // PopMode leaves the top mode, unless it is the last one.

@@ -180,7 +180,7 @@ func builtinCommands() []keys.Command {
 		PageUp, PageDown, HalfPageUp, HalfPageDown, PageCursorUp, PageCursorDown, PageCursorHalfUp, PageCursorHalfDown,
 		ScrollUp, ScrollDown, GotoWindowTop, GotoWindowCenter, GotoWindowBottom, AlignViewTop, AlignViewCenter, AlignViewBottom, AlignViewMiddle, ToggleFold, OpenAllFolds, CloseAllFolds,
 		SwapViewLeft, SwapViewDown, SwapViewUp, SwapViewRight, TransposeView,
-		GrowViewWidth, ShrinkViewWidth, GrowViewHeight, ShrinkViewHeight, EqualizeViews, HSplitNew, VSplitNew,
+		GrowViewWidth, ShrinkViewWidth, GrowViewHeight, ShrinkViewHeight, EqualizeViews, LeaveMode, HSplitNew, VSplitNew,
 		GotoDefinition, GotoDeclaration, GotoTypeDefinition, GotoImplementation, GotoReference, Hover, SelectReferences, CodeLens, GotoFile, MatchBrackets, SelectTextobjectInner, SelectTextobjectAround, SurroundAdd, SurroundReplace, SurroundDelete, ExpandSelection, ShrinkSelection, GotoNextFunction, GotoPrevFunction, GotoNextClass, GotoPrevClass, Completion, FormatSelections, RenameSymbol, CodeAction,
 		SymbolPicker, WorkspaceSymbolPicker, DiagnosticsPicker, WorkspaceDiagnosticsPicker,
 		GotoNextDiag, GotoPrevDiag, GotoFirstDiag, GotoLastDiag,

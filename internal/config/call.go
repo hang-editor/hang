@@ -69,6 +69,9 @@ type Run struct{ Command string }
 // Execute runs a :-command line, such as "terminal lazygit".
 type Execute struct{ Line string }
 
+// Enter enters a mode.
+type Enter struct{ Mode string }
+
 // Pick opens a picker of choices; a depth above 0 makes a tree.
 type Pick struct {
 	Title   string
@@ -294,6 +297,8 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			}
 			req.Done.Name = "request " + req.URL
 			out = append(out, req)
+		case "Enter":
+			out = append(out, Enter{Mode: str(e.Lookup("mode"))})
 		case "Pick":
 			choices, ok := e.Lookup("choices").(rt.Array)
 			if !ok {

@@ -82,6 +82,17 @@ fn testRequestDone() -> Result {
 	}
 }
 
+@tests.Test()
+fn testEnter() -> Result {
+	const binding = hang.Binding(hang.normal, "space W", "Window mode", fn(ctx) { [hang.Enter("window")] })
+	switch binding {
+	case is hang.Binding:
+		return assert.equal([hang.Enter("window")], binding.run(fakeContext(["", ""])))
+	case _:
+		return assert.equal("a hang.Binding", "another bind")
+	}
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

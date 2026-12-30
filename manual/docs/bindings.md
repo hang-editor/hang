@@ -24,7 +24,8 @@ fn configure(config: hang.Config) -> hang.Config {
 ```
 
 - **Modes** are `hang.normal`, `hang.insert` and `hang.select`. A mode is
-  a string, so a plugin can bind keys in a mode of its own.
+  a string: binding keys in a new name makes a mode of your own (see
+  below).
 - **Keys** are written as hang shows them: `a`, `A`, `ctrl+w`,
   `alt+;`, `space`, `esc`, `tab`. A sequence separates keys with
   spaces: `space g s`. Binding a sequence creates the menus on the way.
@@ -69,6 +70,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Notify(message)` | show a message in the status line |
 | `hang.Run(command)` | run a built-in command by name |
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
+| `hang.Enter(mode)` | enter a mode: a built-in one or your own |
 | `hang.Pick(title, choices)` | open a picker; choosing an entry runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
 | `hang.Request(method, url, headers, body, done)` | send an HTTP request in the background; `done` gets the response |
@@ -79,6 +81,28 @@ what `transform` makes of it.
 
 Counts, registers, `.` and macros work with your commands as with the
 built-in ones, and one call is one undo step.
+
+### Modes of your own
+
+Binding keys in a mode hang does not have makes that mode. Enter it
+with `hang.Enter`; the status line shows its name, only its keys work
+(motions select as in normal mode, with counts and registers), and
+`esc` leaves it:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space W", "Window mode", fn(ctx) { [hang.Enter("window")] }),
+		hang.Command("window", "h", "jump_view_left"),
+		hang.Command("window", "l", "jump_view_right"),
+		hang.Command("window", ">", "grow_view_width"),
+		hang.Command("window", "<", "shrink_view_width"),
+	])
+}
+```
+
+Entering a built-in mode, as `hang.Enter(hang.insert)`, leaves your
+modes first.
 
 ### Pickers of your own
 

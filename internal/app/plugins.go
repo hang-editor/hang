@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os/exec"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -72,7 +73,7 @@ func (m *Model) loadConfig() {
 			m.hooks[b.Event] = append(m.hooks[b.Event], b.Plugin)
 			continue
 		}
-		if err := bind(modes, b); err != nil {
+		if err := bind(&modes, b); err != nil {
 			errs = append(errs, err.Error())
 		}
 	}
@@ -86,12 +87,18 @@ func (m *Model) loadConfig() {
 	}
 }
 
-func bind(modes []*editor.Mode, b config.Bind) error {
+// bind applies a binding to its mode. Keys bound in a mode hang does
+// not have make it: a plugin's mode, entered with hang.Enter.
+func bind(modes *[]*editor.Mode, b config.Bind) error {
 	var mode *editor.Mode
-	for _, md := range modes {
+	for _, md := range *modes {
 		if md.Name == b.Mode {
 			mode = md
 		}
+	}
+	if mode == nil && !b.Unbind && b.Mode != "" {
+		mode = editor.PluginMode(b.Mode)
+		*modes = append(*modes, mode)
 	}
 	if mode == nil {
 		return fmt.Errorf("%q: there is no mode %q", b.Keys, b.Mode)
@@ -188,6 +195,15 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
 		case config.Pick:
 			m.openPick(eff)
+		case config.Enter:
+			switch ed := m.b.ed; {
+			case !ed.HasMode(eff.Mode):
+				err = fmt.Errorf("there is no mode %q: bind keys in it first", eff.Mode)
+			case slices.Contains([]string{"normal", "select", "insert"}, eff.Mode):
+				ed.ResetMode(eff.Mode)
+			default:
+				ed.PushMode(eff.Mode)
+			}
 		case config.Spawn:
 			cmds = append(cmds, m.spawn(eff))
 		case config.Request:
