@@ -87,7 +87,7 @@ func filesMatching(root string, re *regexp.Regexp) ([]string, error) {
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxSearchFile {
 			continue
 		}
-		contents, ok := readText(path, "")
+		contents, ok := readText(path, "", "")
 		if !ok || !re.MatchString(contents) {
 			continue
 		}
@@ -148,7 +148,8 @@ func (m *Model) replaceFound(msg replaceFound) {
 			files = append(files, &replaceFile{b, path, b.ed.Text().String()})
 			continue
 		}
-		contents, ok := readText(path, m.editorConfig(path)["charset"])
+		ec := m.editorConfig(path)
+		contents, ok := readText(path, ec["charset"], ec["end_of_line"])
 		if !ok {
 			continue
 		}

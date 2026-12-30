@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -161,4 +162,43 @@ func TestGutterComparesWithTheIndex(t *testing.T) {
 	}
 	d.press(": " + keysOfText("unstage-hunk") + " enter")
 	d.until("the mark to come back", func() bool { return len(m.b.ed.Diff()) == 2 })
+}
+
+// A file with classic Mac line breaks diffs, stages and searches by line.
+func TestCRFileInGit(t *testing.T) {
+	dir := commitRepo(t)
+	if err := os.WriteFile(filepath.Join(dir, "mac.txt"), []byte("one\rtwo\rthree\r"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	git(t, dir, "add", "mac.txt")
+	git(t, dir, "commit", "-q", "-m", "mac")
+	m, err := Open([]string{filepath.Join(dir, "mac.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 10}) // it loads the git base
+	d.run(cmd)
+	// Changing the second line marks that line only.
+	d.press("j A " + keysOfText("!") + " esc")
+	d.until("the diff", func() bool { return m.b.base != nil && m.b.diffed == m.b.ed.Version() })
+	if h := m.b.ed.Diff(); len(h) != 1 || h[0].After.Start != 1 || h[0].After.End != 2 {
+		t.Errorf("hunks %+v", h)
+	}
+	// Staging it writes the file's carriage returns into the index.
+	d.press(": " + keysOfText("stage-hunk") + " enter")
+	d.until("staged", func() bool { return strings.HasPrefix(m.message, "Staged") })
+	out, err := exec.Command("git", "-C", dir, "show", ":mac.txt").Output()
+	if err != nil || string(out) != "one\rtwo!\rthree\r" {
+		t.Errorf("index %q %v", out, err)
+	}
+	// Global search finds lines in it.
+	items, err := globalSearch(dir, "three")
+	if err != nil || len(items) != 1 || !strings.Contains(items[0].Label, ":3") {
+		var labels []string
+		for _, it := range items {
+			labels = append(labels, it.Label)
+		}
+		t.Errorf("search: %v %v", labels, err)
+	}
 }

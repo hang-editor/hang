@@ -171,10 +171,11 @@ func encode(s, enc string) ([]byte, error) {
 }
 
 // readText reads a file that is not open as text, in charset (or by its
-// byte order mark when that is ""), and reports false for a file that
-// cannot be read or looks binary: a NUL byte in its start, unless it is
-// UTF-16.
-func readText(path, charset string) (string, bool) {
+// byte order mark when that is ""), with classic Mac line breaks as line
+// feeds as opening it would have them (eol is end_of_line, "" to go by
+// the text), and reports false for a file that cannot be read or looks
+// binary: a NUL byte in its start, unless it is UTF-16.
+func readText(path, charset, eol string) (string, bool) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return "", false
@@ -183,5 +184,6 @@ func readText(path, charset string) (string, bool) {
 	if enc != encUTF16LE && enc != encUTF16BE && bytes.IndexByte(data[:min(len(data), 8000)], 0) >= 0 {
 		return "", false
 	}
+	s, _ = fromCR(s, eol)
 	return s, true
 }

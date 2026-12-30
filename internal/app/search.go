@@ -114,7 +114,7 @@ func globalSearch(root, query string) ([]picker.Item, error) {
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxSearchFile {
 			continue
 		}
-		contents, ok := readText(path, "")
+		contents, ok := readText(path, "", "")
 		if !ok {
 			continue
 		}
