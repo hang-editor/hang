@@ -165,3 +165,29 @@ func TestSoftWrapLongLineLaysOutWhatIsShown(t *testing.T) {
 		t.Errorf("the typed x:\n%s", frame(m))
 	}
 }
+
+// Without soft wrap too, a very long line is laid out as far as the
+// window shows; its end scrolls into view.
+func TestLongLineWithoutWrapLaysOutWhatIsShown(t *testing.T) {
+	long := strings.Repeat("var a=function(b){return b+1};", 10_000) + "\n"
+	m := sized(New("min.js", long+"end\n", Options{}), 60, 12)
+	cmdline(m, "set soft-wrap.enable false")
+	press(m, "i x esc")
+	_ = m.View()
+	for key, l := range m.layouts {
+		if key.line == 0 && key.wrap == 0 && !l.Partial {
+			t.Errorf("the long line was laid out whole: %d glyphs", len(l.Glyphs))
+		}
+	}
+	press(m, "g l")
+	if _, cur := m.renderText(m.win); cur == nil || m.win.left == 0 {
+		t.Fatalf("the line's end is off screen: left %d", m.win.left)
+	}
+	if !strings.Contains(frame(m), "return b+1};") {
+		t.Errorf("the line's end:\n%s", frame(m))
+	}
+	press(m, "g h")
+	if m.win.left != 0 || !strings.Contains(frame(m), "xvar a=") && !strings.Contains(frame(m), "var a=function") {
+		t.Errorf("back at the start: left %d\n%s", m.win.left, frame(m))
+	}
+}

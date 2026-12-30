@@ -90,7 +90,25 @@ func LayoutLineWith(t text.Rope, line, width, tab int, virt []Virtual) Layout {
 // a long line's first rows cost what they hold, not the whole line. With
 // both negative it lays out the whole line.
 func LayoutLinePart(t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos int) Layout {
-	whole := width <= 0 || untilRow < 0 && untilPos < 0
+	return layoutLine(t, line, width, tab, virt, untilRow, untilPos, -1)
+}
+
+// LayoutLineCols lays out a line without soft wrap up to the grapheme
+// reaching column untilCol, all of it when untilCol < 0: what a window
+// scrolled to its columns shows of a very long line.
+func LayoutLineCols(t text.Rope, line, tab int, virt []Virtual, untilCol int) Layout {
+	return layoutLine(t, line, 0, tab, virt, -1, -1, untilCol)
+}
+
+// CoversCols reports whether an unwrapped layout reaches column col, as
+// LayoutLineCols was asked (col < 0 asks for the whole line).
+func (l Layout) CoversCols(col int) bool {
+	n := len(l.Glyphs)
+	return !l.Partial || col >= 0 && n > 0 && l.Glyphs[n-1].Col >= col
+}
+
+func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, untilPos, untilCol int) Layout {
+	whole := width <= 0 && untilCol < 0 || width > 0 && untilRow < 0 && untilPos < 0
 	start, end := t.LineStart(line), t.Len()
 	if line < t.LenLines()-1 {
 		end = t.LineStart(line + 1)
@@ -170,9 +188,14 @@ func LayoutLinePart(t text.Rope, line, width, tab int, virt []Virtual, untilRow,
 	out := Layout{Glyphs: make([]Glyph, 0, len(gs))}
 	if width <= 0 {
 		col := 0
-		for _, g := range gs {
+		for i := 0; ensure(i); i++ {
+			g := gs[i]
 			w, txt := widthOf(g, col)
 			out.Glyphs = append(out.Glyphs, Glyph{g.pos, g.n, 0, col, w, txt, g.virt})
+			if !whole && col >= untilCol {
+				out.Partial = ensure(i + 1)
+				break
+			}
 			col += w
 		}
 		return out

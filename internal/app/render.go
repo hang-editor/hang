@@ -651,8 +651,9 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		return draw(g, st, w)
 	}
 
-	// Up to the row below the window, whose first glyph ends the drawing.
-	layout, virtStyles := m.lineLayoutStyled(win, line, c.wrap, c.until-1, -1)
+	// Up to the row below the window, whose first glyph ends the drawing;
+	// without soft wrap, up to the window's right edge.
+	layout, virtStyles := m.lineLayoutStyled(win, line, c.wrap, c.until-1, -1, left+textWidth)
 	lastLine := line == t.LenLines()-1
 	rowNo := 0
 	for _, g := range layout.Glyphs {

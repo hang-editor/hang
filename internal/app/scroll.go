@@ -294,7 +294,7 @@ func (m *Model) scrollWrapped(w *window, line, pos, h, mg, wrap int) {
 // inlay hints, swatches and code lenses of a wrapped line are part of it,
 // so they wrap with the text; virtualStyles gives their styles.
 func (m *Model) lineLayout(w *window, line, wrap int) editor.Layout {
-	l, _ := m.lineLayoutStyled(w, line, wrap, -1, -1)
+	l, _ := m.lineLayoutStyled(w, line, wrap, -1, -1, -1)
 	return l
 }
 
@@ -302,18 +302,22 @@ func (m *Model) lineLayout(w *window, line, wrap int) editor.Layout {
 // the grapheme at untilPos (editor.LayoutLinePart): in a very long line,
 // what a window shows or where the cursor is costs what it holds.
 func (m *Model) lineLayoutTo(w *window, line, wrap, untilRow, untilPos int) editor.Layout {
-	l, _ := m.lineLayoutStyled(w, line, wrap, untilRow, untilPos)
+	l, _ := m.lineLayoutStyled(w, line, wrap, untilRow, untilPos, -1)
 	return l
 }
 
-func (m *Model) lineLayoutStyled(w *window, line, wrap, untilRow, untilPos int) (editor.Layout, []*lipgloss.Style) {
+// lineLayoutStyled is a line's layout and its virtual texts' styles:
+// with soft wrap up to untilRow and untilPos (see lineLayoutTo), without
+// it up to column untilCol (editor.LayoutLineCols); all of it when they
+// are negative.
+func (m *Model) lineLayoutStyled(w *window, line, wrap, untilRow, untilPos, untilCol int) (editor.Layout, []*lipgloss.Style) {
 	t := w.b.ed.Text()
 	if wrap == 0 {
 		key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, tab: w.b.ed.TabWidth()}
-		if l, ok := m.layouts[key]; ok {
+		if l, ok := m.layouts[key]; ok && l.CoversCols(untilCol) {
 			return l, nil
 		}
-		l := editor.LayoutLine(t, line, 0, key.tab)
+		l := editor.LayoutLineCols(t, line, key.tab, nil, untilCol)
 		m.keepLayout(key, l)
 		return l, nil
 	}

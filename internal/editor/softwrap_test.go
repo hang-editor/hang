@@ -126,3 +126,19 @@ func TestLayoutLinePart(t *testing.T) {
 		t.Errorf("past the end: partial %v, %d glyphs", p.Partial, len(p.Glyphs))
 	}
 }
+
+// An unwrapped layout up to a column is the whole layout's prefix.
+func TestLayoutLineCols(t *testing.T) {
+	r := text.NewRope(strings.Repeat("a\tbc ", 300) + "\n")
+	whole := LayoutLine(r, 0, 0, 4)
+	part := LayoutLineCols(r, 0, 4, nil, 50)
+	if !part.Partial || !part.CoversCols(50) || part.CoversCols(5000) || part.CoversCols(-1) {
+		t.Errorf("partial %v, covers 50 %v", part.Partial, part.CoversCols(50))
+	}
+	if len(part.Glyphs) > 40 || !slices.Equal(part.Glyphs, whole.Glyphs[:len(part.Glyphs)]) {
+		t.Errorf("%d glyphs, or not the whole layout's prefix", len(part.Glyphs))
+	}
+	if all := LayoutLineCols(r, 0, 4, nil, 1<<30); all.Partial || len(all.Glyphs) != len(whole.Glyphs) {
+		t.Errorf("past the end: partial %v, %d of %d glyphs", all.Partial, len(all.Glyphs), len(whole.Glyphs))
+	}
+}
