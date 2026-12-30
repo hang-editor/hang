@@ -239,6 +239,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			if v, ok := it.Value.(*variableNode); ok {
 				return expandVariable(v)
 			}
+			if c, ok := it.Value.(*pickChoice); ok {
+				return m.expandChoice(c)
+			}
 		}
 	case picker.Stay:
 		return tea.Batch(m.workspaceSymbolQuery(), m.globalSearchQuery())
@@ -315,7 +318,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			return m.jumpTo(v.loc, v.enc)
 		case breakpointItem:
 			m.goToBreakpoint(v)
-		case pickChoice:
+		case *pickChoice:
 			return m.callPlugin(editor.CallPlugin{Plugin: v.run, Ctx: editor.Ctx{Count: 1}})
 		case unresolvedSymbol:
 			return m.resolveSymbol(v)

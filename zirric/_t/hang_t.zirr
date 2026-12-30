@@ -214,3 +214,10 @@ fn testCopilot() -> Result {
 	const s = hang.copilot()
 	return assert.equal(["copilot", "copilot-language-server", ""], [s.name, s.command[0], s.files["!.env"]])
 }
+
+@tests.Test()
+fn testPickTakesBranches() -> Result {
+	const branch = hang.Branch("more", 0, fn(c) { [] }, fn(c) { [hang.choose("one", "set scrolloff 1")] })
+	const pick = hang.Pick("Choose", [hang.choose("first", "w"), branch])
+	return assert.equal(2, len(pick.choices))
+}

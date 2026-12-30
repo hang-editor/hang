@@ -18,7 +18,7 @@ describes each:
 | change the text or the selections | `hang.Edit`, `hang.Select`, `hang.replaceEach` |
 | run a built-in command or a `:` line | `hang.Run`, `hang.Execute` |
 | tell the user something | `hang.Notify`, or a pane with `hang.Panel` |
-| let the user choose, from a list or a tree | `hang.Pick` with `hang.Choice` |
+| let the user choose, from a list or a tree | `hang.Pick` with `hang.Choice` and `hang.Branch` |
 | run a program or ask a web service | `hang.Spawn`, `hang.Request` |
 | have keys of its own | a mode, entered with `hang.Enter` |
 | react to files opened and saved | `hang.On` |

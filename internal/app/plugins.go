@@ -273,8 +273,50 @@ func (m *Model) pushSettings() {
 	}
 }
 
-// pickChoice is a plugin's choice in a picker.
-type pickChoice struct{ run *config.Plugin }
+// pickChoice is a plugin's choice in a picker; a branch's children are
+// asked for when it is opened.
+type pickChoice struct{ run, children *config.Plugin }
+
+// pickItems makes picker items of a plugin's choices, branches lazy.
+func pickItems(choices []config.Choice) []picker.Item {
+	items := make([]picker.Item, len(choices))
+	for i, c := range choices {
+		items[i] = picker.Item{Label: c.Label, Value: &pickChoice{c.Run, c.Children}, Depth: c.Depth, Lazy: c.Children != nil}
+	}
+	return items
+}
+
+// pickChildren is the answer of a branch's children.
+type pickChildren struct {
+	parent *pickChoice
+	result config.Choices
+	host   *config.Host
+}
+
+// expandChoice asks a branch for its children, off the update loop.
+func (m *Model) expandChoice(c *pickChoice) tea.Cmd {
+	if c.children == nil || m.host == nil {
+		return nil
+	}
+	snap := config.Snapshot{Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name, Count: 1, Path: m.b.path}
+	host := m.host
+	ch := host.Children(c.children, snap)
+	return func() tea.Msg { return pickChildren{parent: c, result: <-ch, host: host} }
+}
+
+// pickChildrenShown puts a branch's children below it, if its picker is
+// still open.
+func (m *Model) pickChildrenShown(msg pickChildren) {
+	if msg.host != m.host || m.picker == nil || m.pickerKind != "pick" {
+		return
+	}
+	if msg.result.Err != nil {
+		m.fail("plugin " + oneLine(msg.result.Err.Error()))
+		m.picker.AddChildren(msg.parent, nil) // a leaf, rather than asking again
+		return
+	}
+	m.picker.AddChildren(msg.parent, pickItems(msg.result.Choices))
+}
 
 // openPick shows a plugin's choices, as a tree when any is nested.
 func (m *Model) openPick(p config.Pick) {
@@ -285,12 +327,10 @@ func (m *Model) openPick(p config.Pick) {
 	}
 	m.picker, m.pickerKind = picker.New(title), "pick"
 	m.picker.Ordered = true
-	items := make([]picker.Item, len(p.Choices))
-	for i, c := range p.Choices {
-		items[i] = picker.Item{Label: c.Label, Value: pickChoice{c.Run}, Depth: c.Depth}
-		m.picker.Tree = m.picker.Tree || c.Depth > 0
+	for _, c := range p.Choices {
+		m.picker.Tree = m.picker.Tree || c.Depth > 0 || c.Children != nil
 	}
-	m.picker.SetItems(items)
+	m.picker.SetItems(pickItems(p.Choices))
 }
 
 // hookEvent is an event that happened to a buffer, for hang.On.

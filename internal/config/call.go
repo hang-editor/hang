@@ -81,11 +81,71 @@ type Pick struct {
 	Choices []Choice
 }
 
-// Choice is an entry of a Pick; choosing it calls Run.
+// Choice is an entry of a Pick; choosing it calls Run. A hang.Branch
+// has Children, called for the entries below it when it is opened.
 type Choice struct {
-	Label string
-	Depth int
-	Run   *Plugin
+	Label    string
+	Depth    int
+	Run      *Plugin
+	Children *Plugin
+}
+
+// Choices is the answer of a branch's children.
+type Choices struct {
+	Choices []Choice
+	Err     error
+}
+
+// Children calls a branch's children function on the host's goroutine,
+// as Call does.
+func (h *Host) Children(p *Plugin, s Snapshot) <-chan Choices {
+	ch := make(chan Choices, 1)
+	h.calls <- func() {
+		choices, err := h.children(p, s)
+		if err != nil {
+			err = fmt.Errorf("%s: %w", p.Name, err)
+		}
+		ch <- Choices{Choices: choices, Err: err}
+	}
+	return ch
+}
+
+func (h *Host) children(p *Plugin, s Snapshot) ([]Choice, error) {
+	ctx, err := h.context(s)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := callSafely(h.m, p.fn, ctx)
+	if err != nil {
+		return nil, err
+	}
+	list, ok := answer.(rt.Array)
+	if !ok {
+		return nil, fmt.Errorf("children returned a %s, not a list of hang.Choice", rt.TypeName(answer))
+	}
+	return convertChoices(list)
+}
+
+// convertChoices reads a list of hang.Choice and hang.Branch.
+func convertChoices(list rt.Array) ([]Choice, error) {
+	var out []Choice
+	for j, c := range list {
+		kind := rt.TypeName(c)
+		if kind != "Choice" && kind != "Branch" {
+			return nil, fmt.Errorf("choice %d is a %s, not a hang.Choice", j, kind)
+		}
+		depth, err := toInt(c.Lookup("depth"), "depth")
+		if err != nil {
+			return nil, fmt.Errorf("choice %d: %w", j, err)
+		}
+		label := str(c.Lookup("label"))
+		choice := Choice{Label: label, Depth: max(depth, 0), Run: &Plugin{fn: c.Lookup("run"), Name: label}}
+		if kind == "Branch" {
+			choice.Children = &Plugin{fn: c.Lookup("children"), Name: label + " children"}
+		}
+		out = append(out, choice)
+	}
+	return out, nil
 }
 
 // Result is what a plugin call answered.
@@ -309,19 +369,11 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			if !ok {
 				return nil, fmt.Errorf("effect %d: choices is not a list", i)
 			}
-			pick := Pick{Title: str(e.Lookup("title"))}
-			for j, c := range choices {
-				if rt.TypeName(c) != "Choice" {
-					return nil, fmt.Errorf("effect %d: choice %d is a %s, not a hang.Choice", i, j, rt.TypeName(c))
-				}
-				depth, err := toInt(c.Lookup("depth"), "depth")
-				if err != nil {
-					return nil, fmt.Errorf("effect %d: choice %d: %w", i, j, err)
-				}
-				label := str(c.Lookup("label"))
-				pick.Choices = append(pick.Choices, Choice{Label: label, Depth: max(depth, 0), Run: &Plugin{fn: c.Lookup("run"), Name: label}})
+			list, err := convertChoices(choices)
+			if err != nil {
+				return nil, fmt.Errorf("effect %d: %w", i, err)
 			}
-			out = append(out, pick)
+			out = append(out, Pick{Title: str(e.Lookup("title")), Choices: list})
 		default:
 			return nil, fmt.Errorf("effect %d is a %s, not a hang.Effect", i, rt.TypeName(e))
 		}

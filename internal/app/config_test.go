@@ -529,3 +529,47 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf(": command: %q", m.message)
 	}
 }
+
+// A hang.Branch's children are asked for when it is opened, once.
+func TestPluginPickBranches(t *testing.T) {
+	m := withPlugins(t, configDir(t, `import fmt
+
+var asked = 0
+
+fn numbers(prefix: String, depth: Int) -> [hang.AnyChoice] {
+	asked += 1
+	return for n <- [1, 2] {
+		const label = prefix + "." + fmt.sprint(n)
+		if depth < 2 {
+			hang.Branch(label, 0, fn(c) { [hang.Notify("picked " + label)] }, fn(c) { numbers(label, depth + 1) })
+		} else {
+			hang.Choice(label, 0, fn(c) { [hang.Notify("picked " + label + " after " + fmt.sprint(asked) + " asks")] })
+		}
+	}
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.Binding(hang.normal, "space o", "Numbers", fn(ctx) {
+		[hang.Pick("Numbers", [hang.Branch("n", 0, fn(c) { [hang.Notify("n")] }, fn(c) { numbers("n", 1) })])]
+	}))
+}
+`), "x")
+	if m.isError {
+		t.Fatalf("config failed: %s", m.message)
+	}
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("space o")
+	if got := strings.Join(m.picker.Matches(), "|"); got != "n" {
+		t.Fatalf("before opening: %s", got)
+	}
+	d.press("right")
+	d.until("n's children", func() bool { return strings.Join(m.picker.Matches(), "|") == "n|n.1|n.2" })
+	d.press("down right")
+	d.until("n.1's children", func() bool { return strings.Join(m.picker.Matches(), "|") == "n|n.1|n.1.1|n.1.2|n.2" })
+	// Closing and opening again asks no more.
+	d.press("left right down enter")
+	if m.picker != nil || m.message != "picked n.1.1 after 2 asks" {
+		t.Errorf("message %q", m.message)
+	}
+}

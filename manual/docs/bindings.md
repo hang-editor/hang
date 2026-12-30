@@ -72,7 +72,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
 | `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |
 | `hang.Enter(mode)` | enter a mode: a built-in one or your own |
-| `hang.Pick(title, choices)` | open a picker; choosing an entry runs its function |
+| `hang.Pick(title, choices)` | open a picker of `hang.Choice` and `hang.Branch` entries; choosing one runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
 | `hang.Request(method, url, headers, body, done)` | send an HTTP request in the background; `done` gets the response |
 
@@ -111,7 +111,10 @@ modes first.
 what it shows, how deep it sits, and what choosing it does; a depth
 above 0 makes a tree, each choice following its parent one level
 deeper, opened with `right`. `hang.choose(label, line)` is a choice that
-runs a `:` command line:
+runs a `:` command line. A `hang.Branch(label, depth, run, children)` is
+a choice whose entries below it are not listed up front: opening it
+calls `children` for them, once, and those may be branches too, for a
+tree too large or slow to build at once:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
@@ -122,6 +125,9 @@ fn configure(config: hang.Config) -> hang.Config {
 				hang.Choice("Hunks", 0, fn(c) { [hang.Notify("open it with right")] }),
 				hang.Choice("Stage", 1, fn(c) { [hang.Execute("stage-hunk")] }),
 				hang.Choice("Unstage", 1, fn(c) { [hang.Execute("unstage-hunk")] }),
+				hang.Branch("Scroll margin", 0, fn(c) { [] }, fn(c) {
+					for n <- ["0", "3", "9"] { hang.choose(n, "set scrolloff " + n) }
+				}),
 			])]
 		}),
 	])
