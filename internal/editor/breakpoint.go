@@ -156,6 +156,14 @@ func commandAction(name, line, help string) *Action {
 	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(CommandLine{Line: line}) }}
 }
 
+// promptAction opens the command line with command typed, for the rest.
+func promptAction(name, command, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {
+		CommandMode.Run(e, c)
+		e.PromptInsert(command + " ")
+	}}
+}
+
 // editBreakpoint opens the command line on command and the primary
 // cursor line's breakpoint's value, to change it.
 func editBreakpoint(name, command, help string, value func(Breakpoint) string) *Action {
@@ -175,18 +183,25 @@ var (
 
 // The debug commands of Helix's debug menu, run by the program.
 var (
-	DapLaunch    = commandAction("dap_launch", "debug-start", "Launch debug target")
-	DapContinue  = commandAction("dap_continue", "debug-continue", "Continue program execution")
-	DapPause     = commandAction("dap_pause", "debug-pause", "Pause program execution")
-	DapNext      = commandAction("dap_next", "debug-next", "Step to next")
-	DapStepIn    = commandAction("dap_step_in", "debug-step-in", "Step in")
-	DapStepOut   = commandAction("dap_step_out", "debug-step-out", "Step out")
-	DapTerminate = commandAction("dap_terminate", "debug-stop", "End debug session")
-	DapVariables = commandAction("dap_variables", "debug-variables", "List variables")
-	DapFrames    = commandAction("dap_switch_stack_frame", "debug-frames", "Switch stack frame")
-	DapThreads   = commandAction("dap_switch_thread", "debug-threads", "Switch current thread")
-	DapRestart   = commandAction("dap_restart", "debug-restart", "Restart debugging session")
-	DapEval      = commandAction("dap_eval", "debug-eval", "Evaluate the selection")
+	DapLaunch   = commandAction("dap_launch", "debug-start", "Launch debug target")
+	DapContinue = commandAction("dap_continue", "debug-continue", "Continue program execution")
+	// The coding agent's.
+	AgentPrompt          = promptAction("agent_prompt", "agent", "Write a prompt for the coding agent")
+	AgentPromptSelection = promptAction("agent_prompt_selection", "agent-selection", "Write a prompt for the coding agent, given the selections or the file")
+	AgentShow            = commandAction("agent_show", "agent", "Show the coding agent's pane, starting the agent")
+	AgentPick            = commandAction("agent_pick", "agent-pick", "Pick the coding agent")
+	AgentCancel          = commandAction("agent_cancel", "agent-cancel", "Stop the coding agent's prompt")
+	AgentStop            = commandAction("agent_stop", "agent-stop", "Stop the coding agent")
+	DapPause             = commandAction("dap_pause", "debug-pause", "Pause program execution")
+	DapNext              = commandAction("dap_next", "debug-next", "Step to next")
+	DapStepIn            = commandAction("dap_step_in", "debug-step-in", "Step in")
+	DapStepOut           = commandAction("dap_step_out", "debug-step-out", "Step out")
+	DapTerminate         = commandAction("dap_terminate", "debug-stop", "End debug session")
+	DapVariables         = commandAction("dap_variables", "debug-variables", "List variables")
+	DapFrames            = commandAction("dap_switch_stack_frame", "debug-frames", "Switch stack frame")
+	DapThreads           = commandAction("dap_switch_thread", "debug-threads", "Switch current thread")
+	DapRestart           = commandAction("dap_restart", "debug-restart", "Restart debugging session")
+	DapEval              = commandAction("dap_eval", "debug-eval", "Evaluate the selection")
 	// DapBreakpoints is hang's: Helix has no list of breakpoints.
 	DapTest        = commandAction("dap_test", "debug-test", "Debug the test around the cursor")
 	DapBreakpoints = commandAction("dap_breakpoints", "debug-breakpoints", "List the breakpoints in open files")

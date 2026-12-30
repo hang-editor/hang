@@ -303,3 +303,32 @@ func TestAgentSelection(t *testing.T) {
 		t.Errorf("the selection went twice:\n%s", pane())
 	}
 }
+
+func TestAgentKeys(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\n"})
+	path := filepath.Join(dir, "a.txt")
+	m, err := Open([]string{path}, Options{Root: dir, Agents: []agent.Config{agenttest.Config()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 100, 30)
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+
+	// space i s writes a prompt that takes the selection along.
+	d.press("x space i s")
+	if _, got, _ := m.b.ed.Prompt(); got != "agent-selection " {
+		t.Fatalf("command line %q", got)
+	}
+	d.press(keysOfText("explain") + " enter")
+	d.until("the reply", func() bool { return m.agent != nil && strings.Contains(pane(), `#L1-1 "one\n"`) && !m.agent.working })
+
+	// space i i writes a plain prompt; space i q stops the agent.
+	d.press("space i i " + keysOfText("plain") + " enter")
+	d.until("the reply", func() bool { return strings.Contains(pane(), "You said: plain") && !m.agent.working })
+	d.press("space i q")
+	if m.agent != nil {
+		t.Errorf("space i q left the agent running")
+	}
+}

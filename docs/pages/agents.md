@@ -74,6 +74,11 @@ selected, each selection with its file and lines, or with the whole
 file when nothing is selected; as you have it in hang, unsaved changes
 included. Without a prompt, the next one you give takes them along.
 
+The agent's keys are under `space i`: `space i i` writes a prompt,
+`space i s` one that takes the selections along, `space i o` shows the
+pane, `space i p` picks the agent, `space i c` stops the prompt and
+`space i q` the agent.
+
 The agent mostly works in your files itself: when one of its tool calls
 ends, hang reloads the files that changed, unless you changed them too.
 When it asks for permission, to edit a file or run a command, hang asks

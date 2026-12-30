@@ -337,6 +337,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space g` | `changed_file_picker` | Open changed file picker |
 | `space o` | `recent_file_picker` | Open recently used file picker |
 | `space G` | menu | see `space G` below |
+| `space i` | menu | see `space i` below |
 | `space w` | menu | see `space w` below |
 | `space y` | `yank_to_clipboard` | Yank selections to clipboard |
 | `space Y` | `yank_main_selection_to_clipboard` | Yank main selection to clipboard |
@@ -374,6 +375,17 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space G T` | `dap_test` | Debug the test around the cursor |
 | `space G ctrl+c` | `dap_edit_condition` | Edit breakpoint condition on current line |
 | `space G ctrl+l` | `dap_edit_log` | Edit breakpoint log message on current line |
+
+### Normal `space i`
+
+| Key | Command | What it does |
+|---|---|---|
+| `space i i` | `agent_prompt` | Write a prompt for the coding agent |
+| `space i s` | `agent_prompt_selection` | Write a prompt for the coding agent, given the selections or the file |
+| `space i o` | `agent_show` | Show the coding agent's pane, starting the agent |
+| `space i p` | `agent_pick` | Pick the coding agent |
+| `space i c` | `agent_cancel` | Stop the coding agent's prompt |
+| `space i q` | `agent_stop` | Stop the coding agent |
 
 ### Normal `space w`
 

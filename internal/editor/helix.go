@@ -775,6 +775,17 @@ func HelixModes() []*Mode {
 	if err := space.BindSubmap("G", debug); err != nil {
 		panic(err)
 	}
+	// Not Helix's: the coding agent's menu.
+	agentMenu := keys.New("Agent")
+	agentMenu.MustBind("i", AgentPrompt)
+	agentMenu.MustBind("s", AgentPromptSelection)
+	agentMenu.MustBind("o", AgentShow)
+	agentMenu.MustBind("p", AgentPick)
+	agentMenu.MustBind("c", AgentCancel)
+	agentMenu.MustBind("q", AgentStop)
+	if err := space.BindSubmap("i", agentMenu); err != nil {
+		panic(err)
+	}
 	if err := space.BindSubmap("w", win); err != nil {
 		panic(err)
 	}
