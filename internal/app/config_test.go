@@ -620,3 +620,28 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+// The starter config writes out options and a theme as hang's defaults
+// to change, so loading it must change none of them.
+func TestStarterConfigKeepsDefaults(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "hang")
+	if err := config.Init(dir); err != nil {
+		t.Fatal(err)
+	}
+	// The built-in servers, which it changes: none serves a .txt file.
+	m := New("test.txt", "text", Options{ConfigDir: dir, Servers: hlsp.Defaults(),
+		Config: config.Options{RegistryFS: memfs.New(), Servers: hlsp.Defaults()}, PluginWait: time.Second})
+	t.Cleanup(func() { m.host.Close() })
+	if m.isError || m.configErr != nil {
+		t.Fatalf("config: %v %s", m.configErr, m.message)
+	}
+	plain := New("test.txt", "text", Options{})
+	for _, name := range []string{"scrolloff", "soft-wrap.enable"} {
+		if got, want := options[name].get(m), options[name].get(plain); got != want {
+			t.Errorf("%s: the starter config sets %s, hang's default is %s", name, got, want)
+		}
+	}
+	if m.theme != DefaultTheme {
+		t.Errorf("theme %q", m.theme)
+	}
+}

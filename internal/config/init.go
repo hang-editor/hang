@@ -67,12 +67,13 @@ fn configure(config: hang.Config) -> hang.Config {
 	// installed, write hang.unserve(config, "copilot") in place of config
 	// below.
 	const served = hang.settings(config, "gopls", ["staticcheck": true])
-	// Colors: a built-in theme ("tokyonight", "tokyonight-day", "ansi"),
-	// changed role by role with hang.color, as in
-	// hang.color(themed, "blue", "#7aa2f7").
+	// Colors: a built-in theme ("tokyonight", the default,
+	// "tokyonight-day", "ansi"), changed role by role with hang.color, as
+	// in hang.color(themed, "blue", "#7aa2f7").
 	const themed = hang.theme(served, "tokyonight")
 	// Options take their :set names; the manual's options page lists
-	// them all. Some to try: "line-number": "relative", "cursorline":
+	// them all. The two below are hang's defaults, written out to change.
+	// Some to try: "line-number": "relative", "cursorline":
 	// true, "bufferline": "multiple", "indent-guides.render": true,
 	// "whitespace.render": "all", "rulers": [80], and "statusline.right":
 	// ["diagnostics", "version-control", "position"].
