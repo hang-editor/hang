@@ -21,14 +21,18 @@ project.
 - **Git and programs at hand.** Changes in the gutter, staging hunks,
   committing, inline blame; output panes for the commands you run, and
   terminals in a window.
-- **Picks up where you left off.** Files open where the cursor was,
-  `hang --restore` brings back the files and splits you had, and unsaved
+- **A debugger under `space G`.** Breakpoints, conditional and logging
+  ones too, stepping, threads, the stack, variables as a tree and
+  evaluating the selection, over the Debug Adapter Protocol: Delve for
+  Go and lldb-dap are used when installed, and the config adds others.
+- **Picks up where you left off.** Files open where the cursor was, with
+  their breakpoints, `hang --restore` brings back the files and splits you had, and unsaved
   changes survive a crash.
 - **A configuration you can test, and plugins that do things.** Bindings,
   servers, options and themes are Zirric values, so `zirric test` checks
   your config like any other code; the status line, a bufferline,
-  relative numbers, indent guides and visible whitespace are options. Plugins react to files being opened
-  and saved, run programs and web requests in the background, show
+  relative numbers, indent guides and visible whitespace are options.
+  Plugins react to files being opened and saved, run programs and web requests in the background, show
   pickers and panes, and bring modes of their own.
 
 ## Build
