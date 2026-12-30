@@ -100,13 +100,19 @@ letter.
 ## Replace
 
 ```text
-:replace <regex> <replacement>       in the current buffer
+:replace <regex> <replacement>       in the selections, or the buffer
 :replace-all <regex> <replacement>   in every file global search searches
 ```
 
-The regex is the first word: write a space in it as `\s` or `\x20`.
-Everything after it is the replacement, spaces included; `$1` and
-`${name}` insert what a group matched.
+`:replace` replaces in the selections when one of them covers more
+than a character (after `x`, or `v` and a motion), and in the whole
+buffer when they are only cursors (`;` collapses them).
+
+The regex is the first word: quote it to write a space in it
+(`"one two"`), or write `\s` or `\x20`. Everything after it is the
+replacement, spaces included; `$1` and `${name}` insert what a group
+matched. Without them, `:replace` asks for the regex, then the
+replacement.
 
 Both open the **Replace** picker, one line per match:
 `path:line  before → after`. Every match starts checked.

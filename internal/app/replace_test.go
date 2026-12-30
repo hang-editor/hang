@@ -162,3 +162,26 @@ func TestReplaceInBuffer(t *testing.T) {
 		t.Errorf("scratch %q", got)
 	}
 }
+
+// With text selected, :replace replaces in the selections only; with
+// only cursors, in the whole buffer.
+func TestReplaceInSelections(t *testing.T) {
+	m := sized(New("", "one one\none\none one\n", Options{}), 80, 12)
+	press(m, "x : "+keysOfText("replace one 1")+" enter")
+	if m.picker == nil || m.picker.Len() != 2 || !strings.HasSuffix(m.picker.Title, "in the selections") {
+		t.Fatalf("the first line's matches: %v", m.picker)
+	}
+	press(m, "enter")
+	if got := m.b.ed.Text().String(); got != "1 1\none\none one\n" {
+		t.Errorf("first line: %q", got)
+	}
+	// The second and third lines.
+	press(m, "j x x : "+keysOfText("replace one 2")+" enter enter")
+	if got := m.b.ed.Text().String(); got != "1 1\n2\n2 2\n" {
+		t.Errorf("two lines: %q", got)
+	}
+	press(m, "g g ; : "+keysOfText("replace \\d 3")+" enter")
+	if m.picker == nil || m.picker.Len() != 5 {
+		t.Fatalf("a cursor replaces in the whole buffer: %v", m.picker)
+	}
+}

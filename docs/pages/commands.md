@@ -86,7 +86,7 @@ key and a typed command do the same, they share one name, as
 
 | Command | Also | What it does |
 |---|---|---|
-| `:replace regex text` |  | Replace matches in the buffer, choosing them in a picker. |
+| `:replace regex text` |  | Replace matches in the selections, or the buffer when they are cursors, choosing them in a picker. |
 | `:replace-all regex text` |  | Replace matches in every workspace file, choosing them in a picker. |
 | `:sort` |  | Sort the selections' texts. |
 | `:reflow [width]` |  | Rewrap the selections at the text width. |

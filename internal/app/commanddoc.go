@@ -66,7 +66,7 @@ var commandDocs = []commandGroup{
 		{[]string{"buffer-close-all!", "bca!", "bcloseall!"}, "", "Close every buffer, dropping unsaved changes."},
 	}},
 	{"Editing", []commandDoc{
-		{[]string{"replace"}, "regex text", "Replace matches in the buffer, choosing them in a picker."},
+		{[]string{"replace"}, "regex text", "Replace matches in the selections, or the buffer when they are cursors, choosing them in a picker."},
 		{[]string{"replace-all"}, "regex text", "Replace matches in every workspace file, choosing them in a picker."},
 		{[]string{"sort"}, "", "Sort the selections' texts."},
 		{[]string{"reflow"}, "[width]", "Rewrap the selections at the text width."},

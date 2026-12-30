@@ -199,7 +199,7 @@ data BufferCloseAll {}
 @hang.Command("buffer-close-all!")
 data BufferCloseAllForce {}
 
-// Replace matches in the buffer, choosing them in a picker.
+// Replace matches in the selections, or the buffer when they are cursors, choosing them in a picker.
 @hang.Command("replace")
 data Replace {
 	@hang.Prompt("Replace: ")

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -56,7 +57,7 @@ func (m *Model) replaceCommand(name, pattern, replacement string) tea.Cmd {
 		return nil
 	}
 	if name == "replace" {
-		m.replacePicker(pattern, re, replacement, []*replaceFile{{m.b, m.b.path, m.b.ed.Text().String()}})
+		m.replacePicker(pattern, re, replacement, []*replaceFile{{m.b, m.b.path, m.b.ed.Text().String(), m.selectedRanges()}})
 		return nil
 	}
 	m.searchSeq++
@@ -101,6 +102,9 @@ type replaceFile struct {
 	b    *buffer // the buffer searched, nil for a file that was not open
 	path string
 	base string
+	// within, when set, are the byte ranges matches must lie in: the
+	// selections :replace replaces in.
+	within [][2]int
 }
 
 // replaceItem is one match in the Replace picker.
@@ -143,7 +147,7 @@ func (m *Model) replaceFound(msg replaceFound) {
 		}
 		seen[path] = true
 		if b := m.bufferOf(path); b != nil {
-			files = append(files, &replaceFile{b, path, b.ed.Text().String()})
+			files = append(files, &replaceFile{b: b, path: path, base: b.ed.Text().String()})
 			continue
 		}
 		ec := m.editorConfig(path)
@@ -151,7 +155,7 @@ func (m *Model) replaceFound(msg replaceFound) {
 		if !ok {
 			continue
 		}
-		files = append(files, &replaceFile{nil, path, contents})
+		files = append(files, &replaceFile{path: path, base: contents})
 	}
 	m.replacePicker(msg.pattern, msg.re, msg.replacement, files)
 }
@@ -166,15 +170,22 @@ func (m *Model) replacePicker(pattern string, re *regexp.Regexp, replacement str
 			name = f.b.name()
 		}
 		for _, it := range replacements(f.base, re, replacement) {
+			if !inside(f.within, it.from, it.to) {
+				continue
+			}
 			it.file = f
 			items = append(items, picker.Item{Label: replaceLabel(name, f.base, it), Value: it})
 		}
 	}
+	where := ""
+	if len(files) == 1 && files[0].within != nil {
+		where = " in the selections"
+	}
 	if len(items) == 0 {
-		m.message = "no matches for " + pattern
+		m.message = "no matches for " + pattern + where
 		return
 	}
-	m.picker, m.pickerKind = picker.New("Replace "+pattern+" → "+replacement), "replace"
+	m.picker, m.pickerKind = picker.New("Replace "+pattern+" → "+replacement+where), "replace"
 	m.picker.Ordered, m.picker.Checkable = true, true
 	m.picker.SetItems(items)
 }
@@ -268,4 +279,37 @@ func (m *Model) replaceFromSearch() {
 	q := strings.ReplaceAll(m.picker.Query(), " ", `\x20`)
 	m.closePicker()
 	m.b.ed.OpenPromptWith(":", "replace-all "+q+" ", func(e *editor.Editor, line string) { e.Emit(editor.CommandLine{Line: line}) })
+}
+
+// selectedRanges are the buffer's selections as byte ranges, when one of
+// them covers more than a character; nil when they are all cursors, for
+// the whole buffer.
+func (m *Model) selectedRanges() [][2]int {
+	t := m.b.ed.Text()
+	var out [][2]int
+	wide := false
+	for _, r := range m.b.ed.Selection().Ranges {
+		from, to := r.From(), r.To()
+		if utf8.RuneCountInString(t.Slice(from, to)) > 1 {
+			wide = true
+		}
+		out = append(out, [2]int{from, to})
+	}
+	if !wide {
+		return nil
+	}
+	return out
+}
+
+// inside reports whether from..to lies in one of ranges, or ranges is nil.
+func inside(ranges [][2]int, from, to int) bool {
+	if ranges == nil {
+		return true
+	}
+	for _, r := range ranges {
+		if from >= r[0] && to <= r[1] {
+			return true
+		}
+	}
+	return false
 }
