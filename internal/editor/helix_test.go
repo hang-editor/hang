@@ -21,9 +21,12 @@ type helixCase struct {
 	Text string `json:"text"`
 	Keys string `json:"keys"`
 	// Base is the text committed to git, for change navigation.
-	Base    *string `json:"base"`
-	Extents string  `json:"extents"`
-	Cursors string  `json:"cursors"`
+	Base *string `json:"base"`
+	// Autopairs runs the case with Helix's auto-pairs, which the others
+	// leave off.
+	Autopairs bool   `json:"autopairs"`
+	Extents   string `json:"extents"`
+	Cursors   string `json:"cursors"`
 }
 
 // markExtents writes "|" at both ends of every range, as Helix's `ms|` does.
@@ -75,6 +78,7 @@ func TestMatchesHelix(t *testing.T) {
 		t.Run(c.Name, func(t *testing.T) {
 			e := NewHelix(c.Text)
 			e.Shared().Shell = shell.Runner(shell.Default)
+			e.Shared().AutoPairs = c.Autopairs
 			// Helix's keys where hang's differ.
 			_ = e.Modes()["normal"].Keys.Rebind("X", ExtendToLineBounds)
 			if c.Base != nil {

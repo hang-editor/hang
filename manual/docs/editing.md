@@ -58,6 +58,11 @@ error that the next key cleared can still be read.
 | `u` `U` | undo, redo |
 | `q`, `Q` | record a macro into a register, play it |
 
+In insert mode, typing `(`, `[`, `{`, `"`, `'` or `` ` `` types its
+closer too, unless a letter or digit follows (or, for a quote, comes
+before). Typing the closer steps over it, and `backspace` between an
+empty pair deletes both. `:toggle auto-pairs` turns this off.
+
 `"` and a letter choose a register for the next yank, paste or macro.
 `space y` and `space p` use the system clipboard.
 

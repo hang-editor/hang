@@ -10,7 +10,8 @@ pseudo-terminal, from the start of the file:
 - "extents": the keys, then esc and `ms|`, which wraps every selection in "|".
 - "cursors": the keys, then esc, `;` and `i^`, which marks every cursor with "^".
 
-Texts must not contain "|" or "^". Needs `hx` on the PATH; tested with 25.07.1.
+Texts must not contain "|" or "^". "autopairs": true runs a case with
+Helix's auto-pairs on (the others turn them off). Needs `hx` on the PATH; tested with 25.07.1.
 """
 import fcntl, json, os, pty, select, struct, subprocess, sys, tempfile, termios, time
 
@@ -42,11 +43,11 @@ def drain(fd, seconds):
                 return
 
 
-def run(text, keys, base=None):
+def run(text, keys, base=None, autopairs=False):
     d = tempfile.mkdtemp()
     cfg = os.path.join(d, 'config.toml')
     with open(cfg, 'w') as f:
-        f.write(CONFIG)
+        f.write(CONFIG.replace('auto-pairs = false', 'auto-pairs = true') if autopairs else CONFIG)
     path = os.path.join(d, 'case.txt')
     if base is not None:
         # Helix compares with git's HEAD: commit base, then change the file.
@@ -94,8 +95,9 @@ def main():
     for c in cases:
         keys = c['keys'].split()
         base = c.get('base')
-        extents = run(c['text'], keys + ['esc', 'm', 's', '|'], base)
-        cursors = run(c['text'], keys + ['esc', ';', 'i', '^', 'esc'], base)
+        ap = c.get('autopairs', False)
+        extents = run(c['text'], keys + ['esc', 'm', 's', '|'], base, ap)
+        cursors = run(c['text'], keys + ['esc', ';', 'i', '^', 'esc'], base, ap)
         out.append(dict(c, extents=extents, cursors=cursors))
         print(c['name'], file=sys.stderr)
     json.dump(out, sys.stdout, ensure_ascii=False, indent=1)

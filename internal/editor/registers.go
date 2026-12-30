@@ -42,6 +42,8 @@ type Shared struct {
 	// Complete lists completions for a prompt's input: the rune offset
 	// they replace from and the candidates. nil completes nothing.
 	Complete func(label, input string) (start int, items []string)
+	// AutoPairs makes typing an opener type its closer (autopairs.go).
+	AutoPairs bool
 	// history is what each prompt submitted, by label, oldest first.
 	history map[string][]string
 }

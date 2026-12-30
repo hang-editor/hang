@@ -252,6 +252,11 @@ func (e *Editor) deleteBackward(c Ctx) {
 		fragment := t.Slice(t.LineStart(t.ByteToLine(pos)), pos)
 		if fragment == "" || strings.Trim(fragment, " \t") != "" || fragment[len(fragment)-1] == '\t' {
 			from := text.NthPrevGraphemeBoundary(t, pos, c.Count)
+			if strings.Trim(fragment, " \t") != "" && e.deletesPair(r, pos) {
+				// an empty pair goes as a whole, as in Helix
+				edits = append(edits, text.Edit{From: from, To: text.NthNextGraphemeBoundary(t, pos, c.Count)})
+				continue
+			}
 			if fragment != "" && fragment[len(fragment)-1] == '\t' && strings.Trim(fragment, " \t") == "" {
 				from = pos - 1
 			}

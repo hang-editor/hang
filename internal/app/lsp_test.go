@@ -1361,6 +1361,7 @@ func TestFormatOnType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.shared.AutoPairs = false // the braces typed here are the server's to format
 	d := drive(t, m)
 	d.run(m.Init())
 	sized(m, 60, 12)
@@ -1424,6 +1425,7 @@ func TestCommitCharacters(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	m.shared.AutoPairs = false // "(" commits here, without its pair
 	d := drive(t, m)
 	d.run(m.Init())
 	sized(m, 60, 16)

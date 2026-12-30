@@ -375,6 +375,7 @@ func newModel(opts Options) *Model {
 	}
 	shared := editor.NewSharedState()
 	shared.Clipboard = opts.Clipboard
+	shared.AutoPairs = true // as in Helix
 	shared.Shell = opts.Shell
 	if shared.Shell == nil {
 		shared.Shell = shell.Runner(shell.Default)

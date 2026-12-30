@@ -7,6 +7,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
@@ -429,7 +430,9 @@ func (e *Editor) feed(key string) bool {
 		switch {
 		case m.Insert && len(res.Keys) == 1:
 			if s := keys.KeyText(key); s != "" {
-				e.InsertText(s)
+				if r, n := utf8.DecodeRuneInString(s); n != len(s) || !e.typePair(r) {
+					e.InsertText(s)
+				}
 			}
 		case e.stack[len(e.stack)-1].operator != nil:
 			e.PopMode()

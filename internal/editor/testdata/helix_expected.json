@@ -6586,5 +6586,133 @@
   "keys": "5 l j",
   "extents": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext|\n|",
   "cursors": "zeta gamma eta lambda alpha be iotas be zeta kappa alpha iotas delta alpha be eta eta be delta be iotas eta alpha kappa be delta lambda lambda kappa alpha kappa kappa eta alpha delta alpha iotas gamma epsilonic eta gamma iotas be kappa epsilonic iotas lambda gamma be kappa kappa lambda delta zeta be iotas mu be kappa alpha\nnext^\n"
+ },
+ {
+  "name": "pairs open at line end",
+  "text": "x\n",
+  "keys": "a (",
+  "autopairs": true,
+  "extents": "|x(|)\n",
+  "cursors": "x^()\n"
+ },
+ {
+  "name": "pairs type over closer",
+  "text": "x\n",
+  "keys": "a ( )",
+  "autopairs": true,
+  "extents": "|x()|\n",
+  "cursors": "x(^)\n"
+ },
+ {
+  "name": "pairs not before a letter",
+  "text": "foo\n",
+  "keys": "i (",
+  "autopairs": true,
+  "extents": "(|f|oo\n",
+  "cursors": "(^foo\n"
+ },
+ {
+  "name": "pairs quote after a letter",
+  "text": "x\n",
+  "keys": "a \"",
+  "autopairs": true,
+  "extents": "|x\"|\n",
+  "cursors": "x^\"\n"
+ },
+ {
+  "name": "pairs quote after space",
+  "text": "x \n",
+  "keys": "A \"",
+  "autopairs": true,
+  "extents": "x \"|\"|\n",
+  "cursors": "x \"^\"\n"
+ },
+ {
+  "name": "pairs backspace deletes both",
+  "text": "a\n",
+  "keys": "A ( backspace",
+  "autopairs": true,
+  "extents": "a|\n|",
+  "cursors": "a^\n"
+ },
+ {
+  "name": "pairs backspace keeps filled",
+  "text": "a\n",
+  "keys": "A ( y backspace backspace",
+  "autopairs": true,
+  "extents": "a|\n|",
+  "cursors": "a^\n"
+ },
+ {
+  "name": "pairs inner text typed over",
+  "text": "f\n",
+  "keys": "A ( x )",
+  "autopairs": true,
+  "extents": "f(x)|\n|",
+  "cursors": "f(x)^\n"
+ },
+ {
+  "name": "pairs on many cursors",
+  "text": "a\nb\nc\n",
+  "keys": "C C A [",
+  "autopairs": true,
+  "extents": "a[|]|\nb[|]|\nc[|]|\n",
+  "cursors": "a[^]\nb[^]\nc[^]\n"
+ },
+ {
+  "name": "pairs insert before spaces",
+  "text": "  y\n",
+  "keys": "i {",
+  "autopairs": true,
+  "extents": "{|}|  y\n",
+  "cursors": "{^}  y\n"
+ },
+ {
+  "name": "pairs after a word selection",
+  "text": "word here\n",
+  "keys": "e a (",
+  "autopairs": true,
+  "extents": "|word(|) here\n",
+  "cursors": "word^() here\n"
+ },
+ {
+  "name": "pairs before a word selection",
+  "text": "word here\n",
+  "keys": "w i [",
+  "autopairs": true,
+  "extents": "[|word |here\n",
+  "cursors": "[^word here\n"
+ },
+ {
+  "name": "pairs quotes typed over",
+  "text": "say\n",
+  "keys": "A ' x '",
+  "autopairs": true,
+  "extents": "say'x'|\n|",
+  "cursors": "say'x'^\n"
+ },
+ {
+  "name": "pairs backtick on empty line",
+  "text": "\n",
+  "keys": "i `",
+  "autopairs": true,
+  "extents": "`|`|\n",
+  "cursors": "`^`\n"
+ },
+ {
+  "name": "pairs at end of text",
+  "text": "abc",
+  "keys": "A (",
+  "autopairs": true,
+  "extents": "abc(|)|",
+  "cursors": "abc(^)"
+ },
+ {
+  "name": "pairs closer alone",
+  "text": "x\n",
+  "keys": "a ]",
+  "autopairs": true,
+  "extents": "|x]|\n",
+  "cursors": "x^]\n"
  }
 ]
