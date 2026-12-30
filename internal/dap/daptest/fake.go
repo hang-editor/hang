@@ -123,7 +123,7 @@ func (f *fake) handle(req *dap.Message) bool {
 	_ = json.Unmarshal(req.Arguments, &args)
 	switch req.Command {
 	case "initialize":
-		f.reply(req, map[string]any{"supportsConfigurationDoneRequest": true, "exceptionBreakpointFilters": []dap.ExceptionFilter{
+		f.reply(req, map[string]any{"supportsConfigurationDoneRequest": true, "supportsExceptionInfoRequest": true, "exceptionBreakpointFilters": []dap.ExceptionFilter{
 			{Filter: "raised", Label: "Raised Exceptions"}, {Filter: "uncaught", Label: "Uncaught Exceptions", Default: true}}}, "")
 		f.event("initialized", nil)
 	case "launch":
@@ -150,6 +150,8 @@ func (f *fake) handle(req *dap.Message) bool {
 		}
 		f.breakpoints[a.Source.Path] = a.Breakpoints
 		f.reply(req, map[string]any{"breakpoints": out}, "")
+	case "exceptionInfo":
+		f.reply(req, dap.ExceptionInfo{ExceptionID: "RuntimeError", Description: fmt.Sprintf("raised on line %d", f.line)}, "")
 	case "setExceptionBreakpoints":
 		var a struct {
 			Filters []string `json:"filters"`

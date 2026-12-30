@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -96,6 +97,8 @@ type (
 		reason string
 		frame  *dap.StackFrame
 		err    error
+		// detail says what the exception it stopped at is.
+		detail string
 	}
 	debugDone struct {
 		what string
@@ -452,7 +455,7 @@ func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 			if err != nil || len(frames) == 0 {
 				return debugStopped{s: s, reason: reason, err: err}
 			}
-			return debugStopped{s: s, reason: reason, frame: &frames[0]}
+			return debugStopped{s: s, reason: reason, frame: &frames[0], detail: exceptionDetail(ctx, s.client, thread, reason, body)}
 		}
 	case "continued":
 		s.stopped, s.stopLine = false, -1
@@ -477,6 +480,23 @@ func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 		m.message = msg
 	}
 	return nil
+}
+
+// exceptionDetail says what the exception a thread stopped at is: the
+// adapter's exceptionInfo, else the stopped event's text, else "".
+func exceptionDetail(ctx context.Context, c *dap.Client, thread int, reason string, body dap.StoppedEvent) string {
+	if reason != "exception" {
+		return ""
+	}
+	if c.Capabilities.SupportsExceptionInfoRequest {
+		if info, err := c.Exception(ctx, thread); err == nil && info.ExceptionID != "" {
+			if info.Description == "" {
+				return info.ExceptionID
+			}
+			return info.ExceptionID + ": " + info.Description
+		}
+	}
+	return cmp.Or(body.Text, body.Description)
 }
 
 func (m *Model) debugStopped(msg debugStopped) {
@@ -507,6 +527,9 @@ func (m *Model) debugStopped(msg debugStopped) {
 	s.stopPath, s.stopLine = f.Source.Path, f.Line-1
 	s.frame = f.ID
 	m.message = fmt.Sprintf("stopped (%s) in %s at line %d", msg.reason, f.Name, f.Line)
+	if msg.detail != "" {
+		m.message += ": " + oneLine(msg.detail)
+	}
 }
 
 // isStopLine reports whether a buffer's line is where the program stopped.

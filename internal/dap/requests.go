@@ -7,6 +7,7 @@ type Capabilities struct {
 	SupportsConfigurationDoneRequest bool `json:"supportsConfigurationDoneRequest"`
 	SupportsTerminateRequest         bool `json:"supportsTerminateRequest"`
 	SupportsConditionalBreakpoints   bool `json:"supportsConditionalBreakpoints"`
+	SupportsExceptionInfoRequest     bool `json:"supportsExceptionInfoRequest"`
 	// ExceptionBreakpointFilters are the kinds of exceptions it can stop
 	// at, such as raised and uncaught ones.
 	ExceptionBreakpointFilters []ExceptionFilter `json:"exceptionBreakpointFilters"`
@@ -123,6 +124,19 @@ func (c *Client) SetBreakpoints(ctx context.Context, path string, bps []SourceBr
 
 // ConfigurationDone says the breakpoints are set, when the adapter wants
 // to know.
+// ExceptionInfo is what an exception a thread stopped at is.
+type ExceptionInfo struct {
+	ExceptionID string `json:"exceptionId"`
+	Description string `json:"description,omitempty"`
+}
+
+// Exception asks which exception a thread stopped at.
+func (c *Client) Exception(ctx context.Context, thread int) (ExceptionInfo, error) {
+	var res ExceptionInfo
+	err := c.Request(ctx, "exceptionInfo", map[string]any{"threadId": thread}, &res)
+	return res, err
+}
+
 // SetExceptionBreakpoints makes the program stop at the exceptions of
 // these filters only.
 func (c *Client) SetExceptionBreakpoints(ctx context.Context, filters []string) error {

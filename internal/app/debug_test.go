@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	"github.com/go-git/go-billy/v5/memfs"
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
+	"code.knabel.dev/zirric-lang/hang/internal/dap"
 	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
 )
 
@@ -390,8 +392,29 @@ func TestDebugExceptions(t *testing.T) {
 	d.until("stopped at the exception", func() bool {
 		return m.debug != nil && m.debug.stopped && m.debug.stopLine == 1 && strings.Contains(m.message, "stopped (exception)")
 	})
+	if !strings.HasSuffix(m.message, "at line 2: RuntimeError: raised on line 2") {
+		t.Errorf("what the exception is: %q", m.message)
+	}
 	// Changed in a session, it applies at once: none lets it run on.
 	d.press(": " + keysOfText("debug-exceptions none") + " enter")
 	d.press("space G c")
 	d.until("at the breakpoint", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 3 })
+}
+
+func TestExceptionDetailWithoutExceptionInfo(t *testing.T) {
+	c := &dap.Client{} // supports no exceptionInfo
+	ctx := context.Background()
+	for _, tc := range []struct {
+		reason string
+		body   dap.StoppedEvent
+		want   string
+	}{
+		{"exception", dap.StoppedEvent{Text: "ValueError: bad", Description: "Paused on exception"}, "ValueError: bad"},
+		{"exception", dap.StoppedEvent{Description: "Paused on exception"}, "Paused on exception"},
+		{"breakpoint", dap.StoppedEvent{Text: "not an exception"}, ""},
+	} {
+		if got := exceptionDetail(ctx, c, 1, tc.reason, tc.body); got != tc.want {
+			t.Errorf("%s %+v: %q, want %q", tc.reason, tc.body, got, tc.want)
+		}
+	}
 }
