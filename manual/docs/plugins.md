@@ -1,12 +1,59 @@
 ---
 title: "Plugins"
-description: "Split your config into modules, or use packages from elsewhere."
+description: "What plugins can do, how they stay out of the way, and how to split, share and test them."
 ---
 
 # Plugins
 
 A plugin is Zirric code your config imports. Plugins have the same
 rights as the config: they get a `hang.Context` and return effects.
+
+## What a plugin can do
+
+A plugin answers with effects; the [Key bindings](/bindings) page
+describes each:
+
+| To | Use |
+|---|---|
+| change the text or the selections | `hang.Edit`, `hang.Select`, `hang.replaceEach` |
+| run a built-in command or a `:` line | `hang.Run`, `hang.Execute` |
+| tell the user something | `hang.Notify`, or a pane with `hang.Panel` |
+| let the user choose, from a list or a tree | `hang.Pick` with `hang.Choice` |
+| run a program or ask a web service | `hang.Spawn`, `hang.Request` |
+| have keys of its own | a mode, entered with `hang.Enter` |
+| react to files opened and saved | `hang.On` |
+
+A whole plugin, that runs the tests whenever a file is saved and shows
+the result in a pane:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.On(hang.saved, fn(ctx) {
+			[hang.Spawn(["go", "test", "./..."], "", fn(later, out) {
+				const result = if out.code == 0 { "ok" } else { "failed" }
+				return [hang.Panel("tests", out.stdout + out.stderr), hang.Notify("tests " + result)]
+			})]
+		}),
+	])
+}
+```
+
+## Staying out of the way
+
+Plugins have the same rights as you: they may read and write files and
+start programs. Two rules keep the editor working:
+
+- **Never print.** Writing to standard output or taking the terminal
+  breaks the screen. Show things with `hang.Notify` and `hang.Panel`.
+- **Never wait.** A command that waits for a program or the network
+  holds up every other plugin. `hang.Spawn` and `hang.Request` run the
+  work in the background and call your function with the answer.
+
+A command that takes longer than a moment is shown as running in the
+status line, and typing goes on; its answer is dropped when the text
+changed meanwhile. `:config-reload` starts plugins afresh. `:log-open`
+lists the messages, errors included, that plugins showed.
 
 ## A plugin in a subfolder
 
@@ -71,4 +118,6 @@ fn testParens() -> Result {
 }
 ```
 
-Run it with `zirric test` in the config folder.
+Run it with `zirric test` in the config folder. A `hang.Spawn`'s or
+`hang.Request`'s `done` function is tested the same way, with a
+`hang.Output` or `hang.Response` made in the test.
