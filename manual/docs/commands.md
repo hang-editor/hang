@@ -73,8 +73,8 @@ with its name when it takes arguments.
 | `:sort` |  | Sort the selections' texts. |
 | `:reflow [width]` |  | Rewrap the selections at the text width. |
 | `:goto line` | `:g` | Go to a line. |
-| `:earlier [n]` | `:ear` | Undo n steps (time periods are not supported yet). |
-| `:later [n]` | `:lat` | Redo n steps. |
+| `:earlier [n\|period]` | `:ear` | Go back n steps in the order the changes were made, across undo branches, or to the text as it was a time period ago, as 5m, 1h30m or 2d. |
+| `:later [n\|period]` | `:lat` | Go forward n steps in the order the changes were made, or a time period, as 5m. |
 | `:line-ending [lf or crlf]` |  | Show or change the buffer's line ending. |
 | `:indent-style [tabs or 1-8]` |  | Show or change the buffer's indentation. |
 | `:encoding [name]` |  | Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le or utf-16be. |

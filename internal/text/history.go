@@ -1,10 +1,14 @@
 package text
 
+import "time"
+
 // History is an undo tree. Undoing and then editing starts a new branch;
 // the old one stays reachable through its revision number.
 type History struct {
 	revisions []revision
 	current   int
+	// Now is the clock revisions are stamped with; tests set it.
+	Now func() time.Time
 }
 
 type revision struct {
@@ -16,11 +20,13 @@ type revision struct {
 	// The selection before the change, restored by undo, and after it,
 	// restored by redo.
 	before, after Selection
+	// at is when it was made.
+	at time.Time
 }
 
 // NewHistory returns a history whose root is the unchanged document.
 func NewHistory() *History {
-	return &History{revisions: []revision{{parent: -1, lastChild: -1}}}
+	return &History{revisions: []revision{{parent: -1, lastChild: -1, at: time.Now()}}, Now: time.Now}
 }
 
 // Current is the revision the document is at. 0 is the original.
@@ -39,6 +45,7 @@ func (h *History) Commit(original Rope, changes ChangeSet, before, after Selecti
 		inversion: changes.Invert(original),
 		before:    before,
 		after:     after,
+		at:        h.Now(),
 	})
 	id := len(h.revisions) - 1
 	h.revisions[h.current].lastChild = id
@@ -116,6 +123,35 @@ func (h *History) Later(n int) ([]Step, bool) {
 		return nil, false
 	}
 	return h.jumpTo(min(h.current+n, len(h.revisions)-1)), true
+}
+
+// EarlierBy jumps to the revision made closest to d before the current
+// one, as Helix's earlier with a time period. ok is false at the root.
+func (h *History) EarlierBy(d time.Duration) ([]Step, bool) {
+	if h.current == 0 {
+		return nil, false
+	}
+	return h.jumpTo(h.closestTo(h.revisions[h.current].at.Add(-d))), true
+}
+
+// LaterBy jumps to the revision made closest to d after the current one.
+func (h *History) LaterBy(d time.Duration) ([]Step, bool) {
+	if h.current == len(h.revisions)-1 {
+		return nil, false
+	}
+	return h.jumpTo(h.closestTo(h.revisions[h.current].at.Add(d))), true
+}
+
+// closestTo is the revision made closest to t: revisions are in the order
+// they were made.
+func (h *History) closestTo(t time.Time) int {
+	best := 0
+	for i, r := range h.revisions {
+		if r.at.Sub(t).Abs() < h.revisions[best].at.Sub(t).Abs() {
+			best = i
+		}
+	}
+	return best
 }
 
 func (h *History) jumpTo(to int) []Step {

@@ -7,6 +7,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"code.knabel.dev/zirric-lang/hang/internal/keys"
@@ -340,20 +341,52 @@ func (e *Editor) travel(count int, earlier bool) {
 		} else {
 			steps, ok = e.history.Later(1)
 		}
-		if !ok {
-			if earlier {
-				e.Message = "Already at oldest change"
-			} else {
-				e.Message = "Already at newest change"
-			}
+		if !e.applySteps(steps, ok, earlier) {
 			return
 		}
-		for _, s := range steps {
-			e.text = s.Changes.Apply(e.text)
-			e.changed(s.Changes)
-			e.SetSelection(s.Selection)
-		}
 	}
+}
+
+// EarlierBy goes back to the text as it was the duration before the
+// current revision was made, the revision made closest to then (Helix's
+// :earlier 5m).
+func (e *Editor) EarlierBy(d time.Duration) {
+	if e.refused() {
+		return
+	}
+	e.Commit()
+	steps, ok := e.history.EarlierBy(d)
+	e.applySteps(steps, ok, true)
+}
+
+// LaterBy goes forward to the revision made closest to the duration after
+// the current one.
+func (e *Editor) LaterBy(d time.Duration) {
+	if e.refused() {
+		return
+	}
+	e.Commit()
+	steps, ok := e.history.LaterBy(d)
+	e.applySteps(steps, ok, false)
+}
+
+// applySteps applies the steps of a jump through the history; false says
+// there was nowhere to go.
+func (e *Editor) applySteps(steps []text.Step, ok, earlier bool) bool {
+	if !ok {
+		if earlier {
+			e.Message = "Already at oldest change"
+		} else {
+			e.Message = "Already at newest change"
+		}
+		return false
+	}
+	for _, s := range steps {
+		e.text = s.Changes.Apply(e.text)
+		e.changed(s.Changes)
+		e.SetSelection(s.Selection)
+	}
+	return true
 }
 
 // Redo steps forward count revisions.

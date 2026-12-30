@@ -66,6 +66,12 @@ error that the next key cleared can still be read.
 | `u` `U` | undo, redo |
 | `q`, `Q` | record a macro into a register, play it |
 
+Undoing and then changing the text starts a new branch of the history;
+nothing is lost. `:earlier 5m` brings the text back to how it was five
+minutes before, across branches, and `:later 5m` goes forward again;
+periods are written as `90s`, `5m`, `1h30m` or `2d`. With a number,
+`:earlier 3` goes back three changes in the order they were made.
+
 In insert mode, typing `(`, `[`, `{`, `"`, `'` or `` ` `` types its
 closer too, unless a letter or digit follows (or, for a quote, comes
 before). Typing the closer steps over it, and `backspace` between an

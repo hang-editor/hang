@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -86,18 +87,26 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.exitCode = code
 		return m.quit(), true
 	case "earlier", "later":
-		n := 1
+		n, d := 1, time.Duration(0)
 		if arg != "" {
 			v, err := strconv.Atoi(arg)
-			if err != nil || v < 1 {
-				m.fail(":" + name + " takes a number of steps (time periods are not supported)")
+			if err != nil {
+				d, err = parsePeriod(arg)
+			}
+			if err != nil || v < 0 || v == 0 && d <= 0 {
+				m.fail(":" + name + " takes a number of steps or a time period, as 5m or 1h30m")
 				return nil, true
 			}
 			n = v
 		}
-		if name == "earlier" {
+		switch {
+		case d > 0 && name == "earlier":
+			m.b.ed.EarlierBy(d)
+		case d > 0:
+			m.b.ed.LaterBy(d)
+		case name == "earlier":
 			m.b.ed.Earlier(n)
-		} else {
+		default:
 			m.b.ed.Later(n)
 		}
 		m.editorMessage()
@@ -755,4 +764,27 @@ func (m *Model) optionCommand(name string, args []string) {
 			m.fail(err.Error())
 		}
 	}
+}
+
+// parsePeriod reads a time period for :earlier and :later: Go's
+// durations ("90s", "5m", "1h30m") and days ("2d", "1d12h"), spaces
+// allowed between the parts ("1h 30m").
+func parsePeriod(s string) (time.Duration, error) {
+	s = strings.ReplaceAll(s, " ", "")
+	var days time.Duration
+	if i := strings.Index(s, "d"); i >= 0 {
+		n, err := strconv.Atoi(s[:i])
+		if err != nil {
+			return 0, fmt.Errorf("not a time period: %s", s)
+		}
+		days, s = time.Duration(n)*24*time.Hour, s[i+1:]
+		if s == "" {
+			return days, nil
+		}
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, err
+	}
+	return days + d, nil
 }
