@@ -49,6 +49,7 @@ func (m *Model) loadConfig() {
 		return
 	}
 	if err != nil {
+		err = suggestServer(err, m.opts.Servers)
 		m.configErr = err
 		m.fail("config: " + oneLine(err.Error()))
 		return
@@ -128,7 +129,7 @@ func bind(modes *[]*editor.Mode, b config.Bind) error {
 	default:
 		cmd, ok := editor.CommandByName(b.Command)
 		if !ok {
-			return fmt.Errorf("%q: there is no command %q", b.Keys, b.Command)
+			return fmt.Errorf("%q: there is no command %q%s", b.Keys, b.Command, didYouMean(b.Command, editor.CommandNames()))
 		}
 		return mode.Keys.Rebind(b.Keys, cmd)
 	}
@@ -206,7 +207,7 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 		case config.Run:
 			cmd, ok := editor.CommandByName(eff.Command)
 			if !ok {
-				err = fmt.Errorf("there is no command %q", eff.Command)
+				err = fmt.Errorf("there is no command %q%s", eff.Command, didYouMean(eff.Command, editor.CommandNames()))
 				break
 			}
 			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})

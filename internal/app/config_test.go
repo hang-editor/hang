@@ -11,6 +11,7 @@ import (
 	"github.com/go-git/go-billy/v5/memfs"
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 )
 
 const testCavefile = "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n"
@@ -500,5 +501,31 @@ func TestDidYouMean(t *testing.T) {
 		if got := didYouMean(in, names); got != want {
 			t.Errorf("%s: %q, want %q", in, got, want)
 		}
+	}
+}
+
+// Mistyped command and server names get a suggestion too.
+func TestConfigTypoCommandAndServer(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.Command("normal", "Z", "move_next_word_strat"))
+}
+`), "x")
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), `there is no command "move_next_word_strat" (did you mean move_next_word_start?)`) {
+		t.Errorf("command: %v", m.configErr)
+	}
+	m = New("test.txt", "x", Options{ConfigDir: configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.settings(config, "gopl", ["staticcheck": true])
+}
+`), Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second,
+		Servers: []hlsp.ServerConfig{{Name: "gopls", Command: []string{"hang-test-no-such-server"}, Files: map[string]string{".go": "go"}}}})
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), "no language server is named gopl (did you mean gopls?)") {
+		t.Errorf("server: %v", m.configErr)
+	}
+	sized(m, 80, 10)
+	press(m, ": "+keysOfText("wrtie")+" enter")
+	if m.message != `no command "wrtie" (did you mean write?)` {
+		t.Errorf(": command: %q", m.message)
 	}
 }

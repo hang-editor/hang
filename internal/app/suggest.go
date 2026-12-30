@@ -1,6 +1,13 @@
 package app
 
-import "strings"
+import (
+	"errors"
+	"regexp"
+	"sort"
+	"strings"
+
+	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
+)
 
 // didYouMean is " (did you mean x?)" for the name closest to a mistyped
 // one, when one is close enough to be a typo, else "".
@@ -45,4 +52,35 @@ func editDistance(a, b string) int {
 		}
 	}
 	return d[len(ra)][len(rb)]
+}
+
+// typedCommandNames are the names of the : commands.
+func typedCommandNames() []string {
+	names := make([]string, 0, len(typableCommands))
+	for n := range typableCommands {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// noServer is hang.zirr's panic for a server name no server has.
+var noServer = regexp.MustCompile(`no language server is named (\S+)`)
+
+// suggestServer adds the nearest built-in server's name to a config
+// error naming a server that does not exist, which hang.zirr reports
+// by panicking, without the names to choose from.
+func suggestServer(err error, servers []hlsp.ServerConfig) error {
+	msg := err.Error()
+	if !noServer.MatchString(msg) {
+		return err
+	}
+	names := make([]string, len(servers))
+	for i, s := range servers {
+		names[i] = s.Name
+	}
+	sort.Strings(names)
+	return errors.New(noServer.ReplaceAllStringFunc(msg, func(m string) string {
+		return m + didYouMean(noServer.FindStringSubmatch(m)[1], names)
+	}))
 }

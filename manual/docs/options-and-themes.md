@@ -41,7 +41,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `indent-style` | from the file | the buffer's indentation: `tabs` or a number of spaces; only `:set` changes it |
 
 An unknown option or a bad value in the config is a config error; a
-mistyped option, theme or color role name gets the nearest real one
+mistyped option, theme, color role, command or language server name gets the nearest real one
 suggested (`unknown option scrolof (did you mean scrolloff?)`).
 
 
