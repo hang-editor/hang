@@ -6,6 +6,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/go-git/go-billy/v5/memfs"
+
+	"code.knabel.dev/zirric-lang/hang/internal/config"
+	"code.knabel.dev/zirric-lang/hang/internal/lsp"
 )
 
 // largeGo is a Go file of n lines.
@@ -58,6 +63,38 @@ func BenchmarkStartToFirstFrame(b *testing.B) {
 		m, err := Open([]string{path}, Options{})
 		if err != nil {
 			b.Fatal(err)
+		}
+		sized(m, 120, 40)
+		_ = m.View()
+		m.Close()
+	}
+}
+
+// BenchmarkStartWithConfig measures opening a file with the starter
+// config, loaded and run in Zirric, to the first frame (under 150 ms).
+func BenchmarkStartWithConfig(b *testing.B) {
+	dir := b.TempDir()
+	cfg := filepath.Join(dir, "config")
+	if err := config.Init(cfg); err != nil {
+		b.Fatal(err)
+	}
+	path := filepath.Join(dir, "main.go")
+	if err := os.WriteFile(path, []byte(largeGo(2_000)), 0o644); err != nil {
+		b.Fatal(err)
+	}
+	// The built-in servers, which the starter config names, none of them
+	// able to start: no real server runs in a test.
+	servers := lsp.Defaults()
+	for i := range servers {
+		servers[i].Command = []string{"hang-test-no-such-server"}
+	}
+	for i := 0; i < b.N; i++ {
+		m, err := Open([]string{path}, Options{ConfigDir: cfg, Config: config.Options{RegistryFS: memfs.New()}, Servers: servers})
+		if err != nil {
+			b.Fatal(err)
+		}
+		if m.isError {
+			b.Fatal(m.message)
 		}
 		sized(m, 120, 40)
 		_ = m.View()

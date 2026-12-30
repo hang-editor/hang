@@ -47,7 +47,7 @@ Statements marked **measured** or **checked** were tried on this machine: Zirric
 | Broken config | hang starts with the default setup and shows the error |
 | Stuck plugin | typing still works |
 
-**Measured** by benchmarks in `internal/app/perf_test.go` (`go test ./internal/app -run '^$' -bench 'KeyToFrame|StartToFirstFrame'`), on an Apple M-series laptop, December 2026: a key to the frame in a 100,000-line Go file, in the middle of it, takes about 0.16 ms to move (`j`/`k`, `w`/`b`), 0.19 ms to type and undo, 0.2 ms to page (`ctrl+d`/`ctrl+u`); opening a 2,000-line file without a config to the first frame about 3 ms. Lexing and language servers work in the background and are not counted: their results arrive as later frames.
+**Measured** by benchmarks in `internal/app/perf_test.go` (`go test ./internal/app -run '^$' -bench 'KeyToFrame|Start'`), on an Apple M-series laptop, December 2026: a key to the frame in a 100,000-line Go file, in the middle of it, takes about 0.16 ms to move (`j`/`k`, `w`/`b`), 0.19 ms to type and undo, 0.2 ms to page (`ctrl+d`/`ctrl+u`); opening a 2,000-line file to the first frame about 3 ms without a config and 68 ms with the starter config, nearly all of it loading and running the Zirric project. Lexing and language servers work in the background and are not counted: their results arrive as later frames.
 
 ### Later
 
