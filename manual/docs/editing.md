@@ -68,7 +68,7 @@ lines`). On a folded line `z a` unfolds it again. `z M` folds every
 outermost block, for an overview of the file, and `z R` unfolds
 everything. `j` and `k` step over a fold as over one line; anything else
 that moves the cursor into one, such as a search or `g g` with a count,
-opens it.
+opens it. A click on `⋯ 12 lines` opens it too.
 
 ## The mouse
 

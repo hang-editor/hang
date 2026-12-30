@@ -83,6 +83,11 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		}
 		ed := w.b.ed
 		t := ed.Text()
+		if line, ok := m.foldMarkerAt(w, ev.X, ev.Y); ok { // ⋯ N lines opens the fold
+			ed.Unfold(line)
+			m.drag = nil
+			return nil
+		}
 		pos := m.posAt(w, ev.X, ev.Y)
 		if ev.Mod.Contains(tea.ModAlt) { // another cursor, as Helix's alt-click
 			sel := ed.Selection()
@@ -141,4 +146,33 @@ func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
 		m.scrollBy(n, false)
 	}
 	return nil
+}
+
+// foldMarkerAt reports whether a click at x, y is on a fold's "⋯ N
+// lines" marker, past the end of its header line, and that line.
+func (m *Model) foldMarkerAt(w *window, x, y int) (int, bool) {
+	row := min(max(y-w.y, 0), max(w.h-2, 0))
+	v, moved := m.step(w, w.topV(), row)
+	if moved < row {
+		return 0, false
+	}
+	if _, ok := w.b.ed.FoldAfter(v.line); !ok {
+		return 0, false
+	}
+	wrap := m.wrapWidth(w)
+	col := x - w.x - gutterWidth(w.b)
+	if wrap == 0 {
+		col += w.left
+	}
+	layout := m.lineLayout(w, v.line, max(wrap, 0))
+	if wrap == 0 {
+		layout = m.lineLayout(w, v.line, 1<<30)
+	}
+	last, end := layout.Rows()-1, 0
+	for _, g := range layout.Glyphs {
+		if g.Row == last {
+			end = max(end, g.Col+g.Width)
+		}
+	}
+	return v.line, v.row == last && col >= end
 }

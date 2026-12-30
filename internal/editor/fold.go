@@ -139,6 +139,17 @@ func (e *Editor) revealSelection() {
 	e.folds = out
 }
 
+// Unfold opens the folds whose header is line.
+func (e *Editor) Unfold(line int) {
+	out := e.folds[:0]
+	for _, f := range e.folds {
+		if first, _ := f.Lines(e.text); first != line+1 {
+			out = append(out, f)
+		}
+	}
+	e.folds = out
+}
+
 // RevealSelection opens the folds the cursors are in.
 func (e *Editor) RevealSelection() { e.revealSelection() }
 

@@ -84,3 +84,26 @@ func TestFoldsFromTheServer(t *testing.T) {
 		t.Errorf("rows:\n%s", strings.Join(rows, "\n"))
 	}
 }
+
+func TestClickOnAFoldMarkerUnfolds(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "head\n\tone\n\ttwo\nlast\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 40, 6)
+	m.mouseOn = true
+	press(m, "z a")
+	// A click on the text keeps the fold.
+	click(m, gutterWidth(m.b)+1, 0, 0)
+	if len(m.b.ed.Folds()) != 1 {
+		t.Fatal("a click on the header's text unfolded")
+	}
+	row := strings.Split(frame(m), "\n")[0]
+	x := strings.Index(row, "⋯")
+	x = len([]rune(row[:x])) // in cells
+	click(m, x+2, 0, 0)
+	if len(m.b.ed.Folds()) != 0 {
+		t.Errorf("a click on the marker kept the fold; row %q", row)
+	}
+}
