@@ -9,12 +9,14 @@ import (
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/go-git/go-billy/v5/memfs"
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/dap"
 	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
 
 func fakeDebugger() Debugger {
@@ -780,5 +782,36 @@ func TestUnverifiedBreakpoints(t *testing.T) {
 	d.until("ended", func() bool { return m.debug == nil })
 	if rows = strings.Split(frame(m), "\n"); !strings.HasPrefix(rows[1], breakpointSign) {
 		t.Errorf("after the session:\n%s", frame(m))
+	}
+}
+
+func TestDebugAnswersAfterTheProgramWentOn(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("j space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine >= 0 })
+	s, earlier := m.debug, m.debug.stops-1
+	const wentOn = "the program went on before the debugger answered; ask again when it stops"
+	for _, late := range []tea.Msg{
+		debugFrames{s: s, stop: earlier, frames: []dap.StackFrame{{ID: 1, Name: "old"}}},
+		debugVariables{s: s, stop: earlier, items: []picker.Item{{Label: "old"}}},
+		debugThreads{s: s, stop: earlier, threads: []dap.Thread{{ID: 1, Name: "old"}}},
+	} {
+		m.message = ""
+		m.Update(late)
+		if m.picker != nil || m.message != wentOn {
+			t.Errorf("%T: picker %v, message %q", late, m.picker != nil, m.message)
+		}
+	}
+	// Answers about this stop still show.
+	m.Update(debugThreads{s: s, stop: s.stops, threads: []dap.Thread{{ID: 1, Name: "main"}}})
+	if m.picker == nil {
+		t.Error("a current answer was dropped")
 	}
 }

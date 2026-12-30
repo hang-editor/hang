@@ -21,10 +21,12 @@ project.
 - **Git and programs at hand.** Changes in the gutter, staging hunks,
   committing, inline blame; output panes for the commands you run, and
   terminals in a window.
-- **A debugger under `space G`.** Breakpoints, conditional and logging
-  ones too, stepping, threads, the stack, variables as a tree and
-  evaluating the selection, over the Debug Adapter Protocol: Delve for
-  Go and lldb-dap are used when installed, and the config adds others.
+- **A debugger under `space G`.** Breakpoints, conditional, logging and
+  counting ones too, stepping, threads, the stack, variables as a tree,
+  watches, evaluating the selection and debugging the test under the
+  cursor, over the Debug Adapter Protocol: Delve for Go, debugpy for
+  Python and lldb-dap are used when installed, and the config adds
+  others.
 - **Picks up where you left off.** Files open where the cursor was, with
   their breakpoints, `hang --restore` brings back the files and splits you had, and unsaved
   changes survive a crash.
