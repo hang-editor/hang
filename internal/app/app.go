@@ -102,7 +102,9 @@ type Model struct {
 	// them, and inHook is set while they run.
 	hooks map[string][]*config.Plugin
 	// pluginCtx is cancelled to stop what plugins run in the background.
-	pluginCtx  context.Context
+	pluginCtx context.Context
+	// layouts caches the layouts of lines (see keepLayout).
+	layouts    map[layoutKey]editor.Layout
 	pluginStop context.CancelFunc
 	events     []hookEvent
 	inHook     bool

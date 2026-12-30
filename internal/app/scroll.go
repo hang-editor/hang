@@ -2,6 +2,8 @@ package app
 
 import (
 	"charm.land/lipgloss/v2"
+	"fmt"
+	"strings"
 
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
@@ -157,7 +159,13 @@ func (m *Model) scrollBy(n int, cursor bool) {
 		sel := ed.Selection()
 		ranges := make([]text.Range, len(sel.Ranges))
 		for i, r := range sel.Ranges {
-			ranges[i], _ = editor.MoveVisually(t, r, abs(n), n > 0, extend, -1, ed.TabWidth(), m.wrapWidth(w))
+			if wrap := m.wrapWidth(w); wrap > 0 {
+				ranges[i], _ = editor.MoveVisuallyWith(t, r, abs(n), n > 0, extend, -1, func(line int) editor.Layout {
+					return m.plainLayout(w, line, wrap)
+				})
+			} else {
+				ranges[i], _ = editor.MoveVertically(t, r, abs(n), n > 0, extend, -1, ed.TabWidth())
+			}
 		}
 		ed.SetSelection(text.Selection{Ranges: ranges, Primary: sel.Primary}.EnsureInvariants(t))
 		m.scroll()
@@ -293,7 +301,13 @@ func (m *Model) lineLayout(w *window, line, wrap int) editor.Layout {
 func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*lipgloss.Style) {
 	t := w.b.ed.Text()
 	if wrap == 0 {
-		return editor.LayoutLine(t, line, 0, w.b.ed.TabWidth()), nil
+		key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, tab: w.b.ed.TabWidth()}
+		if l, ok := m.layouts[key]; ok {
+			return l, nil
+		}
+		l := editor.LayoutLine(t, line, 0, key.tab)
+		m.keepLayout(key, l)
+		return l, nil
 	}
 	start, end := t.LineStart(line), t.LineStart(line+1)
 	to := end // the last line has no line break to draw hints before
@@ -314,7 +328,50 @@ func (m *Model) lineLayoutStyled(w *window, line, wrap int) (editor.Layout, []*l
 		virt = append(virt, editor.Virtual{At: int(^uint(0) >> 1), Text: bl})
 		styles = append(styles, &styleHint)
 	}
-	return editor.LayoutLineWith(t, line, wrap, w.b.ed.TabWidth(), virt), styles
+	key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, wrap: wrap, tab: w.b.ed.TabWidth()}
+	if len(virt) > 0 {
+		var sb strings.Builder
+		for _, v := range virt {
+			fmt.Fprintf(&sb, "%d\x00%s\x00", v.At, v.Text)
+		}
+		key.virtual = sb.String()
+	}
+	if l, ok := m.layouts[key]; ok {
+		return l, styles
+	}
+	l := editor.LayoutLineWith(t, line, wrap, key.tab, virt)
+	m.keepLayout(key, l)
+	return l, styles
+}
+
+// plainLayout lays out a line of w's text alone, without hints.
+func (m *Model) plainLayout(w *window, line, wrap int) editor.Layout {
+	key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, wrap: wrap, tab: w.b.ed.TabWidth()}
+	if l, ok := m.layouts[key]; ok {
+		return l
+	}
+	l := editor.LayoutLine(w.b.ed.Text(), line, wrap, key.tab)
+	m.keepLayout(key, l)
+	return l
+}
+
+// layoutKey is what a line's layout depends on: the text's version, the
+// widths, and the hints, lenses and blame laid out with it.
+type layoutKey struct {
+	ed                       *editor.Editor
+	version, line, wrap, tab int
+	virtual                  string
+}
+
+// keepLayout remembers a line's layout, so drawing, scrolling and moving
+// lay out a long line once rather than each time they ask. The cache is
+// emptied when it grows large: layouts of old versions are never asked
+// for again.
+func (m *Model) keepLayout(key layoutKey, l editor.Layout) {
+	if m.layouts == nil || len(m.layouts) >= 4096 {
+		m.layouts = map[layoutKey]editor.Layout{}
+	}
+	m.layouts[key] = l
 }
 
 // scrollFolded keeps the cursor's line on screen with the scroll margin

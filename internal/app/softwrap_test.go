@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -110,5 +112,28 @@ func TestSoftWrapShowsInlayHints(t *testing.T) {
 	// Every character of the text is still drawn, the hint only moves it.
 	if n := strings.Count(got, "call(arg)"); n != 8 || !strings.Contains(got, "value: SomeType =") {
 		t.Errorf("text lost around the hint (%d calls):\n%s", n, got)
+	}
+}
+
+// A window that starts or ends inside a wrapped line draws the same rows
+// as a window tall enough for all of it.
+func TestSoftWrapDrawsTheShownRowsOfALine(t *testing.T) {
+	var words []string
+	for i := 0; i < 80; i++ {
+		words = append(words, fmt.Sprintf("w%02d", i))
+	}
+	long := strings.Join(words, " ") + "\nend\n"
+	m := sized(New("a.txt", long, Options{}), 30, 40)
+	cmdline(m, "set soft-wrap.enable true")
+	press(m, "j") // the cursor out of the long line
+	all, _ := m.renderText(m.win)
+	sized(m, 30, 8)
+	h := m.textHeight()
+	for _, top := range []int{1, 4, 7} {
+		m.win.top, m.win.topRow = 0, top
+		got, _ := m.renderText(m.win)
+		if want := all[top : top+h]; !slices.Equal(got, want) {
+			t.Errorf("from row %d:\n%s\nwant\n%s", top, strings.Join(got, "\n"), strings.Join(want, "\n"))
+		}
 	}
 }

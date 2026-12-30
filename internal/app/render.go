@@ -397,6 +397,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			primary: primary, primaryLine: primaryLine, cursors: cursors, sel: sel,
 			gw: gw, textWidth: textWidth, wrap: wrap, marks: marks, labels: labels,
 			rulers: rulers, lastRuler: lastRuler,
+			from: skip, until: skip + height - len(lines),
 		})
 		if cy >= skip && cx >= 0 {
 			if y := len(lines) + cy - skip; y < height {
@@ -426,6 +427,9 @@ type lineContext struct {
 	lastRuler            int
 	marks                map[int]diff.Kind
 	labels               map[int]string
+	// from and until are the rows of the line the window shows: rows
+	// before from are left empty, and drawing stops at until (0: all).
+	from, until int
 }
 
 // renderLine draws a line of a window: one row, or with soft wrap one
@@ -566,15 +570,25 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	rowNo := 0
 	for _, g := range layout.Glyphs {
 		if g.Row != rowNo { // a continued row: blank gutter, indent, indicator
-			fill()
-			rows = append(rows, r.String())
+			if rowNo < c.from {
+				rows = append(rows, "") // above the window
+			} else {
+				fill()
+				rows = append(rows, r.String())
+			}
 			r = row{}
 			rowNo = g.Row
+			if c.until > 0 && rowNo >= c.until {
+				break // below the window
+			}
 			r.add(strings.Repeat(" ", gw), gs, gw)
 			col = 0
 			ind := layout.Indicators[rowNo-1]
 			put(strings.Repeat(" ", ind), &stylePlain)
 			put(editor.WrapIndicator, &styleGutter)
+		}
+		if rowNo < c.from {
+			continue
 		}
 		if g.Virtual > 0 {
 			put(g.Text, virtStyles[g.Virtual-1])

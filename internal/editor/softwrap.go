@@ -234,9 +234,15 @@ func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal,
 	if width <= 0 {
 		return MoveVertically(t, r, count, down, extend, goal, tab)
 	}
+	return MoveVisuallyWith(t, r, count, down, extend, goal, func(line int) Layout { return LayoutLine(t, line, width, tab) })
+}
+
+// MoveVisuallyWith is MoveVisually with the layouts of lines given by
+// layout, which may remember them.
+func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, goal int, layout func(line int) Layout) (text.Range, int) {
 	pos := r.Cursor(t)
 	line := t.ByteToLine(pos)
-	l := LayoutLine(t, line, width, tab)
+	l := layout(line)
 	row, col := l.visualRowCol(pos)
 	if goal >= 0 {
 		col = goal
@@ -247,7 +253,7 @@ func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal,
 				row++
 			} else if line+1 < t.LenLines() {
 				line++
-				l, row = LayoutLine(t, line, width, tab), 0
+				l, row = layout(line), 0
 			} else {
 				break
 			}
@@ -256,7 +262,7 @@ func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal,
 				row--
 			} else if line > 0 {
 				line--
-				l = LayoutLine(t, line, width, tab)
+				l = layout(line)
 				row = l.Rows() - 1
 			} else {
 				break
