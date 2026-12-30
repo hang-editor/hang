@@ -1,6 +1,9 @@
 package editor
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestSymbolObjectsAndJumps(t *testing.T) {
 	src := "type T struct {\n\tx int\n}\n\nfunc a() {\n\tone()\n}\n\nfunc b(x int) int {\n\treturn x\n}\n"
@@ -59,5 +62,48 @@ func TestSymbolObjectsAndJumps(t *testing.T) {
 	e.HandleKeys("esc g g ] f")
 	if selected() != "func a() {\n\tone()\n}" {
 		t.Errorf("after an edit: %q", selected())
+	}
+}
+
+func TestTestObjectsAndJumps(t *testing.T) {
+	src := "func helper() {}\nfunc TestOne(t *testing.T) {\n\tcheck()\n}\nfunc Testament() {}\nfunc TestTwo(t *testing.T) {\n\tagain()\n}\n"
+	e := NewHelix(src)
+	span := func(name string) SymbolSpan {
+		from := strings.Index(src, "func "+name)
+		to := from + strings.Index(src[from:], "}") + 1
+		return SymbolSpan{Kind: "function", Name: name, From: from, To: to, NameEnd: from + 5 + len(name)}
+	}
+	e.SetSymbols(e.Version(), []SymbolSpan{span("helper"), span("TestOne"), span("Testament"), span("TestTwo")})
+	selected := func() string {
+		r := e.Selection().PrimaryRange()
+		return e.Text().Slice(r.From(), r.To())
+	}
+	e.HandleKeys("] T")
+	if !strings.HasPrefix(selected(), "func TestOne") {
+		t.Errorf("] T: %q", selected())
+	}
+	e.HandleKeys("] T") // past Testament, which is no test
+	if !strings.HasPrefix(selected(), "func TestTwo") {
+		t.Errorf("] T again: %q", selected())
+	}
+	e.HandleKeys("[ T ; m i T")
+	if selected() != "\n\tcheck()\n" {
+		t.Errorf("m i T: %q", selected())
+	}
+	for _, c := range []struct {
+		name string
+		test bool
+	}{
+		{"TestX", true}, {"Test", true}, {"test_parse", true}, {"testParse", true},
+		{"BenchmarkSort", true}, {"FuzzParse", true}, {"ExampleOpen", true},
+		{`it("works") callback`, true}, {`describe("parser") callback`, true},
+		{"tests", false}, {"Testament", false}, {"testify", false}, {"helper", false},
+	} {
+		if got := (SymbolSpan{Kind: "function", Name: c.name}).isTest(); got != c.test {
+			t.Errorf("%q is a test: %v, want %v", c.name, got, c.test)
+		}
+	}
+	if (SymbolSpan{Kind: "type", Name: "TestSuite"}).isTest() {
+		t.Error("a type is not a test")
 	}
 }

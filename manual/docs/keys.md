@@ -182,6 +182,7 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `] g` | `goto_next_change` | Goto next change |
 | `] f` | `goto_next_function` | Goto next function |
 | `] t` | `goto_next_class` | Goto next type definition |
+| `] T` | `goto_next_test` | Goto next test |
 | `] G` | `goto_last_change` | Goto last change |
 | `] d` | `goto_next_diag` | Goto next diagnostic |
 | `] D` | `goto_last_diag` | Goto last diagnostic |
@@ -197,6 +198,7 @@ to see the menu in hang too. Counts go before a key (`3w`), and
 | `[ g` | `goto_prev_change` | Goto previous change |
 | `[ f` | `goto_prev_function` | Goto previous function |
 | `[ t` | `goto_prev_class` | Goto previous type definition |
+| `[ T` | `goto_prev_test` | Goto previous test |
 | `[ G` | `goto_first_change` | Goto first change |
 | `[ space` | `add_newline_above` | Add newline above |
 | `[ p` | `goto_prev_paragraph` | Goto previous paragraph |

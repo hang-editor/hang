@@ -475,6 +475,8 @@ func textObject(name, help string, around bool) *Action {
 				return e.symbolObject(r, "function", around)
 			case ch == 't':
 				return e.symbolObject(r, "type", around)
+			case ch == 'T':
+				return e.symbolObject(r, "test", around)
 			case ch == 'a':
 				return argumentObject(t, r, around)
 			case ch == 'c':

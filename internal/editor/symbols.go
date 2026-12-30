@@ -1,12 +1,18 @@
 package editor
 
-import "code.knabel.dev/zirric-lang/hang/internal/text"
+import (
+	"strings"
+
+	"code.knabel.dev/zirric-lang/hang/internal/text"
+)
 
 // SymbolSpan is a function or type from the language server, for the
 // f and t text objects and jumps.
 type SymbolSpan struct {
 	// Kind is "function" or "type".
 	Kind string
+	// Name is the symbol's name, which tells tests from other functions.
+	Name string
 	// From and To span the whole symbol; NameEnd is where its name ends.
 	From, To, NameEnd int
 }
@@ -30,7 +36,7 @@ func (e *Editor) Symbols() []SymbolSpan {
 	}
 	out := make([]SymbolSpan, 0, len(e.symbols))
 	for _, s := range e.symbols {
-		m := SymbolSpan{Kind: s.Kind, From: cs.MapPos(s.From, text.After), To: cs.MapPos(s.To, text.Before),
+		m := SymbolSpan{Kind: s.Kind, Name: s.Name, From: cs.MapPos(s.From, text.After), To: cs.MapPos(s.To, text.Before),
 			NameEnd: cs.MapPos(s.NameEnd, text.Before)}
 		if m.From < m.To {
 			out = append(out, m)
@@ -38,6 +44,38 @@ func (e *Editor) Symbols() []SymbolSpan {
 	}
 	e.symbols, e.symbolsVersion = out, e.version
 	return out
+}
+
+// isTest tells a test from other symbols, by its name, as the languages
+// name them: Go's TestX, BenchmarkX, FuzzX and ExampleX, Python's and
+// others' test_x and testX, and the callbacks of JavaScript's test, it
+// and describe, which servers name after the call.
+func (s SymbolSpan) isTest() bool {
+	if s.Kind != "function" {
+		return false
+	}
+	for _, p := range []string{"Test", "test", "Benchmark", "Fuzz", "Example"} {
+		if rest, ok := strings.CutPrefix(s.Name, p); ok {
+			// TestX, test_x, testX; not "tests" or "Testament".
+			if rest == "" || rest[0] == '_' || rest[0] == '(' || rest[0] >= 'A' && rest[0] <= 'Z' {
+				return true
+			}
+		}
+	}
+	for _, p := range []string{"it(", "describe(", "it.", "describe."} {
+		if strings.HasPrefix(s.Name, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// is reports whether a symbol is of kind: "function", "type" or "test".
+func (s SymbolSpan) is(kind string) bool {
+	if kind == "test" {
+		return s.isTest()
+	}
+	return s.Kind == kind
 }
 
 // symbolObject selects the smallest symbol of kind around the cursor:
@@ -48,7 +86,7 @@ func (e *Editor) symbolObject(r text.Range, kind string, around bool) text.Range
 	cur := r.Cursor(t)
 	var best *SymbolSpan
 	for _, s := range e.Symbols() {
-		if s.Kind == kind && s.From <= cur && cur < s.To && (best == nil || s.To-s.From < best.To-best.From) {
+		if s.is(kind) && s.From <= cur && cur < s.To && (best == nil || s.To-s.From < best.To-best.From) {
 			s := s
 			best = &s
 		}
@@ -92,7 +130,7 @@ func symbolJump(name, help, kind string, forward bool) *Action {
 			for n := 0; n < c.Count; n++ {
 				var next *SymbolSpan
 				for _, s := range spans {
-					if s.Kind != kind {
+					if !s.is(kind) {
 						continue
 					}
 					if forward && s.From > at && (next == nil || s.From < next.From) ||
@@ -126,4 +164,6 @@ var (
 	GotoPrevFunction = symbolJump("goto_prev_function", "Goto previous function", "function", false)
 	GotoNextClass    = symbolJump("goto_next_class", "Goto next type definition", "type", true)
 	GotoPrevClass    = symbolJump("goto_prev_class", "Goto previous type definition", "type", false)
+	GotoNextTest     = symbolJump("goto_next_test", "Goto next test", "test", true)
+	GotoPrevTest     = symbolJump("goto_prev_test", "Goto previous test", "test", false)
 )

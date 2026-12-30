@@ -69,7 +69,7 @@ func (m *Model) lspOutline(msg lspOutline) {
 		if !ok {
 			continue
 		}
-		spans = append(spans, editor.SymbolSpan{Kind: kind,
+		spans = append(spans, editor.SymbolSpan{Kind: kind, Name: s.Name,
 			From:    hlsp.Offset(msg.base, s.Range.Start, msg.enc),
 			To:      hlsp.Offset(msg.base, s.Range.End, msg.enc),
 			NameEnd: hlsp.Offset(msg.base, s.Location.Range.End, msg.enc)})

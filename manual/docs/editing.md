@@ -36,7 +36,8 @@ error that the next key cleared can still be read.
   pairs; `miw` and `mip` a word and a paragraph, `mif` and `mit` a
   function and a type (from the language server's symbols), `mia` an
   argument or list item between commas (`maa` with its comma), `mic`
-  the text of a comment and `mac` the whole comment.
+  the text of a comment and `mac` the whole comment, `miT` a test
+  function (`]T` and `[T` go to the next and previous one).
 - `ctrl+o` and `ctrl+i` go back and forward through your jumps.
 
 ## Many selections
