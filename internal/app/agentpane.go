@@ -611,16 +611,31 @@ func (m *Model) stopAgent(report bool) {
 }
 
 // DefaultAgents are the agents hang knows, used when installed, in
-// this order: :agent starts the first one installed.
+// this order: :agent starts the first one installed unless the agent
+// option names another. The commands are those of the ACP registry
+// (agentclientprotocol.com), as the agents install them.
 func DefaultAgents() []agent.Config {
 	return []agent.Config{
-		// npm install -g @agentclientprotocol/claude-agent-acp
 		{Name: "claude", Command: []string{"claude-agent-acp"}},
-		// npm install -g @agentclientprotocol/codex-acp
 		{Name: "codex", Command: []string{"codex-acp"}},
-		// GitHub Copilot's CLI, through gh
-		{Name: "copilot", Command: []string{"gh", "copilot", "--acp"}},
+		{Name: "gemini", Command: []string{"gemini", "--acp"}},
+		{Name: "copilot", Command: []string{"copilot", "--acp"}},
+		{Name: "gh-copilot", Command: []string{"gh", "copilot", "--acp"}},
 		{Name: "opencode", Command: []string{"opencode", "acp"}},
+		{Name: "cursor", Command: []string{"cursor-agent", "acp"}},
+		{Name: "goose", Command: []string{"goose", "acp"}},
+		{Name: "qwen", Command: []string{"qwen", "--acp"}},
+		{Name: "kimi", Command: []string{"kimi", "acp"}},
+		{Name: "auggie", Command: []string{"auggie", "--acp"}, Env: []string{"AUGMENT_DISABLE_AUTO_UPDATE=1"}},
+		{Name: "vibe", Command: []string{"vibe-acp"}},
+		{Name: "kiro", Command: []string{"kiro-cli", "acp"}},
+		{Name: "junie", Command: []string{"junie", "--acp=true"}},
+		{Name: "droid", Command: []string{"droid", "exec", "--output-format", "acp-daemon"}, Env: []string{"DROID_DISABLE_AUTO_UPDATE=true", "FACTORY_DROID_AUTO_UPDATE_ENABLED=false"}},
+		{Name: "cline", Command: []string{"cline", "--acp"}},
+		{Name: "kilo", Command: []string{"kilo", "acp"}},
+		{Name: "amp", Command: []string{"amp-acp"}},
+		{Name: "grok", Command: []string{"grok", "agent", "stdio"}},
+		{Name: "openhands", Command: []string{"openhands", "acp"}},
 	}
 }
 

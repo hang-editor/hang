@@ -10,12 +10,32 @@ description: "Working with a coding agent in hang's agent pane, and letting agen
 hang runs coding agents that speak the Agent Client Protocol (ACP) in
 a pane of their own. It knows these:
 
-| Agent | Command | To install |
+| Agent | Name | Command |
 |---|---|---|
-| Claude Code | `claude-agent-acp` | `npm install -g @agentclientprotocol/claude-agent-acp` |
-| Codex | `codex-acp` | `npm install -g @agentclientprotocol/codex-acp` |
-| GitHub Copilot | `gh copilot --acp` | GitHub's CLI with Copilot |
-| OpenCode | `opencode acp` | OpenCode |
+| Claude Code | `claude` | `claude-agent-acp` (`npm install -g @agentclientprotocol/claude-agent-acp`) |
+| Codex | `codex` | `codex-acp` (`npm install -g @agentclientprotocol/codex-acp`) |
+| Gemini CLI | `gemini` | `gemini --acp` |
+| GitHub Copilot | `copilot` | `copilot --acp` |
+| GitHub Copilot through `gh` | `gh-copilot` | `gh copilot --acp` |
+| OpenCode | `opencode` | `opencode acp` |
+| Cursor | `cursor` | `cursor-agent acp` |
+| goose | `goose` | `goose acp` |
+| Qwen Code | `qwen` | `qwen --acp` |
+| Kimi | `kimi` | `kimi acp` |
+| Auggie | `auggie` | `auggie --acp` |
+| Mistral Vibe | `vibe` | `vibe-acp` |
+| Kiro | `kiro` | `kiro-cli acp` |
+| Junie | `junie` | `junie --acp=true` |
+| Factory Droid | `droid` | `droid exec --output-format acp-daemon` |
+| Cline | `cline` | `cline --acp` |
+| Kilo | `kilo` | `kilo acp` |
+| Amp | `amp` | `amp-acp` |
+| Grok Build | `grok` | `grok agent stdio` |
+| OpenHands | `openhands` | `openhands acp` |
+
+Install an agent as its makers say; Claude Code and Codex speak ACP
+through adapters, the others by themselves. Other agents of the ACP
+registry go into the config with `hang.Agent`.
 
 `:agent` starts the one the `agent` option names, or else the first one
 installed in this order. `:agent-pick` lists those installed and starts
