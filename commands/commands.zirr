@@ -1333,6 +1333,10 @@ data RemoveSelections {}
 @hang.Command("rename-symbol")
 data RenameSymbol {}
 
+// Repeat last insert
+@hang.Command("repeat-last-insert")
+data RepeatLastInsert {}
+
 // Repeat last motion
 @hang.Command("repeat-last-motion")
 data RepeatLastMotion {}

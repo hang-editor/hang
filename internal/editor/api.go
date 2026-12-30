@@ -206,7 +206,7 @@ func builtinCommands() []keys.Command {
 		DeleteCharBackward, InsertNewline, InsertTab, CommandMode,
 		Search, RSearch, SearchNext, SearchPrev, ExtendSearchNext, ExtendSearchPrev,
 		SearchSelection, SearchSelectionWordBounds, SelectRegex, SplitSelection, SplitSelectionOnNewline,
-		RecordMacro, ReplayMacro, ReplaceWithYanked, ReplaceSelectionsWithClipboard, YankToClipboard,
+		RecordMacro, ReplayMacro, RepeatLastInsert, ReplaceWithYanked, ReplaceSelectionsWithClipboard, YankToClipboard,
 		YankMainSelectionToClipboard, PasteClipboardAfter, PasteClipboardBefore, InsertRegister,
 		GotoNextBuffer, GotoPreviousBuffer, FilePicker, BufferPicker,
 		IndentLines, UnindentLines,

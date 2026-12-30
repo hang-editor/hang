@@ -63,7 +63,11 @@ type frame struct {
 
 // Editor holds one document and everything typing into it changes.
 type Editor struct {
-	folds []Fold // closed folds, by position
+	// cmdKeys are the keys of the command being typed outside insert
+	// mode, and inserting the keys of the insert going on, from the
+	// command that entered it: . repeats the last one (repeat.go).
+	cmdKeys, inserting []string
+	folds              []Fold // closed folds, by position
 	// breakpoints are on the lines starting at their pos, in order.
 	breakpoints []breakpoint
 	// foldRanges are a language server's foldable ranges; nil folds by
@@ -416,9 +420,10 @@ func (e *Editor) AwaitOr(f func(arg string), cancel func()) { e.awaiting, e.awai
 // HandleKey processes one key press.
 func (e *Editor) HandleKey(key string) {
 	e.Message, e.IsError = "", false
-	if r := e.shared.recording; r != nil && len(e.shared.replaying) == 0 {
+	if r := e.shared.recording; r != nil && len(e.shared.replaying) == 0 && !e.shared.repeating {
 		r.keys = append(r.keys, key)
 	}
+	defer e.recordInsert(key, e.Mode().Insert)()
 	if e.prompt != nil {
 		e.promptKey(key)
 		e.afterCommand()

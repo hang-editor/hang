@@ -100,7 +100,7 @@ Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
 transform)` is the common case: it replaces every selection's text with
 what `transform` makes of it.
 
-Counts, registers, `.` and macros work with your commands as with the
+Counts, registers and macros work with your commands as with the
 built-in ones, and one call is one undo step.
 
 ### Modes of your own

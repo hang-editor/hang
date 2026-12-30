@@ -723,6 +723,7 @@ func HelixModes() []*Mode {
 	normal.MustBind("alt+s", SplitSelectionOnNewline)
 	normal.MustBind("Q", RecordMacro)
 	normal.MustBind("q", ReplayMacro)
+	normal.MustBind(".", RepeatLastInsert)
 	normal.MustBind("R", ReplaceWithYanked)
 	space := keys.New("Space")
 	space.MustBind("k", Hover)

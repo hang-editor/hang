@@ -34,6 +34,10 @@ type Shared struct {
 	registers map[string][]string
 	recording *macro
 	replaying map[string]bool
+	// lastInsert is the keys of the last insert, from the command that
+	// entered insert mode; repeating is set while . replays them.
+	lastInsert []string
+	repeating  bool
 	// Clipboard is the system clipboard; without one, + and * are ordinary
 	// registers.
 	Clipboard Clipboard

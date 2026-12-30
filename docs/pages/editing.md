@@ -67,7 +67,7 @@ Unicode, so `\w+` selects `été` whole; `\b` sees only ASCII letters.
 | `J` | join lines |
 | `ctrl+a`, `ctrl+x` | increment, decrement numbers, dates and times |
 | `=` | format the selections with the language server |
-| `.` | repeat the last change |
+| `.` | repeat the last insert, with the key that started it (`A ; esc j .`) |
 | `u` `U` | undo, redo |
 | `q`, `Q` | record a macro into a register, play it |
 

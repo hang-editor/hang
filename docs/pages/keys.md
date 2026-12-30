@@ -135,6 +135,7 @@ key (`g 10 g` goes to line 10, as `10 g g` does), and
 | `alt+s` | `split-selection-on-newline` | Split selection on newlines |
 | `Q` | `record-macro` | Record macro |
 | `q` | `replay-macro` | Replay macro |
+| `.` | `repeat-last-insert` | Repeat last insert |
 | `R` | `replace-with-yanked` | Replace with yanked text |
 | `space` | menu | see `space` below |
 | `ctrl+space` | `insert-completion` | Insert before selection and invoke completion popup |

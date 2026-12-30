@@ -1011,3 +1011,21 @@ func TestMacroKeepsItsError(t *testing.T) {
 		t.Errorf("the macro went on to line %d, want 1", line)
 	}
 }
+
+// . repeats the last insert through the app, as a pressed key would.
+func TestRepeatLastInsertInApp(t *testing.T) {
+	files := writeFiles(t, map[string]string{"a.txt": "ab\ncd\nef\n"})
+	m, err := Open([]string{filepath.Join(files, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.press("A ; esc j . j .")
+	if got := m.b.ed.Text().String(); got != "ab;\ncd;\nef;\n" {
+		t.Errorf("A ; esc j . j .: %q, %q", got, m.message)
+	}
+	d.press("u")
+	if got := m.b.ed.Text().String(); got != "ab;\ncd;\nef\n" {
+		t.Errorf("u after .: %q", got)
+	}
+}
