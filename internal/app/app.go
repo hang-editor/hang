@@ -87,7 +87,7 @@ type Model struct {
 	previewsOf *picker.Picker
 	// asks are the servers' questions waiting for an answer, the shown one
 	// first.
-	asks []hlsp.Ask
+	asks []question
 	// compCmd is work a completion menu key started, such as resolving
 	// the item it inserted.
 	compCmd tea.Cmd
@@ -707,8 +707,13 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.runOutput(msg)
 	case agentStarted:
 		return m.agentStartedMsg(msg)
-	case agentEventMsg, agentRead, agentWrite:
+	case agentEventMsg, agentRead, agentWrite, agentPermission:
 		return m.agentMsg(msg)
+	case agentAnswered:
+		if msg.st == m.agent {
+			m.agentAnsweredMsg(msg)
+			return msg.st.listen()
+		}
 	case lspSymbols:
 		m.lspSymbols(msg)
 	case lspPrepared:

@@ -20,11 +20,11 @@ func TestMain(m *testing.M) {
 
 // host keeps files in memory and answers permissions as told.
 type host struct {
-	mu      sync.Mutex
-	files   map[string]string
-	allow   bool
-	refuse  error
-	options []agent.Option
+	mu     sync.Mutex
+	files  map[string]string
+	allow  bool
+	refuse error
+	asked  agent.Permission
 }
 
 func (h *host) ReadFile(path string, line, limit int) (string, error) {
@@ -47,10 +47,10 @@ func (h *host) WriteFile(ctx context.Context, path, text string) error {
 	return nil
 }
 
-func (h *host) Permission(ctx context.Context, tool string, options []agent.Option) (string, bool) {
+func (h *host) Permission(ctx context.Context, p agent.Permission) (string, bool) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	h.options = options
+	h.asked = p
 	if !h.allow {
 		return "reject", true
 	}
@@ -140,8 +140,12 @@ func TestSession(t *testing.T) {
 
 	// Writing asks for permission; rejected, nothing is written.
 	events, _ = prompt(t, s, "write /w/b.txt new text")
-	if got := messages(events); got != "not allowed" || h.files["/w/b.txt"] != "" || len(h.options) != 2 || h.options[0].Kind != "allow_once" {
-		t.Errorf("rejected: %q, %q, %+v", got, h.files["/w/b.txt"], h.options)
+	if got := messages(events); got != "not allowed" || h.files["/w/b.txt"] != "" || len(h.asked.Options) != 2 || h.asked.Options[0].Kind != "allow_once" {
+		t.Errorf("rejected: %q, %q, %+v", got, h.files["/w/b.txt"], h.asked)
+	}
+	// The request carries the edit: the start of the call had the diff.
+	if a := h.asked; a.Tool != "Write /w/b.txt" || a.Kind != "edit" || len(a.Diffs) != 1 || a.Diffs[0].Path != "/w/b.txt" || a.Diffs[0].New != "new text\n" {
+		t.Errorf("request %+v", a)
 	}
 	h.allow = true
 	events, _ = prompt(t, s, "write /w/b.txt new text")
@@ -175,6 +179,13 @@ func TestSession(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("cancel did not end the prompt")
+	}
+}
+
+func TestSignInFirst(t *testing.T) {
+	_, err := agent.Start(context.Background(), agenttest.SignedOut(), t.TempDir(), &host{})
+	if err == nil || err.Error() != "fake wants you to sign in first: Log in (run fake login), then :agent again" {
+		t.Errorf("err %v", err)
 	}
 }
 

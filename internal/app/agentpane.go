@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/hang-editor/hang/internal/agent"
+	"github.com/hang-editor/hang/internal/diff"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -64,6 +66,12 @@ type (
 		text  string
 		reply chan agentReply
 	}
+	// agentPermission asks the user to choose an option.
+	agentPermission struct {
+		st    *agentState
+		p     agent.Permission
+		reply chan int
+	}
 	agentReply struct {
 		text string
 		err  error
@@ -103,10 +111,28 @@ func (h agentHost) WriteFile(ctx context.Context, path, text string) error {
 	return err
 }
 
-// Permission declines for now: hang has no way to ask yet, so the agent
-// is told the user chose nothing.
-func (h agentHost) Permission(ctx context.Context, tool string, options []agent.Option) (string, bool) {
-	return "", false
+// Permission asks the user, in a picker of the options that previews
+// the changes asked for.
+func (h agentHost) Permission(ctx context.Context, p agent.Permission) (string, bool) {
+	reply := make(chan int, 1)
+	select {
+	case h.st.msgs <- agentPermission{h.st, p, reply}:
+	case <-ctx.Done():
+		return "", false
+	case <-h.st.done:
+		return "", false
+	}
+	select {
+	case i := <-reply:
+		if i < 0 || i >= len(p.Options) {
+			return "", false
+		}
+		return p.Options[i].ID, true
+	case <-ctx.Done():
+		return "", false
+	case <-h.st.done:
+		return "", false
+	}
 }
 
 // agents are the agents hang knows that are installed.
@@ -229,7 +255,9 @@ func (m *Model) agentMsg(msg tea.Msg) tea.Cmd {
 	case agentEventMsg:
 		st = msg.st
 		if st == m.agent {
-			m.agentEvent(st, msg.e)
+			if cmd := m.agentEvent(st, msg.e); cmd != nil {
+				return tea.Batch(cmd, st.listen())
+			}
 		}
 	case agentRead:
 		st = msg.st
@@ -238,6 +266,13 @@ func (m *Model) agentMsg(msg tea.Msg) tea.Cmd {
 	case agentWrite:
 		st = msg.st
 		msg.reply <- agentReply{err: m.agentWriteFile(msg.path, msg.text)}
+	case agentPermission:
+		st = msg.st
+		if st != m.agent {
+			msg.reply <- -1
+			return nil
+		}
+		m.agentAsk(st, msg.p, msg.reply)
 	}
 	if st != m.agent {
 		return nil // a stopped agent's last words
@@ -246,7 +281,7 @@ func (m *Model) agentMsg(msg tea.Msg) tea.Cmd {
 }
 
 // agentEvent writes an event into the transcript.
-func (m *Model) agentEvent(st *agentState, e agent.Event) {
+func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 	switch e := e.(type) {
 	case agent.Text:
 		kind := "agent"
@@ -284,6 +319,11 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) {
 				mark = "✗"
 			}
 			m.agentAppend(st, "\n"+mark+" "+e.Title, "tool")
+			// Agents mostly change files themselves: the buffers catch
+			// up now rather than at the next look at the disk.
+			if e.Kind != "read" && e.Kind != "search" && e.Kind != "think" && e.Kind != "fetch" {
+				return m.checkDisk()
+			}
 		}
 	case agent.Plan:
 		var sb strings.Builder
@@ -300,6 +340,14 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) {
 		}
 		m.agentAppend(st, sb.String(), "plan")
 	case agent.Done:
+		// What the turn asked and was not answered is moot.
+		m.dropQuestions(func(q question) bool {
+			if q.agent == st {
+				q.reply <- -1
+				return true
+			}
+			return false
+		})
 		end := ""
 		switch {
 		case e.Err != nil:
@@ -316,6 +364,7 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) {
 		}
 		m.agentAppend(st, end+"\n\n", "")
 	}
+	return nil
 }
 
 // agentAppend adds s to the transcript, before what is being typed.
@@ -389,6 +438,7 @@ func (m *Model) agentWriteFile(path, s string) error {
 	}
 	if b := m.bufferOf(path); b != nil {
 		b.saved = b.ed.Revision()
+		b.stamp = stampOf(path)
 	}
 	return nil
 }
@@ -475,6 +525,13 @@ func (m *Model) stopAgent(report bool) {
 	}
 	m.agent = nil
 	close(st.done)
+	m.dropQuestions(func(q question) bool {
+		if q.agent == st {
+			q.reply <- -1
+			return true
+		}
+		return false
+	})
 	if st.sess != nil {
 		st.sess.Close()
 	}
@@ -484,11 +541,135 @@ func (m *Model) stopAgent(report bool) {
 	}
 }
 
-// DefaultAgents are the agents hang knows, used when installed: Claude
-// Code through its ACP adapter (npm install -g
-// @agentclientprotocol/claude-agent-acp), signed in as Claude Code is.
+// DefaultAgents are the agents hang knows, used when installed, in
+// this order: :agent starts the first one installed.
 func DefaultAgents() []agent.Config {
 	return []agent.Config{
+		// npm install -g @agentclientprotocol/claude-agent-acp
 		{Name: "claude", Command: []string{"claude-agent-acp"}},
+		// npm install -g @agentclientprotocol/codex-acp
+		{Name: "codex", Command: []string{"codex-acp"}},
+		// GitHub Copilot's CLI, through gh
+		{Name: "copilot", Command: []string{"gh", "copilot", "--acp"}},
+		{Name: "opencode", Command: []string{"opencode", "acp"}},
 	}
+}
+
+// agentAsk asks the user to answer the agent's permission request, with
+// the changes it would make previewed beside the options.
+func (m *Model) agentAsk(st *agentState, p agent.Permission, reply chan int) {
+	names := make([]string, len(p.Options))
+	for i, o := range p.Options {
+		names[i] = o.Name
+	}
+	answered := make(chan int, 1)
+	m.agentAppend(st, "\n? "+p.Tool+": waiting for your answer", "tool")
+	m.question(question{title: st.sess.Agent + " asks: " + p.Tool, actions: names, reply: answered, agent: st, perm: &p})
+	go func() {
+		i := <-answered
+		reply <- i
+		select {
+		case st.msgs <- agentAnswered{st, p, i}:
+		case <-st.done:
+		}
+	}()
+}
+
+// agentAnswered notes the user's answer in the transcript.
+type agentAnswered struct {
+	st *agentState
+	p  agent.Permission
+	i  int
+}
+
+func (m *Model) agentAnsweredMsg(msg agentAnswered) {
+	answer := "no answer"
+	if msg.i >= 0 && msg.i < len(msg.p.Options) {
+		answer = msg.p.Options[msg.i].Name
+	}
+	m.agentAppend(msg.st, "\n→ "+answer, "tool")
+}
+
+// permissionPreview shows what an agent asks to do: the changes to files
+// as a diff, else the tool's input.
+func permissionPreview(p *agent.Permission) *preview {
+	var lines []string
+	for _, d := range p.Diffs {
+		if len(p.Diffs) > 1 || d.NewFile {
+			note := ""
+			if d.NewFile {
+				note = " (new file)"
+			}
+			lines = append(lines, "@@ "+displayPath(d.Path)+note)
+		}
+		lines = append(lines, diffLines(d.Old, d.New)...)
+	}
+	if len(lines) == 0 {
+		input := p.Input
+		var v any
+		if json.Unmarshal([]byte(input), &v) == nil {
+			if b, err := json.MarshalIndent(v, "", "  "); err == nil {
+				input = string(b)
+			}
+		}
+		for _, s := range []string{p.Text, input} {
+			if s != "" {
+				lines = append(lines, strings.Split(strings.ReplaceAll(s, "\t", "    "), "\n")...)
+			}
+		}
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	title := p.Tool
+	if len(p.Diffs) == 1 {
+		title = displayPath(p.Diffs[0].Path) + " (changes)"
+	}
+	return &preview{title: title, lines: lines, line: -1, diff: len(p.Diffs) > 0}
+}
+
+// diffLines is a unified diff of before and after, with two lines of
+// context around changes, as "+", "-" and " " lines.
+func diffLines(before, after string) []string {
+	a, b := diff.SplitLines(before), diff.SplitLines(after)
+	// The empty "line" after a final newline is not shown.
+	if len(a) > 0 && a[len(a)-1] == "" {
+		a = a[:len(a)-1]
+	}
+	if len(b) > 0 && b[len(b)-1] == "" {
+		b = b[:len(b)-1]
+	}
+	const context = 2
+	var out []string
+	line := func(prefix, s string) {
+		out = append(out, prefix+strings.ReplaceAll(strings.TrimSuffix(s, "\n"), "\t", "    "))
+	}
+	hunks := diff.CompareLines(a, b)
+	shown := 0 // lines of a shown so far
+	for i, h := range hunks {
+		from := max(h.Before.Start-context, shown)
+		if i > 0 && from > shown {
+			out = append(out, "@@")
+		} else if i == 0 && from > 0 {
+			out = append(out, fmt.Sprintf("@@ line %d", h.After.Start-(h.Before.Start-from)+1))
+		}
+		for l := from; l < h.Before.Start; l++ {
+			line(" ", a[l])
+		}
+		for l := h.Before.Start; l < h.Before.End; l++ {
+			line("-", a[l])
+		}
+		for l := h.After.Start; l < h.After.End; l++ {
+			line("+", b[l])
+		}
+		to := min(h.Before.End+context, len(a))
+		if i+1 < len(hunks) {
+			to = min(to, hunks[i+1].Before.Start)
+		}
+		for l := h.Before.End; l < to; l++ {
+			line(" ", a[l])
+		}
+		shown = to
+	}
+	return out
 }

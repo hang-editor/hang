@@ -8,6 +8,7 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -50,9 +51,32 @@ type Host interface {
 	// WriteFile replaces a file's text, or refuses with an error saying
 	// why (such as the user rejecting the change).
 	WriteFile(ctx context.Context, path, text string) error
-	// Permission asks the user to choose one of options for a tool call;
+	// Permission asks the user to choose one of a request's options;
 	// false means the user declined to choose.
-	Permission(ctx context.Context, tool string, options []Option) (id string, ok bool)
+	Permission(ctx context.Context, p Permission) (id string, ok bool)
+}
+
+// Permission is what an agent asks to do: a tool call, with the changes
+// it would make to files and what it would run, so the user can decide.
+type Permission struct {
+	// Tool is the tool call's title, as "Edit main.go".
+	Tool string
+	// Kind is read, edit, delete, move, search, execute, think, fetch or
+	// other.
+	Kind    string
+	Options []Option
+	// Diffs are the file changes the call would make.
+	Diffs []Diff
+	// Input is the tool's input as the agent gives it (JSON), such as a
+	// command to run; Text is what else it says about the call.
+	Input, Text string
+}
+
+// Diff is a change to a file: its text before (empty for a new file)
+// and after.
+type Diff struct {
+	Path, Old, New string
+	NewFile        bool
 }
 
 // Option is a choice in a permission request.
@@ -157,6 +181,10 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 	sess, err := s.conn.NewSession(ctx, acp.NewSessionRequest{Cwd: dir, McpServers: []acp.McpServer{}})
 	if err != nil {
 		s.Close()
+		var re *acp.RequestError
+		if errors.As(err, &re) && re.Code == authRequired {
+			return nil, fmt.Errorf("%s wants you to sign in first%s, then :agent again", cfg.Name, signIns(init.AuthMethods))
+		}
 		return nil, s.failed("opening a session", err)
 	}
 	s.id = sess.SessionId
@@ -238,6 +266,59 @@ func (s *Session) Close() {
 type client struct {
 	s    *Session
 	host Host
+	// calls are what the tool calls' updates said, by id: permission
+	// requests may leave out what an earlier update told.
+	mu    sync.Mutex
+	calls map[acp.ToolCallId]*Permission
+}
+
+// call is what is known about a tool call.
+func (c *client) call(id acp.ToolCallId) *Permission {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.calls == nil {
+		c.calls = map[acp.ToolCallId]*Permission{}
+	}
+	p := c.calls[id]
+	if p == nil {
+		p = &Permission{}
+		c.calls[id] = p
+	}
+	return p
+}
+
+// learn adds what a tool call's update says to what is known of it.
+func (c *client) learn(id acp.ToolCallId, title, kind string, content []acp.ToolCallContent, raw json.RawMessage) Permission {
+	p := c.call(id)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if title != "" {
+		p.Tool = title
+	}
+	if kind != "" {
+		p.Kind = kind
+	}
+	if len(raw) > 0 && string(raw) != "null" {
+		p.Input = string(raw)
+	}
+	if content != nil {
+		p.Diffs, p.Text = nil, ""
+		var texts []string
+		for _, tc := range content {
+			switch {
+			case tc.Diff != nil:
+				d := Diff{Path: tc.Diff.Path, New: tc.Diff.NewText, NewFile: tc.Diff.OldText == nil}
+				if tc.Diff.OldText != nil {
+					d.Old = *tc.Diff.OldText
+				}
+				p.Diffs = append(p.Diffs, d)
+			case tc.Content != nil && tc.Content.Content.Text != nil:
+				texts = append(texts, tc.Content.Content.Text.Text)
+			}
+		}
+		p.Text = strings.Join(texts, "\n")
+	}
+	return *p
 }
 
 func (c *client) ReadTextFile(ctx context.Context, p acp.ReadTextFileRequest) (acp.ReadTextFileResponse, error) {
@@ -257,15 +338,19 @@ func (c *client) WriteTextFile(ctx context.Context, p acp.WriteTextFileRequest) 
 }
 
 func (c *client) RequestPermission(ctx context.Context, p acp.RequestPermissionRequest) (acp.RequestPermissionResponse, error) {
-	var opts []Option
+	t := p.ToolCall
+	title, _ := t.Title.Value()
+	kind, _ := t.Kind.Value()
+	content, _ := t.Content.Value()
+	raw, _ := t.RawInput.Value()
+	req := c.learn(t.ToolCallId, title, string(kind), content, raw)
+	if req.Tool == "" {
+		req.Tool = string(t.ToolCallId)
+	}
 	for _, o := range p.Options {
-		opts = append(opts, Option{ID: string(o.OptionId), Name: o.Name, Kind: string(o.Kind)})
+		req.Options = append(req.Options, Option{ID: string(o.OptionId), Name: o.Name, Kind: string(o.Kind)})
 	}
-	title := string(p.ToolCall.ToolCallId)
-	if t, ok := p.ToolCall.Title.Value(); ok && t != "" {
-		title = t
-	}
-	id, ok := c.host.Permission(ctx, title, opts)
+	id, ok := c.host.Permission(ctx, req)
 	if !ok {
 		return acp.RequestPermissionResponse{Outcome: acp.NewRequestPermissionOutcomeCancelled()}, nil
 	}
@@ -285,9 +370,15 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 		}
 	case u.ToolCall != nil:
 		t := u.ToolCall
+		c.learn(t.ToolCallId, t.Title, string(t.Kind), t.Content, t.RawInput)
 		c.s.events <- ToolCall{ID: string(t.ToolCallId), Title: t.Title, Kind: string(t.Kind), Status: string(t.Status), Paths: paths(t.Locations)}
 	case u.ToolCallUpdate != nil:
 		t := u.ToolCallUpdate
+		title, _ := t.Title.Value()
+		kind, _ := t.Kind.Value()
+		content, _ := t.Content.Value()
+		raw, _ := t.RawInput.Value()
+		c.learn(t.ToolCallId, title, string(kind), content, raw)
 		e := ToolCall{ID: string(t.ToolCallId)}
 		if v, ok := t.Title.Value(); ok {
 			e.Title = v
@@ -367,3 +458,31 @@ func (t *tail) String() string {
 }
 
 var _ io.Writer = (*tail)(nil)
+
+// authRequired is the error code of an agent that wants a sign-in.
+const authRequired = -32000
+
+// signIns says how an agent signs in, from what it offered.
+func signIns(methods []acp.AuthMethod) string {
+	var ways []string
+	for _, m := range methods {
+		var name string
+		var desc *string
+		switch {
+		case m.Agent != nil:
+			name, desc = m.Agent.Name, m.Agent.Description
+		case m.Terminal != nil:
+			name, desc = m.Terminal.Name, m.Terminal.Description
+		default:
+			continue
+		}
+		if desc != nil && *desc != "" {
+			name += " (" + *desc + ")"
+		}
+		ways = append(ways, name)
+	}
+	if len(ways) == 0 {
+		return " with its own program"
+	}
+	return ": " + strings.Join(ways, "; ")
+}

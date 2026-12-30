@@ -49,10 +49,28 @@ type fake struct {
 }
 
 func (f *fake) Initialize(ctx context.Context, p acp.InitializeRequest) (acp.InitializeResponse, error) {
-	return acp.InitializeResponse{ProtocolVersion: acp.ProtocolVersionNumber, AgentInfo: &acp.Implementation{Name: "fake-agent", Version: "1.0"}}, nil
+	r := acp.InitializeResponse{ProtocolVersion: acp.ProtocolVersionNumber, AgentInfo: &acp.Implementation{Name: "fake-agent", Version: "1.0"}}
+	if os.Getenv(signedOut) != "" {
+		desc := "run fake login"
+		r.AuthMethods = []acp.AuthMethod{{Agent: &acp.AuthMethodAgent{Id: "login", Name: "Log in", Description: &desc}}}
+	}
+	return r, nil
+}
+
+// signedOut, set, makes the fake want a sign-in before a session.
+const signedOut = "HANG_FAKE_AGENT_SIGNED_OUT"
+
+// SignedOut is Config for a fake that wants a sign-in first.
+func SignedOut() agent.Config {
+	c := Config()
+	c.Env = append(c.Env, signedOut+"=1")
+	return c
 }
 
 func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+	if os.Getenv(signedOut) != "" {
+		return acp.NewSessionResponse{}, acp.NewAuthRequired(nil)
+	}
 	return acp.NewSessionResponse{SessionId: "s1"}, nil
 }
 
@@ -70,6 +88,16 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 	f.n++
 	tool := acp.ToolCallId(fmt.Sprintf("t%d", f.n))
 	switch {
+	case len(fields) >= 3 && fields[0] == "edit":
+		// An edit made by the agent itself, as real agents mostly do.
+		path := fields[1]
+		say(acp.StartEditToolCall(tool, "Edit "+path, path, nil))
+		if err := os.WriteFile(path, []byte(strings.Join(fields[2:], " ")+"\n"), 0o644); err != nil {
+			say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusFailed)))
+			break
+		}
+		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted)))
+		say(acp.UpdateAgentMessageText("edited " + path))
 	case len(fields) >= 2 && fields[0] == "read":
 		say(acp.StartReadToolCall(tool, "Read "+fields[1], fields[1]))
 		r, err := f.conn.ReadTextFile(ctx, acp.ReadTextFileRequest{SessionId: p.SessionId, Path: fields[1]})
@@ -83,7 +111,8 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateAgentMessageText("first line: " + first))
 	case len(fields) >= 3 && fields[0] == "write":
 		path, content := fields[1], strings.Join(fields[2:], " ")+"\n"
-		say(acp.StartEditToolCall(tool, "Write "+path, path, content))
+		say(acp.StartEditToolCall(tool, "Write "+path, path, content,
+			acp.WithStartContent([]acp.ToolCallContent{acp.ToolDiffContent(path, content)})))
 		perm, err := f.conn.RequestPermission(ctx, acp.RequestPermissionRequest{
 			SessionId: p.SessionId,
 			ToolCall:  acp.ToolCallUpdate{ToolCallId: tool, Title: acp.PatchSet("Write " + path)},

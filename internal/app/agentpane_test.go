@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -62,9 +63,43 @@ func TestAgentPane(t *testing.T) {
 	d.press("esc")
 	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
 
-	// Permissions cannot be given yet: the agent hears no choice.
+	// A permission request asks in a picker, previewing the change.
 	d.press(": " + keysOfText("agent write "+path+" from agent") + " enter")
+	d.until("the question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	if !strings.Contains(m.message, "asks: Write "+path) || !strings.Contains(pane(), "? Write "+path) {
+		t.Errorf("question %q:\n%s", m.message, pane())
+	}
+	it, _ := m.picker.Selected()
+	p := m.previewOf(it.Value)
+	if p == nil || !p.diff || strings.Join(p.lines, "\n") != "@@ "+displayPath(path)+" (new file)\n+from agent" {
+		t.Errorf("preview %+v", p)
+	}
+	d.press("enter") // Allow
+	d.until("the write", func() bool { return strings.Contains(pane(), "wrote "+path) })
+	if got := source.ed.Text().String(); got != "from agent\n" || source.ed.Modified(source.saved) {
+		t.Errorf("buffer %q, modified %v", got, source.ed.Modified(source.saved))
+	}
+	if data, _ := os.ReadFile(path); string(data) != "from agent\n" {
+		t.Errorf("file %q", data)
+	}
+	if !strings.Contains(pane(), "→ Allow") {
+		t.Errorf("answer:\n%s", pane())
+	}
+	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+
+	// esc answers nothing: the agent hears no choice.
+	d.press(": " + keysOfText("agent write "+path+" again") + " enter")
+	d.until("the question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	d.press("esc")
 	d.until("the refusal", func() bool { return strings.Contains(pane(), "not allowed") })
+	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+	if !strings.Contains(pane(), "→ no answer") || source.ed.Text().String() != "from agent\n" {
+		t.Errorf("after esc %q:\n%s", source.ed.Text().String(), pane())
+	}
+
+	// What the agent changes itself shows when its tool call ends.
+	d.press(": " + keysOfText("agent edit "+path+" edited on disk") + " enter")
+	d.until("the reload", func() bool { return source.ed.Text().String() == "edited on disk\n" })
 	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
 
 	// :agent-cancel stops a prompt.
@@ -85,5 +120,24 @@ func TestAgentNoneInstalled(t *testing.T) {
 	cmdline(m, "agent hi")
 	if m.agent != nil || !strings.Contains(m.message, "no agent is installed") {
 		t.Errorf("message %q", m.message)
+	}
+}
+
+func TestDiffLines(t *testing.T) {
+	before := "1\n2\n3\n4\n5\n6\n7\n8\n9\n"
+	after := "1\n2\nthree\n4\n5\n6\n7\n8\nnine\n"
+	got := strings.Join(diffLines(before, after), "|")
+	want := " 1| 2|-3|+three| 4| 5|@@| 7| 8|-9|+nine"
+	if got != want {
+		t.Errorf("got  %s\nwant %s", got, want)
+	}
+	if got := strings.Join(diffLines("", "a\n"), "|"); got != "+a" {
+		t.Errorf("new file %q", got)
+	}
+}
+
+func TestDiffLinesFarDown(t *testing.T) {
+	if got := strings.Join(diffLines("1\n2\n3\n4\n5\n", "1\n2\n3\n4\nfive\n"), "|"); got != "@@ line 3| 3| 4|-5|+five" {
+		t.Errorf("got %q", got)
 	}
 }

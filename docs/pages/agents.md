@@ -8,12 +8,18 @@ description: "Working with a coding agent in hang's agent pane, and letting agen
 ## An agent in hang
 
 hang runs coding agents that speak the Agent Client Protocol (ACP) in
-a pane of their own. Claude Code is built in: install its ACP adapter
-and sign in as you do for Claude Code.
+a pane of their own. It knows these, and starts the first one
+installed:
 
-```sh
-npm install -g @agentclientprotocol/claude-agent-acp
-```
+| Agent | Command | To install |
+|---|---|---|
+| Claude Code | `claude-agent-acp` | `npm install -g @agentclientprotocol/claude-agent-acp` |
+| Codex | `codex-acp` | `npm install -g @agentclientprotocol/codex-acp` |
+| GitHub Copilot | `gh copilot --acp` | GitHub's CLI with Copilot |
+| OpenCode | `opencode acp` | OpenCode |
+
+Sign in as you do for the agent itself; when it wants a sign-in first,
+hang says which ways it offers.
 
 `:agent` opens the agent's pane below the window, starting the agent
 in hang's working folder. `:agent fix the failing test` sends a prompt
@@ -23,9 +29,13 @@ thoughts after `∴`, its plan, and its tool calls: `⚙` when one starts,
 `✓` or `✗` when it ends. One prompt runs at a time; `:agent-cancel`
 stops it, and `:agent-stop` stops the agent, keeping the pane.
 
-The agent works in your files itself and hang reloads what changes on
-disk. When it asks for permission to run a tool or edit a file, hang
-does not yet let you answer: it declines.
+The agent mostly works in your files itself: when one of its tool calls
+ends, hang reloads the files that changed, unless you changed them too.
+When it asks for permission, to edit a file or run a command, hang asks
+you in a picker of its options, such as allow once, always or reject,
+with the change beside it as a diff (or the command it would run);
+`esc` answers nothing, which the agent takes as no. Which tools need
+asking is the agent's own setting.
 
 `hang config health` lists the agents hang knows and whether they are
 installed.
