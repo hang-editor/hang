@@ -222,10 +222,6 @@ func (m *Model) askFill(c editor.CallPlugin, f config.Fill) {
 	ed.AwaitOr(func(key string) { again(ed, key) }, func() {})
 }
 
-// builtinWait is how long a built-in command written in Zirric may take
-// before it goes on in the background, as a plugin does after PluginWait.
-const builtinWait = time.Second
-
 // replayWait is how long a macro's replay waits for a command of the
 // config before it goes on without the result, which comes later.
 const replayWait = 2 * time.Second
@@ -275,9 +271,10 @@ func (m *Model) callHost(name string, c editor.Ctx, answer any, filled map[int]s
 		wait = max(wait, replayWait)
 	}
 	if m.host != nil && m.host.Builtin(name) != nil {
-		// hang's own commands are meant to finish at once, even on a
-		// long selection, so the next key sees their change.
-		wait = max(wait, builtinWait)
+		// hang's own commands finish before the next key, as the ones
+		// written in Go do: on a selection of megabytes that takes a
+		// while, but the next key sees their change.
+		return m.applyPlugin(<-ch)
 	}
 	select {
 	case r := <-ch:
