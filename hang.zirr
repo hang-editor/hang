@@ -709,3 +709,34 @@ attr Command {
 attr RunEffects {
 	run: fn(Context, Any) -> [Effect]
 }
+
+// The attributes below mark a field of a command of your own that hang
+// fills in when the command runs, rather than the config or : line:
+//
+//	@hang.Command("surround")
+//	@hang.RunEffects(...)
+//	data Surround {
+//		@hang.NextKey()
+//		pair: String
+//	}
+//
+// hang.Key(hang.normal, "m s", Surround("")) then waits for the pair's
+// key. A filled field is left out of the command's : arguments.
+
+// The count typed with the keys, an Int, 1 for none (as ctx.count).
+attr Count {}
+
+// The register chosen with ", a String, "" for none.
+attr Register {}
+
+// The text of the primary selection.
+attr Selection {}
+
+// The text of the next key pressed; esc or a key that types nothing
+// cancels the command.
+attr NextKey {}
+
+// A line typed in the status line after label; esc cancels the command.
+attr Prompt {
+	label: String
+}

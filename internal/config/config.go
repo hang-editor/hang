@@ -106,6 +106,8 @@ type Plugin struct {
 	// self, when set, is passed after the context: the command value a
 	// @hang.RunEffects function carries out.
 	self rt.RuntimeValue
+	// Fills are self's fields hang fills in.
+	Fills []Fill
 }
 
 // Config is what `configure` returned.

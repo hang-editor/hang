@@ -24,6 +24,9 @@ type Snapshot struct {
 	// Answer is passed as the second argument when set: a Spawn's
 	// *Output, a Request's *Response or a ClientCommand's Arguments.
 	Answer any
+	// Filled are what hang asked for the command's NextKey and Prompt
+	// fields, by field.
+	Filled map[int]string
 }
 
 // Arguments are a server command's arguments, decoded from JSON.
@@ -246,7 +249,7 @@ func (h *Host) call(p *Plugin, s Snapshot) ([]Effect, error) {
 	}
 	args := []rt.RuntimeValue{ctx}
 	if p.self != nil {
-		args = append(args, p.self)
+		args = append(args, filled(p, s))
 	}
 	if s.Answer != nil {
 		var out rt.RuntimeValue
@@ -496,4 +499,29 @@ func convertEffects(m *vm.VM, v rt.RuntimeValue) ([]Effect, error) {
 		}
 	}
 	return out, nil
+}
+
+// filled is the command value p carries out, with the fields hang fills
+// in filled from s.
+func filled(p *Plugin, s Snapshot) rt.RuntimeValue {
+	dv, ok := p.self.(*rt.DataValue)
+	if !ok || len(p.Fills) == 0 {
+		return p.self
+	}
+	cp := *dv
+	cp.Values = append([]rt.RuntimeValue(nil), dv.Values...)
+	for _, f := range p.Fills {
+		switch f.Kind {
+		case "Count":
+			cp.Values[f.Field] = rt.Int(s.Count)
+		case "Register":
+			cp.Values[f.Field] = rt.String(s.Register)
+		case "Selection":
+			r := s.Selection.PrimaryRange()
+			cp.Values[f.Field] = rt.String(s.Text.Slice(r.From(), r.To()))
+		default:
+			cp.Values[f.Field] = rt.String(s.Filled[f.Field])
+		}
+	}
+	return &cp
 }

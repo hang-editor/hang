@@ -72,6 +72,55 @@ fn configure(config: hang.Config) -> hang.Config {
 `:surround < >` surrounds with angle brackets. A command named as one
 hang has is an error.
 
+### Fields hang fills in
+
+An attribute on a field has hang fill it in when the command runs, so
+neither the binding nor `:` gives it:
+
+| Attribute | The field gets |
+|---|---|
+| `@hang.NextKey()` | the text of the next key pressed |
+| `@hang.Prompt(label)` | a line typed in the status line after `label` |
+| `@hang.Count()` | the count typed with the keys, an `Int`, 1 for none |
+| `@hang.Register()` | the register chosen with `"`, `""` for none |
+| `@hang.Selection()` | the text of the primary selection |
+
+`esc` at the key or the line cancels the command. Surrounding with the
+pair of the next key:
+
+```zirric
+@hang.Command("surround-with")
+@hang.RunEffects(fn(ctx, cmd) {
+	hang.replaceEach(ctx, fn(s) {
+		const close = switch cmd.open {
+		case "(":
+			")"
+		case "[":
+			"]"
+		case _:
+			cmd.open
+		}
+		cmd.open + s + close
+	})
+})
+data SurroundWith {
+	@hang.NextKey()
+	open: String
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Commands([SurroundWith]),
+		hang.Key(hang.normal, "space z", SurroundWith("")),
+	])
+}
+```
+
+`space z (` surrounds the selections with parentheses, and so does
+`:surround-with` followed by `(`: a filled field is not one of the
+command's arguments, and the value given in the binding (`""`) is
+replaced.
+
 ## Staying out of the way
 
 Plugins have the same rights as you: they may read and write files and

@@ -191,7 +191,31 @@ func (m *Model) callPluginWith(c editor.CallPlugin, answer any) tea.Cmd {
 	if !ok || m.host == nil {
 		return nil
 	}
-	return m.callHost(p.Name, c.Ctx, answer, func(s config.Snapshot) <-chan config.Result { return m.host.Call(p, s) })
+	for _, f := range p.Fills {
+		if _, ok := c.Filled[f.Field]; f.Asks() && !ok {
+			m.askFill(c, f)
+			return nil
+		}
+	}
+	return m.callHost(p.Name, c.Ctx, answer, c.Filled, func(s config.Snapshot) <-chan config.Result { return m.host.Call(p, s) })
+}
+
+// askFill asks for a field of a command that hang fills in, the next
+// key or a line, then calls the command again with the answer.
+func (m *Model) askFill(c editor.CallPlugin, f config.Fill) {
+	again := func(e *editor.Editor, answer string) {
+		filled := map[int]string{f.Field: answer}
+		for k, v := range c.Filled {
+			filled[k] = v
+		}
+		e.Emit(editor.CallPlugin{Plugin: c.Plugin, Ctx: c.Ctx, Filled: filled})
+	}
+	ed := m.b.ed
+	if f.Kind == "Prompt" {
+		ed.OpenPrompt(f.Label, again)
+		return
+	}
+	ed.AwaitOr(func(key string) { again(ed, key) }, func() {})
 }
 
 // callPluginCommand runs a command of the config's own as typed after
@@ -200,19 +224,19 @@ func (m *Model) callPluginCommand(c *config.PluginCommand, args []string) tea.Cm
 	if m.host == nil {
 		return nil
 	}
-	return m.callHost(c.Name, editor.Ctx{Count: 1}, nil, func(s config.Snapshot) <-chan config.Result { return m.host.CallCommand(c, args, s) })
+	return m.callPluginWith(editor.CallPlugin{Plugin: c.With(args), Ctx: editor.Ctx{Count: 1}}, nil)
 }
 
 // callHost makes a call into the config's Zirric, named name, with the
 // buffer's state, and applies its answer, at once or when it comes.
-func (m *Model) callHost(name string, c editor.Ctx, answer any, call func(config.Snapshot) <-chan config.Result) tea.Cmd {
+func (m *Model) callHost(name string, c editor.Ctx, answer any, filled map[int]string, call func(config.Snapshot) <-chan config.Result) tea.Cmd {
 	if m.busy != "" {
 		m.fail(fmt.Sprintf("the plugin on %q is still running", m.busy))
 		return nil
 	}
 	snap := config.Snapshot{
 		Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name,
-		Count: c.Count, Register: c.Register, Path: m.b.path, Answer: answer,
+		Count: c.Count, Register: c.Register, Path: m.b.path, Answer: answer, Filled: filled,
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := call(snap)

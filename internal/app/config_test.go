@@ -814,3 +814,63 @@ func TestTypedQuotedPath(t *testing.T) {
 		t.Errorf("%q, %v, %q", got, err, m.message)
 	}
 }
+
+// hang fills in a command's marked fields: the count, the selection, the
+// next key and a line it asks for. : leaves them out of the arguments.
+func TestFilledCommandFields(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+@hang.Command("pair")
+@hang.RunEffects(fn(ctx, cmd) {
+	hang.replaceEach(ctx, fn(s) {
+		const n = if cmd.n == 3 { "3" } else { if cmd.n == 1 { "1" } else { "?" } }
+		const same = if cmd.sel == s { "=" } else { "!" }
+		cmd.key + s + cmd.key + cmd.label + n + same + cmd.extra
+	})
+})
+data Pair {
+	@hang.NextKey()
+	key: String
+	@hang.Prompt("Label: ")
+	label: String
+	@hang.Count()
+	n: Int
+	@hang.Selection()
+	sel: String
+	extra: String
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Commands([Pair]),
+		hang.Key(hang.normal, "space z", Pair("", "", 0, "", "")),
+	])
+}
+`), "one two")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	d.press("w 3 space z *")
+	if label, _, open := m.b.ed.Prompt(); !open || label != "Label: " {
+		t.Fatalf("no prompt: %q, %q, text %q", label, m.message, m.b.ed.Text().String())
+	}
+	d.press(keysOfText("L") + " enter")
+	if got := m.b.ed.Text().String(); got != "*one *L3=two" {
+		t.Fatalf("space z: %q, %q", got, m.message)
+	}
+	// Typed, the only argument is the field hang does not fill.
+	d.press("g g x : " + keysOfText("pair !") + " enter + " + keysOfText("M") + " enter")
+	if got := m.b.ed.Text().String(); got != "+*one *L3=two+M1=!" {
+		t.Errorf(":pair: %q, %q", got, m.message)
+	}
+	// esc instead of the key cancels the command.
+	before := m.b.ed.Text().String()
+	d.press("space z esc")
+	if got := m.b.ed.Text().String(); got != before || m.b.ed.PendingKeys() != nil {
+		t.Errorf("cancelled: %q", got)
+	}
+	d.press(": " + keysOfText("echo ok") + " enter")
+	if m.message != "ok" {
+		t.Errorf("keys after the cancel: %q", m.message)
+	}
+}

@@ -33,6 +33,8 @@ var CommandMode = &Action{Name: "command-mode", Help: "Enter command mode", Run:
 type CallPlugin struct {
 	Plugin any
 	Ctx    Ctx
+	// Filled are the answers asked for so far, by the field they fill.
+	Filled map[int]string
 }
 
 // PluginAction returns an action that asks the program to run plugin.

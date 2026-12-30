@@ -61,11 +61,68 @@ func commandOf(m *vm.VM, v rt.RuntimeValue) (string, []string, error) {
 // hang.Commands: a type marked with @hang.Command and @hang.RunEffects.
 type PluginCommand struct {
 	// Name is what : runs it by; Help the first line of the comment above
-	// its type; Fields its fields' names, the arguments in order.
+	// its type; Fields the names of the fields : fills, its arguments in
+	// order (those hang fills are left out).
 	Name, Help string
 	Fields     []string
+	fields     []int // their indexes
+	fills      []Fill
 	typ        *rt.DataType
 	run        rt.RuntimeValue
+}
+
+// Fill is a field of a command that hang fills in when the command runs,
+// marked with one of hang's field attributes.
+type Fill struct {
+	Field int
+	// Kind is the attribute: Count, Register, Selection, NextKey or
+	// Prompt; Label a Prompt's.
+	Kind, Label string
+}
+
+// Asks reports whether hang asks for the field: a key or a line.
+func (f Fill) Asks() bool { return f.Kind == "NextKey" || f.Kind == "Prompt" }
+
+var fillKinds = []string{"Count", "Register", "Selection", "NextKey", "Prompt"}
+
+// fillsOf lists the fields of dt that hang fills in.
+func fillsOf(m *vm.VM, dt *rt.DataType) ([]Fill, error) {
+	var out []Fill
+	for i := range dt.Fields() {
+		attrs := dt.FieldAttributesAt(i)
+		if len(attrs) == 0 {
+			continue
+		}
+		for _, k := range fillKinds {
+			v, err := attribute(m, attrs, k)
+			if err != nil {
+				return nil, err
+			}
+			if v != nil {
+				f := Fill{Field: i, Kind: k}
+				if k == "Prompt" {
+					f.Label = str(v.Lookup("label"))
+				}
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+// With is the command with args filling, in order, the fields : fills.
+func (c *PluginCommand) With(args []string) *Plugin {
+	values := make([]rt.RuntimeValue, len(c.typ.Fields()))
+	for i := range values {
+		values[i] = rt.String("")
+	}
+	for i, f := range c.fields {
+		if i < len(args) {
+			values[f] = rt.String(args[i])
+		}
+	}
+	return &Plugin{fn: c.run, Name: c.Name, self: rt.MakeDataValue(c.typ, values), Fills: c.fills}
 }
 
 // attribute is the payload of the attribute hang.<name> on attrs, or nil.
@@ -113,8 +170,17 @@ func pluginCommand(m *vm.VM, v rt.RuntimeValue) (*PluginCommand, error) {
 	if decl, ok := dt.Symbol.Decl.(*ast.DeclData); ok && decl.Docs != nil {
 		c.Help, _, _ = strings.Cut(strings.TrimSpace(decl.Docs.Content), "\n")
 	}
-	for _, f := range dt.Fields() {
-		c.Fields = append(c.Fields, f.Name)
+	if c.fills, err = fillsOf(m, dt); err != nil {
+		return nil, err
+	}
+	filled := map[int]bool{}
+	for _, f := range c.fills {
+		filled[f.Field] = true
+	}
+	for i, f := range dt.Fields() {
+		if !filled[i] {
+			c.Fields, c.fields = append(c.Fields, f.Name), append(c.fields, i)
+		}
 	}
 	return c, nil
 }
@@ -126,20 +192,13 @@ func runEffectsOf(m *vm.VM, v rt.RuntimeValue, name string) (*Plugin, error) {
 	if err != nil || impl == nil {
 		return nil, err
 	}
-	return &Plugin{fn: impl.Lookup("run"), Name: name, self: v}, nil
-}
-
-// CallCommand runs a command of the config's own with args filling its
-// fields in order ("" for those missing), on the host's goroutine as Call
-// does.
-func (h *Host) CallCommand(c *PluginCommand, args []string, s Snapshot) <-chan Result {
-	values := make([]rt.RuntimeValue, len(c.Fields))
-	for i := range values {
-		values[i] = rt.String("")
-		if i < len(args) {
-			values[i] = rt.String(args[i])
+	p := &Plugin{fn: impl.Lookup("run"), Name: name, self: v}
+	if dv, ok := v.(*rt.DataValue); ok {
+		if dt, ok := m.ResolveType(dv.TypeId).(*rt.DataType); ok {
+			if p.Fills, err = fillsOf(m, dt); err != nil {
+				return nil, err
+			}
 		}
 	}
-	p := &Plugin{fn: c.run, Name: c.Name, self: rt.MakeDataValue(c.typ, values)}
-	return h.Call(p, s)
+	return p, nil
 }
