@@ -169,7 +169,7 @@ func (m *Model) View() tea.View {
 	} else if sig := m.signatureLayer(cur); sig != nil {
 		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), sig).Render()
 	} else if m.hover != "" && cur != nil {
-		box := renderHover(m.hover, min(m.width-2, 80), max(m.height/2, 5))
+		box := renderHover(visibleControls(m.hover), min(m.width-2, 80), max(m.height/2, 5))
 		bw, bh := lipgloss.Width(box), lipgloss.Height(box)
 		x := max(min(cur.X, m.width-bw), 0)
 		y := cur.Y + 1 // below the cursor, or above when it does not fit
@@ -579,7 +579,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			if onCursorLine {
 				st = cursorLineStyle(st)
 			}
-			r.add(g, st, w)
+			r.add(visibleControls(g), st, w)
 		}
 		col += w
 		return true

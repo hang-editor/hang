@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/charmbracelet/x/ansi"
 	"os"
 	"path/filepath"
 	"strings"
@@ -214,12 +215,19 @@ var (
 
 // renderHover draws hover text as a box at most width wide and height
 // tall: code blocks lose their fences and get a color; other markdown is
-// shown as written.
+// shown as written. The caller makes control characters visible in text
+// from outside, before styling it.
 func renderHover(s string, width, height int) string {
 	lines := renderMarkdown(s, max(width-4, 10))
 	inner := max(width-4, 10)
 	body := lipgloss.NewStyle().Width(inner).Render(strings.Join(lines, "\n"))
 	rows := strings.Split(body, "\n")
+	// Wrapping at a hyphen keeps the spaces before it, past the width.
+	for i, r := range rows {
+		if lipgloss.Width(r) > inner {
+			rows[i] = ansi.Truncate(r, inner, "")
+		}
+	}
 	// Trailing blank rows waste space.
 	for len(rows) > 1 && strings.TrimSpace(rows[len(rows)-1]) == "" {
 		rows = rows[:len(rows)-1]

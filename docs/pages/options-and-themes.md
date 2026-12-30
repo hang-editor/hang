@@ -26,7 +26,7 @@ fn configure(config: hang.Config) -> hang.Config {
 | `mcp` | `true` | let agents read this hang through `hang mcp` (see [Agents](/agents)); off closes its socket |
 | `line-number` | `absolute` | `relative` numbers the lines by their distance from the cursor's, as a count before `j` or `k` takes it (folded lines left out); the cursor's line, insert mode and other windows keep their own numbers |
 | `indent-guides.render` | `false` | draw a faint `│` at each indent level in a line's leading whitespace (the theme's `indentGuide` colour); blank lines inside a block keep its guides |
-| `whitespace.render` | `none` | `all` shows spaces as `·`, tabs as `→`, line breaks as `⏎` and no-break spaces as `⍽` (the theme's `whitespace` colour) |
+| `whitespace.render` | `none` | `all` shows spaces as `·`, tabs as `→`, line breaks as `⏎` and no-break spaces as `⍽` (the theme's `whitespace` colour). Control characters are always shown as pictures, such as `␛` for escape, so a file can't control the terminal |
 | `bufferline` | `never` | list the open buffers on the top row: `always`, or `multiple` when more than one is open; a click shows one |
 | `statusline.left` | `mode`, `file-name`, `buffer-index`, `file-modification-indicator` | what the status line shows on its left; see [the status line](#the-status-line) |
 | `statusline.center` | none | what it shows in its middle |

@@ -94,14 +94,15 @@ func (m *Model) signatureLayer(cur *tea.Cursor) *lipgloss.Layer {
 		return nil
 	}
 	s := m.sig.sig
-	label := s.Label
-	if s.ParamTo > s.ParamFrom && s.ParamTo <= len(label) {
-		label = label[:s.ParamFrom] + styleSigParam.Render(label[s.ParamFrom:s.ParamTo]) + label[s.ParamTo:]
+	label := visibleControls(s.Label)
+	if s.ParamTo > s.ParamFrom && s.ParamTo <= len(s.Label) {
+		l := s.Label
+		label = visibleControls(l[:s.ParamFrom]) + styleSigParam.Render(visibleControls(l[s.ParamFrom:s.ParamTo])) + visibleControls(l[s.ParamTo:])
 	}
 	body := label
 	if doc := strings.TrimSpace(s.Doc); doc != "" {
 		first, _, _ := strings.Cut(doc, "\n\n")
-		body += "\n\n" + first
+		body += "\n\n" + visibleControls(first)
 	}
 	box := renderHover(body, min(m.width-2, 80), 8)
 	bw, bh := lipgloss.Width(box), lipgloss.Height(box)
