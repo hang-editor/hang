@@ -994,3 +994,20 @@ func TestMacroReplaysEffectsInOrder(t *testing.T) {
 		t.Errorf("replaying x :switch-case j g h: %q, %q", got, m.message)
 	}
 }
+
+// An error of a macro's key stays shown after the macro's later keys.
+func TestMacroKeepsItsError(t *testing.T) {
+	files := writeFiles(t, map[string]string{"a.txt": "ab\ncd\n"})
+	m, err := Open([]string{filepath.Join(files, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.press("Q / z z z enter j Q g g q")
+	if !m.isError || m.message == "" {
+		t.Errorf("after the macro: %q, error %v", m.message, m.isError)
+	}
+	if line := m.b.ed.Text().ByteToLine(m.b.ed.Selection().PrimaryRange().Head); line != 1 {
+		t.Errorf("the macro went on to line %d, want 1", line)
+	}
+}

@@ -35,6 +35,9 @@ type Model struct {
 	// replayed holds their commands until the key that replays is done.
 	replaying int
 	replayed  []tea.Cmd
+	// replayErr is the first error a replayed key gave, shown when the
+	// macro ends, as later keys clear the message.
+	replayErr string
 	hierarchyState
 	job *runJob // the shell command :run started last
 	// agent is the coding agent :agent started, if it runs; agentName
@@ -858,6 +861,12 @@ func (m *Model) key(k string) tea.Cmd {
 		cmd = tea.Batch(append(m.replayed, cmd)...)
 		m.replayed = nil
 	}
+	if m.replaying == 0 && m.replayErr != "" {
+		if !m.isError { // the macro's first error, unless one came last
+			m.message, m.isError = m.replayErr, true
+		}
+		m.replayErr = ""
+	}
 	return cmd
 }
 
@@ -867,6 +876,9 @@ func (m *Model) replayKey(k string) {
 	m.replaying++
 	defer func() { m.replaying-- }()
 	m.replayed = append(m.replayed, m.handleKey(k))
+	if m.isError && m.replayErr == "" {
+		m.replayErr = m.message
+	}
 }
 
 func (m *Model) handleKey(k string) tea.Cmd {
