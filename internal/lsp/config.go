@@ -307,6 +307,15 @@ func Defaults() []ServerConfig {
 			RootMarkers: []string{".git"}},
 		{Name: "ols", Command: []string{"ols"}, Files: map[string]string{".odin": "odin"},
 			RootMarkers: []string{"ols.json", ".git"}},
+		{Name: "svls", Command: []string{"svls"}, Files: map[string]string{".sv": "systemverilog", ".svh": "systemverilog"},
+			RootMarkers: []string{".svls.toml", ".git"}},
+		{Name: "vim-language-server", Command: []string{"vim-language-server", "--stdio"},
+			Files: map[string]string{".vim": "vim", ".vimrc": "vim", "vimrc": "vim"}, RootMarkers: []string{".git"}},
+		{Name: "graphql-lsp", Command: []string{"graphql-lsp", "server", "-m", "stream"},
+			Files:       map[string]string{".graphql": "graphql", ".gql": "graphql"},
+			RootMarkers: []string{".graphqlrc", ".graphqlrc.yml", "graphql.config.js", "package.json", ".git"}},
+		{Name: "nextflow-lsp", Command: []string{"nextflow-lsp"}, Files: map[string]string{".nf": "nextflow", "nextflow.config": "nextflow"},
+			RootMarkers: []string{"nextflow.config", ".git"}},
 		// GitHub Copilot, for every file but those that hold secrets; its
 		// suggestions join the completion menu (:copilot-sign-in).
 		{Name: "copilot", Command: []string{"copilot-language-server", "--stdio"},

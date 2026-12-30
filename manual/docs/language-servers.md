@@ -63,6 +63,10 @@ buffer's servers and starts any that were installed since.
 | `ada_language_server` | `ada_language_server` | `.adb`, `.ads` | `alire.toml`, `*.gpr`, `.git` |  |
 | `glsl_analyzer` | `glsl_analyzer` | `.comp`, `.frag`, `.geom`, `.glsl`, `.tesc`, `.tese`, `.vert` | `.git` |  |
 | `ols` | `ols` | `.odin` | `ols.json`, `.git` |  |
+| `svls` | `svls` | `.sv`, `.svh` | `.svls.toml`, `.git` |  |
+| `vim-language-server` | `vim-language-server --stdio` | `.vim`, `.vimrc`, `vimrc` | `.git` |  |
+| `graphql-lsp` | `graphql-lsp server -m stream` | `.gql`, `.graphql` | `.graphqlrc`, `.graphqlrc.yml`, `graphql.config.js`, `package.json`, `.git` |  |
+| `nextflow-lsp` | `nextflow-lsp` | `.nf`, `nextflow.config` | `nextflow.config`, `.git` |  |
 | `copilot` | `copilot-language-server --stdio` | every file but `.env`, `.envrc` | `.git` |  |
 
 <!-- end of built-in servers -->
