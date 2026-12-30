@@ -1987,3 +1987,29 @@ func TestSymbolTreeOpensAtTheCursor(t *testing.T) {
 		t.Errorf("selected %q", it.Label)
 	}
 }
+
+// A result told after the wait for it ended is a message of its own, not
+// added to the command's.
+func TestCommandResultAfterTheWait(t *testing.T) {
+	defer func(late time.Duration) { commandLate = late }(commandLate)
+	commandLate = 20 * time.Millisecond
+	dir := writeFiles(t, map[string]string{"a.fake": "func one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 12)
+	d.until("the document open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	c := m.b.docs[0].srv.client
+	d.run(m.executeCommand(c, hlsp.Command{Title: "run four", Command: "fake.run", Arguments: []json.RawMessage{json.RawMessage(`"four"`)}}))
+	d.until("the wait to end", func() bool { return len(m.lateRuns) == 0 && strings.HasPrefix(m.message, "run four finished in ") })
+	if strings.Contains(m.message, "Tests") {
+		t.Errorf("the result came within the wait: %q", m.message)
+	}
+	d.until("the result alone", func() bool { return strings.Contains(m.message, "Tests: 3 passed.") })
+	if strings.Contains(m.message, "finished") {
+		t.Errorf("message %q", m.message)
+	}
+}

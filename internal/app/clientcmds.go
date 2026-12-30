@@ -90,10 +90,10 @@ type commandRun struct {
 }
 
 // commandSaid keeps what a server tells the user while its commands run
-// as their result.
-func (m *Model) commandSaid(ev hlsp.Message) {
+// as their result, and reports whether a command took it.
+func (m *Model) commandSaid(ev hlsp.Message) bool {
 	if ev.Type > lsp.Info {
-		return
+		return false
 	}
 	said := func(r *commandRun) {
 		// The first line says it; the rest, as a test run's output, is
@@ -110,7 +110,7 @@ func (m *Model) commandSaid(ev hlsp.Message) {
 		}
 	}
 	if running {
-		return
+		return true
 	}
 	// A command that finished without a result takes what its server
 	// says shortly after, as zirric lsp's test summary: the newest one.
@@ -119,9 +119,10 @@ func (m *Model) commandSaid(ev hlsp.Message) {
 			m.lateRuns = slices.Delete(m.lateRuns, i, i+1)
 			said(r)
 			m.sayFinished(r)
-			return
+			return true
 		}
 	}
+	return false
 }
 
 // commandSettle is how long a command that reported no work yet may

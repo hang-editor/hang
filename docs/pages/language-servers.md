@@ -128,6 +128,10 @@ work ends; until then the status line shows its progress. A result the
 server tells just after, as `zirric lsp`'s test summary, is added to the
 line.
 
+Other things a server tells you, notices, warnings and errors, show in
+the message line as `server: what it said`; what it only logs goes to
+`:lsp-log`.
+
 When a server misbehaves, `:lsp-log` shows what the buffer's servers
 logged, their errors and whether they run, in a read-only buffer; run
 it again to bring it up to date.

@@ -107,3 +107,55 @@ func TestClickOnAFoldMarkerUnfolds(t *testing.T) {
 		t.Errorf("a click on the marker kept the fold; row %q", row)
 	}
 }
+
+// Without soft wrap, scrolling counts only the lines shown: going down
+// past many folds keeps the cursor on screen with the scroll margin, and
+// going back to the top shows the first line.
+func TestScrollPastFoldsWithoutWrap(t *testing.T) {
+	var body strings.Builder
+	for b := 1; b <= 20; b++ {
+		fmt.Fprintf(&body, "block %d\n", b)
+		for i := 1; i <= 5; i++ {
+			fmt.Fprintf(&body, "\tline %d.%d\n", b, i)
+		}
+	}
+	dir := writeFiles(t, map[string]string{"a.txt": body.String()})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 10)
+	cmdline(m, "set soft-wrap.enable false")
+	press(m, "z M")
+	if len(m.b.ed.Folds()) != 20 {
+		t.Fatalf("%d folds", len(m.b.ed.Folds()))
+	}
+	cursorRow := func() int {
+		for i, row := range strings.Split(frame(m), "\n") {
+			if strings.Contains(row, "█") {
+				return i
+			}
+		}
+		return -1
+	}
+	// Down a block at a time: each j goes to the next block's header.
+	for b := 2; b <= 20; b++ {
+		press(m, "j")
+		row := cursorRow()
+		if row < 0 {
+			t.Fatalf("block %d: cursor off screen:\n%s", b, frame(m))
+		}
+		if !strings.Contains(strings.Split(frame(m), "\n")[row], fmt.Sprintf("lock %d ", b)) {
+			t.Fatalf("block %d: cursor row %q", b, strings.Split(frame(m), "\n")[row])
+		}
+		// The margin of 3 rows below the cursor, while there are blocks
+		// below to show; 9 rows of text above the status line.
+		if below := min(20-b, 3); row > 8-below {
+			t.Fatalf("block %d: cursor on row %d, closer to the bottom than the margin:\n%s", b, row, frame(m))
+		}
+	}
+	press(m, "g g")
+	if m.win.top != 0 || cursorRow() != 0 {
+		t.Errorf("back at the top: top %d, cursor row %d", m.win.top, cursorRow())
+	}
+}
