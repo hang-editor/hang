@@ -134,7 +134,7 @@ Every edit is a `Change`: typing, plugins, formatting, LSP edits, agents. Undo, 
 
 Started without a file, the scratch buffer's window shows a start screen: hang's mark (`assets/terminal/hang-mark.txt`) and five first steps, centred over the empty rows when the window has room. It shows only while that empty, unchanged buffer is hang's only one and not in insert mode. Helix shows nothing there.
 
-Recent files (`space o`, `recent_file_picker`; Helix has none): the files hang remembers a cursor position for (`positions.json` in the state folder, the latest 1000), the most recently used first, those open now included, the one shown and those since deleted left out. Choosing one opens it where its cursor was left. It needs no history of its own: the positions already say when each file was last used.
+Recent files (`space o`, `recent_file_picker`; Helix has none): the files hang remembers a cursor position for (`positions.json` in the state folder, the latest 1000), the most recently used first, those open now included (used when a window last left them, or now while one shows them), the one shown and those since deleted left out. Choosing one opens it where its cursor was left. It needs no history of its own: the positions already say when each file was last used.
 
 ## 5. Modes, keys and movements
 

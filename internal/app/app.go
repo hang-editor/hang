@@ -227,6 +227,9 @@ type buffer struct {
 	// runs in the window panelFrom (the one focused when it was shown).
 	panelRuns []*config.Plugin
 	panelFrom *window
+	// leftAt is when a window last stopped showing the buffer, for the
+	// recent file picker.
+	leftAt time.Time
 	// announced is set once the open hooks have been told of the file.
 	announced bool
 	// encoding is how the file holds the text (encUTF8 and the others),
@@ -539,6 +542,7 @@ func (m *Model) showOnly(b *buffer) {
 	if w := m.win; b != w.b {
 		// As Helix's docs_access_history: each buffer once, the last left last.
 		w.accessed = append(slices.DeleteFunc(w.accessed, func(o *buffer) bool { return o == w.b }), w.b)
+		w.b.leftAt = time.Now()
 		if w.scrolls == nil {
 			w.scrolls = map[*buffer][2]int{}
 		}

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // space o lists the files used before, the latest first, without the one
@@ -51,6 +52,24 @@ func TestRecentFilePicker(t *testing.T) {
 	press(m, "space o")
 	if it, ok := m.picker.Selected(); !ok || it.Label != "b.txt" {
 		t.Errorf("after opening a.txt, b.txt is the most recent: %v", it)
+	}
+	press(m, "esc")
+
+	// Files open now come in the order they were left.
+	c := write("c.txt", "c\n")
+	m, _ = Open([]string{c}, Options{StateDir: t.TempDir()})
+	sized(m, 80, 20)
+	for _, f := range []string{a, b, c} {
+		press(m, ": "+keysOfText("open "+f)+" enter")
+		time.Sleep(2 * time.Millisecond)
+	}
+	press(m, "space o")
+	if got := strings.Join(m.picker.Matches(), " "); got != "b.txt a.txt" {
+		t.Errorf("open files, at c.txt: %q", got)
+	}
+	press(m, "esc : "+keysOfText("open "+a)+" enter space o")
+	if got := strings.Join(m.picker.Matches(), " "); got != "c.txt b.txt" {
+		t.Errorf("open files, back at a.txt: %q", got)
 	}
 	press(m, "esc")
 

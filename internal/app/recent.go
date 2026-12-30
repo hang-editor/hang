@@ -22,14 +22,26 @@ type recentItem struct {
 // recentFilePicker lists the files hang remembers a cursor position for
 // (positions.go), the most recently used first, the files open now
 // included and the one shown left out; files that are gone are skipped.
+// An open file was used when a window last left it, or now while one
+// shows it.
 func (m *Model) recentFilePicker() {
 	if m.positionsFile() == "" {
 		m.fail("hang remembers no files here: it has no state folder")
 		return
 	}
+	shown := map[*buffer]bool{}
+	for _, w := range m.windows() {
+		shown[w.b] = true
+	}
 	for _, b := range m.bufs {
-		if b != m.b {
-			m.rememberPosition(b)
+		if b == m.b || b.path == "" || !shown[b] && b.leftAt.IsZero() {
+			continue
+		}
+		m.rememberPosition(b)
+		if abs, err := filepath.Abs(b.path); err == nil && !shown[b] {
+			p := m.positions[abs]
+			p.Used = b.leftAt
+			m.positions[abs] = p
 		}
 	}
 	all := loadPositions(m.positionsFile())
