@@ -14,6 +14,25 @@ type option struct {
 	set func(m *Model, v string) error
 	// isBool lets :toggle flip it.
 	isBool bool
+	// values are what it takes, for completion, when they are few.
+	values []string
+}
+
+// choiceOption is an option taking one of a few words.
+func choiceOption(p func(*Model) *string, values ...string) option {
+	return option{
+		get: func(m *Model) string { return *p(m) },
+		set: func(m *Model, v string) error {
+			for _, w := range values {
+				if v == w {
+					*p(m) = v
+					return nil
+				}
+			}
+			return fmt.Errorf("takes %s", strings.Join(values, " or "))
+		},
+		values: values,
+	}
 }
 
 func boolOption(p func(*Model) *bool, changed func(*Model)) option {
@@ -54,6 +73,7 @@ var options = map[string]option{
 	"cursor-blink":     boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
 	"mouse":            boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
 	"inline-blame":     boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
+	"line-number":      choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
 	"auto-pairs":       boolOption(func(m *Model) *bool { return &m.shared.AutoPairs }, nil),
 	"lsp.display-inlay-hints": boolOption(func(m *Model) *bool { return &m.inlayHints }, func(m *Model) {
 		for _, b := range m.bufs {

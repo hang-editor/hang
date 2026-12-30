@@ -398,6 +398,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			gw: gw, textWidth: textWidth, wrap: wrap, marks: marks, labels: labels,
 			rulers: rulers, lastRuler: lastRuler,
 			from: skip, until: skip + height - len(lines),
+			relative: m.lineNumber == "relative" && win == m.win && !win.b.ed.Mode().Insert,
 		})
 		if cy >= skip && cx >= 0 {
 			if y := len(lines) + cy - skip; y < height {
@@ -427,6 +428,8 @@ type lineContext struct {
 	lastRuler            int
 	marks                map[int]diff.Kind
 	labels               map[int]string
+	// relative numbers lines by their distance from the primary cursor's.
+	relative bool
 	// from and until are the rows of the line the window shows: rows
 	// before from are left empty, and drawing stops at until (0: all).
 	from, until int
@@ -460,7 +463,11 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			r.add(" ", gs, 1)
 		}
 	}
-	r.add(fmt.Sprintf("%*d", numWidth, line+1), gs, numWidth)
+	number := line + 1
+	if c.relative && line != c.primaryLine {
+		number = shownLinesBetween(win.b.ed, line, c.primaryLine)
+	}
+	r.add(fmt.Sprintf("%*d", numWidth, number), gs, numWidth)
 	switch mark, ok := c.marks[line]; {
 	case !ok:
 		r.add(" ", gs, 1)
@@ -917,4 +924,17 @@ func rulerStyle(st *lipgloss.Style) *lipgloss.Style {
 	}
 	r := st.Background(rulerColor)
 	return &r
+}
+
+// shownLinesBetween counts the lines from a to b that folds do not hide,
+// b's included: what a count before j or k moves over.
+func shownLinesBetween(ed *editor.Editor, a, b int) int {
+	lo, hi := min(a, b), max(a, b)
+	n := hi - lo
+	t := ed.Text()
+	for _, f := range ed.Folds() {
+		first, last := f.Lines(t)
+		n -= max(0, min(last, hi)-max(first, lo+1)+1)
+	}
+	return n
 }

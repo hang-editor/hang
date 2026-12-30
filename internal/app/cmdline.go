@@ -112,6 +112,9 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 		if o, ok := options[fields[1]]; ok && o.isBool && name == "set-option" {
 			return start, matching([]string{"false", "true"}, arg)
 		}
+		if o, ok := options[fields[1]]; ok && len(o.values) > 0 && name == "set-option" {
+			return start, matching(o.values, arg)
+		}
 	case argTheme:
 		names := make([]string, 0, len(themes))
 		for n := range themes {

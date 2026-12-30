@@ -24,7 +24,9 @@ error that the next key cleared can still be read.
 ## Moving and selecting
 
 - `h` `j` `k` `l` move by characters and lines. With soft wrap on, `j`
-  and `k` move by screen rows.
+  and `k` move by screen rows. A count moves further: `5j`. With
+  `:set line-number relative` the gutter shows the count each line
+  needs.
 - `w` `b` `e` select words; `W` `B` `E` words separated by spaces only.
 - `f` `t` `F` `T` and a character select up to it.
 - `x` selects the line, again to add the next; `X` does the same
