@@ -28,7 +28,7 @@ the result in a pane:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.On(hang.saved, fn(ctx) {
 			[hang.Spawn(["go", "test", "./..."], "", fn(later, out) {
 				const result = if out.code == 0 { "ok" } else { "failed" }
@@ -81,7 +81,7 @@ import hang
 import surround
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Binding(hang.normal, "space u", "Surround", surround.parens))
+	return hang.apply(config, [hang.Binding(hang.normal, "space u", "Surround", surround.parens)])
 }
 ```
 

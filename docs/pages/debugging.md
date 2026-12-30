@@ -135,12 +135,12 @@ replaces a built-in one.
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.debugger(
+	return hang.apply(config, [hang.debugger(
 		"debugpy",                                // name
 		["python3", "-m", "debugpy.adapter"],     // command
 		[".py"],                                  // the files it debugs
 		["program": "{file}", "console": "internalConsole"], // launch arguments
-	))
+	)])
 }
 ```
 
@@ -154,14 +154,14 @@ one that needs a built program, build the whole `hang.Debugger`:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Debugger(
+	return hang.apply(config, [hang.Debugger(
 		"dlv",                            // replaces the built-in one
 		["dlv", "dap", "--log"],          // command
 		[".go"],                          // the files it debugs
 		["mode": "debug", "program": "{dir}"], // launch arguments
 		"-l 127.0.0.1:{}",                // listen on a port: {} is a free one
 		false,                            // true: :debug-start names a built program
-	))
+	)])
 }
 ```
 
@@ -172,7 +172,7 @@ built-in Delve has them; for others, add them:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	const pytest = ["module": "pytest", "args": ["{file}", "-k", "{test}"]]
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"]),
 		hang.DebugTests("debugpy", pytest),
 	])
@@ -195,9 +195,9 @@ only then; a server started before the config changed learns it when
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	// zirric.debugTest's argument is ["test": name, "cwd": folder].
-	return hang.bind(config, hang.DebugCommand("zirric.debugTest", "zirric", fn(args) {
+	return hang.apply(config, [hang.DebugCommand("zirric.debugTest", "zirric", fn(args) {
 		const arg = args[0]
 		return ["test": arg["test"], "cwd": arg["cwd"], "stopOnEntry": true]
-	}))
+	})])
 }
 ```

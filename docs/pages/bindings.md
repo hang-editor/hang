@@ -10,7 +10,7 @@ four kinds:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		// keys → a built-in command, by the name the Keys page lists
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		// keys → a Zirric function, with a help text for menus
@@ -96,7 +96,7 @@ with `hang.Enter`; the status line shows its name, only its keys work
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space W", "Window mode", fn(ctx) { [hang.Enter("window")] }),
 		hang.Command("window", "h", "jump_view_left"),
 		hang.Command("window", "l", "jump_view_right"),
@@ -122,7 +122,7 @@ tree too large or slow to build at once:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space v", "Git", fn(ctx) {
 			[hang.Pick("Git", [
 				hang.choose("Commit", "commit"),
@@ -148,7 +148,7 @@ that moment and a `hang.Output` with `code`, `stdout` and `stderr` (code
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space x", "Sort the selection", fn(ctx) {
 			const text = ctx.text(ctx.selections()[0])
 			return [hang.Spawn(["sort"], text, fn(later, out) {
@@ -169,7 +169,7 @@ Showing the same title again replaces the text in the same pane, and
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space T", "Todos", fn(ctx) {
 			[hang.Spawn(["git", "grep", "-n", "TODO"], "", fn(later, out) {
 				[hang.Panel("todos", out.stdout)]
@@ -207,7 +207,7 @@ fn todoLine(found: String) -> hang.Line {
 }
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space T", "Todos", fn(ctx) {
 			[hang.Spawn(["git", "grep", "-n", "TODO"], "", fn(later, out) {
 				const lines = for found <- strings.split(out.stdout, "\n") {
@@ -229,7 +229,7 @@ when there was no answer (status 0). Requests give up after a minute.
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space I", "My IP", fn(ctx) {
 			[hang.Request("GET", "https://ifconfig.me/ip", [:], "", fn(later, res) {
 				[hang.Notify(res.body)]
@@ -248,7 +248,7 @@ effects apply to that file's buffer:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.On(hang.saved, fn(ctx) { [hang.Execute("run go vet ./...")] }),
 	])
 }
