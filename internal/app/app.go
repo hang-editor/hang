@@ -113,8 +113,10 @@ type Model struct {
 	lastDebug *lastDebug
 	// configDebuggers are the debuggers the config adds.
 	configDebuggers []Debugger
-	// mcp is the server agents reach hang through, when listening.
-	mcp *mcpServer
+	// mcp is the server agents reach hang through, when listening;
+	// mcpFailed stops trying after listening failed.
+	mcp       *mcpServer
+	mcpFailed bool
 	// debugTests are the config's test launch arguments, by debugger.
 	debugTests map[string]map[string]any
 	// exceptionChoice are the exception filters :debug-exceptions chose,
@@ -127,6 +129,8 @@ type Model struct {
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the
 	// selection being made.
 	mouseOn bool
+	// mcpOn lets agents reach hang through its socket (mcp).
+	mcpOn bool
 	// inlineBlame draws who last changed the cursor line after it.
 	inlineBlame bool
 	// hooks are the config's hang.On functions by event; events wait for
@@ -430,7 +434,7 @@ func newModel(opts Options) *Model {
 	}
 	m := &Model{shared: shared, width: 80, height: 24, opts: opts, inlayHints: true, lineNumber: "absolute", whitespace: "none", bufferline: "never",
 		statusLeft: defaultStatusLeft, statusCenter: defaultStatusCenter, statusRight: defaultStatusRight,
-		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, softWrap: true,
+		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, mcpOn: true, softWrap: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
@@ -541,13 +545,13 @@ func (m *Model) Init() tea.Cmd {
 		m.startPicker = false
 		pick = m.openPicker("files")
 	}
-	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.tickDisk(), m.attachServers(), m.startMCP(), pick)
+	return tea.Batch(m.syncHighlights(), m.syncDiff(), m.tickRecovery(), m.tickDisk(), m.attachServers(), m.syncMCP(), pick)
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	m.revealCursor()
-	cmd = tea.Batch(cmd, m.commitWritten(), m.syncHooks())
+	cmd = tea.Batch(cmd, m.commitWritten(), m.syncHooks(), m.syncMCP())
 	m.logMessage()
 	m.syncTree()
 	m.syncDocuments()

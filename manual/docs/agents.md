@@ -38,3 +38,12 @@ folder, or in the nearest folder above it, and otherwise the one
 started last. It looks again for every request, so hang may start after
 the agent, or restart. When no hang runs, the agent is told to start
 one.
+
+To keep agents out, turn the `mcp` option off, for one hang with
+`:set mcp false` or always in the config:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.set(config, "mcp", false)
+}
+```

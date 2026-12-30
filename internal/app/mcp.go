@@ -43,6 +43,18 @@ type mcpAnswer struct {
 	err  error
 }
 
+// syncMCP opens or closes the socket as the mcp option says, after every
+// update, so the config and :set may change it at any time.
+func (m *Model) syncMCP() tea.Cmd {
+	switch {
+	case m.mcpOn && m.mcp == nil && !m.mcpFailed:
+		return m.startMCP()
+	case !m.mcpOn && m.mcp != nil:
+		m.closeMCP()
+	}
+	return nil
+}
+
 // startMCP listens on Options.MCPSocket, if set, and returns the command
 // that waits for the first call.
 func (m *Model) startMCP() tea.Cmd {
@@ -51,12 +63,14 @@ func (m *Model) startMCP() tea.Cmd {
 	}
 	path := m.opts.MCPSocket
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		m.mcpFailed = true // not again after every key
 		m.fail("mcp: " + err.Error())
 		return nil
 	}
 	_ = os.Remove(path) // left by a hang that crashed
 	l, err := net.Listen("unix", path)
 	if err != nil {
+		m.mcpFailed = true
 		m.fail("mcp: " + err.Error())
 		return nil
 	}

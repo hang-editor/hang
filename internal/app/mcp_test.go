@@ -35,8 +35,8 @@ func TestMCPTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := drive(t, m)
+	d.run(m.Init()) // first: it opens the socket, and its command waits for calls
 	sized(m, 60, 12)
-	d.run(m.Init())
 	d.press("j j i x esc") // an unsaved change: "xfunc" on line 3
 	// "func" selected, after the x at byte 11.
 	m.b.ed.SetSelection(text.Single(12, 16).EnsureInvariants(m.b.ed.Text()))
@@ -133,8 +133,8 @@ func TestMCPBridge(t *testing.T) {
 			t.Fatal(err)
 		}
 		d := drive(t, m)
-		sized(m, 40, 8)
 		d.run(m.Init())
+		sized(m, 40, 8)
 		return m, d
 	}
 	m1, d1 := open(project, "main.go", "1.sock")
@@ -195,5 +195,38 @@ func TestMCPBridge(t *testing.T) {
 	out2 := bufio.NewScanner(outR2)
 	if !out2.Scan() || !strings.Contains(out2.Text(), "hang is not running") {
 		t.Errorf("without a hang: %s", out2.Text())
+	}
+}
+
+func TestMCPOption(t *testing.T) {
+	sock := mcpSocket(t)
+	m, err := Open(nil, Options{MCPSocket: sock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 40, 8)
+	exists := func() bool { _, err := os.Stat(sock); return err == nil }
+	if !exists() {
+		t.Fatal("not listening by default")
+	}
+	d.press(": " + keysOfText("set mcp false") + " enter")
+	if exists() || m.mcp != nil {
+		t.Error("still listening after :set mcp false")
+	}
+	d.press(": " + keysOfText("set mcp true") + " enter")
+	if !exists() {
+		t.Fatal("not listening again")
+	}
+	conn, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	fmt.Fprintln(conn, `{"jsonrpc":"2.0","id":1,"method":"ping"}`)
+	if r := bufio.NewScanner(conn); !r.Scan() || !strings.Contains(r.Text(), `"result":{}`) {
+		t.Errorf("ping: %q", r.Text())
 	}
 }

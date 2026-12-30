@@ -72,6 +72,7 @@ var options = map[string]option{
 	"soft-wrap.enable":     boolOption(func(m *Model) *bool { return &m.softWrap }, nil),
 	"cursor-blink":         boolOption(func(m *Model) *bool { return &m.cursorBlink }, nil),
 	"mouse":                boolOption(func(m *Model) *bool { return &m.mouseOn }, nil),
+	"mcp":                  boolOption(func(m *Model) *bool { return &m.mcpOn }, nil),
 	"inline-blame":         boolOption(func(m *Model) *bool { return &m.inlineBlame }, nil),
 	"line-number":          choiceOption(func(m *Model) *string { return &m.lineNumber }, "absolute", "relative"),
 	"indent-guides.render": boolOption(func(m *Model) *bool { return &m.indentGuides }, nil),
