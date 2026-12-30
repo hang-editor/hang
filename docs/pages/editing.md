@@ -31,7 +31,8 @@ error that the next key cleared can still be read.
 - `f` `t` `F` `T` and a character select up to it.
 - `x` selects the line, again to add the next; `X` does the same
   upwards. `%` selects everything.
-- `gg`, `ge` go to the first and the last line; `5gg` to line 5.
+- `g g`, `g e` go to the first and the last line; `5 g g` or `g 5 g` to
+  line 5.
 - `mi(` and `ma(` select inside or around brackets, quotes and other
   pairs; `miw` and `mip` a word and a paragraph, `mif` and `mit` a
   function and a type (from the language server's symbols), `mia` an

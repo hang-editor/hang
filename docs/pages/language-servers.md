@@ -82,17 +82,17 @@ written. To add, change or remove servers, see
 
 | Keys | What they do |
 |---|---|
-| `gd`, `gD`, `gy`, `gi` | go to definition, declaration, type definition, implementation |
-| `gr` | references |
-| `gc`, `gC` | callers, and the functions called (the call hierarchy) |
-| `gt`, `gT` | supertypes, subtypes (the type hierarchy) |
+| `g d`, `g D`, `g y`, `g i` | go to definition, declaration, type definition, implementation |
+| `g r` | references |
+| `g c`, `g C` | callers, and the functions called (the call hierarchy) |
+| `g t`, `g T` | supertypes, subtypes (the type hierarchy) |
 | `space k` | hover documentation |
 | `space r` | rename the symbol |
 | `space a` | code lenses on the line, then code actions |
 | `space h` | select the symbol's references in this file |
 | `space s`, `space S` | document and workspace symbols |
 | `space d`, `space D` | diagnostics |
-| `]d`, `[d` | next, previous diagnostic |
+| `] d`, `[ d` | next, previous diagnostic |
 | `=` | format the selections |
 | `alt+o`, `alt+i` | expand, shrink the selection by syntax |
 
@@ -165,8 +165,8 @@ crate's binaries; choosing one runs it the same way.
 | `:lsp-info` | the servers of the buffer and what they can do |
 | `:lsp-restart`, `:lsp-stop` | restart, stop the buffer's servers |
 | `:format` | format the whole buffer |
-| `:incoming-calls`, `:outgoing-calls` | the call hierarchy (`gc`, `gC`) |
-| `:supertypes`, `:subtypes` | the type hierarchy (`gt`, `gT`) |
+| `:incoming-calls`, `:outgoing-calls` | the call hierarchy (`g c`, `g C`) |
+| `:supertypes`, `:subtypes` | the type hierarchy (`g t`, `g T`) |
 | `:lsp-moniker` | the symbol's monikers, its names across projects |
 | `:color-presentation` | other ways to write the color under the cursor |
 
