@@ -663,3 +663,38 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("a plugin mode taken for a typo: %v", m.configErr)
 	}
 }
+
+// Overrides from the environment and command line win over the config,
+// after a reload too, and name what is wrong with them.
+func TestConfigOverrides(t *testing.T) {
+	servers := []hlsp.ServerConfig{
+		{Name: "gopls", Command: []string{"hang-test-no-such-server"}, Files: map[string]string{".go": "go"}},
+		{Name: "copilot", Command: []string{"hang-test-no-such-server"}, Files: map[string]string{"*": ""}},
+	}
+	dir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [hang.Theme("ansi", [:]), hang.Options(["scrolloff": 1])])
+}
+`)
+	m := New("test.txt", "x", Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second, Servers: servers,
+		Overrides: Overrides{Theme: "tokyonight-day", Set: []string{"scrolloff=7"}, Unserve: []string{"copilot"}}})
+	check := func(when string) {
+		t.Helper()
+		if m.configErr != nil {
+			t.Fatalf("%s: %v", when, m.configErr)
+		}
+		if m.theme != "tokyonight-day" || m.scrolloff != 7 || len(m.serverConfigs) != 1 || m.serverConfigs[0].Name != "gopls" {
+			t.Errorf("%s: theme %s, scrolloff %d, servers %v", when, m.theme, m.scrolloff, m.serverConfigs)
+		}
+	}
+	check("at start")
+	m.loadConfig()
+	check("after a reload")
+
+	// Without a config, overrides still apply; mistakes are reported.
+	m = New("test.txt", "x", Options{Servers: servers, Overrides: Overrides{Set: []string{"scrolof=7"}, Unserve: []string{"copilto"}}})
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), "unknown option scrolof (did you mean scrolloff?)") ||
+		!strings.Contains(m.configErr.Error(), "no language server is named copilto (did you mean copilot?)") {
+		t.Errorf("mistakes: %v", m.configErr)
+	}
+}

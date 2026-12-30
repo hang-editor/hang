@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/ui/picker"
 	"io"
 	"net/http"
@@ -29,6 +30,7 @@ import (
 func (m *Model) loadConfig() {
 	modes := editor.HelixModes()
 	defer func() {
+		m.applyOverrides()
 		m.modes = modes
 		for _, b := range m.bufs {
 			b.ed.SetModes(modes, "normal")
@@ -574,4 +576,63 @@ func (m *Model) stopPluginWork() {
 		m.pluginStop()
 		m.pluginCtx, m.pluginStop = nil, nil
 	}
+}
+
+// Overrides change what the config sets: they come from the environment
+// and the command line, and apply after the config each time it loads,
+// so they win over it.
+type Overrides struct {
+	// Theme names a built-in theme.
+	Theme string
+	// Set are options as "name=value", the value as :set takes it.
+	Set []string
+	// Unserve names language servers not to run.
+	Unserve []string
+}
+
+// applyOverrides applies m.opts.Overrides after the config. What is
+// wrong with them is reported as the config's errors are.
+func (m *Model) applyOverrides() {
+	o := m.opts.Overrides
+	var errs []string
+	if o.Theme != "" {
+		if err := m.configTheme(config.Theme{Name: o.Theme}); err != nil {
+			errs = append(errs, err.Error())
+		}
+	}
+	for _, s := range o.Set {
+		name, value, ok := strings.Cut(s, "=")
+		if !ok {
+			errs = append(errs, fmt.Sprintf("set %q: write name=value", s))
+			continue
+		}
+		if err := m.setOption(strings.TrimSpace(name), strings.TrimSpace(value)); err != nil {
+			errs = append(errs, "set: "+err.Error())
+		}
+	}
+	for _, name := range o.Unserve {
+		var kept []hlsp.ServerConfig
+		for _, s := range m.serverConfigs {
+			if s.Name != name {
+				kept = append(kept, s)
+			}
+		}
+		if len(kept) == len(m.serverConfigs) {
+			names := make([]string, 0, len(m.serverConfigs))
+			for _, s := range m.serverConfigs {
+				names = append(names, s.Name)
+			}
+			errs = append(errs, "unserve: no language server is named "+name+didYouMean(name, names))
+			continue
+		}
+		m.serverConfigs = kept
+	}
+	if len(errs) == 0 {
+		return
+	}
+	if m.configErr != nil {
+		errs = append([]string{m.configErr.Error()}, errs...)
+	}
+	m.configErr = errors.New(strings.Join(errs, "\n"))
+	m.fail("overrides: " + errs[len(errs)-1])
 }

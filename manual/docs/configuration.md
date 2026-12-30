@@ -96,6 +96,31 @@ returns a changed copy, for configs that compute their way there:
 See [Options and themes](/options-and-themes),
 [Key bindings](/bindings) and [Plugins](/plugins).
 
+## Overriding it
+
+For one run, or one shell, flags and environment variables change what
+the config sets, without editing it. They apply after the config, also
+after `:config-reload`, so they win over it; flags win over the
+environment.
+
+| Flag | Environment | What it does |
+|---|---|---|
+| `--set name=value` | `HANG_SET="name=value name=value"` | set an option, as `:set` does |
+| `--unserve name` | `HANG_UNSERVE="name,name"` | do not run a language server |
+| `--theme name` | `HANG_THEME=name` | use a built-in theme |
+
+Repeat a flag for more; `--unserve` also takes names separated by
+commas. To edit without GitHub Copilot, or with fewer distractions:
+
+```bash
+hang --unserve copilot main.go
+hang --set soft-wrap.enable=false --set rulers=80,120 notes.md
+HANG_UNSERVE=copilot hang .
+```
+
+A mistake, such as an option or server that does not exist, is
+reported as a mistake in the config is, with a suggestion.
+
 ## Language servers
 
 `config.servers` holds the built-in servers. Change their settings with
@@ -158,7 +183,8 @@ every file but `.env` and `.envrc` files: once you install it
 (`npm install -g @github/copilot-language-server`), hang uses it. Its
 suggestions appear in the completion menu with the others, labelled
 `copilot`. It sends your code to GitHub; to keep hang from using it
-though it is installed, list `hang.Unserve("copilot")`.
+though it is installed, list `hang.Unserve("copilot")`, or for one run
+start hang with `--unserve copilot`.
 
 To sign in, run `:copilot-sign-in` with a file open. hang copies a code
 to the clipboard and asks whether to open GitHub, where you paste it;

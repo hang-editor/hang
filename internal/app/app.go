@@ -386,9 +386,9 @@ type Options struct {
 	// DiskPoll is how often open files are checked for changes made
 	// elsewhere; zero never checks.
 	DiskPoll time.Duration
-	// Theme names the built-in theme to start with; empty is
-	// DefaultTheme.
-	Theme string
+	// Overrides change what the config sets, from the environment and
+	// the command line.
+	Overrides Overrides
 	// MCPSocket is the Unix socket hang listens on for agents (`hang
 	// mcp` connects to it); empty listens on none.
 	MCPSocket string
@@ -467,9 +467,6 @@ func newModel(opts Options) *Model {
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
 	m.setTheme(DefaultTheme)
-	if opts.Theme != "" && !m.setTheme(opts.Theme) {
-		m.fail("unknown theme " + opts.Theme)
-	}
 	m.loadConfig()
 	return m
 }

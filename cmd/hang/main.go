@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -38,7 +39,13 @@ const usage = `usage:
   hang config init     create the config in %[1]s
   hang config edit     edit the config project in %[1]s, creating it if needed
   hang mcp             let an agent read the running hang (an MCP server on
-                       standard input and output, for the agent to start)`
+                       standard input and output, for the agent to start)
+
+These override the config, as do HANG_SET, HANG_UNSERVE and HANG_THEME
+(flags win over those):
+  --set name=value     set an option, as :set does; repeat for more
+  --unserve name       do not run a language server, such as copilot
+  --theme name         use a built-in theme`
 
 // version is what hang --version prints: hang's version, the hang API's
 // (hang.zirr's const version), as each release is tagged.
@@ -74,6 +81,10 @@ func run(args []string) error {
 		}
 		args = []string{path}
 	}
+	overrides, args, err := parseOverrides(os.Getenv, args)
+	if err != nil {
+		return err
+	}
 	tutor, restore := false, false
 	for i := 0; i < len(args); i++ {
 		if args[i] == "--restore" || args[i] == "-r" {
@@ -106,7 +117,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME"), MCPSocket: app.MCPSocket(os.Getpid())})
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), DiskPoll: time.Second, Overrides: overrides, MCPSocket: app.MCPSocket(os.Getpid())})
 	if err != nil {
 		return err
 	}
@@ -161,4 +172,46 @@ func readPiped() (string, error) {
 		return "", fmt.Errorf("reading what was piped in: %w", err)
 	}
 	return string(data), nil
+}
+
+// parseOverrides takes the flags that override the config off the start
+// of args, after those from the environment: HANG_SET holds name=value
+// pairs separated by spaces, HANG_UNSERVE names separated by spaces or
+// commas, HANG_THEME a theme. Flags come later, so they win.
+func parseOverrides(getenv func(string) string, args []string) (app.Overrides, []string, error) {
+	o := app.Overrides{Theme: getenv("HANG_THEME"), Set: strings.Fields(getenv("HANG_SET"))}
+	names := func(s string) []string {
+		return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
+	}
+	o.Unserve = names(getenv("HANG_UNSERVE"))
+	var rest []string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		flag, value, inline := strings.Cut(a, "=")
+		switch flag {
+		case "--set", "--unserve", "--theme":
+		default:
+			rest = append(rest, a)
+			continue
+		}
+		if !inline {
+			if i+1 >= len(args) {
+				return o, nil, fmt.Errorf("%s needs a value", flag)
+			}
+			i++
+			value = args[i]
+		}
+		switch flag {
+		case "--set":
+			if !strings.Contains(value, "=") {
+				return o, nil, fmt.Errorf("--set %s: write name=value", value)
+			}
+			o.Set = append(o.Set, value)
+		case "--unserve":
+			o.Unserve = append(o.Unserve, names(value)...)
+		case "--theme":
+			o.Theme = value
+		}
+	}
+	return o, rest, nil
 }

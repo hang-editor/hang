@@ -249,7 +249,7 @@ func TestThemeCommand(t *testing.T) {
 		t.Errorf("unknown theme: %q", m.message)
 	}
 	// A new model starts with its own theme again.
-	n := New("b.txt", "", Options{Theme: "tokyonight-day"})
+	n := New("b.txt", "", Options{Overrides: Overrides{Theme: "tokyonight-day"}})
 	if n.theme != "tokyonight-day" {
 		t.Errorf("option: %q", n.theme)
 	}

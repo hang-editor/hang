@@ -126,8 +126,8 @@ fn configure(config: hang.Config) -> hang.Config {
 ```
 
 Colors are hex (`#7aa2f7`) or ANSI numbers (`"4"`). A theme with changed
-colors is called `config` in `:theme`. The config's theme wins over
-`HANG_THEME`.
+colors is called `config` in `:theme`. `HANG_THEME` and `--theme` win
+over the config's theme (see [Overriding it](/configuration#overriding-it)).
 
 The roles you can color, with some of what they paint:
 

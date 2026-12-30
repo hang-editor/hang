@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	hangapi "github.com/hang-editor/hang"
@@ -49,5 +50,31 @@ func TestConfigEdit(t *testing.T) {
 func TestVersion(t *testing.T) {
 	if got := version(); got != "hang "+hangapi.Version || hangapi.Version == "" {
 		t.Errorf("version %q", got)
+	}
+}
+
+func TestParseOverrides(t *testing.T) {
+	env := map[string]string{"HANG_SET": "scrolloff=5 mouse=false", "HANG_UNSERVE": "gopls, copilot", "HANG_THEME": "ansi"}
+	o, rest, err := parseOverrides(func(k string) string { return env[k] },
+		[]string{"a.txt", "--set", "rulers=80,120", "--unserve=clangd", "--theme", "tokyonight-day", "b=c.txt", "--set=scrolloff=7"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(rest, " "); got != "a.txt b=c.txt" {
+		t.Errorf("rest %q", got)
+	}
+	if got := strings.Join(o.Set, " "); got != "scrolloff=5 mouse=false rulers=80,120 scrolloff=7" {
+		t.Errorf("set %q", got)
+	}
+	if got := strings.Join(o.Unserve, " "); got != "gopls copilot clangd" {
+		t.Errorf("unserve %q", got)
+	}
+	if o.Theme != "tokyonight-day" {
+		t.Errorf("theme %q", o.Theme)
+	}
+	for _, bad := range [][]string{{"--set"}, {"--set", "scrolloff"}, {"--theme"}} {
+		if _, _, err := parseOverrides(func(string) string { return "" }, bad); err == nil {
+			t.Errorf("%q: no error", bad)
+		}
 	}
 }
