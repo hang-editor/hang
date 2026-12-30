@@ -11,6 +11,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/go-git/go-billy/v5/memfs"
+
+	"github.com/hang-editor/hang/internal/config"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/lsp/lsptest"
 )
@@ -374,7 +377,8 @@ func TestDebugRunnable(t *testing.T) {
 	}
 	dbg := fakeDebugger()
 	dbg.Files = []string{".rs"}
-	m, err := Open([]string{filepath.Join(dir, "lib.rs")}, Options{Debuggers: []Debugger{dbg}})
+	// No Cavefile in the config folder: hang uses its default config.
+	m, err := Open([]string{filepath.Join(dir, "lib.rs")}, Options{Debuggers: []Debugger{dbg}, ConfigDir: t.TempDir(), Config: config.Options{RegistryFS: memfs.New()}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -397,17 +401,7 @@ func TestDebugRunnable(t *testing.T) {
 	if got := strings.TrimSpace(string(asked)); got != "test --package x --no-run --message-format=json" {
 		t.Errorf("cargo was asked %q", got)
 	}
-	if m.lastDebug == nil || m.lastDebug.program != filepath.Join(dir, "prog.bin") {
+	if m.lastDebug == nil || m.lastDebug.d.Launch["program"] != filepath.Join(dir, "prog.bin") {
 		t.Errorf("debugged %+v", m.lastDebug)
-	}
-}
-
-func TestCargoExecutable(t *testing.T) {
-	two := "{\"reason\":\"compiler-artifact\",\"executable\":\"/t/a\"}\n{\"reason\":\"compiler-artifact\",\"executable\":\"/t/b\"}\n"
-	if _, err := cargoExecutable([]byte(two)); err == nil || !strings.Contains(err.Error(), "2 programs (a, b)") {
-		t.Errorf("two: %v", err)
-	}
-	if _, err := cargoExecutable([]byte("{\"reason\":\"build-finished\"}\n")); err == nil {
-		t.Error("none: no error")
 	}
 }

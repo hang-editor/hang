@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/go-git/go-billy/v5"
+	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/osfs"
 
 	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
@@ -146,6 +147,43 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); errors.Is(err, os.ErrNotExist) {
 		return nil, nil, ErrNoConfig
 	}
+	return loadProject(osfs.New(dir), filepath.Join(dir, "Cavefile"), opts)
+}
+
+// LoadDefault loads the config hang uses when there is none: the hang
+// API's defaults, as hang.apply(config, hang.defaults).
+func LoadDefault(opts Options) (*Host, *Config, error) {
+	fs := memfs.New()
+	for name, contents := range map[string]string{
+		"Cavefile":    "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n",
+		"config.zirr": defaultConfig,
+	} {
+		f, err := fs.Create(name)
+		if err != nil {
+			return nil, nil, err
+		}
+		_, err = f.Write([]byte(contents))
+		if cerr := f.Close(); err == nil {
+			err = cerr
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	return loadProject(fs, "the default config's Cavefile", opts)
+}
+
+// defaultConfig is the config hang uses when there is none.
+const defaultConfig = `mod user.config
+
+import hang
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, hang.defaults)
+}
+`
+
+func loadProject(project billy.Filesystem, cavefile string, opts Options) (*Host, *Config, error) {
 	reg := opts.RegistryFS
 	if reg == nil {
 		var err error
@@ -153,9 +191,9 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 			return nil, nil, err
 		}
 	}
-	o, err := orchestra.New(orchestra.Config{ProjectFS: osfs.New(dir), RegistryFS: reg, PackageName: "user.config"})
+	o, err := orchestra.New(orchestra.Config{ProjectFS: project, RegistryFS: reg, PackageName: "user.config"})
 	if err != nil {
-		return nil, nil, fmt.Errorf("reading %s: %w", filepath.Join(dir, "Cavefile"), err)
+		return nil, nil, fmt.Errorf("reading %s: %w", cavefile, err)
 	}
 	if err := checkVersion(o); err != nil {
 		return nil, nil, err

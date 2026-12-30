@@ -63,7 +63,8 @@ config health` shows Copilot gone.
 ## `configure`
 
 hang calls `configure` when it starts and on `:config-reload`. It gets
-hang's defaults and returns the config to use:
+hang's built-in keys, language servers and agents, and returns the
+config to use:
 
 ```zirric
 mod user.config
@@ -72,7 +73,7 @@ import hang
 import strings
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(config, [
+	return hang.apply(hang.apply(config, hang.defaults), [
 		hang.Theme("tokyonight", [:]),
 		hang.Options(["scrolloff": 5, "soft-wrap.enable": false]),
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
@@ -88,7 +89,15 @@ fn upper(ctx: hang.Context) -> [hang.Effect] {
 ```
 
 `hang.apply` makes the changes listed, in order; later ones win for the
-same keys, server or option. A change is one of these:
+same keys, server or option.
+
+`hang.defaults` are changes for a config to start from. They are what
+hang uses when there is no config: for now, how hang carries out the
+debug lenses of `zirric lsp` and rust-analyzer (see
+[Debugging](/debugging#commands-of-language-servers)). A config that
+leaves them out starts from the built-in keys and servers alone.
+
+A change is one of these:
 
 | Change | What it does |
 |---|---|
@@ -102,6 +111,7 @@ same keys, server or option. A change is one of these:
 | `hang.Unserve(server)` | remove a language server; a name hang does not know is an error |
 | `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
 | `hang.ClientCommand(command, run)` | carry out a language server's command, such as a lens's, in place of the server |
+| `hang.defaults` | not a change but a list of them: what hang uses without a config |
 | `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |
 
 See [Options and themes](/options-and-themes),

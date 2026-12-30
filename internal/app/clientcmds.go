@@ -31,9 +31,6 @@ func (m *Model) runServerCommand(c *hlsp.Client, cmd hlsp.Command, quiet bool) t
 	if cc, ok := m.clientCommands[cmd.Command]; ok && m.host != nil {
 		return m.configCommand(cc, cmd.Arguments)
 	}
-	if ld, ok := lensDebuggers[cmd.Command]; ok {
-		return m.debugLens(cmd.Command, ld, cmd.Arguments)
-	}
 	switch cmd.Command {
 	case "rust-analyzer.runSingle":
 		return m.runRunnable(cmd.Arguments)

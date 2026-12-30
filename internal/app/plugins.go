@@ -8,6 +8,7 @@ import (
 	"github.com/hang-editor/hang/internal/ui/picker"
 	"io"
 	"net/http"
+	"os"
 	"os/exec"
 	"reflect"
 	"slices"
@@ -51,7 +52,7 @@ func (m *Model) loadConfig() {
 	opts.Agents = m.opts.Agents
 	host, cfg, err := config.Load(m.opts.ConfigDir, opts)
 	if errors.Is(err, config.ErrNoConfig) {
-		return
+		host, cfg, err = config.LoadDefault(opts) // the API's defaults
 	}
 	if err != nil {
 		err = suggestServer(err, m.opts.Servers)
@@ -415,14 +416,21 @@ type answered struct {
 }
 
 // spawn runs a plugin's program in the background, in the workspace's
-// folder; its done function is called with the output when it ends.
+// folder unless it names one; its done function is called with the
+// output when it ends.
 func (m *Model) spawn(s config.Spawn) tea.Cmd {
 	b, host, dir, ctx := m.b, m.host, m.opts.Root, m.pluginContext()
+	if s.Dir != "" {
+		dir = s.Dir
+	}
 	return func() tea.Msg {
 		cmd := exec.CommandContext(ctx, s.Command[0], s.Command[1:]...)
 		cmd.WaitDelay = time.Second // output pipes of children left behind
 		ownGroup(cmd)
 		cmd.Dir = dir
+		if len(s.Env) > 0 {
+			cmd.Env = append(os.Environ(), s.Env...)
+		}
 		cmd.Stdin = strings.NewReader(s.Input)
 		var stdout, stderr strings.Builder
 		cmd.Stdout, cmd.Stderr = &stdout, &stderr

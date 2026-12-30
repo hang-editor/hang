@@ -1,5 +1,9 @@
 mod hang
 
+import fmt
+import json
+import strings
+
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
 const version = "0.22.0"
@@ -91,6 +95,16 @@ union Effect {
 	// without holding up the editor, with input on its standard input.
 	// When it ends, done gets the context then and what it printed.
 	data Spawn {
+		command: [String]
+		input: String
+		done: fn(Context, Output) -> [Effect]
+	}
+	// Runs a program as Spawn does, in the folder dir ("" for the
+	// workspace's) with env's variables added to hang's, such as
+	// ["RUST_BACKTRACE": "1"].
+	data SpawnInDir {
+		dir: String
+		env: Dict
 		command: [String]
 		input: String
 		done: fn(Context, Output) -> [Effect]
@@ -539,4 +553,139 @@ fn replaceEach(ctx: Context, transform: fn(String) -> String) -> [Effect] {
 		Change(start(span), end(span), transform(ctx.text(span)))
 	}
 	return [Edit(changes)]
+}
+
+// What a config can start from, as hang.apply(config, hang.defaults),
+// and what hang uses when there is no config: how hang carries out the
+// language servers' commands that debug, zirric lsp's test lenses and
+// rust-analyzer's debug lens.
+const defaults = [
+	ClientCommand("zirric.debugTest", _zirricDebugTest),
+	ClientCommand("rust-analyzer.debugSingle", _rustDebugSingle),
+]
+
+// zirric.debugTest's argument is ["test": name, "cwd": folder]: a test,
+// or a test module, run in the project's folder.
+fn _zirricDebugTest(ctx: Context, args: [Any]) -> [Effect] {
+	const arg = _first(args)
+	const test = _text(arg, "test")
+	if test == "" {
+		return [Notify("zirric.debugTest: no test to debug")]
+	}
+	const cwd = _text(arg, "cwd")
+	if cwd == "" {
+		return [Debug("", ["test": test])]
+	}
+	return [Debug("", ["test": test, "cwd": cwd])]
+}
+
+// rust-analyzer.debugSingle's argument is a Runnable (rust-analyzer's
+// LSP extensions): cargo builds its test or program without running it,
+// and the debugger of the file shown debugs what cargo built, with the
+// runnable's arguments, folder and environment.
+fn _rustDebugSingle(ctx: Context, args: [Any]) -> [Effect] {
+	const runnable = _first(args)
+	if _text(runnable, "kind") == "shell" {
+		return [Notify("rust-analyzer.debugSingle: hang debugs cargo runnables only")]
+	}
+	const a = _field(runnable, "args")
+	if !(a is Dict) {
+		return [Notify("rust-analyzer.debugSingle: no runnable")]
+	}
+	const cargo = if _text(a, "overrideCargo") == "" { "cargo" } else { _text(a, "overrideCargo") }
+	var command = [cargo]
+	var first = true
+	var built = false
+	for arg <- _texts(a, "cargoArgs") {
+		if first && arg == "run" {
+			command = append(command, "build") // cargo run has no --no-run
+			built = true
+		} else {
+			command = append(command, arg)
+		}
+		first = false
+	}
+	if !built {
+		command = append(command, "--no-run")
+	}
+	command = append(command, "--message-format=json")
+	for arg <- _texts(a, "cargoExtraArgs") {
+		command = append(command, arg)
+	}
+	const dir = if _text(a, "cwd") == "" { _text(a, "workspaceRoot") } else { _text(a, "cwd") }
+	const environment = _field(a, "environment")
+	const env = if environment is Dict { environment } else { [:] }
+	var envList = []
+	for name <- env.keys() {
+		envList = append(envList, name + "=" + env[name])
+	}
+	const executableArgs = _texts(a, "executableArgs")
+	return [SpawnInDir(dir, env, command, "", fn(later, out) {
+		if out.code != 0 {
+			return [Notify("cargo failed: " + _lastLine(out.stderr))]
+		}
+		const programs = _cargoPrograms(out.stdout)
+		if len(programs) == 0 {
+			return [Notify("cargo built no program to debug")]
+		}
+		if len(programs) > 1 {
+			const names = for p <- programs { _baseName(p) }
+			return [Notify("cargo built " + fmt.sprint(len(programs)) + " programs (" + strings.join(names, ", ") + "); debug one with :debug-start path/to/program")]
+		}
+		var launch = ["program": programs[0], "args": executableArgs]
+		if dir != "" {
+			launch["cwd"] = dir
+		}
+		if len(envList) > 0 {
+			launch["env"] = envList
+		}
+		return [Debug("", launch)]
+	})]
+}
+
+// The programs cargo built, from its JSON messages.
+fn _cargoPrograms(stdout: String) -> [String] {
+	var found = []
+	for line <- strings.split(stdout, "\n") {
+		const parsed = json.parse(line)
+		if parsed is Ok {
+			const msg = parsed.value
+			const executable = _field(msg, "executable")
+			if _text(msg, "reason") == "compiler-artifact" && executable is String && executable != "" {
+				found = append(found, executable)
+			}
+		}
+	}
+	return found
+}
+
+fn _first(args: [Any]) -> Any {
+	return if len(args) > 0 { args[0] } else { [:] }
+}
+
+fn _field(value: Any, name: String) -> Any {
+	return if value is Dict { value[name] } else { void }
+}
+
+fn _text(value: Any, name: String) -> String {
+	const v = _field(value, name)
+	return if v is String { v } else { "" }
+}
+
+fn _texts(value: Any, name: String) -> [String] {
+	const v = _field(value, name)
+	if !(v is Array) {
+		return []
+	}
+	return for x <- v { if x is String { x } else { continue } }
+}
+
+fn _lastLine(s: String) -> String {
+	const lines = strings.split(strings.trim(s), "\n")
+	return lines[len(lines) - 1]
+}
+
+fn _baseName(path: String) -> String {
+	const parts = strings.split(path, "/")
+	return parts[len(parts) - 1]
 }

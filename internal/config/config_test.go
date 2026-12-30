@@ -88,7 +88,8 @@ func TestInitLoadsAndRuns(t *testing.T) {
 	if cfg.Options["scrolloff"] != "3" || cfg.Options["soft-wrap.enable"] != "true" {
 		t.Errorf("the template's options: %+v", cfg.Options)
 	}
-	if len(cfg.Bindings) != 3 {
+	// hang.defaults' two server commands, then the three examples.
+	if len(cfg.Bindings) != 5 || cfg.Bindings[0].ClientCommand == nil {
 		t.Fatalf("bindings: %+v", cfg.Bindings)
 	}
 	// The examples must not hide hang's own keys, which a new user would
@@ -98,17 +99,17 @@ func TestInitLoadsAndRuns(t *testing.T) {
 			t.Errorf("the template binds %q in %s, which is hang's %s", b.Keys, b.Mode, what)
 		}
 	}
-	if b := cfg.Bindings[0]; b.Mode != "normal" || b.Keys != "space n" || b.Command != "goto_next_buffer" {
+	if b := cfg.Bindings[2]; b.Mode != "normal" || b.Keys != "space n" || b.Command != "goto_next_buffer" {
 		t.Errorf("first binding: %+v", b)
 	}
-	commit := cfg.Bindings[1]
+	commit := cfg.Bindings[3]
 	if commit.Plugin == nil || commit.Keys != "space v" || commit.Help != ":commit" {
 		t.Fatalf("second binding: %+v", commit)
 	}
 	if r := call(t, h, commit.Plugin, snapshot("#[x|]#")); r.Err != nil || !reflect.DeepEqual(r.Effects, []Effect{Execute{Line: "commit"}}) {
 		t.Errorf("space v: %+v", r)
 	}
-	up := cfg.Bindings[2]
+	up := cfg.Bindings[4]
 	if up.Plugin == nil || up.Help != "Uppercase selections" {
 		t.Fatalf("third binding: %+v", up)
 	}
@@ -396,4 +397,22 @@ func defaultBinding(mode, seq string) string {
 		return "menu " + k.Name
 	}
 	return ""
+}
+
+// Without a config, hang uses the API's defaults: its server commands.
+func TestLoadDefault(t *testing.T) {
+	h, cfg, err := LoadDefault(Options{RegistryFS: memfs.New()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Close()
+	var names []string
+	for _, b := range cfg.Bindings {
+		if b.ClientCommand != nil {
+			names = append(names, b.ClientCommand.Command)
+		}
+	}
+	if strings.Join(names, " ") != "zirric.debugTest rust-analyzer.debugSingle" {
+		t.Errorf("client commands %q", names)
+	}
 }

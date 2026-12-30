@@ -48,10 +48,13 @@ type Output struct {
 	Stdout, Stderr string
 }
 
-// Spawn runs a program; Done gets its output.
+// Spawn runs a program, in Dir when set and with Env added to hang's
+// environment; Done gets its output.
 type Spawn struct {
 	Command []string
 	Input   string
+	Dir     string
+	Env     []string
 	Done    *Plugin
 }
 
@@ -391,7 +394,7 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			out = append(out, Run{Command: str(e.Lookup("command"))})
 		case "Execute":
 			out = append(out, Execute{Line: str(e.Lookup("line"))})
-		case "Spawn":
+		case "Spawn", "SpawnInDir":
 			list, ok := e.Lookup("command").(rt.Array)
 			if !ok || len(list) == 0 {
 				return nil, fmt.Errorf("effect %d: command is not a list with the program first", i)
@@ -403,6 +406,22 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 					return nil, fmt.Errorf("effect %d: command lists a %s, not a String", i, rt.TypeName(a))
 				}
 				spawn.Command = append(spawn.Command, string(s))
+			}
+			if rt.TypeName(e) == "SpawnInDir" {
+				spawn.Dir = str(e.Lookup("dir"))
+				env, ok := e.Lookup("env").(rt.Dict)
+				if !ok {
+					return nil, fmt.Errorf("effect %d: env is not a dict", i)
+				}
+				for k, v := range env {
+					ks, ok1 := k.(rt.String)
+					vs, ok2 := v.(rt.String)
+					if !ok1 || !ok2 {
+						return nil, fmt.Errorf("effect %d: env must map strings to strings", i)
+					}
+					spawn.Env = append(spawn.Env, string(ks)+"="+string(vs))
+				}
+				sort.Strings(spawn.Env)
 			}
 			spawn.Done.Name = "spawn " + spawn.Command[0]
 			out = append(out, spawn)

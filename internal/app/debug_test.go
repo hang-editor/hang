@@ -950,7 +950,8 @@ func zirricFake(t *testing.T) Debugger {
 func TestZirricDebugLens(t *testing.T) {
 	dir := writeFiles(t, map[string]string{"calc/_t/calc_t.zirr": "mod proj.calc._t\n"})
 	path := filepath.Join(dir, "calc/_t/calc_t.zirr")
-	m, err := Open([]string{path}, Options{Debuggers: []Debugger{zirricFake(t)}})
+	// No Cavefile in the config folder: hang uses its default config.
+	m, err := Open([]string{path}, Options{Debuggers: []Debugger{zirricFake(t)}, ConfigDir: t.TempDir(), Config: config.Options{RegistryFS: memfs.New()}})
 	if err != nil {
 		t.Fatal(err)
 	}

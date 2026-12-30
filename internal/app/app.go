@@ -801,8 +801,6 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.pickChildrenShown(msg)
 	case debugSlow:
 		m.debugSlowShown(msg)
-	case lensBuilt:
-		return m.lensBuiltShown(msg)
 	case debugEvent:
 		return m.debugEvent(msg)
 	case debugStopped:

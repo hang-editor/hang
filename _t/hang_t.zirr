@@ -272,3 +272,58 @@ fn testApply() -> Result {
 			for s <- config.servers { s.name }, config.servers[0].settings["x"], config.servers[0].autoFormat, for b <- config.bindings { b.keys }, for a <- config.agents { a.name }, config.agents[1].command[1]],
 	)
 }
+
+fn defaultCommand(name: String) -> hang.ClientCommand {
+	const found = for b <- hang.defaults { if b.command == name { b } else { continue } }
+	return found[0]
+}
+
+@tests.Test()
+fn testZirricDebugTest() -> Result {
+	const effects = defaultCommand("zirric.debugTest").run(fakeContext(["", ""]), [["test": "proj.calc._t", "cwd": "/p"]])
+	return assert.equal(["test": "proj.calc._t", "cwd": "/p"], effects[0].launch)
+}
+
+@tests.Test()
+fn testZirricDebugTestWithoutATest() -> Result {
+	const effects = defaultCommand("zirric.debugTest").run(fakeContext(["", ""]), [[:]])
+	return assert.equal("zirric.debugTest: no test to debug", effects[0].message)
+}
+
+fn runnable() -> Dict {
+	return ["label": "test one", "kind": "cargo", "args": [
+		"cwd": "/w",
+		"environment": ["FAKE": "yes"],
+		"cargoArgs": ["test", "--package", "x"],
+		"executableArgs": ["one", "--exact"],
+	]]
+}
+
+@tests.Test()
+fn testRustDebugSingleBuilds() -> Result {
+	const spawn = defaultCommand("rust-analyzer.debugSingle").run(fakeContext(["", ""]), [runnable()])[0]
+	return assert.equal(["cargo", "test", "--package", "x", "--no-run", "--message-format=json"], spawn.command)
+}
+
+@tests.Test()
+fn testRustDebugSingleDebugsWhatCargoBuilt() -> Result {
+	const spawn = defaultCommand("rust-analyzer.debugSingle").run(fakeContext(["", ""]), [runnable()])[0]
+	const out = hang.Output(0, "{\"reason\":\"compiler-artifact\",\"executable\":null}\n{\"reason\":\"compiler-artifact\",\"executable\":\"/w/target/one\"}\n", "")
+	const debug = spawn.done(fakeContext(["", ""]), out)[0]
+	return assert.equal(["program": "/w/target/one", "args": ["one", "--exact"], "cwd": "/w", "env": ["FAKE=yes"]], debug.launch)
+}
+
+@tests.Test()
+fn testRustDebugSingleWithTwoPrograms() -> Result {
+	const spawn = defaultCommand("rust-analyzer.debugSingle").run(fakeContext(["", ""]), [runnable()])[0]
+	const out = hang.Output(0, "{\"reason\":\"compiler-artifact\",\"executable\":\"/t/a\"}\n{\"reason\":\"compiler-artifact\",\"executable\":\"/t/b\"}\n", "")
+	const notify = spawn.done(fakeContext(["", ""]), out)[0]
+	return assert.equal("cargo built 2 programs (a, b); debug one with :debug-start path/to/program", notify.message)
+}
+
+@tests.Test()
+fn testRustDebugSingleWhenCargoFails() -> Result {
+	const spawn = defaultCommand("rust-analyzer.debugSingle").run(fakeContext(["", ""]), [runnable()])[0]
+	const notify = spawn.done(fakeContext(["", ""]), hang.Output(101, "", "Compiling\nerror: could not compile\n"))[0]
+	return assert.equal("cargo failed: error: could not compile", notify.message)
+}

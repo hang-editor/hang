@@ -183,15 +183,18 @@ fn configure(config: hang.Config) -> hang.Config {
 
 Language servers offer lenses and code actions whose command debugs,
 such as `zirric lsp`'s "⚙ Debug tests" (`zirric.debugTest`) or
-rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). hang carries
-those two out itself. `hang.ClientCommand` carries out others, or
-replaces how hang carries out one of them: it names the command and a
+rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). `hang.defaults`
+carries those two out, in Zirric: without a config, or with a config
+that applies them. `hang.ClientCommand` carries out others, or replaces
+how one is carried out: it names the command and a
 function that gets the context and the command's arguments, and
 answers with effects, as a key binding does. `hang.Debug` starts the
 debugger of a name, or the shown file's for `""`, with the launch
 arguments given in place of its own; a `"cwd"` among them is also the
 folder the debugger runs in. To build first, answer with a
-`hang.Spawn` whose `done` answers with `hang.Debug`.
+`hang.SpawnInDir` (a `hang.Spawn` in a folder, with environment variables)
+whose `done` answers with `hang.Debug`, as the rust-analyzer handler
+does in `hang.zirr`.
 
 hang tells language servers it carries out the command, since some
 offer a lens only then; a server started before the config changed

@@ -76,6 +76,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Debug(debugger, launch)` | debug with the debugger of that name, or the file's for `""`, with these launch arguments (see [Debugging](/debugging#commands-of-language-servers)) |
 | `hang.Pick(title, choices)` | open a picker of `hang.Choice` and `hang.Branch` entries; choosing one runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
+| `hang.SpawnInDir(dir, env, command, input, done)` | the same, in the folder `dir` and with the variables of `env` added |
 | `hang.Request(method, url, headers, body, done)` | send an HTTP request in the background; `done` gets the response |
 
 Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
