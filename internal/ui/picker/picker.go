@@ -22,6 +22,9 @@ var initAlgo sync.Once
 type Item struct {
 	Label string
 	Value any
+	// Depth places the item in a Tree picker: items come in tree order,
+	// each followed by its children one level deeper.
+	Depth int
 }
 
 type match struct {
@@ -47,7 +50,12 @@ type Picker struct {
 	// are set: tab checks or unchecks the selected one and moves on,
 	// ctrl+a all that match. Checked lists them.
 	Checkable bool
+	// Tree shows the items as a tree while nothing is typed: an item's
+	// children show once it is opened with right, and left closes it or
+	// goes to its parent. A query searches every item, as a list.
+	Tree bool
 
+	open    []bool // by item, in a Tree picker
 	checks  []bool
 	items   []Item
 	chars   []util.Chars
@@ -65,6 +73,7 @@ func New(title string) *Picker {
 // SetItems replaces the items and filters them again.
 func (p *Picker) SetItems(items []Item) {
 	p.items = items
+	p.open = make([]bool, len(items))
 	p.checks = make([]bool, len(items))
 	for i := range p.checks {
 		p.checks[i] = true
@@ -157,6 +166,10 @@ func (p *Picker) filter() {
 		return
 	}
 	pattern := strings.Fields(string(p.query))
+	if p.Tree && len(pattern) == 0 {
+		p.matches = p.treeRows()
+		return
+	}
 	for i := range p.items {
 		m, ok := p.matchItem(i, pattern)
 		if ok {
@@ -173,6 +186,81 @@ func (p *Picker) filter() {
 		}
 		return len(p.items[ma.item].Label) < len(p.items[mb.item].Label)
 	})
+}
+
+// treeRows are the items shown in a Tree picker without a query: those
+// whose ancestors are all open, in tree order.
+func (p *Picker) treeRows() []match {
+	var out []match
+	hidden := -1 // items deeper than this are inside a closed item
+	for i, it := range p.items {
+		if hidden >= 0 && it.Depth > hidden {
+			continue
+		}
+		hidden = -1
+		out = append(out, match{item: i})
+		if !p.open[i] {
+			hidden = it.Depth
+		}
+	}
+	return out
+}
+
+// hasChildren reports whether item i has children in a Tree picker.
+func (p *Picker) hasChildren(i int) bool {
+	return i+1 < len(p.items) && p.items[i+1].Depth > p.items[i].Depth
+}
+
+// treeKey opens or closes the selected item of a Tree picker, keeping it
+// selected, or with left on a closed one goes to its parent.
+func (p *Picker) treeKey(open bool) {
+	if p.cursor >= len(p.matches) {
+		return
+	}
+	i := p.matches[p.cursor].item
+	switch {
+	case open && p.hasChildren(i):
+		p.open[i] = true
+	case !open && p.open[i]:
+		p.open[i] = false
+	case !open:
+		for j := i - 1; j >= 0; j-- { // the parent
+			if p.items[j].Depth < p.items[i].Depth {
+				i = j
+				break
+			}
+		}
+	default:
+		return
+	}
+	p.matches = p.treeRows()
+	for n, m := range p.matches {
+		if m.item == i {
+			p.cursor = n
+		}
+	}
+}
+
+// Reveal opens the ancestors of item i, by the position it was set at,
+// in a Tree picker and selects it.
+func (p *Picker) Reveal(i int) {
+	if i < 0 || i >= len(p.items) {
+		return
+	}
+	d := p.items[i].Depth
+	for j := i - 1; j >= 0 && d > 0; j-- {
+		if p.items[j].Depth < d {
+			p.open[j], d = true, p.items[j].Depth
+		}
+	}
+	if len(p.query) == 0 && p.Tree {
+		p.matches = p.treeRows()
+		for n, m := range p.matches {
+			if m.item == i {
+				p.cursor = n
+			}
+		}
+	}
 }
 
 // matchItem matches every space-separated term of the query, in any order.
@@ -222,6 +310,16 @@ func (p *Picker) Key(k string) Outcome {
 			return Stay
 		case "enter":
 			return Choose
+		}
+	}
+	if p.Tree && len(p.query) == 0 {
+		switch k {
+		case "right":
+			p.treeKey(true)
+			return Stay
+		case "left":
+			p.treeKey(false)
+			return Stay
 		}
 	}
 	switch k {
@@ -355,6 +453,19 @@ func (p *Picker) row(m match, width int, selected bool) string {
 		}
 		b.WriteString(plain.Render(box))
 		w += 4
+	}
+	if p.Tree && len(p.query) == 0 {
+		it := p.items[m.item]
+		mark := "  "
+		if p.hasChildren(m.item) {
+			mark = "▸ "
+			if p.open[m.item] {
+				mark = "▾ "
+			}
+		}
+		prefix := strings.Repeat("  ", it.Depth) + mark
+		b.WriteString(plain.Render(prefix))
+		w += uniseg.StringWidth(prefix)
 	}
 	for i, r := range []rune(p.items[m.item].Label) {
 		rw := uniseg.StringWidth(string(r))

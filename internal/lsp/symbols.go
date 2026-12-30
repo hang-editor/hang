@@ -28,6 +28,9 @@ type Symbol struct {
 	// range yet: ResolveWorkspaceSymbol asks for it, with Raw.
 	Unresolved bool
 	Raw        json.RawMessage
+	// Depth is how deep a document symbol is nested: symbols come in tree
+	// order, each followed by its children.
+	Depth int
 }
 
 // ResolveWorkspaceSymbol asks for the range of a workspace symbol that
@@ -105,14 +108,14 @@ func parseSymbols(raw json.RawMessage, uri string) ([]Symbol, error) {
 		Children []json.RawMessage `json:"children"`
 	}
 	var out []Symbol
-	var walk func(raws []json.RawMessage, container string) error
-	walk = func(raws []json.RawMessage, container string) error {
+	var walk func(raws []json.RawMessage, container string, depth int) error
+	walk = func(raws []json.RawMessage, container string, depth int) error {
 		for _, r := range raws {
 			var it item
 			if err := json.Unmarshal(r, &it); err != nil {
 				return err
 			}
-			s := Symbol{Name: it.Name, Detail: it.Detail, Kind: it.Kind, Container: it.Container}
+			s := Symbol{Name: it.Name, Detail: it.Detail, Kind: it.Kind, Container: it.Container, Depth: depth}
 			switch {
 			case it.Location != nil:
 				s.Location.URI = it.Location.URI
@@ -134,7 +137,7 @@ func parseSymbols(raw json.RawMessage, uri string) ([]Symbol, error) {
 				s.Container = container
 			}
 			out = append(out, s)
-			if err := walk(it.Children, it.Name); err != nil {
+			if err := walk(it.Children, it.Name, depth+1); err != nil {
 				return err
 			}
 		}
@@ -144,5 +147,5 @@ func parseSymbols(raw json.RawMessage, uri string) ([]Symbol, error) {
 	if err := json.Unmarshal(raw, &top); err != nil {
 		return nil, err
 	}
-	return out, walk(top, "")
+	return out, walk(top, "", 0)
 }

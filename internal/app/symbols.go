@@ -105,12 +105,40 @@ func (m *Model) lspSymbols(msg lspSymbols) {
 		if s.Unresolved {
 			v = unresolvedSymbol{s, msg.client}
 		}
-		items = append(items, picker.Item{Value: v})
+		items = append(items, picker.Item{Value: v, Depth: s.Depth})
 	}
 	for i, label := range picker.Columns(rows) {
 		items[i].Label = label
 	}
+	nested := false
+	for _, s := range msg.symbols {
+		nested = nested || s.Depth > 0
+	}
+	if msg.kind == "symbols" && nested {
+		// A tree, opened at the innermost symbol around the cursor.
+		m.picker.Tree = true
+		m.picker.SetItems(items)
+		if i := m.symbolAtCursor(msg.symbols, msg.client); i >= 0 {
+			m.picker.Reveal(i)
+		}
+		return
+	}
 	m.picker.SetItems(items)
+}
+
+// symbolAtCursor is the index of the innermost symbol whose range holds
+// the shown buffer's cursor, or -1.
+func (m *Model) symbolAtCursor(syms []hlsp.Symbol, c *hlsp.Client) int {
+	t := m.b.ed.Text()
+	pos := m.b.ed.Selection().PrimaryRange().Cursor(t)
+	best := -1
+	for i, s := range syms {
+		from, to := hlsp.Offset(t, s.Range.Start, c.Encoding), hlsp.Offset(t, s.Range.End, c.Encoding)
+		if from <= pos && pos <= to && (best < 0 || s.Depth > syms[best].Depth) {
+			best = i
+		}
+	}
+	return best
 }
 
 // workspaceSymbolQuery asks the server again when the query changed: it

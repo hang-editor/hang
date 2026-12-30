@@ -504,9 +504,14 @@ func TestSymbolAndDiagnosticPickers(t *testing.T) {
 	})
 
 	d.press("space s")
-	d.until("document symbols", func() bool { return m.picker != nil && m.picker.Len() == 3 })
-	if got := m.picker.Matches(); got[0] != "alpha  function" || got[1] != "inner  variable  alpha" {
+	// A tree: the top-level symbols, alpha's child once it is opened.
+	d.until("document symbols", func() bool { return m.picker != nil && m.picker.Len() == 2 })
+	d.press("right")
+	if got := m.picker.Matches(); len(got) != 3 || got[0] != "alpha  function" || got[1] != "inner  variable  alpha" {
 		t.Errorf("symbols %v", got)
+	}
+	if f := frame(m); !strings.Contains(f, "▾ alpha") || !strings.Contains(f, "    inner") {
+		t.Errorf("the tree is not drawn:\n%s", f)
 	}
 	d.press("b e t enter")
 	if r := m.b.ed.Selection().PrimaryRange(); m.b.path != a || r.From() != 27 || r.To() != 31 {
@@ -1911,5 +1916,22 @@ func TestMonikers(t *testing.T) {
 	d.until("the moniker", func() bool { return m.message == want })
 	if !strings.Contains(frame(m), want) {
 		t.Errorf("not shown:\n%s", frame(m))
+	}
+}
+
+func TestSymbolTreeOpensAtTheCursor(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "func alpha\n\tvar inner\nfunc beta\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 12)
+	d.until("open", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
+	d.press("j w w space s")
+	d.until("the tree", func() bool { return m.picker != nil && m.picker.Len() == 3 })
+	if it, _ := m.picker.Selected(); !strings.HasPrefix(it.Label, "inner") {
+		t.Errorf("selected %q", it.Label)
 	}
 }

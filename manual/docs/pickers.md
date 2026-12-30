@@ -27,6 +27,14 @@ stop at the first and last item, where `up` and `down` wrap around,
 `home` and `end` to the first and last item, `enter` opens and `esc`
 closes. The mouse wheel moves too.
 
+## Symbols as a tree
+
+`space s` shows the file's symbols as a tree when the language server
+nests them: types and functions first, `right` opens one to show what
+it holds (methods, fields, local definitions), and `left` closes it or
+goes to the one around it. The picker opens at the symbol the cursor is
+in. Typing searches every symbol, opened or not, as a list.
+
 ## Files and folders
 
 The file picker lists the workspace's folders after its files, with a
