@@ -1082,3 +1082,33 @@ fn configure(config: hang.Config) -> hang.Config {
 		return false
 	})
 }
+
+// :debug-stop while the debugger is still starting gives up on it, and
+// closing hang does not wait for an adapter that never answers.
+func TestDebugStopWhileStarting(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\n"})
+	silent := Debugger{Config: dap.Config{Name: "silent", Command: []string{"sleep", "30"}}, Files: []string{".prog"}, Launch: map[string]any{"program": "{file}"}}
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{silent}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press(": " + keysOfText("debug-start") + " enter")
+	if m.debugStarting == nil {
+		t.Fatalf("not starting: %q", m.message)
+	}
+	d.press(": " + keysOfText("debug-stop") + " enter")
+	if m.debugStarting != nil || m.debug != nil || m.message != "debugging stopped while starting" {
+		t.Fatalf("after :debug-stop: starting %v, message %q", m.debugStarting != nil, m.message)
+	}
+	// Again, then closing hang while it starts.
+	d.press(": " + keysOfText("debug-start") + " enter")
+	closed := make(chan struct{})
+	go func() { m.Close(); close(closed) }()
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("closing hang waits for the silent adapter")
+	}
+}

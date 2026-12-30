@@ -122,3 +122,39 @@ func TestRestartFindsNewServers(t *testing.T) {
 	d.press(": " + keysOfText("lsp-restart") + " enter")
 	d.until("the restart", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open })
 }
+
+// :lsp-stop stops the buffer's servers, or those named: their diagnostics
+// go, edits do not start them again, and :lsp-restart does.
+func TestLSPStop(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.fake": "bad\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 10)
+	d.until("the diagnostic", func() bool { return len(m.b.ed.Diagnostics()) == 1 })
+	name := m.b.docs[0].srv.cfg.Name
+
+	d.press(": " + keysOfText("lsp-stop nothing-of-that-name") + " enter")
+	if !m.isError || m.message != "no language server to stop" || len(m.b.docs) != 1 {
+		t.Fatalf("a name the buffer has no server of: %q, %d servers", m.message, len(m.b.docs))
+	}
+	d.press(": " + keysOfText("lsp-stop "+name) + " enter")
+	if len(m.b.docs) != 0 || len(m.b.ed.Diagnostics()) != 0 || len(m.servers) != 0 {
+		t.Fatalf("after :lsp-stop: %d servers, %d diagnostics", len(m.b.docs), len(m.b.ed.Diagnostics()))
+	}
+	d.press("i " + keysOfText("x") + " esc")
+	d.run(m.Init())
+	if len(m.b.docs) != 0 {
+		t.Errorf("an edit started the server again")
+	}
+	d.press(": " + keysOfText("lsp-stop") + " enter")
+	if !m.isError || m.message != "no language server to stop" {
+		t.Errorf("nothing left to stop: %q", m.message)
+	}
+	d.press(": " + keysOfText("lsp-restart") + " enter")
+	d.until("the server again", func() bool { return len(m.b.docs) == 1 && m.b.docs[0].open && len(m.b.ed.Diagnostics()) == 1 })
+}
