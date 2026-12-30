@@ -40,6 +40,8 @@ var (
 	styleIndentGuide    lipgloss.Style
 	styleWhitespace     lipgloss.Style
 	styleJumpLabel      lipgloss.Style
+	styleStartMark      lipgloss.Style
+	styleStartKey       lipgloss.Style
 	styleError          lipgloss.Style
 	stylePopup          lipgloss.Style
 	stylePopupTitle     lipgloss.Style
@@ -448,6 +450,9 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 	}
 	if cur != nil && (cur.X < gw || cur.X >= win.w) {
 		cur = nil
+	}
+	if m.showsStart(win) {
+		m.drawStart(lines, gw, textWidth)
 	}
 	return lines, cur
 }

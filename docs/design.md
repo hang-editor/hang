@@ -127,6 +127,8 @@ Every edit is a `Change`: typing, plugins, formatting, LSP edits, agents. Undo, 
 
 `View` draws only the visible lines into a `lipgloss` canvas: text, then highlights, diagnostics, inlay hints and selections, then popups as layers. Bubble Tea's renderer writes only the cells that changed. Cursors are drawn as styled cells, and the terminal's real cursor sits on the main selection so input methods work.
 
+Started without a file, the scratch buffer's window shows a start screen: hang's mark (`assets/terminal/hang-mark.txt`) and four first steps, centred over the empty rows when the window has room. It shows only while that empty, unchanged buffer is hang's only one and not in insert mode. Helix shows nothing there.
+
 ## 5. Modes, keys and movements
 
 hang ships Helix's way of editing: select first, then act (`w d`). The engine is still built so that Vim's order (`d w`) needs no changes to it later. One rule covers both, and it held in the earlier Zirric spike:

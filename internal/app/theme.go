@@ -115,6 +115,7 @@ func applyTheme(t Theme) {
 	rulerColor = col(t.Surface)
 	cursorLineColor = col(or(t.CursorLine, t.StatusBg))
 	styleJumpLabel = fg(t.Pink).Bold(true)
+	styleStartMark, styleStartKey = fg(t.Teal), fg(t.Blue)
 	styleError = fg(t.Red)
 	stylePopup = popup
 	stylePopupTitle = lipgloss.NewStyle().Bold(true)

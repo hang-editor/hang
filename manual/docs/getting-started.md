@@ -29,13 +29,18 @@ hang main.go README.md   # edit files, each in its own buffer
 hang main.go:42:5        # open a file at line 42, column 5
 git diff | hang          # read what is piped in, into a buffer without a file
 hang .                   # work in a folder: the file picker opens on it
-hang                     # an empty scratch buffer
+hang                     # an empty scratch buffer, with the start screen
 hang --restore           # the files open when hang last quit here
 hang --tutor             # a short course in hang's keys
 hang --help              # the usage, with the config folder
 ```
 
 A missing file opens empty and is created when you write it.
+
+Started without a file, hang shows its mark and four first steps: `space f`
+to open a file, `space ?` to find a command, `:tutor` to learn the keys
+and `:q` to quit. The start screen goes as soon as you type or open a
+file.
 
 ## The first minutes
 
