@@ -4,7 +4,8 @@
 //
 // Its prompts are a script: "read PATH" reads a file through the client
 // and says its first line, "write PATH TEXT" asks for permission and
-// then writes TEXT through the client, "slow" works until cancelled, and
+// then writes TEXT through the client, "slow" works until cancelled,
+// "abandon" ends with a tool call unfinished, and
 // anything else is echoed back as "You said: ..." in two pieces, after a
 // thought.
 package agenttest
@@ -163,6 +164,10 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		}
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted)))
 		say(acp.UpdateAgentMessageText("wrote " + path))
+	case len(fields) == 1 && fields[0] == "abandon":
+		// A tool call the turn ends without finishing.
+		say(acp.StartToolCall(tool, "lost search", acp.WithStartKind(acp.ToolKindSearch), acp.WithStartStatus(acp.ToolCallStatusInProgress)))
+		say(acp.UpdateAgentMessageText("never mind"))
 	case len(fields) == 1 && fields[0] == "slow":
 		say(acp.UpdateAgentMessageText("working"))
 		// A command, named once it runs, as real agents do.

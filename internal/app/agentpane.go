@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -493,6 +494,7 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 			}
 			return false
 		})
+		m.agentUnfinished(st)
 		end := ""
 		switch {
 		case e.Err != nil:
@@ -1121,4 +1123,27 @@ func lastOutputLine(s string) string {
 		last = string(r[:200]) + "…"
 	}
 	return last
+}
+
+// agentUnfinished marks the tool calls a turn ended without finishing,
+// as the command running when it was cancelled, so that none looks as
+// if it still ran: the last line in place, others in one line after.
+func (m *Model) agentUnfinished(st *agentState) {
+	var others []string
+	for id, call := range st.tools {
+		if call.Status == "completed" || call.Status == "failed" || call.Status == "unfinished" {
+			continue
+		}
+		call.Status = "unfinished"
+		st.tools[id] = call
+		if id == st.toolLine.id && m.agentToolLineLast(st) {
+			m.agentToolLine(st, id, "⊘ "+call.Title+" (did not finish)")
+			continue
+		}
+		others = append(others, call.Title)
+	}
+	if len(others) > 0 {
+		sort.Strings(others)
+		m.agentAppend(st, "\n⊘ did not finish: "+strings.Join(others, ", "), "tool")
+	}
 }

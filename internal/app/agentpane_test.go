@@ -134,11 +134,22 @@ func TestAgentPane(t *testing.T) {
 	}
 	d.press(": " + keysOfText("agent-cancel") + " enter")
 	d.until("the cancel", func() bool { return strings.Contains(pane(), "(cancelled)") })
+	// The command running then does not look as if it still ran.
+	if !strings.Contains(pane(), "\n⊘ sleep forever (did not finish)\n") || strings.Contains(pane(), "⚙ sleep") {
+		t.Errorf("transcript:\n%s", pane())
+	}
 	d.until("the waiting prompt", func() bool { return strings.Contains(pane(), "You said: afterwards") })
 	if strings.Index(pane(), "(cancelled)") > strings.Index(pane(), "› afterwards") {
 		t.Errorf("order:\n%s", pane())
 	}
 	d.until("the end of the turn", func() bool { return !m.agent.working })
+
+	// A call left behind by text after it is named after them.
+	d.press(": " + keysOfText("agent abandon") + " enter")
+	d.until("the end of the turn", func() bool { return strings.Contains(pane(), "never mind") && !m.agent.working })
+	if !strings.Contains(pane(), "never mind\n⊘ did not finish: lost search") {
+		t.Errorf("transcript:\n%s", pane())
+	}
 
 	// :agent-stop stops the agent; the pane stays.
 	d.press(": " + keysOfText("agent-stop") + " enter")
@@ -396,7 +407,7 @@ func TestAgentCommandEnd(t *testing.T) {
 	d.press(": " + keysOfText("agent test") + " enter")
 	d.until("the end", func() bool { return m.agent != nil && strings.Contains(pane(), "tested") && !m.agent.working })
 	// The command's line, then the last line of its output.
-	if !strings.Contains(pane(), "✓ go test ./...\n  FAIL    pkg/b    0.2s\n") || strings.Contains(pane(), "⚙") {
+	if !strings.Contains(pane(), "✓ go test ./...\n  FAIL    pkg/b    0.2s\n") || strings.Contains(pane(), "⚙ sleep") {
 		t.Errorf("transcript:\n%s", pane())
 	}
 }
