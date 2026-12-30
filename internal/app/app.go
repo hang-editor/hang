@@ -706,6 +706,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.debugTerminalShown(msg)
 	case debugWatched:
 		m.debugWatchedShown(msg)
+	case debugBreakpointsSet:
+		m.debugBreakpointsSetShown(msg)
 	case debugDone:
 		if msg.err != nil {
 			m.fail("debug: " + oneLine(msg.err.Error()))

@@ -713,3 +713,60 @@ func TestDefaultDebuggersServeEachKindOnce(t *testing.T) {
 		t.Errorf(".py: %q", seen[".py"])
 	}
 }
+
+func TestUnverifiedBreakpoints(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\n\nc\n\ne\n"})
+	dbg := fakeDebugger()
+	dbg.Launch = map[string]any{"program": "{file}", "stopOnEntry": true}
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{dbg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 70, 30)
+	// One set before the session, on an empty line.
+	d.press("j space G b space G l")
+	d.until("started", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine >= 0 })
+	debugText := func() string {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" {
+				return b.ed.Text().String()
+			}
+		}
+		return ""
+	}
+	if !strings.Contains(debugText(), "[hang] the breakpoint at line 2 is not set: no code on this line") {
+		t.Errorf("[debug]: %q", debugText())
+	}
+	rows := strings.Split(frame(m), "\n")
+	if !strings.HasPrefix(rows[1], unverifiedSign) {
+		t.Errorf("no %s on line 2:\n%s", unverifiedSign, frame(m))
+	}
+	// One set while debugging, on code, and one on another empty line.
+	d.press("j j space G b") // the stop put the cursor on line 1
+	d.until("answered", func() bool { return len(m.debug.ids) == 2 })
+	d.press("j space G b")
+	d.until("the new one", func() bool { return strings.Contains(m.message, "line 4 is not set") })
+	rows = strings.Split(frame(m), "\n")
+	if !strings.HasPrefix(rows[2], breakpointSign) || !strings.HasPrefix(rows[3], unverifiedSign) {
+		t.Errorf("signs:\n%s", frame(m))
+	}
+	// The adapter verifying one later clears its mark.
+	s := m.debug
+	var id int
+	for i, at := range s.ids {
+		if at.line == 3 {
+			id = i
+		}
+	}
+	if says := s.breakpointChanged(dap.BreakpointEvent{Reason: "changed", Breakpoint: dap.Breakpoint{ID: id, Verified: true}}); says != "" || m.isUnverified(m.b, 3) {
+		t.Errorf("still unverified: %q", says)
+	}
+	// Without a session, breakpoints are plain.
+	d.press("space G t")
+	d.until("ended", func() bool { return m.debug == nil })
+	if rows = strings.Split(frame(m), "\n"); !strings.HasPrefix(rows[1], breakpointSign) {
+		t.Errorf("after the session:\n%s", frame(m))
+	}
+}

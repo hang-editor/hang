@@ -232,6 +232,9 @@ Helix:
 | `space G ctrl+c` | give the line's breakpoint a condition (`:debug-condition [condition]`), marked `◆` |
 | `space G ctrl+l` | make it log a message instead of stopping (`:debug-log [message]`), marked `▲` |
 
+While debugging, a breakpoint the debugger could not set, such as one
+on an empty line, is marked `◌`, and the `[debug]` pane says why.
+
 A condition is an expression in the program's language, such as
 `i > 10`; a log message may hold expressions in braces, such as
 `i is {i}`, which the debugger fills in. `:debug-hits 3` makes the

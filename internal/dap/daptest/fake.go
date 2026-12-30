@@ -170,9 +170,14 @@ func (f *fake) handle(req *dap.Message) bool {
 			Breakpoints []dap.SourceBreakpoint `json:"breakpoints"`
 		}
 		_ = json.Unmarshal(req.Arguments, &a)
+		// A breakpoint on an empty line is not set, as no code is there.
 		var out []dap.Breakpoint
 		for i, b := range a.Breakpoints {
-			out = append(out, dap.Breakpoint{ID: i + 1, Verified: true, Line: b.Line})
+			bp := dap.Breakpoint{ID: i + 1, Verified: true, Line: b.Line}
+			if b.Line-1 < len(f.text) && strings.TrimSpace(f.text[b.Line-1]) == "" {
+				bp.Verified, bp.Message = false, "no code on this line"
+			}
+			out = append(out, bp)
 		}
 		f.breakpoints[a.Source.Path] = a.Breakpoints
 		f.reply(req, map[string]any{"breakpoints": out}, "")

@@ -235,7 +235,9 @@ const breakpointSign = "◉"
 // logs instead of stopping, as Helix's.
 const (
 	conditionalSign = "◆"
-	logSign         = "▲"
+	// unverifiedSign marks a breakpoint the debugger could not set.
+	unverifiedSign = "◌"
+	logSign        = "▲"
 )
 
 // severityStyles color diagnostic signs; diagnosticUnderlines mark their
@@ -496,6 +498,8 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		} else if bp, ok := win.b.ed.BreakpointOn(line); ok {
 			sign := breakpointSign
 			switch {
+			case m.isUnverified(win.b, line):
+				sign = unverifiedSign
 			case bp.Log != "":
 				sign = logSign
 			case bp.Condition != "" || bp.Hits != "":

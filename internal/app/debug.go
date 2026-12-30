@@ -99,6 +99,115 @@ type debugSession struct {
 	// terminals are programs the adapter asked to run in a terminal, to
 	// be shown.
 	terminals chan *terminal
+	// unverified are the breakpoint lines (from 0) the adapter could not
+	// set, by file, with its reason; ids find a breakpoint the adapter
+	// later reports on.
+	unverified map[string]map[int]string
+	ids        map[int]breakpointAt
+}
+
+// breakpointAt is a breakpoint's file and line (from 0).
+type breakpointAt struct {
+	path string
+	line int
+}
+
+// setBreakpointsAnswered records the adapter's answer to setBreakpoints
+// for path, where lines were sent; it returns what it could not set, for
+// the message.
+func (s *debugSession) setBreakpointsAnswered(path string, lines []editor.Breakpoint, answers []dap.Breakpoint) string {
+	if s.unverified == nil {
+		s.unverified, s.ids = map[string]map[int]string{}, map[int]breakpointAt{}
+	}
+	for id, at := range s.ids {
+		if at.path == path {
+			delete(s.ids, id)
+		}
+	}
+	old := s.unverified[path]
+	delete(s.unverified, path)
+	var news []string
+	for i, a := range answers {
+		if i >= len(lines) {
+			break
+		}
+		line := lines[i].Line
+		if a.ID != 0 {
+			s.ids[a.ID] = breakpointAt{path, line}
+		}
+		if a.Verified {
+			continue
+		}
+		if s.unverified[path] == nil {
+			s.unverified[path] = map[int]string{}
+		}
+		s.unverified[path][line] = a.Message
+		if _, known := old[line]; !known {
+			news = append(news, unverifiedSays(line, a.Message))
+		}
+	}
+	return strings.Join(news, "; ")
+}
+
+func unverifiedSays(line int, why string) string {
+	out := fmt.Sprintf("the breakpoint at line %d is not set", line+1)
+	if why != "" {
+		out += ": " + oneLine(why)
+	}
+	return out
+}
+
+// breakpointChanged takes a breakpoint event: the adapter verified a
+// breakpoint later, or gave up on it.
+func (s *debugSession) breakpointChanged(body dap.BreakpointEvent) string {
+	at, ok := s.ids[body.Breakpoint.ID]
+	if !ok || body.Reason == "removed" {
+		return ""
+	}
+	if body.Breakpoint.Verified {
+		delete(s.unverified[at.path], at.line)
+		return ""
+	}
+	if s.unverified[at.path] == nil {
+		s.unverified[at.path] = map[int]string{}
+	}
+	s.unverified[at.path][at.line] = body.Breakpoint.Message
+	return unverifiedSays(at.line, body.Breakpoint.Message)
+}
+
+// isUnverified reports whether a buffer's breakpoint on line could not be
+// set by the debugger.
+func (m *Model) isUnverified(b *buffer, line int) bool {
+	s := m.debug
+	if s == nil || len(s.unverified) == 0 || b.path == "" {
+		return false
+	}
+	abs, err := filepath.Abs(b.path)
+	if err != nil {
+		return false
+	}
+	_, ok := s.unverified[abs][line]
+	return ok
+}
+
+type debugBreakpointsSet struct {
+	s       *debugSession
+	path    string
+	lines   []editor.Breakpoint
+	answers []dap.Breakpoint
+	err     error
+}
+
+func (m *Model) debugBreakpointsSetShown(msg debugBreakpointsSet) {
+	switch {
+	case msg.s != m.debug:
+	case msg.err != nil:
+		m.fail("debug: " + oneLine(msg.err.Error()))
+	case slices.Equal(msg.s.sent[msg.path], msg.lines):
+		if says := msg.s.setBreakpointsAnswered(msg.path, msg.lines, msg.answers); says != "" {
+			m.debugNote(msg.s, says)
+		}
+	}
 }
 
 type (
@@ -106,6 +215,8 @@ type (
 		s     *debugSession
 		early []dap.Event
 		err   error
+		// notSet says which breakpoints the adapter could not set.
+		notSet string
 	}
 	debugEvent struct {
 		s  *debugSession
@@ -415,11 +526,16 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 				return fail(fmt.Errorf("debug adapter %s did not get ready", d.Name))
 			}
 		}
+		var notSet []string
 		for path, lines := range bps {
-			if _, err := c.SetBreakpoints(ctx, path, sourceBreakpoints(lines)); err != nil {
+			answers, err := c.SetBreakpoints(ctx, path, sourceBreakpoints(lines))
+			if err != nil {
 				return fail(err)
 			}
 			s.sent[path] = lines
+			if says := s.setBreakpointsAnswered(path, lines, answers); says != "" {
+				notSet = append(notSet, says)
+			}
 		}
 		if fs := c.Capabilities.ExceptionBreakpointFilters; len(fs) > 0 {
 			s.filters, s.exceptions = fs, activeFilters(fs, choice)
@@ -438,7 +554,7 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 		if ctx.Err() != nil { // hang quit meanwhile
 			return fail(ctx.Err())
 		}
-		return debugStarted{s: s, early: early}
+		return debugStarted{s: s, early: early, notSet: strings.Join(notSet, "; ")}
 	}
 }
 
@@ -562,6 +678,9 @@ func (m *Model) debugStarted(msg debugStarted) tea.Cmd {
 	}
 	m.debug = msg.s
 	m.message = "debugging with " + msg.s.name
+	if msg.notSet != "" {
+		m.debugNote(msg.s, msg.notSet)
+	}
 	var cmds []tea.Cmd
 	for _, ev := range msg.early {
 		cmds = append(cmds, m.debugEventCmd(msg.s, ev))
@@ -587,6 +706,12 @@ func (m *Model) debugEvent(msg debugEvent) tea.Cmd {
 // debugEventCmd handles an event of the adapter.
 func (m *Model) debugEventCmd(s *debugSession, ev dap.Event) tea.Cmd {
 	switch ev.Name {
+	case "breakpoint":
+		var body dap.BreakpointEvent
+		_ = json.Unmarshal(ev.Body, &body)
+		if says := s.breakpointChanged(body); says != "" {
+			m.debugNote(s, says)
+		}
 	case "stopped":
 		var body dap.StoppedEvent
 		_ = json.Unmarshal(ev.Body, &body)
@@ -803,10 +928,14 @@ func (m *Model) syncBreakpoints() tea.Cmd {
 		}
 		// Sent now, so a command given after it comes after it.
 		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
-		wait := s.client.Send(ctx, "setBreakpoints", map[string]any{"source": dap.Source{Path: path}, "breakpoints": sourceBreakpoints(lines)}, nil)
+		var res struct {
+			Breakpoints []dap.Breakpoint `json:"breakpoints"`
+		}
+		wait := s.client.Send(ctx, "setBreakpoints", map[string]any{"source": dap.Source{Path: path}, "breakpoints": sourceBreakpoints(lines)}, &res)
 		cmds = append(cmds, func() tea.Msg {
 			defer cancel()
-			return debugDone{"breakpoints", wait()}
+			err := wait()
+			return debugBreakpointsSet{s, path, lines, res.Breakpoints, err}
 		})
 	}
 	return tea.Batch(cmds...)
@@ -906,4 +1035,12 @@ func (m *Model) focusSourceWindow(b *buffer) {
 	if other != nil {
 		m.focus(other)
 	}
+}
+
+// debugNote says something about the session in the message and in the
+// [debug] pane, where it stays when later messages replace it.
+func (m *Model) debugNote(s *debugSession, says string) {
+	m.message = says
+	s.output.WriteString("[hang] " + says + "\n")
+	m.showPanel(config.Panel{Title: "debug", Text: s.output.String()})
 }

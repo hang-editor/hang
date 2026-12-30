@@ -35,6 +35,13 @@ type Breakpoint struct {
 	Message  string `json:"message,omitempty"`
 }
 
+// BreakpointEvent says the adapter changed a breakpoint: verified it
+// later, moved it or removed it.
+type BreakpointEvent struct {
+	Reason     string     `json:"reason"`
+	Breakpoint Breakpoint `json:"breakpoint"`
+}
+
 // SourceBreakpoint asks for a breakpoint on a line, from 1.
 type SourceBreakpoint struct {
 	Line      int    `json:"line"`
