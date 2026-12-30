@@ -255,6 +255,9 @@ func (m *Model) lspEvent(msg lspEvent) tea.Cmd {
 		m.diagnostics(ev)
 	case hlsp.Message:
 		m.logTo(m.serverOf(ev.Client), ev.Text)
+		if !ev.Log {
+			m.commandSaid(ev)
+		}
 		if !ev.Log && ev.Type <= lsp.Warning && !m.isError {
 			name := ev.Client.Config.Name
 			if ev.Type == lsp.Error {

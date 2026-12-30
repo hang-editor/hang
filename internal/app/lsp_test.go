@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/hang-editor/hang/internal/config"
@@ -1220,9 +1221,27 @@ func TestCodeLens(t *testing.T) {
 	// The work goes on after the server answered; the status line says
 	// when it ended, with what it said last.
 	d.until("the end", func() bool { return strings.HasPrefix(m.message, "run one finished in ") })
-	if !strings.HasSuffix(m.message, ": Running tests: PASS one") || len(m.commandRuns) != 0 {
+	if !strings.HasSuffix(m.message, ": Running tests: ok  one") || len(m.commandRuns) != 0 {
 		t.Errorf("message %q, runs %v", m.message, m.commandRuns)
 	}
+	// What the server tells the user while it runs is its result.
+	d.press("j j space L")
+	if m.picker == nil {
+		t.Fatal("no lens picker")
+	}
+	d.press("enter")
+	d.until("the second end", func() bool { return strings.HasPrefix(m.message, "run two finished in ") })
+	if !strings.HasSuffix(m.message, ": all tests passed") || m.isError {
+		t.Errorf("message %q", m.message)
+	}
+	// Failed tests, as gopls's: the result, the output in a popup.
+	d.run(m.executeCommand(c, hlsp.Command{Title: "run three", Command: "fake.run", Arguments: []json.RawMessage{json.RawMessage(`"three"`)}}))
+	d.until("the failure", func() bool { return strings.HasPrefix(m.message, "run three failed after ") })
+	if !strings.HasSuffix(m.message, ": 1 / 2 tests failed") || !m.isError || !strings.Contains(m.hover, "--- FAIL: three") || len(m.commandRuns) != 0 {
+		t.Errorf("message %q, hover %q, runs %v", m.message, m.hover, m.commandRuns)
+	}
+	m.hover = ""
+	d.press("k k")
 
 	// Lenses follow edits, and the server is asked again.
 	d.press("g g O n e w esc")

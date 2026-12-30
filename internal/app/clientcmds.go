@@ -15,6 +15,7 @@ import (
 
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/ui/picker"
+	"typefox.dev/lsp"
 )
 
 // executeCommand carries out a lens's or code action's command: those in
@@ -60,8 +61,8 @@ func (m *Model) runServerCommand(c *hlsp.Client, cmd hlsp.Command, quiet bool) t
 }
 
 // commandRun is a server command hang asked for, until it finished: the
-// server answered, and the work it reported on the command's token, or
-// began while the command waited for its answer, ended.
+// server answered, and the work it reported on the command's token
+// ended.
 type commandRun struct {
 	name     string
 	client   *hlsp.Client
@@ -73,6 +74,27 @@ type commandRun struct {
 	// its title, last the newest it said, as "Running tests: PASS".
 	working     int
 	title, last string
+	// said is what the server told the user while it ran, as gopls's
+	// "all tests passed", and failed whether that was an error: the
+	// command's result.
+	said, saidAll string
+	failed        bool
+	// err is the server's error answer: the command failed.
+	err error
+}
+
+// commandSaid keeps what a server tells the user while its commands run
+// as their result.
+func (m *Model) commandSaid(ev hlsp.Message) {
+	for _, r := range m.commandRuns {
+		if r.client == ev.Client && ev.Type <= lsp.Info {
+			// The first line says it; the rest, as a test run's output,
+			// is shown when the command failed.
+			r.saidAll = strings.TrimSpace(ev.Text)
+			r.said, _, _ = strings.Cut(r.saidAll, "\n")
+			r.failed = ev.Type == lsp.Error
+		}
+	}
 }
 
 // commandSettle is how long a command that reported no work yet may
@@ -87,13 +109,11 @@ type commandSettled struct{ run *commandRun }
 func (m *Model) commandExecuted(msg lspExecuted) tea.Cmd {
 	run := msg.run
 	run.answered = true
-	if msg.err != nil {
-		m.dropCommandRun(run)
-		m.fail(run.name + ": " + oneLine(msg.err.Error()))
-		return nil
-	}
-	if run.working > 0 || run.last != "" {
-		return nil // its work says when it ends, or said so
+	// An error answer may come before what the server said about it, as
+	// gopls's failed tests: it waits as any answer.
+	run.err = msg.err
+	if run.working > 0 {
+		return nil // its work says when it ends
 	}
 	return tea.Tick(commandSettle, func(time.Time) tea.Msg { return commandSettled{run} })
 }
@@ -109,22 +129,15 @@ func (m *Model) commandSettledMsg(msg commandSettled) {
 // commandProgress follows the work a server reports for the commands it
 // runs, and says when one finished.
 func (m *Model) commandProgress(ev hlsp.Progress) {
+	// Only the work on the command's own token is its: work a server
+	// begins on its own token meanwhile, such as loading packages, may
+	// end before the command's work begins.
 	run := m.commandRuns[ev.Token]
-	if run == nil && ev.Kind == "begin" {
-		// Servers that report on a token of their own: the work begun
-		// while a command waits for its answer is the command's.
-		for _, r := range m.commandRuns {
-			if r.client == ev.Client && !r.answered {
-				run = r
-				m.commandRuns[ev.Token] = r
-				break
-			}
-		}
-	}
 	if run == nil {
 		return
 	}
 	say := func(msg string) {
+		msg = lastOutputLine(msg) // a report may be a test run's whole output
 		switch {
 		case msg == "":
 		case run.title == "":
@@ -161,10 +174,25 @@ func (m *Model) finishCommand(run *commandRun) {
 	}
 	took := time.Since(run.start).Round(100 * time.Millisecond)
 	line := fmt.Sprintf("%s finished in %v", run.name, took)
-	if run.last != "" && run.last != run.name {
+	if run.err != nil {
+		line = fmt.Sprintf("%s failed after %v", run.name, took)
+	}
+	switch {
+	case run.said != "":
+		line += ": " + run.said
+	case run.err != nil:
+		line += ": " + run.err.Error()
+	case run.last != "" && run.last != run.name:
 		line += ": " + run.last
 	}
-	m.message = oneLine(line)
+	if run.err == nil && !run.failed {
+		m.message = oneLine(line)
+		return
+	}
+	m.fail(oneLine(line))
+	if run.saidAll != run.said {
+		m.hover = run.name + " failed:\n" + run.saidAll
+	}
 }
 
 func (m *Model) dropCommandRun(run *commandRun) {

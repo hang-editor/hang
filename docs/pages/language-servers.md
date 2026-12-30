@@ -117,8 +117,11 @@ cargo, without running it, and debug what was built with lldb-dap (see
 rust-analyzer gives.
 
 A lens's or code action's command says in the status line when it
-finished and how long it took, with the last thing its work reported,
-such as `run test finished in 3.2s: Running tests: PASS`. Commands that
+finished and how long it took, with its result: what the server said
+meanwhile, else the last thing its work reported, such as
+`run test finished in 3.2s: all tests passed`. When it failed, as tests
+that fail, the status line says so as an error, and what the server
+said, as the tests' output, opens in a popup. Commands that
 go on after the server answered, as gopls's tests do, finish when that
 work ends; until then the status line shows its progress.
 

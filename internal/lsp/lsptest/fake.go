@@ -923,10 +923,18 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 					f.conn.Notify(context.Background(), "$/progress", map[string]any{"token": t.WorkDoneToken, "value": v})
 				}
 				progress(map[string]any{"kind": "begin", "title": "Running tests"})
-				progress(map[string]any{"kind": "report", "message": "1 of 2"})
+				progress(map[string]any{"kind": "report", "message": "=== RUN " + name + "\n--- PASS\nok  " + name + "\n"})
+				if name == "three" { // gopls's failed tests: all before an error answer
+					f.conn.Notify(context.Background(), "window/showMessage", map[string]any{"type": 3, "message": "1 / 2 tests failed\n--- FAIL: three\n"})
+					progress(map[string]any{"kind": "end", "message": "failed"})
+					return nil, fmt.Errorf("fake.run command failed")
+				}
 				go func() {
 					time.Sleep(50 * time.Millisecond)
-					progress(map[string]any{"kind": "end", "message": "PASS " + name})
+					if name == "two" { // gopls tells the result
+						f.conn.Notify(context.Background(), "window/showMessage", map[string]any{"type": 3, "message": "all tests passed"})
+					}
+					progress(map[string]any{"kind": "end"})
 				}()
 			}
 			return true, nil
