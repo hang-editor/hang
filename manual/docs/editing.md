@@ -219,6 +219,9 @@ command takes the condition or message away.
 | `space G t` | end the session |
 | `space G r` | debug the last program again from the start (`:debug-restart`) |
 
+Breakpoints, with their conditions and messages, are remembered with the
+file: they are back when you open it again.
+
 Where the program stops, hang opens the file at that line and marks it
 `▶`. What the program prints shows in a `[debug]` pane, as does what the
 debugger says when it cannot start. Breakpoints set while debugging take

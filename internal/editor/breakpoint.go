@@ -69,6 +69,18 @@ func (e *Editor) SetBreakpoints(lines []int) {
 	e.tidyBreakpoints()
 }
 
+// SetBreakpointList puts these breakpoints, with their conditions, on
+// their lines, leaving out lines the document lacks.
+func (e *Editor) SetBreakpointList(bps []Breakpoint) {
+	e.breakpoints = nil
+	for _, b := range bps {
+		if b.Line >= 0 && b.Line < e.text.LenLines() {
+			e.breakpoints = append(e.breakpoints, breakpoint{e.text.LineStart(b.Line), b.Condition, b.Log})
+		}
+	}
+	e.tidyBreakpoints()
+}
+
 // SetBreakpointCondition gives the breakpoint on each cursor's line a
 // condition and a log message, setting one where there is none; with
 // both empty, the breakpoints stop always.

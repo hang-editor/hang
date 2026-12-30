@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
@@ -15,11 +16,19 @@ const maxPositions = 1000
 
 // position is where the cursor was in a file when hang last left it: a
 // line and a byte column in it, which survive edits made elsewhere better
-// than an offset.
+// than an offset; and the file's breakpoints.
 type position struct {
-	Line   int       `json:"line"`
-	Column int       `json:"column"`
-	Used   time.Time `json:"used"`
+	Line        int               `json:"line"`
+	Column      int               `json:"column"`
+	Used        time.Time         `json:"used"`
+	Breakpoints []savedBreakpoint `json:"breakpoints,omitempty"`
+}
+
+// savedBreakpoint is a remembered breakpoint, its line from 0.
+type savedBreakpoint struct {
+	Line      int    `json:"line"`
+	Condition string `json:"condition,omitempty"`
+	Log       string `json:"log,omitempty"`
 }
 
 // positionsFile is where the positions are kept, "" without a state folder.
@@ -40,7 +49,7 @@ func loadPositions(path string) map[string]position {
 }
 
 // restorePosition puts b's cursor where it was when hang last left the
-// file, and has the window show it.
+// file, and has the window show it, and sets its breakpoints again.
 func (m *Model) restorePosition(b *buffer) {
 	path := m.positionsFile()
 	if path == "" || b.path == "" {
@@ -54,6 +63,13 @@ func (m *Model) restorePosition(b *buffer) {
 		return
 	}
 	p, ok := m.positions[abs]
+	if ok && len(p.Breakpoints) > 0 {
+		bps := make([]editor.Breakpoint, len(p.Breakpoints))
+		for i, s := range p.Breakpoints {
+			bps[i] = editor.Breakpoint{Line: s.Line, Condition: s.Condition, Log: s.Log}
+		}
+		b.ed.SetBreakpointList(bps)
+	}
 	t := b.ed.Text()
 	if !ok || p.Line <= 0 || p.Line >= t.LenLines() {
 		return
@@ -83,7 +99,11 @@ func (m *Model) rememberPosition(b *buffer) {
 	t := b.ed.Text()
 	pos := b.ed.Selection().PrimaryRange().Cursor(t)
 	line := t.ByteToLine(pos)
-	m.positions[abs] = position{Line: line, Column: pos - t.LineStart(line), Used: time.Now()}
+	var bps []savedBreakpoint
+	for _, bp := range b.ed.BreakpointList() {
+		bps = append(bps, savedBreakpoint{bp.Line, bp.Condition, bp.Log})
+	}
+	m.positions[abs] = position{Line: line, Column: pos - t.LineStart(line), Used: time.Now(), Breakpoints: bps}
 	m.positionsChanged = true
 }
 

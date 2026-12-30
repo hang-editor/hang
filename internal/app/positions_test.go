@@ -1,6 +1,9 @@
 package app
 
 import (
+	"slices"
+
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -109,4 +112,32 @@ func TestOpeningFileLineAndColumn(t *testing.T) {
 			t.Errorf("%s: cursor at %d:%d, want %d:%d", c.arg, l, col, c.line, c.col)
 		}
 	}
+}
+
+func TestBreakpointsAreRemembered(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.prog": "one\ntwo\nthree\n"})
+	state := t.TempDir()
+	a := filepath.Join(dir, "a.prog")
+	m, err := Open([]string{a}, Options{StateDir: state})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 40, 8)
+	press(m, "space G b j")
+	cmdline(m, "debug-condition n > 2")
+	m.Close()
+
+	m, _ = Open([]string{a}, Options{StateDir: state})
+	want := []editor.Breakpoint{{Line: 0}, {Line: 1, Condition: "n > 2"}}
+	if got := m.b.ed.BreakpointList(); !slices.Equal(got, want) {
+		t.Errorf("reopened with %v, want %v", got, want)
+	}
+	// Removing them is remembered too.
+	press(m, "g g space G b j space G b")
+	m.Close()
+	m, _ = Open([]string{a}, Options{StateDir: state})
+	if m.b.ed.HasBreakpoints() {
+		t.Errorf("removed breakpoints came back: %v", m.b.ed.BreakpointList())
+	}
+	m.Close()
 }
