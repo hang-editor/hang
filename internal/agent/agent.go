@@ -32,6 +32,18 @@ type Config struct {
 	Command []string
 	// Env is added to hang's environment for the agent.
 	Env []string
+	// MCP are MCP servers the agent is to use in the session, as hang
+	// itself.
+	MCP []MCPServer
+}
+
+// MCPServer is an MCP server an agent starts, over standard input and
+// output.
+type MCPServer struct {
+	Name    string
+	Command []string
+	// Env is NAME=value pairs for it.
+	Env []string
 }
 
 // Installed reports whether the agent's program is on the PATH.
@@ -195,6 +207,8 @@ type Session struct {
 	mode  string
 	// commands are the slash commands the agent offers, guarded by mu.
 	commands []Command
+	// mcp are the MCP servers each session is given.
+	mcp []MCPServer
 }
 
 // Commands are the slash commands the agent offers now: agents send them
@@ -203,6 +217,23 @@ func (s *Session) Commands() []Command {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return s.commands
+}
+
+// mcpServers are the MCP servers of the agent's config, as ACP has them.
+func (s *Session) mcpServers() []acp.McpServer {
+	out := []acp.McpServer{}
+	for _, m := range s.mcp {
+		if len(m.Command) == 0 {
+			continue
+		}
+		env := []acp.EnvVariable{}
+		for _, kv := range m.Env {
+			name, value, _ := strings.Cut(kv, "=")
+			env = append(env, acp.EnvVariable{Name: name, Value: value})
+		}
+		out = append(out, acp.McpServer{Stdio: &acp.McpServerStdio{Name: m.Name, Command: m.Command[0], Args: append([]string{}, m.Command[1:]...), Env: env}})
+	}
+	return out
 }
 
 // Modes are the ways of working the session offers, and the current
@@ -285,7 +316,7 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{Agent: cfg.Name, cmd: cmd, events: make(chan Event, 256), stderr: &tail{}}
+	s := &Session{Agent: cfg.Name, cmd: cmd, events: make(chan Event, 256), stderr: &tail{}, mcp: cfg.MCP}
 	cmd.Stderr = s.stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -328,7 +359,7 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 
 // open opens the session in the session's folder.
 func (s *Session) open(ctx context.Context) error {
-	sess, err := s.conn.NewSession(ctx, acp.NewSessionRequest{Cwd: s.dir, McpServers: []acp.McpServer{}})
+	sess, err := s.conn.NewSession(ctx, acp.NewSessionRequest{Cwd: s.dir, McpServers: s.mcpServers()})
 	if err != nil {
 		return err
 	}

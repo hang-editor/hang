@@ -199,6 +199,35 @@ func TestMCPBridge(t *testing.T) {
 	}
 	_ = d2
 
+	// Pinned to a socket, as for the agent a hang started, the bridge
+	// reads that hang, wherever the agent works.
+	t.Setenv(MCPSocketEnv, filepath.Join(sockets, "2.sock"))
+	pinR, pinW := io.Pipe()
+	pinOutR, pinOutW := io.Pipe()
+	go func() { _ = ServeMCPBridge(context.Background(), pinR, pinOutW, sockets, agentDir); pinOutW.Close() }()
+	defer pinW.Close()
+	fmt.Fprintln(pinW, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_buffers"}}`)
+	pinned := make(chan string, 1)
+	go func() {
+		sc := bufio.NewScanner(pinOutR)
+		sc.Scan()
+		pinned <- sc.Text()
+		d2.msgs <- struct{}{}
+	}()
+	var line string
+	d2.until("the pinned answer", func() bool {
+		select {
+		case line = <-pinned:
+			return true
+		default:
+			return false
+		}
+	})
+	if !strings.Contains(line, filepath.Join(other, "notes.txt")) {
+		t.Errorf("the pinned bridge reached the wrong hang: %s", line)
+	}
+	t.Setenv(MCPSocketEnv, "")
+
 	// Without a hang, a call fails and says so.
 	m1.Close()
 	m2.Close()

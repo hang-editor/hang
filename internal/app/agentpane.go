@@ -273,6 +273,11 @@ func (m *Model) startAgent(cfg agent.Config, prompt string) tea.Cmd {
 		dir, _ = os.Getwd()
 	}
 	dir, _ = filepath.Abs(dir)
+	// The agent reads this hang, unsaved changes and all, through hang
+	// mcp pinned to this hang's socket.
+	if m.opts.Self != "" && m.mcp != nil {
+		cfg.MCP = append(append([]agent.MCPServer{}, cfg.MCP...), agent.MCPServer{Name: "hang", Command: []string{m.opts.Self, "mcp"}, Env: []string{MCPSocketEnv + "=" + m.opts.MCPSocket}})
+	}
 	return func() tea.Msg {
 		sess, err := agent.Start(context.Background(), cfg, dir, agentHost{st})
 		return agentStarted{st, sess, err}

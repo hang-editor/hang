@@ -129,7 +129,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), Agents: app.DefaultAgents(), DiskPoll: time.Second, Overrides: overrides, MCPSocket: app.MCPSocket(os.Getpid())})
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), Agents: app.DefaultAgents(), DiskPoll: time.Second, Overrides: overrides, MCPSocket: app.MCPSocket(os.Getpid()), Self: self()})
 	if err != nil {
 		return err
 	}
@@ -226,4 +226,14 @@ func parseOverrides(getenv func(string) string, args []string) (app.Overrides, [
 		}
 	}
 	return o, rest, nil
+}
+
+// self is the command that runs this hang, for the agents it starts to
+// read it with hang mcp; "" when it cannot be told.
+func self() string {
+	exe, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	return exe
 }

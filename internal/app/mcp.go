@@ -180,6 +180,24 @@ func MCPSocket(pid int) string {
 // working in dir or the nearest folder above it, else the one started
 // last. Sockets nothing listens on, left by a hang that crashed, are
 // skipped.
+// MCPSocketEnv names the socket of the hang that hang mcp is to read,
+// set when hang gives itself to the agent it started: that hang, not
+// another one working in the same folder.
+const MCPSocketEnv = "HANG_MCP_SOCKET"
+
+// dialHang connects to the hang MCPSocketEnv names, else to the one
+// findHang finds.
+func dialHang(socketDir, dir string) (net.Conn, error) {
+	if path := os.Getenv(MCPSocketEnv); path != "" {
+		conn, err := net.Dial("unix", path)
+		if err != nil {
+			return nil, fmt.Errorf("the hang that started this agent is gone (%v); start hang again", err)
+		}
+		return conn, nil
+	}
+	return findHang(socketDir, dir)
+}
+
 func findHang(socketDir, dir string) (net.Conn, error) {
 	entries, _ := os.ReadDir(socketDir)
 	type found struct {
@@ -232,7 +250,7 @@ func ServeMCPBridge(ctx context.Context, r io.Reader, w io.Writer, socketDir, di
 	for i, t := range specs {
 		name := t.Name
 		t.Call = func(ctx context.Context, args json.RawMessage) (string, error) {
-			conn, err := findHang(socketDir, dir)
+			conn, err := dialHang(socketDir, dir)
 			if err != nil {
 				return "", err
 			}

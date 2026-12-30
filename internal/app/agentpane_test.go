@@ -465,3 +465,20 @@ func TestPickerQueryCursor(t *testing.T) {
 		t.Errorf("query %q", q)
 	}
 }
+
+func TestAgentGetsHangAsMCPServer(t *testing.T) {
+	sock := mcpSocket(t)
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}, MCPSocket: sock, Self: "/usr/bin/hang"}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	d.run(m.Init())
+	d.until("the socket", func() bool { return m.mcp != nil })
+	d.press(": " + keysOfText("agent mcp?") + " enter")
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	d.until("the answer", func() bool {
+		return m.agent != nil && m.agent.b != nil && strings.Contains(pane(), "mcp: ") && !m.agent.working
+	})
+	if !strings.Contains(pane(), "mcp: hang: /usr/bin/hang mcp "+MCPSocketEnv+"="+sock) {
+		t.Errorf("transcript:\n%s", pane())
+	}
+}

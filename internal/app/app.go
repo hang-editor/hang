@@ -406,6 +406,10 @@ type Options struct {
 	// MCPSocket is the Unix socket hang listens on for agents (`hang
 	// mcp` connects to it); empty listens on none.
 	MCPSocket string
+	// Self is the command that runs this hang, as os.Executable gives
+	// it: hang gives the agents it starts `Self mcp` as an MCP server,
+	// to read it. Empty offers them none.
+	Self string
 }
 
 // Open loads files into a new model, showing the first. A missing file

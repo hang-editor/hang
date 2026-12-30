@@ -47,6 +47,7 @@ func Main() {
 }
 
 type fake struct {
+	mcp      []string
 	mode     string
 	signedIn bool
 	conn     *acp.AgentSideConnection
@@ -79,6 +80,16 @@ func SignedOut() agent.Config {
 func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.NewSessionResponse, error) {
 	if os.Getenv(signedOut) != "" && !f.signedIn {
 		return acp.NewSessionResponse{}, acp.NewAuthRequired(nil)
+	}
+	f.mcp = nil
+	for _, s := range p.McpServers {
+		if s.Stdio != nil {
+			desc := s.Stdio.Name + ": " + s.Stdio.Command + " " + strings.Join(s.Stdio.Args, " ")
+			for _, e := range s.Stdio.Env {
+				desc += " " + e.Name + "=" + e.Value
+			}
+			f.mcp = append(f.mcp, desc)
+		}
 	}
 	plan := "Plans without changing files"
 	// Its slash commands, soon after, as real agents send them.
@@ -124,6 +135,8 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted),
 			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolContent(acp.TextBlock("```console\nok  \tpkg/a\t0.1s\nFAIL\tpkg/b\t0.2s\n```"))})))
 		say(acp.UpdateAgentMessageText("tested"))
+	case len(fields) == 1 && fields[0] == "mcp?":
+		say(acp.UpdateAgentMessageText("mcp: " + strings.Join(f.mcp, "; ")))
 	case len(fields) == 1 && fields[0] == "mode?":
 		say(acp.UpdateAgentMessageText("mode: " + f.mode))
 	case len(fields) == 2 && fields[0] == "switch":

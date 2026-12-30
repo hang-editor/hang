@@ -118,7 +118,9 @@ coding assistant in another terminal, can read what you have open in
 hang: your files as they are in the editor, unsaved changes included,
 what you selected, and the language servers' errors and warnings.
 
-Tell the agent to start `hang mcp` as an MCP server. For Claude Code:
+An agent you start with `:agent` gets hang as an MCP server by itself,
+reading the hang that started it. An agent started elsewhere needs to
+be told to start `hang mcp` as an MCP server. For Claude Code:
 
 ```sh
 claude mcp add hang -- hang mcp
