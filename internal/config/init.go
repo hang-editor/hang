@@ -67,7 +67,11 @@ fn configure(config: hang.Config) -> hang.Config {
 	// changed role by role with hang.color, as in
 	// hang.color(themed, "blue", "#7aa2f7").
 	const themed = hang.theme(served, "tokyonight")
-	// Options take their :set names.
+	// Options take their :set names; the manual's options page lists
+	// them all. Some to try: "line-number": "relative", "cursorline":
+	// true, "bufferline": "multiple", "indent-guides.render": true,
+	// "whitespace.render": "all", "rulers": [80], and "statusline.right":
+	// ["diagnostics", "version-control", "position"].
 	const tuned = hang.setAll(themed, ["scrolloff": 3, "soft-wrap.enable": true])
 	// Bindings, in order; modes are hang.normal, hang.insert and
 	// hang.select. hang.Command binds a key command, hang.execute a :
