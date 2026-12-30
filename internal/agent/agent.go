@@ -149,8 +149,19 @@ func output(raw json.RawMessage, content []acp.ToolCallContent) string {
 	return strings.Join(texts, "\n")
 }
 
-// Plan is the agent's plan, replacing the last one.
-type Plan struct{ Entries []PlanEntry }
+// Plan is one of the agent's plans, replacing the last one of its ID: a
+// checklist of Entries, or Markdown, as the plan of a planning mode.
+// Plans without an ID (agents that know no IDs) replace each other.
+type Plan struct {
+	ID       string
+	Entries  []PlanEntry
+	Markdown string
+}
+
+// PlanRemoved says the plan of an ID is done with.
+type PlanRemoved struct{ ID string }
+
+func (PlanRemoved) event() {}
 
 // PlanEntry is a step of a plan; Status is pending, in_progress or
 // completed.
@@ -522,8 +533,10 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 	// the editor's screen.
 	s.conn.SetLogger(slog.New(slog.DiscardHandler))
 	init, err := s.conn.Initialize(ctx, acp.InitializeRequest{
-		ProtocolVersion:    acp.ProtocolVersionNumber,
-		ClientCapabilities: acp.ClientCapabilities{Fs: acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true}},
+		ProtocolVersion: acp.ProtocolVersionNumber,
+		// Plans come as plan_update and plan_removed, with IDs, Markdown
+		// plans included.
+		ClientCapabilities: acp.ClientCapabilities{Fs: acp.FileSystemCapabilities{ReadTextFile: true, WriteTextFile: true}, Plan: &acp.PlanCapabilities{}},
 		ClientInfo:         &acp.Implementation{Name: "hang", Version: Version},
 	})
 	if err != nil {
@@ -850,6 +863,20 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 			p.Entries = append(p.Entries, PlanEntry{Content: e.Content, Status: string(e.Status)})
 		}
 		c.s.events <- p
+	case u.PlanUpdate != nil:
+		var p Plan
+		switch pc := u.PlanUpdate.Plan; {
+		case pc.Items != nil:
+			p.ID = string(pc.Items.PlanId)
+			for _, e := range pc.Items.Entries {
+				p.Entries = append(p.Entries, PlanEntry{Content: e.Content, Status: string(e.Status)})
+			}
+		case pc.Markdown != nil:
+			p.ID, p.Markdown = string(pc.Markdown.PlanId), pc.Markdown.Content
+		}
+		c.s.events <- p
+	case u.PlanRemoved != nil:
+		c.s.events <- PlanRemoved{ID: string(u.PlanRemoved.PlanId)}
 	case u.AvailableCommandsUpdate != nil:
 		var cmds []Command
 		for _, ac := range u.AvailableCommandsUpdate.AvailableCommands {

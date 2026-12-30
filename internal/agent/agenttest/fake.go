@@ -140,6 +140,18 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted),
 			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolContent(acp.TextBlock("```console\nok  \tpkg/a\t0.1s\nFAIL\tpkg/b\t0.2s\n```"))})))
 		say(acp.UpdateAgentMessageText("tested"))
+	case len(fields) == 1 && fields[0] == "plans":
+		// A checklist ticked off, a plan in Markdown, the checklist done.
+		items := func(first acp.PlanEntryStatus) acp.SessionUpdate {
+			return acp.SessionUpdate{PlanUpdate: &acp.SessionPlanUpdate{SessionUpdate: "plan_update", Plan: acp.PlanUpdateContent{Items: &acp.PlanUpdateContentItems{
+				Type: "items", PlanId: "todo", Entries: []acp.PlanEntry{{Content: "read", Status: first, Priority: "medium"}, {Content: "write", Status: acp.PlanEntryStatusPending, Priority: "medium"}},
+			}}}}
+		}
+		say(items(acp.PlanEntryStatusInProgress))
+		say(items(acp.PlanEntryStatusCompleted))
+		say(acp.SessionUpdate{PlanUpdate: &acp.SessionPlanUpdate{SessionUpdate: "plan_update", Plan: acp.PlanUpdateContent{Markdown: &acp.PlanUpdateContentMarkdown{Type: "markdown", PlanId: "mode", Content: "## Steps\n1. Read\n"}}}})
+		say(acp.SessionUpdate{PlanRemoved: &acp.SessionUpdatePlanRemoved{SessionUpdate: "plan_removed", PlanId: "todo"}})
+		say(acp.UpdateAgentMessageText("planned"))
 	case len(fields) == 1 && fields[0] == "usage":
 		// How much of its context the session uses, and what it cost.
 		say(acp.SessionUpdate{UsageUpdate: &acp.SessionUsageUpdate{SessionUpdate: "usage_update", Used: 1200, Size: 10000, Cost: &acp.Cost{Amount: 0.05, Currency: "USD"}}})

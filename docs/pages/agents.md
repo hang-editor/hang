@@ -65,7 +65,8 @@ in hang's working folder. The pane is highlighted as Markdown, which
 agents write. `:agent fix the failing test` sends a prompt
 from anywhere; in the pane, `i` and typing writes a prompt at its end,
 after `›`, and `enter` sends it. The reply streams in, with the agent's
-thoughts after `∴`, its plan, and its tool calls, each on a line that
+thoughts after `∴`, its plan (a checklist it ticks off in place, or the
+plan a planning mode wrote), and its tool calls, each on a line that
 follows it: `⚙` while it runs, with what it does as soon as the agent
 says (the command it runs, the file it reads) and, after two seconds,
 for how long, then `✓` or `✗` when it ends. A command that ended keeps

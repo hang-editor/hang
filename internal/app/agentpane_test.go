@@ -580,3 +580,16 @@ func TestAgentUsageAndNotices(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestAgentPlans(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	d.press(": " + keysOfText("agent plans") + " enter")
+	d.until("the end", func() bool { return m.agent != nil && strings.Contains(pane(), "planned") && !m.agent.working })
+	// The checklist ticked off is one block; the Markdown plan follows.
+	if strings.Count(pane(), "Plan:") != 2 || !strings.Contains(pane(), "\nPlan:\n  ☑ read\n  ☐ write\nPlan:\n## Steps\n1. Read\nplanned") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+}

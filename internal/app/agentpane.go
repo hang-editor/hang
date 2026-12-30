@@ -58,8 +58,11 @@ type agentState struct {
 	loading string
 	// usage is how much of its context the session uses, as the agent
 	// said last.
-	usage   agent.Usage
-	ticking bool
+	usage agent.Usage
+	// planBlock is where the last plan is in the transcript, rewritten
+	// while nothing came after it.
+	planBlock planBlock
+	ticking   bool
 	// msgs carries the session's events and the agent's requests for
 	// files and permissions to the update loop; done closes when the
 	// agent is stopped, so nothing waits on msgs any more.
@@ -520,6 +523,9 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 	case agent.Plan:
 		var sb strings.Builder
 		sb.WriteString("\nPlan:")
+		if e.Markdown != "" {
+			sb.WriteString("\n" + strings.TrimRight(e.Markdown, "\n"))
+		}
 		for _, p := range e.Entries {
 			mark := "☐"
 			switch p.Status {
@@ -530,7 +536,11 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 			}
 			sb.WriteString("\n  " + mark + " " + p.Content)
 		}
-		m.agentAppend(st, sb.String(), "plan")
+		m.agentPlan(st, e.ID, sb.String())
+	case agent.PlanRemoved:
+		if st.planBlock.id == e.ID {
+			st.planBlock = planBlock{}
+		}
 	case agent.Done:
 		// What the turn asked and was not answered is moot.
 		m.dropQuestions(func(q question) bool {
@@ -1505,4 +1515,38 @@ func usageText(u agent.Usage) string {
 		parts = append(parts, fmt.Sprintf("%.2f %s so far", u.Cost, u.Currency))
 	}
 	return strings.Join(parts, ", ")
+}
+
+// planBlock is a plan's text in the transcript.
+type planBlock struct {
+	id       string
+	from, to int
+	shown    bool
+}
+
+// agentPlan shows a plan: in place of the last one of its id when that
+// is still the transcript's end, so a checklist the agent ticks off
+// stays one block, else after it.
+func (m *Model) agentPlan(st *agentState, id, shown string) {
+	b := st.b
+	pb := st.planBlock
+	if pb.shown && pb.id == id && st.last == "plan" && b != nil && m.bufferIndex(b) >= 0 && pb.to == m.agentEnd(st) {
+		writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: pb.from, To: pb.to, Text: shown}}) })
+		b.ed.Commit()
+		b.saved = b.ed.Revision()
+		st.planBlock.to = pb.from + len(shown)
+		return
+	}
+	m.agentAppend(st, shown, "plan")
+	end := m.agentEnd(st)
+	st.planBlock = planBlock{id: id, from: end - len(shown), to: end, shown: true}
+}
+
+// agentEnd is where the transcript ends, before what is being typed.
+func (m *Model) agentEnd(st *agentState) int {
+	end := st.b.ed.Text().Len()
+	if st.typed != "" {
+		end -= len(st.typed) + len("› ")
+	}
+	return end
 }
