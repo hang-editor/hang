@@ -140,8 +140,10 @@ except those you name, so you do not list each language:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	const spelling = hang.serve(config, hang.global("harper", ["harper-ls", "--stdio"], [".lock", "go.sum"]))
-	return hang.serve(spelling, hang.global("typst", ["tinymist"], [".lock"]))
+	return hang.apply(config, [
+		hang.global("harper", ["harper-ls", "--stdio"], [".lock", "go.sum"]),
+		hang.global("typst", ["tinymist"], [".lock"]),
+	])
 }
 ```
 

@@ -121,8 +121,7 @@ config, where you can change its colors too:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	const themed = hang.theme(config, "tokyonight")
-	return hang.color(themed, "blue", "#7aa2f7")
+	return hang.apply(config, [hang.Theme("tokyonight", ["blue": "#7aa2f7"])])
 }
 ```
 
