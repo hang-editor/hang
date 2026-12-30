@@ -13,6 +13,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/dap"
 	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
+	"code.knabel.dev/zirric-lang/hang/internal/editor"
 )
 
 func fakeDebugger() Debugger {
@@ -459,5 +460,48 @@ func TestDebugWatches(t *testing.T) {
 	d.press(": " + keysOfText("debug-unwatch nope") + " enter")
 	if !m.isError || m.message != "not watching nope" {
 		t.Errorf("unwatching what is not watched: %q", m.message)
+	}
+}
+
+func TestBreakpointHits(t *testing.T) {
+	// Line 2 runs three times: goto jumps back twice.
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nloop\ngoto 2\nend\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("j : " + keysOfText("debug-hits >= 2") + " enter")
+	if m.message != "the breakpoint stops at hit >= 2" {
+		t.Errorf("message %q", m.message)
+	}
+	if !strings.HasPrefix(strings.Split(frame(m), "\n")[1], conditionalSign) {
+		t.Errorf("no sign for a breakpoint with hits:\n%s", frame(m))
+	}
+	stops := 0
+	d.press("space G l")
+	for {
+		d.until("stopped or ended", func() bool {
+			return m.debugStarting == nil && (m.debug == nil || m.debug.stopped && m.debug.stopLine >= 0)
+		})
+		if m.debug == nil {
+			break
+		}
+		stops++
+		d.press("space G c")
+		d.until("running", func() bool { return m.debug == nil || !m.debug.stopped })
+	}
+	if stops != 2 {
+		t.Errorf("stopped %d times, want 2 (the 2nd and 3rd hits)", stops)
+	}
+	// Taking the hits away leaves a breakpoint that stops always.
+	cmdline(m, "debug-hits")
+	if bp, _ := m.b.ed.BreakpointOn(1); bp.Hits != "" || m.message != "the breakpoint stops always" {
+		t.Errorf("%+v, %q", bp, m.message)
+	}
+	if got := breakpointSays(editor.Breakpoint{Log: "x={x}", Condition: "x > 1", Hits: "3"}); got != "the breakpoint logs x={x} when x > 1, at hit 3" {
+		t.Errorf("says %q", got)
 	}
 }

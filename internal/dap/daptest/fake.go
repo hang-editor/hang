@@ -14,6 +14,9 @@
 // {line} filled in, and goes on. Besides "main", the thread "worker"
 // (2) waits in "work" on the last line. A line "raise" raises an
 // exception, which stops the program when the filter "raised" is set.
+// A line "goto K" jumps to line K twice, then goes on, so a loop hits a
+// breakpoint three times; a hit condition "N" stops at the Nth hit only,
+// ">= N" from the Nth on.
 package daptest
 
 import (
@@ -89,8 +92,10 @@ type fake struct {
 	line        int // the current line, from 1; 0 before running
 	breakpoints map[string][]dap.SourceBreakpoint
 	stopOnEntry bool
-	text        []string // the program's lines
-	exceptions  []string // the exception filters set
+	text        []string    // the program's lines
+	exceptions  []string    // the exception filters set
+	hits        map[int]int // how often each line's breakpoint was reached
+	gotos       map[int]int // how often each goto line jumped
 }
 
 func (f *fake) send(m *dap.Message) {
@@ -135,6 +140,7 @@ func (f *fake) handle(req *dap.Message) bool {
 		}
 		f.program = program
 		f.text = strings.Split(string(data), "\n")
+		f.hits, f.gotos = map[int]int{}, map[int]int{}
 		f.lines = strings.Count(string(data), "\n")
 		f.stopOnEntry, _ = args["stopOnEntry"].(bool)
 		f.reply(req, nil, "")
@@ -253,20 +259,50 @@ func (f *fake) run(from int) {
 			return
 		}
 		i := slices.IndexFunc(f.breakpoints[f.program], func(b dap.SourceBreakpoint) bool { return b.Line == l })
-		if i < 0 {
-			continue
+		if i >= 0 {
+			f.hits[l]++
+			if f.breakAt(f.breakpoints[f.program][i], l) {
+				return
+			}
 		}
-		switch b := f.breakpoints[f.program][i]; {
-		case b.Condition == "false":
-		case b.LogMessage != "":
-			msg := strings.ReplaceAll(b.LogMessage, "{line}", fmt.Sprint(l))
-			f.event("output", dap.OutputEvent{Category: "console", Output: msg + "\n"})
-		default:
-			f.stop(l, "breakpoint")
-			return
+		// "goto K" jumps to line K, twice, then goes on.
+		var to int
+		if _, err := fmt.Sscanf(strings.TrimSpace(f.text[l-1]), "goto %d", &to); err == nil && f.gotos[l] < 2 {
+			f.gotos[l]++
+			l = to - 1
 		}
 	}
 	f.finish()
+}
+
+// breakAt handles reaching a breakpoint; it reports whether the program
+// stopped.
+func (f *fake) breakAt(b dap.SourceBreakpoint, l int) bool {
+	if h := strings.TrimSpace(b.HitCondition); h != "" {
+		var n int
+		switch {
+		case strings.HasPrefix(h, ">="):
+			fmt.Sscanf(strings.TrimSpace(h[2:]), "%d", &n)
+			if f.hits[l] < n {
+				return false
+			}
+		default:
+			fmt.Sscanf(h, "%d", &n)
+			if f.hits[l] != n {
+				return false
+			}
+		}
+	}
+	switch {
+	case b.Condition == "false":
+	case b.LogMessage != "":
+		msg := strings.ReplaceAll(b.LogMessage, "{line}", fmt.Sprint(l))
+		f.event("output", dap.OutputEvent{Category: "console", Output: msg + "\n"})
+	default:
+		f.stop(l, "breakpoint")
+		return true
+	}
+	return false
 }
 
 func (f *fake) stop(line int, reason string) {

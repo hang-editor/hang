@@ -7,18 +7,25 @@ import (
 )
 
 // Breakpoint is a breakpoint of a document: its line (from 0), and when
-// set, the condition under which it stops and the message it logs
-// instead of stopping.
+// set, the condition under which it stops, the message it logs instead
+// of stopping, and the hits it waits for, as the debugger reads them
+// ("3", ">= 3").
 type Breakpoint struct {
 	Line      int
 	Condition string
 	Log       string
+	Hits      string
 }
 
+// plain reports whether it stops whenever it is reached.
+func (b Breakpoint) plain() bool { return b.Condition == "" && b.Log == "" && b.Hits == "" }
+
 type breakpoint struct {
-	pos            int // the start of its line
-	condition, log string
+	pos                  int // the start of its line
+	condition, log, hits string
 }
+
+func (b breakpoint) plain() bool { return b.condition == "" && b.log == "" && b.hits == "" }
 
 // Breakpoints are the lines (from 0) with a breakpoint, in order.
 func (e *Editor) Breakpoints() []int {
@@ -33,7 +40,7 @@ func (e *Editor) Breakpoints() []int {
 func (e *Editor) BreakpointList() []Breakpoint {
 	out := make([]Breakpoint, len(e.breakpoints))
 	for i, b := range e.breakpoints {
-		out[i] = Breakpoint{e.text.ByteToLine(b.pos), b.condition, b.log}
+		out[i] = Breakpoint{e.text.ByteToLine(b.pos), b.condition, b.log, b.hits}
 	}
 	return out
 }
@@ -51,7 +58,7 @@ func (e *Editor) BreakpointOn(line int) (Breakpoint, bool) {
 		return Breakpoint{}, false
 	}
 	b := e.breakpoints[i]
-	return Breakpoint{line, b.condition, b.log}, true
+	return Breakpoint{line, b.condition, b.log, b.hits}, true
 }
 
 func (e *Editor) breakpointAt(pos int) int {
@@ -75,22 +82,22 @@ func (e *Editor) SetBreakpointList(bps []Breakpoint) {
 	e.breakpoints = nil
 	for _, b := range bps {
 		if b.Line >= 0 && b.Line < e.text.LenLines() {
-			e.breakpoints = append(e.breakpoints, breakpoint{e.text.LineStart(b.Line), b.Condition, b.Log})
+			e.breakpoints = append(e.breakpoints, breakpoint{e.text.LineStart(b.Line), b.Condition, b.Log, b.Hits})
 		}
 	}
 	e.tidyBreakpoints()
 }
 
 // SetBreakpointCondition gives the breakpoint on each cursor's line a
-// condition and a log message, setting one where there is none; with
-// both empty, the breakpoints stop always.
-func (e *Editor) SetBreakpointCondition(condition, log string) {
+// condition, a log message and the hits it waits for, setting one where
+// there is none; with all empty, the breakpoints stop always.
+func (e *Editor) SetBreakpointCondition(condition, log, hits string) {
 	for _, r := range e.sel.Ranges {
 		start := e.text.LineStart(e.text.ByteToLine(r.Cursor(e.text)))
 		if i := e.breakpointAt(start); i >= 0 {
-			e.breakpoints[i].condition, e.breakpoints[i].log = condition, log
+			e.breakpoints[i].condition, e.breakpoints[i].log, e.breakpoints[i].hits = condition, log, hits
 		} else {
-			e.breakpoints = append(e.breakpoints, breakpoint{start, condition, log})
+			e.breakpoints = append(e.breakpoints, breakpoint{start, condition, log, hits})
 		}
 	}
 	e.tidyBreakpoints()
@@ -105,7 +112,7 @@ func (e *Editor) tidyBreakpoints() {
 	out := e.breakpoints[:0]
 	for _, b := range e.breakpoints {
 		if n := len(out); n > 0 && out[n-1].pos == b.pos {
-			if b.condition != "" || b.log != "" {
+			if !b.plain() {
 				out[n-1] = b
 			}
 			continue

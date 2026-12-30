@@ -498,7 +498,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			switch {
 			case bp.Log != "":
 				sign = logSign
-			case bp.Condition != "":
+			case bp.Condition != "" || bp.Hits != "":
 				sign = conditionalSign
 			}
 			r.add(sign, &styleError, 1)

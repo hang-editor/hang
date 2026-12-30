@@ -168,36 +168,53 @@ func (m *Model) breakpointsByFile() map[string][]editor.Breakpoint {
 func sourceBreakpoints(bps []editor.Breakpoint) []dap.SourceBreakpoint {
 	out := make([]dap.SourceBreakpoint, len(bps))
 	for i, b := range bps {
-		out[i] = dap.SourceBreakpoint{Line: b.Line + 1, Condition: b.Condition, LogMessage: b.Log}
+		out[i] = dap.SourceBreakpoint{Line: b.Line + 1, Condition: b.Condition, LogMessage: b.Log, HitCondition: b.Hits}
 	}
 	return out
 }
 
-// debugCondition is :debug-condition and :debug-log: the breakpoint on
-// each cursor's line, set where there is none, stops only when the
-// condition holds, or logs the message instead of stopping; an empty one
-// takes it away.
+// debugCondition is :debug-condition, :debug-log and :debug-hits: the
+// breakpoint on each cursor's line, set where there is none, stops only
+// when the condition holds, logs the message instead of stopping, or
+// stops only at the hits given; an empty argument takes that away.
 func (m *Model) debugCondition(name, arg string) {
 	arg = strings.TrimSpace(arg)
 	line := m.b.ed.Text().ByteToLine(m.b.ed.Selection().PrimaryRange().Cursor(m.b.ed.Text()))
 	old, _ := m.b.ed.BreakpointOn(line)
-	cond, log := old.Condition, old.Log
-	if name == "debug-condition" {
+	cond, log, hits := old.Condition, old.Log, old.Hits
+	switch name {
+	case "debug-condition":
 		cond = arg
-	} else {
+	case "debug-log":
 		log = arg
+	case "debug-hits":
+		hits = arg
 	}
-	m.b.ed.SetBreakpointCondition(cond, log)
+	m.b.ed.SetBreakpointCondition(cond, log, hits)
+	m.message = breakpointSays(editor.Breakpoint{Condition: cond, Log: log, Hits: hits})
+}
+
+// breakpointSays says what a breakpoint does: "the breakpoint logs x
+// when y, from the 3rd hit".
+func breakpointSays(b editor.Breakpoint) string {
+	what := "stops"
+	if b.Log != "" {
+		what = "logs " + b.Log
+	}
+	var when []string
+	if b.Condition != "" {
+		when = append(when, "when "+b.Condition)
+	}
+	if b.Hits != "" {
+		when = append(when, "at hit "+b.Hits)
+	}
 	switch {
-	case cond != "" && log != "":
-		m.message = "the breakpoint logs " + log + " when " + cond
-	case cond != "":
-		m.message = "the breakpoint stops when " + cond
-	case log != "":
-		m.message = "the breakpoint logs " + log + " instead of stopping"
-	default:
-		m.message = "the breakpoint stops always"
+	case len(when) > 0:
+		return "the breakpoint " + what + " " + strings.Join(when, ", ")
+	case b.Log != "":
+		return "the breakpoint " + what + " instead of stopping"
 	}
+	return "the breakpoint stops always"
 }
 
 // debugStart is :debug-start: it launches the program (the shown file

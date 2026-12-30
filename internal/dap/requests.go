@@ -42,6 +42,8 @@ type SourceBreakpoint struct {
 	// LogMessage makes it log, its {expressions} filled in, instead of
 	// stopping.
 	LogMessage string `json:"logMessage,omitempty"`
+	// HitCondition makes it stop only at some hits, such as "3" or ">= 3".
+	HitCondition string `json:"hitCondition,omitempty"`
 }
 
 // Thread is a thread of the program.

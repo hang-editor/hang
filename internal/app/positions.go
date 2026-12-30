@@ -29,6 +29,7 @@ type savedBreakpoint struct {
 	Line      int    `json:"line"`
 	Condition string `json:"condition,omitempty"`
 	Log       string `json:"log,omitempty"`
+	Hits      string `json:"hits,omitempty"`
 }
 
 // positionsFile is where the positions are kept, "" without a state folder.
@@ -66,7 +67,7 @@ func (m *Model) restorePosition(b *buffer) {
 	if ok && len(p.Breakpoints) > 0 {
 		bps := make([]editor.Breakpoint, len(p.Breakpoints))
 		for i, s := range p.Breakpoints {
-			bps[i] = editor.Breakpoint{Line: s.Line, Condition: s.Condition, Log: s.Log}
+			bps[i] = editor.Breakpoint{Line: s.Line, Condition: s.Condition, Log: s.Log, Hits: s.Hits}
 		}
 		b.ed.SetBreakpointList(bps)
 	}
@@ -101,7 +102,7 @@ func (m *Model) rememberPosition(b *buffer) {
 	line := t.ByteToLine(pos)
 	var bps []savedBreakpoint
 	for _, bp := range b.ed.BreakpointList() {
-		bps = append(bps, savedBreakpoint{bp.Line, bp.Condition, bp.Log})
+		bps = append(bps, savedBreakpoint{bp.Line, bp.Condition, bp.Log, bp.Hits})
 	}
 	m.positions[abs] = position{Line: line, Column: pos - t.LineStart(line), Used: time.Now(), Breakpoints: bps}
 	m.positionsChanged = true

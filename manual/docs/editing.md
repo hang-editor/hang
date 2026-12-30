@@ -222,8 +222,10 @@ Helix:
 
 A condition is an expression in the program's language, such as
 `i > 10`; a log message may hold expressions in braces, such as
-`i is {i}`, which the debugger fills in. Without an argument, either
-command takes the condition or message away.
+`i is {i}`, which the debugger fills in. `:debug-hits 3` makes the
+breakpoint stop only the third time it is reached, `:debug-hits >= 3`
+from the third time on (debuggers differ in what they accept here).
+Without an argument, each command takes its setting away.
 | `space G t` | end the session |
 | `space G r` | debug the last program again from the start (`:debug-restart`) |
 

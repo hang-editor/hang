@@ -108,6 +108,7 @@ with its name when it takes arguments.
 | `:debug-unwatch [expression]` |  | Stop watching an expression, or every one. |
 | `:debug-exceptions [filter…\|all\|none]` |  | Say which exceptions the program stops at; with filters (as the debugger names them), all or none, stop at those, in later sessions too. |
 | `:debug-threads` |  | Pick a thread of the stopped program to show; steps, continue and :debug-frames then act on it. |
+| `:debug-hits [count]` |  | Make the breakpoint on each cursor's line, set where there is none, stop only at the hits given, as the debugger reads them ("3", ">= 3"); without a count, at every hit. |
 | `:debug-eval [expression]` |  | Evaluate the expression, or the selected text, in the stopped frame and show its value. |
 
 ## Shell

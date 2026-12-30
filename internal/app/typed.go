@@ -156,7 +156,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.debugVariablesPicker(), true
 	case "debug-frames":
 		return m.debugFramesPicker(), true
-	case "debug-condition", "debug-log":
+	case "debug-condition", "debug-log", "debug-hits":
 		m.debugCondition(name, arg)
 	case "debug-watch":
 		return m.debugWatch(arg), true
