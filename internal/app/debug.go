@@ -481,8 +481,62 @@ func (m *Model) debugRestart() tea.Cmd {
 	return m.launchDebug(last.d, last.program)
 }
 
-// launchDebug starts debugging program with d.
+// launchDebug starts debugging program with d, and says what may hold it
+// up when starting takes long.
 func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
+	start := m.startDebugger(d, abs)
+	starting := m.debugStarting
+	return tea.Batch(start, tea.Tick(debugSlowAfter, func(time.Time) tea.Msg {
+		return debugSlow{starting: starting, name: d.Name, devMode: developerMode()}
+	}))
+}
+
+// debugSlowAfter is when a debugger still starting gets a message saying
+// what may hold it up.
+const debugSlowAfter = 15 * time.Second
+
+// debugSlow says a debugger is still starting; devMode is macOS's
+// Developer Mode status ("" elsewhere or unknown).
+type debugSlow struct {
+	starting *startingDebug
+	name     string
+	devMode  string
+}
+
+// developerMode reads whether macOS's Developer Mode is on, which lets
+// debuggers control programs without asking: "enabled", "disabled" or
+// "" when unknown.
+func developerMode() string {
+	if runtime.GOOS != "darwin" {
+		return ""
+	}
+	out, err := exec.Command("DevToolsSecurity", "-status").CombinedOutput()
+	switch {
+	case err != nil:
+		return ""
+	case strings.Contains(string(out), "disabled"):
+		return "disabled"
+	case strings.Contains(string(out), "enabled"):
+		return "enabled"
+	}
+	return ""
+}
+
+// debugSlowShown tells why starting may take long, if it still does.
+func (m *Model) debugSlowShown(msg debugSlow) {
+	if m.debugStarting == nil || m.debugStarting != msg.starting {
+		return // started, failed or stopped meanwhile
+	}
+	switch msg.devMode {
+	case "disabled":
+		m.message = "still starting " + msg.name + ": macOS may be asking to allow debugging; Developer Mode is off (sudo DevToolsSecurity -enable turns it on). :debug-stop gives up"
+	default:
+		m.message = "still starting " + msg.name + " (a first build can take minutes); :debug-stop gives up"
+	}
+}
+
+// startDebugger starts the session in the background.
+func (m *Model) startDebugger(d Debugger, abs string) tea.Cmd {
 	m.lastDebug = &lastDebug{d, abs}
 	args, _ := fillLaunch(d.Launch, abs).(map[string]any)
 	if d.Dir == "" {

@@ -845,3 +845,28 @@ func TestDebuggerFallback(t *testing.T) {
 		t.Errorf("message %q", m2.message)
 	}
 }
+
+// A debugger that takes long to start gets a message saying why it may.
+func TestDebugSlowStart(t *testing.T) {
+	m, err := Open(nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	starting := &startingDebug{cancel: func() {}}
+	m.debugStarting = starting
+	m.Update(debugSlow{starting: starting, name: "lldb-dap", devMode: "disabled"})
+	if !strings.Contains(m.message, "Developer Mode is off") || !strings.Contains(m.message, ":debug-stop") {
+		t.Errorf("Developer Mode off: %q", m.message)
+	}
+	m.Update(debugSlow{starting: starting, name: "dlv"})
+	if !strings.Contains(m.message, "still starting dlv (a first build") {
+		t.Errorf("elsewhere: %q", m.message)
+	}
+	// Once started (or stopped), a late message says nothing.
+	m.debugStarting = nil
+	m.message = "stopped at a breakpoint"
+	m.Update(debugSlow{starting: starting, name: "dlv"})
+	if m.message != "stopped at a breakpoint" {
+		t.Errorf("late: %q", m.message)
+	}
+}
