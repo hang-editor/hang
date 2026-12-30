@@ -186,10 +186,18 @@ Terminals need macOS, Linux or another Unix for now.
 
 ## Debugging
 
-Debugging is being built: hang drives debug adapters, the programs that
-speak the Debug Adapter Protocol, but none is set up out of the box yet,
-and the config cannot add one yet. The keys, under `space G` as in
-Helix:
+hang drives debug adapters, the programs that speak the Debug Adapter
+Protocol. Two are built in and used when installed:
+
+- **Go:** [Delve](https://github.com/go-delve/delve) (`dlv`) builds and
+  debugs the package of the shown file. On macOS, debugging needs
+  Developer Mode (`sudo DevToolsSecurity -enable`) or approving the
+  system's prompt the first time.
+- **C, C++, Rust, Zig and Swift:** `lldb-dap`, which debugs a built
+  program: `:debug-start target/debug/app`.
+
+The config cannot add other debuggers yet. The keys, under `space G` as
+in Helix:
 
 | Keys | What they do |
 |---|---|
@@ -201,5 +209,6 @@ Helix:
 | `space G t` | end the session |
 
 Where the program stops, hang opens the file at that line and marks it
-`▶`. What the program prints shows in a `[debug]` pane. Breakpoints set
-while debugging take effect at once.
+`▶`. What the program prints shows in a `[debug]` pane, as does what the
+debugger says when it cannot start. Breakpoints set while debugging take
+effect at once. Quitting hang ends the session and the program.

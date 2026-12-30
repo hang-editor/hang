@@ -107,6 +107,8 @@ type Model struct {
 	statusLeft, statusCenter, statusRight []string
 	// debug is the running debug session, or nil.
 	debug *debugSession
+	// debugStarting is a debug session that is still starting.
+	debugStarting *startingDebug
 	// cursorBlink lets the terminal blink the cursor (cursor-blink).
 	cursorBlink bool
 	// mouseOn takes clicks, drags and the wheel (mouse), drag the

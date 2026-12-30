@@ -85,7 +85,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
 	if err != nil {
 		return err
 	}

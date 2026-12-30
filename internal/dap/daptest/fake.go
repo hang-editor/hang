@@ -13,6 +13,8 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"slices"
 	"strings"
@@ -31,14 +33,35 @@ func Config() dap.Config {
 	return dap.Config{Name: "fake", Command: []string{exe, "-test.run=^$"}, Env: []string{envVar + "=1"}}
 }
 
+// TCPConfig returns a config that runs the fake listening on a port.
+func TCPConfig() dap.Config {
+	c := Config()
+	c.PortArg = "--listen 127.0.0.1:{}"
+	return c
+}
+
 // Main runs the fake adapter and exits when the environment asks for it;
 // otherwise it returns at once.
 func Main() {
 	if os.Getenv(envVar) == "" {
 		return
 	}
-	f := &fake{w: bufio.NewWriter(os.Stdout), breakpoints: map[string][]int{}}
-	r := bufio.NewReader(os.Stdin)
+	var in io.Reader = os.Stdin
+	var out io.Writer = os.Stdout
+	if i := slices.Index(os.Args, "--listen"); i >= 0 && i+1 < len(os.Args) {
+		l, err := net.Listen("tcp", os.Args[i+1])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+		conn, err := l.Accept()
+		if err != nil {
+			os.Exit(2)
+		}
+		in, out = conn, conn
+	}
+	f := &fake{w: bufio.NewWriter(out), breakpoints: map[string][]int{}}
+	r := bufio.NewReader(in)
 	for {
 		m, err := dap.ReadMessage(r)
 		if err != nil {

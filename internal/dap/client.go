@@ -6,8 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
+	"slices"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -23,6 +27,11 @@ type Config struct {
 	Env []string
 	// Dir is where it runs.
 	Dir string
+	// PortArg, when set, makes the adapter listen on TCP instead of
+	// speaking on its standard input and output: these arguments are
+	// added to Command with {} replaced by a free port, and hang connects
+	// to it, as Helix's port-arg (Delve: "-l 127.0.0.1:{}").
+	PortArg string
 }
 
 // Event is an event the adapter sent, as "stopped" or "output".
@@ -45,6 +54,10 @@ type Client struct {
 	err    error
 	// Capabilities are what the adapter answered to initialize.
 	Capabilities Capabilities
+	stderr       *tailBuffer
+	// waited is closed once the adapter process was waited for, when
+	// dialing did it.
+	waited chan struct{}
 }
 
 // Start runs the adapter. Its events arrive on Events until it exits.
@@ -52,23 +65,108 @@ func Start(cfg Config) (*Client, error) {
 	if len(cfg.Command) == 0 {
 		return nil, fmt.Errorf("debug adapter %s has no command", cfg.Name)
 	}
-	cmd := exec.Command(cfg.Command[0], cfg.Command[1:]...)
+	args := slices.Clone(cfg.Command[1:])
+	port := 0
+	if cfg.PortArg != "" {
+		l, err := net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return nil, fmt.Errorf("finding a port for debug adapter %s: %w", cfg.Name, err)
+		}
+		port = l.Addr().(*net.TCPAddr).Port
+		l.Close()
+		for _, a := range strings.Fields(cfg.PortArg) {
+			args = append(args, strings.ReplaceAll(a, "{}", strconv.Itoa(port)))
+		}
+	}
+	cmd := exec.Command(cfg.Command[0], args...)
 	cmd.Env = append(os.Environ(), cfg.Env...)
 	cmd.Dir = cfg.Dir
-	in, err := cmd.StdinPipe()
-	if err != nil {
-		return nil, err
-	}
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
+	ownGroup(cmd) // so ending it ends what it started: Delve's debugserver and program
+	stderr := &tailBuffer{}
+	cmd.Stderr = stderr
+	var in io.WriteCloser
+	var out io.Reader
+	if port == 0 {
+		var err error
+		if in, err = cmd.StdinPipe(); err != nil {
+			return nil, err
+		}
+		if out, err = cmd.StdoutPipe(); err != nil {
+			return nil, err
+		}
+	} else {
+		cmd.Stdout = stderr
 	}
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("starting debug adapter %s: %w", cfg.Name, err)
 	}
-	c := &Client{cfg: cfg, cmd: cmd, w: in, pend: map[int]chan *Message{}, events: make(chan Event, 64), done: make(chan struct{})}
+	c := &Client{cfg: cfg, cmd: cmd, pend: map[int]chan *Message{}, events: make(chan Event, 64), done: make(chan struct{}), stderr: stderr}
+	if port != 0 {
+		conn, err := dialRetrying(fmt.Sprintf("127.0.0.1:%d", port), 10*time.Second, c)
+		if err != nil {
+			killGroup(cmd)
+			_ = cmd.Wait()
+			return nil, fmt.Errorf("connecting to debug adapter %s: %w%s", cfg.Name, err, stderr.note())
+		}
+		in, out = conn, conn
+	}
+	c.w = in
 	go c.read(bufio.NewReader(out))
 	return c, nil
+}
+
+// dialRetrying connects to an adapter that is still starting, giving up
+// when it exits or the time is over.
+func dialRetrying(addr string, within time.Duration, c *Client) (net.Conn, error) {
+	exited := make(chan struct{})
+	go func() {
+		_ = c.cmd.Wait()
+		close(exited)
+	}()
+	deadline := time.Now().Add(within)
+	for {
+		conn, err := net.DialTimeout("tcp", addr, time.Second)
+		if err == nil {
+			c.waited = exited
+			return conn, nil
+		}
+		select {
+		case <-exited:
+			return nil, fmt.Errorf("it exited before listening")
+		case <-time.After(50 * time.Millisecond):
+		}
+		if time.Now().After(deadline) {
+			return nil, err
+		}
+	}
+}
+
+// tailBuffer keeps the end of what an adapter writes to its error output,
+// to say why it failed.
+type tailBuffer struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (t *tailBuffer) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > 4096 {
+		t.buf = t.buf[len(t.buf)-4096:]
+	}
+	return len(p), nil
+}
+
+// note is the last line written, as ": line", or "".
+func (t *tailBuffer) note() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	lines := strings.Split(strings.TrimSpace(string(t.buf)), "\n")
+	if last := strings.TrimSpace(lines[len(lines)-1]); last != "" {
+		return ": " + last
+	}
+	return ""
 }
 
 // Events are the adapter's events; the channel closes when it exits.
@@ -79,7 +177,18 @@ func (c *Client) Done() <-chan struct{} { return c.done }
 
 func (c *Client) read(r *bufio.Reader) {
 	defer func() {
-		_ = c.cmd.Wait()
+		if c.waited != nil {
+			_ = c.w.Close() // the connection: the adapter may live on
+			select {
+			case <-c.waited:
+			case <-time.After(time.Second):
+				killGroup(c.cmd)
+				<-c.waited
+			}
+		} else {
+			_ = c.cmd.Wait()
+		}
+		killGroup(c.cmd) // what it started and left behind
 		c.mu.Lock()
 		c.exited = true
 		for seq, ch := range c.pend {
@@ -159,13 +268,10 @@ func (c *Client) Send(ctx context.Context, command string, args, result any) fun
 		select {
 		case resp, ok := <-ch:
 			if !ok {
-				return fmt.Errorf("%s: debug adapter %s exited", command, c.cfg.Name)
+				return fmt.Errorf("%s: debug adapter %s exited%s", command, c.cfg.Name, c.stderr.note())
 			}
 			if !resp.Success {
-				if resp.Message == "" {
-					resp.Message = "failed"
-				}
-				return fmt.Errorf("%s: %s", command, resp.Message)
+				return fmt.Errorf("%s: %s", command, errorText(resp))
 			}
 			if result != nil && len(resp.Body) > 0 {
 				return json.Unmarshal(resp.Body, result)
@@ -187,7 +293,32 @@ func (c *Client) Close() {
 	select {
 	case <-c.done:
 	case <-time.After(time.Second):
-		_ = c.cmd.Process.Kill()
+		killGroup(c.cmd)
 		<-c.done
 	}
+}
+
+// errorText is what a failed response says: its message and the details
+// adapters put in body.error.format, with its {variables} filled in.
+func errorText(resp *Message) string {
+	var body struct {
+		Error struct {
+			Format    string            `json:"format"`
+			Variables map[string]string `json:"variables"`
+		} `json:"error"`
+	}
+	_ = json.Unmarshal(resp.Body, &body)
+	detail := body.Error.Format
+	for k, v := range body.Error.Variables {
+		detail = strings.ReplaceAll(detail, "{"+k+"}", v)
+	}
+	switch {
+	case detail != "" && resp.Message != "" && !strings.Contains(detail, resp.Message):
+		return resp.Message + ": " + detail
+	case detail != "":
+		return detail
+	case resp.Message != "":
+		return resp.Message
+	}
+	return "failed"
 }

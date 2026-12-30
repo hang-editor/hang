@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -23,10 +25,31 @@ type Debugger struct {
 	// Launch are the launch request's arguments; in strings, {file} is
 	// the program's absolute path and {dir} its folder.
 	Launch map[string]any
+	// NeedsProgram says the program is a built one that :debug-start must
+	// name, not the source file shown.
+	NeedsProgram bool
 }
 
-// debugWait is how long a debug request may take.
-const debugWait = 10 * time.Second
+// DefaultDebuggers are the debuggers hang knows, used when installed:
+// Delve for Go, as Helix's, and lldb-dap for the languages LLVM compiles.
+func DefaultDebuggers() []Debugger {
+	return []Debugger{
+		{Config: dap.Config{Name: "dlv", Command: []string{"dlv", "dap"}, PortArg: "-l 127.0.0.1:{}"},
+			Files: []string{".go"}, Launch: map[string]any{"mode": "debug", "program": "{dir}"}},
+		{Config: dap.Config{Name: "lldb-dap", Command: []string{"lldb-dap"}},
+			Files:  []string{".c", ".cc", ".cpp", ".h", ".hpp", ".rs", ".zig", ".swift"},
+			Launch: map[string]any{"program": "{file}"}, NeedsProgram: true},
+	}
+}
+
+// debugWait is how long a debug request may take; debugLaunchWait how
+// long starting may, which includes building the program (Delve's first
+// build of a program recompiles the standard library without
+// optimizations).
+const (
+	debugWait       = 10 * time.Second
+	debugLaunchWait = 2 * time.Minute
+)
 
 // debugSession is a running debug session.
 type debugSession struct {
@@ -123,42 +146,75 @@ func sourceBreakpoints(lines []int) []dap.SourceBreakpoint {
 // debugStart is :debug-start: it launches the program (the shown file
 // unless named) with the debugger of its kind, the breakpoints set.
 func (m *Model) debugStart(arg string) tea.Cmd {
-	if m.debug != nil {
+	if m.debug != nil || m.debugStarting != nil {
 		m.fail("a debug session is running; :debug-stop ends it")
 		return nil
 	}
+	// The debugger of the program named, else of the file shown.
+	d, ok := m.debuggerFor(arg)
+	if !ok || arg == "" {
+		d, ok = m.debuggerFor(m.b.path)
+	}
+	if !ok {
+		name := filepath.Base(m.b.path)
+		if arg != "" {
+			name = filepath.Base(arg)
+		}
+		m.fail("no debugger for " + name + " files")
+		return nil
+	}
+	if _, err := exec.LookPath(d.Command[0]); err != nil {
+		m.fail(d.Command[0] + " is not installed; it debugs " + strings.Join(d.Files, " ") + " files")
+		return nil
+	}
 	program := arg
-	if program == "" {
-		program = m.b.path
+	if program == "" && d.NeedsProgram {
+		m.fail(d.Name + " debugs a built program: :debug-start path/to/program")
+		return nil
 	}
 	if program == "" {
-		m.fail(":debug-start needs a program; name one or open its file")
-		return nil
+		program = m.b.path
 	}
 	abs, err := filepath.Abs(program)
 	if err != nil {
 		m.fail(err.Error())
 		return nil
 	}
-	d, ok := m.debuggerFor(abs)
-	if !ok {
-		m.fail("no debugger for " + filepath.Base(abs) + " files; add one in the config")
-		return nil
-	}
 	args, _ := fillLaunch(d.Launch, abs).(map[string]any)
+	if d.Dir == "" {
+		d.Dir = filepath.Dir(abs) // where Delve builds, for one
+	}
 	bps := m.breakpointsByFile()
 	m.message = "starting " + d.Name + "…"
+	ctx, cancel := context.WithTimeout(context.Background(), debugLaunchWait)
+	starting := &startingDebug{cancel: cancel}
+	m.debugStarting = starting // quitting while it starts stops it
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
 		defer cancel()
 		c, err := dap.Start(d.Config)
 		if err != nil {
 			return debugStarted{err: err}
 		}
+		starting.set(c)
 		s := &debugSession{client: c, name: d.Name, stopLine: -1, sent: map[string][]int{}}
+		var early []dap.Event
 		fail := func(err error) tea.Msg {
-			c.Close()
-			return debugStarted{err: err}
+			// What the adapter printed while failing says why.
+			drain := time.After(200 * time.Millisecond)
+		collect:
+			for {
+				select {
+				case ev, ok := <-c.Events():
+					if !ok {
+						break collect
+					}
+					early = append(early, ev)
+				case <-drain:
+					break collect
+				}
+			}
+			go c.Close()
+			return debugStarted{err: err, early: early}
 		}
 		if err := c.Initialize(ctx); err != nil {
 			return fail(err)
@@ -168,7 +224,6 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 		waitLaunch := c.Launch(ctx, args) // sent before the breakpoints
 		launched := make(chan error, 1)
 		go func() { launched <- waitLaunch() }()
-		var early []dap.Event
 		launchDone := false
 	wait:
 		for {
@@ -204,7 +259,35 @@ func (m *Model) debugStart(arg string) tea.Cmd {
 				return fail(err)
 			}
 		}
+		if ctx.Err() != nil { // hang quit meanwhile
+			return fail(ctx.Err())
+		}
 		return debugStarted{s: s, early: early}
+	}
+}
+
+// startingDebug is a session being started: Close stops its adapter
+// before hang exits.
+type startingDebug struct {
+	cancel func()
+	mu     sync.Mutex
+	client *dap.Client
+}
+
+func (s *startingDebug) set(c *dap.Client) {
+	s.mu.Lock()
+	s.client = c
+	s.mu.Unlock()
+}
+
+// stop cancels the start and ends the adapter, waiting for it.
+func (s *startingDebug) stop() {
+	s.cancel()
+	s.mu.Lock()
+	c := s.client
+	s.mu.Unlock()
+	if c != nil {
+		c.Close()
 	}
 }
 
@@ -217,7 +300,18 @@ func debugListen(s *debugSession) tea.Cmd {
 }
 
 func (m *Model) debugStarted(msg debugStarted) tea.Cmd {
+	m.debugStarting = nil
 	if msg.err != nil {
+		var out strings.Builder
+		for _, ev := range msg.early {
+			var body dap.OutputEvent
+			if ev.Name == "output" && json.Unmarshal(ev.Body, &body) == nil && body.Category != "telemetry" {
+				out.WriteString(body.Output)
+			}
+		}
+		if out.Len() > 0 {
+			m.showPanel(config.Panel{Title: "debug", Text: out.String()})
+		}
 		m.fail("debug: " + oneLine(msg.err.Error()))
 		return nil
 	}
@@ -373,6 +467,12 @@ func (m *Model) debugControl(name string) tea.Cmd {
 
 // debugStop is :debug-stop: it ends the session and the program.
 func (m *Model) debugStop() {
+	if m.debugStarting != nil { // still starting
+		go m.debugStarting.stop()
+		m.debugStarting = nil
+		m.message = "debugging stopped while starting"
+		return
+	}
 	if m.debug == nil {
 		m.fail("no debug session")
 		return
@@ -387,12 +487,27 @@ func (m *Model) endDebug(message string) {
 	if message != "" {
 		m.message = message
 	}
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
-		defer cancel()
-		_ = s.client.Disconnect(ctx)
-		s.client.Close()
-	}()
+	go s.end()
+}
+
+// end disconnects, ending the program, and stops the adapter.
+func (s *debugSession) end() {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_ = s.client.Disconnect(ctx)
+	s.client.Close()
+}
+
+// closeDebug ends any debug session before hang exits, waiting for it.
+func (m *Model) closeDebug() {
+	if m.debugStarting != nil {
+		m.debugStarting.stop()
+		m.debugStarting = nil
+	}
+	if s := m.debug; s != nil {
+		m.debug = nil
+		s.end()
+	}
 }
 
 // syncBreakpoints sends the adapter the breakpoints changed since the last

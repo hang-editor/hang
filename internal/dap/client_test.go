@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,14 +36,25 @@ func next(t *testing.T, c *dap.Client, name string) dap.Event {
 	}
 }
 
-func TestSession(t *testing.T) {
+func TestSession(t *testing.T) { session(t, daptest.Config()) }
+
+func TestSessionOverTCP(t *testing.T) { session(t, daptest.TCPConfig()) }
+
+func TestAdapterThatFailsToStart(t *testing.T) {
+	_, err := dap.Start(dap.Config{Name: "broken", Command: []string{"sh", "-c", "echo no such module >&2; exit 1"}, PortArg: "{}"})
+	if err == nil || !strings.Contains(err.Error(), "no such module") {
+		t.Errorf("error %v, want the adapter's own words", err)
+	}
+}
+
+func session(t *testing.T, cfg dap.Config) {
 	program := filepath.Join(t.TempDir(), "prog.txt")
 	if err := os.WriteFile(program, []byte("a\nb\nc\nd\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-	c, err := dap.Start(daptest.Config())
+	c, err := dap.Start(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
