@@ -170,6 +170,8 @@ type hierarchyState struct {
 }
 
 type buffer struct {
+	// panel marks a plugin's hang.Panel buffer, found by its title.
+	panel bool
 	// announced is set once the open hooks have been told of the file.
 	announced bool
 	// encoding is how the file holds the text (encUTF8 and the others),

@@ -69,6 +69,9 @@ type Run struct{ Command string }
 // Execute runs a :-command line, such as "terminal lazygit".
 type Execute struct{ Line string }
 
+// Panel shows text in a pane of its own.
+type Panel struct{ Title, Text string }
+
 // Enter enters a mode.
 type Enter struct{ Mode string }
 
@@ -297,6 +300,8 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			}
 			req.Done.Name = "request " + req.URL
 			out = append(out, req)
+		case "Panel":
+			out = append(out, Panel{Title: str(e.Lookup("title")), Text: str(e.Lookup("text"))})
 		case "Enter":
 			out = append(out, Enter{Mode: str(e.Lookup("mode"))})
 		case "Pick":

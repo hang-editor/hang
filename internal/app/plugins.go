@@ -17,6 +17,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
 // loadConfig (re)loads the Zirric config and rebuilds the keymaps from the
@@ -195,6 +196,8 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
 		case config.Pick:
 			m.openPick(eff)
+		case config.Panel:
+			m.showPanel(eff)
 		case config.Enter:
 			switch ed := m.b.ed; {
 			case !ed.HasMode(eff.Mode):
@@ -396,4 +399,31 @@ func (m *Model) answeredPlugin(a answered) tea.Cmd {
 	})
 	m.scroll()
 	return cmd
+}
+
+// showPanel shows a plugin's text in a read-only buffer titled [title],
+// in a window below the focused one unless one shows it; the focus stays.
+func (m *Model) showPanel(p config.Panel) {
+	title := "[" + p.Title + "]"
+	var b *buffer
+	for _, o := range m.bufs {
+		if o.panel && o.title == title {
+			b = o
+		}
+	}
+	if b == nil {
+		b = m.addBuffer("", p.Text)
+		b.ed.ReadOnly, b.title, b.panel = true, title, true
+	} else if old := b.ed.Text(); old.String() != p.Text {
+		writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: 0, To: old.Len(), Text: p.Text}}) })
+		b.ed.Commit()
+		b.saved = b.ed.Revision()
+	}
+	if !m.visible(b) {
+		focused, current := m.win, m.b
+		m.split(false)
+		m.showOnly(b)
+		m.focus(focused)
+		m.b = current
+	}
 }

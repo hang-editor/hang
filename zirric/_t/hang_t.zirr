@@ -93,6 +93,17 @@ fn testEnter() -> Result {
 	}
 }
 
+@tests.Test()
+fn testPanel() -> Result {
+	const binding = hang.Binding(hang.normal, "space T", "Todos", fn(ctx) { [hang.Panel("todos", "none")] })
+	switch binding {
+	case is hang.Binding:
+		return assert.equal([hang.Panel("todos", "none")], binding.run(fakeContext(["", ""])))
+	case _:
+		return assert.equal("a hang.Binding", "another bind")
+	}
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

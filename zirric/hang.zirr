@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.14.0"
+const version = "0.15.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -66,6 +66,9 @@ union Effect {
 	// Runs a command line as typed after `:`, such as "terminal lazygit"
 	// or "commit".
 	data Execute { line: String }
+	// Shows text in a read-only pane below the focused window, titled
+	// [title]; showing a title again replaces its text.
+	data Panel { title: String, text: String }
 	// Enters a mode: a built-in one, or a plugin's, made by binding keys
 	// in it. esc leaves a plugin's mode.
 	data Enter { mode: String }

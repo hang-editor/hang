@@ -439,3 +439,35 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestPanels(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space o", "Outline", fn(ctx) { [hang.Panel("outline", "first\nsecond")] }),
+		hang.Binding(hang.normal, "space O", "Outline again", fn(ctx) { [hang.Panel("outline", "third")] }),
+	])
+}
+`), "text")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	sized(m, 60, 16)
+	press(m, "space o")
+	if len(m.windows()) != 2 || m.b.path != "test.txt" {
+		t.Fatalf("windows %d, focused %q", len(m.windows()), m.b.name())
+	}
+	f := frame(m)
+	if !strings.Contains(f, "[outline]") || !strings.Contains(f, "second") {
+		t.Errorf("the panel:\n%s", f)
+	}
+	press(m, "space O")
+	panel := m.windows()[1].b
+	if len(m.windows()) != 2 || panel.ed.Text().String() != "third" || panel.ed.Modified(panel.saved) {
+		t.Errorf("again: %d windows, text %q", len(m.windows()), panel.ed.Text().String())
+	}
+	press(m, "ctrl+w j i x esc")
+	if panel.ed.Text().String() != "third" {
+		t.Errorf("the panel is read-only: %q", panel.ed.Text().String())
+	}
+}

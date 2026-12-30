@@ -70,6 +70,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Notify(message)` | show a message in the status line |
 | `hang.Run(command)` | run a built-in command by name |
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
+| `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |
 | `hang.Enter(mode)` | enter a mode: a built-in one or your own |
 | `hang.Pick(title, choices)` | open a picker; choosing an entry runs its function |
 | `hang.Spawn(command, input, done)` | run a program in the background; `done` gets its output |
@@ -150,6 +151,23 @@ fn configure(config: hang.Config) -> hang.Config {
 
 `done` runs on the buffer that started the program, as it is when the
 program ends.
+
+A program's answer often belongs in a pane: `hang.Panel(title, text)`
+shows text there, below the focused window, which keeps the focus.
+Showing the same title again replaces the text in the same pane, and
+`:bc` in it closes it:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space T", "Todos", fn(ctx) {
+			[hang.Spawn(["git", "grep", "-n", "TODO"], "", fn(later, out) {
+				[hang.Panel("todos", out.stdout)]
+			})]
+		}),
+	])
+}
+```
 
 `hang.Request` does the same for HTTP: `done` gets a `hang.Response`
 with `status`, `headers` (by lowercase name), `body`, and `error`, set
