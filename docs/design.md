@@ -74,20 +74,25 @@ TODO:
 ## 2. Architecture
 
 ```
-cmd/hang                     flags, finding the config, startup
+cmd/hang                     flags, `hang config edit`, startup
 internal/
-  app       Bubble Tea program: model, Update, View; owns everything below
-  text      rope, selections, changes, undo tree                    (pure)
-  keys      modes, submaps, key resolution, counts, registers, macros (pure)
-  editor    buffers, windows, commands, events, effects              (pure)
-  ui        layout, gutters, popups, pickers, status line
-  syntax    highlighting providers: Chroma, semantic tokens, later tree-sitter
-  lsp       LSP client: one connection per server, document sync, features
-  jsonrpc   shared with DAP, MCP and ACP
-  vcs       git change markers and blame
-  config    loads the Zirric project, runs plugins, converts values
-  files     reading, safe saving, watching, .editorconfig
-zirric/     the `hang` Zirric module that configs import (section 6)
+  app           Bubble Tea program: model, Update, View, windows, pickers,
+                language servers, debuggers, git, files, `:` commands
+  text          rope, selections, changes, undo tree                  (pure)
+  keys          keymaps, submaps, key resolution                      (pure)
+  editor        buffers, modes, commands, counts, registers, effects  (pure)
+  ui/picker     the picker: fuzzy matching, lists and trees
+  syntax        highlighting: Chroma, semantic tokens
+  lsp           LSP client: one connection per server, document sync, features
+  dap           Debug Adapter Protocol client
+  mcp           Model Context Protocol server, for agents
+  config        loads the Zirric project, runs plugins, converts values
+  diff          line diffs, for change markers
+  editorconfig  .editorconfig files
+  recovery      copies of unsaved buffers
+  shell         the shell that runs commands, per system
+hang.zirr       the `hang` Zirric module that configs import (section 6),
+                at the repository's root with its Cavefile and tests (_t/)
 ```
 
 **One rule for concurrency:** all state belongs to the Bubble Tea `Update` goroutine. Language servers, highlighting, file watching, search and the Zirric VM run on goroutines of their own. They report back by sending messages with `Program.Send`. Each message carries the document version it was computed for. When the document has changed since, the result is moved through the later changes or dropped.
