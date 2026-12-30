@@ -204,6 +204,7 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 	maxIndent := min(40, width*2/5)
 	indicator := uniseg.StringWidth(WrapIndicator)
 	row, vcol, indent := 0, 0, -1
+	rowStart := 0 // the column the row's text starts after a wrap
 	var word []Glyph
 	i := 0
 	for ensure(i) {
@@ -213,12 +214,19 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 			c := vcol + ww
 			if c >= width {
 				if ww > maxWrap {
-					if c > width && len(word) > 0 { // the last grapheme overflows: it starts the next word
+					if c > width && len(word) > 1 { // the last grapheme overflows: it starts the next word
 						i--
 						ww -= word[len(word)-1].Width
 						word = word[:len(word)-1]
+						break
 					}
-					break
+					// A word of one grapheme that overflows a row with
+					// text before it goes to the next row; pushed back
+					// to start a word of its own, it would overflow
+					// again, forever. One wider than a whole row stays.
+					if !(c > width && len(word) == 1 && vcol > rowStart) {
+						break
+					}
 				}
 				carry := 0
 				if indent < 0 {
@@ -228,7 +236,7 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 				}
 				row++
 				out.Indicators = append(out.Indicators, carry)
-				vcol, ww = carry, indicator
+				vcol, ww, rowStart = carry, indicator, carry
 				for k := range word {
 					w, txt := widthOf(gs[i-len(word)+k], vcol+ww)
 					word[k].Row, word[k].Col, word[k].Width, word[k].Text = row, vcol+ww, w, txt

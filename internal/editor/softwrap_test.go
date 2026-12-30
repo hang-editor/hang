@@ -142,3 +142,19 @@ func TestLayoutLineCols(t *testing.T) {
 		t.Errorf("past the end: partial %v, %d of %d glyphs", all.Partial, len(all.Glyphs), len(whole.Glyphs))
 	}
 }
+
+// A wide grapheme that overflows the end of a row with text before it
+// goes to the next row. Pushed back to start a word of its own, it once
+// overflowed again forever, and hang froze.
+func TestLayoutWideGraphemeAtRowEnd(t *testing.T) {
+	for _, c := range []struct {
+		line  string
+		width int
+	}{{"ab🇪", 3}, {"🇪b🇪", 4}, {"  ab🇪", 5}, {"dxxéword  éé  🇪🇩🇪", 7}, {"ab世", 3}} {
+		l := LayoutLine(text.NewRope(c.line+"\n"), 0, c.width, 4)
+		last := l.Glyphs[len(l.Glyphs)-2] // before the line break
+		if last.Row == 0 || last.Col+last.Width > c.width+1 {
+			t.Errorf("%q at width %d: the wide grapheme at row %d, column %d", c.line, c.width, last.Row, last.Col)
+		}
+	}
+}
