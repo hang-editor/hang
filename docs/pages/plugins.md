@@ -196,7 +196,7 @@ fn testParens() -> Result {
 	const ctx = hang.Context(
 		fn() { [hang.Span(0, 2)] },
 		fn(span) { "ab" },
-		hang.normal, 1, "", "",
+		hang.normal, 1, "", "", 0, false,
 	)
 	return assert.equal([hang.Edit([hang.Change(0, 2, "(ab)")])], surround.parens(ctx))
 }

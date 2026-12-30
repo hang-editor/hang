@@ -222,7 +222,7 @@ var (
 	SelectAll = &Action{Name: "select-all", Help: "Select whole document", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(text.Single(0, e.text.Len()))
 	}}
-	SwitchCase = builtinAction("switch-case", "Switch (toggle) case")
+	SwitchCase = builtinChange("switch-case", "Switch (toggle) case")
 	Replace    = &Action{Name: "replace-char", Help: "Replace with new char", Arg: true, Run: func(e *Editor, c Ctx) {
 		e.replaceEach(func(s string) string {
 			var b strings.Builder

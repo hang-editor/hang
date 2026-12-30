@@ -175,7 +175,7 @@ func runBuiltin(e *Editor, b CallBuiltin) {
 	if p == nil {
 		panic("no built-in command " + b.Name)
 	}
-	r := <-h.Call(p, config.Snapshot{Text: e.Text(), Selection: e.Selection(), Mode: e.Mode().Name, Count: b.Ctx.Count, Register: b.Ctx.Register, Answer: config.Arguments{}})
+	r := <-h.Call(p, config.Snapshot{Text: e.Text(), Selection: e.Selection(), Mode: e.Mode().Name, Count: b.Ctx.Count, HasCount: b.Ctx.HasCount, Register: b.Ctx.Register, Answer: config.Arguments{}})
 	if r.Err != nil {
 		panic(r.Err)
 	}

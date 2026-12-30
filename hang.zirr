@@ -1,7 +1,9 @@
 mod hang
 
+import arrays
 import fmt
 import json
+import math
 import strings
 
 // The version of this API. hang refuses a config written against another
@@ -46,6 +48,10 @@ data Context {
 	register: String
 	// The file being edited, or "" for a scratch buffer.
 	path: String
+	// The index of the primary selection in selections().
+	primary: Int
+	// Whether a count was typed; count is 1 when not.
+	hasCount: Bool
 }
 
 // One replacement in the document. Offsets refer to the text before the
@@ -61,7 +67,7 @@ data Change {
 union Effect {
 	// Replaces parts of the document. Selections move along.
 	data Edit { changes: [Change] }
-	// Replaces the selections.
+	// Replaces the selections; the first span is the primary one.
 	data Select { spans: [Span] }
 	// Shows a message in the status line.
 	data Notify { message: String }
@@ -571,6 +577,9 @@ const builtins = [
 // help are hang's, as for every built-in command, and running one calls
 // its function here with the context and the command's arguments.
 const builtinCommands = [
+	"rotate-selection-contents-forward": fn(ctx, args) { _rotateContents(ctx, true) },
+	"rotate-selection-contents-backward": fn(ctx, args) { _rotateContents(ctx, false) },
+	"trim-selections": _trimSelections,
 	"switch-case": _switchCase,
 	"switch-to-lowercase": _switchToLowercase,
 	"switch-to-uppercase": _switchToUppercase,
@@ -586,6 +595,76 @@ fn _switchCase(ctx: Context, args: [Any]) -> [Effect] {
 		}
 		strings.join(chars, "")
 	})
+}
+
+// Rotates the selections' texts by one, in groups of the count when one
+// is typed, else all of them.
+fn _rotateContents(ctx: Context, forward: Bool) -> [Effect] {
+	const spans = ctx.selections()
+	const texts = for s <- spans { ctx.text(s) }
+	const n = len(spans)
+	const group = if ctx.hasCount { math.min(ctx.count, n) } else { n }
+	const changes = for i <- Range(0, n) {
+		const first = i - i % group
+		const size = math.min(first + group, n) - first
+		const from = if size < 2 { i } else { if forward { first + (i - first - 1 + size) % size } else { first + (i - first + 1) % size } }
+		Change(start(spans[i]), end(spans[i]), texts[from])
+	}
+	return [Edit(changes)]
+}
+
+// Shrinks every selection to its text without the white space around
+// it, dropping those that are only white space; without any left, the
+// primary selection's cursor stays. The primary selection is the one
+// trimmed from the primary, else the last one left.
+fn _trimSelections(ctx: Context, args: [Any]) -> [Effect] {
+	const spans = ctx.selections()
+	const trimmed = for s <- spans { _trimmed(s, ctx.text(s)) }
+	const kept = for t <- trimmed {
+		switch t {
+		case is Some:
+			t.value
+		case _:
+			continue
+		}
+	}
+	if len(kept) == 0 {
+		const p = spans[ctx.primary]
+		const chars = ctx.text(p).chars()
+		const at = if p.head > p.anchor { p.head - len(strings.join([chars[len(chars) - 1]], "")) } else { p.head }
+		return [Select([Span(at, at)])]
+	}
+	const primary = trimmed[ctx.primary] ?? kept[len(kept) - 1]
+	const rest = for t <- kept { if t == primary { continue } else { t } }
+	return [Select(arrays.concat([[primary], rest]))]
+}
+
+// The span s covers without the white space around its text, or None
+// when there is only white space.
+fn _trimmed(s: Span, text: String) -> Span? {
+	const lead = _spaceBytes(text.chars())
+	if lead == len(text) {
+		return None()
+	}
+	const from = start(s) + lead
+	const to = end(s) - _spaceBytes(arrays.reverse(text.chars()))
+	return Some(if s.head < s.anchor { Span(to, from) } else { Span(from, to) })
+}
+
+// The bytes of the white space chars starts with.
+fn _spaceBytes(chars: [Char]) -> Int {
+	var n = 0
+	var done = false
+	for c <- chars {
+		if !done {
+			if strings.isSpace(c) {
+				n += len(strings.join([c], ""))
+			} else {
+				done = true
+			}
+		}
+	}
+	return n
 }
 
 fn _switchToLowercase(ctx: Context, args: [Any]) -> [Effect] {

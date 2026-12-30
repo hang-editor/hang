@@ -13,6 +13,8 @@ fn fakeContext(texts: [String]) -> hang.Context {
 		1,
 		"",
 		"",
+		0,
+		false,
 	)
 }
 
@@ -41,7 +43,7 @@ fn testBind() -> Result {
 @tests.Test()
 fn testClientCommand() -> Result {
 	const command = hang.ClientCommand("x.debug", fn(ctx, args) { [hang.Debug("zirric", ["test": args[0]])] })
-	const effects = command.run(hang.Context(fn() { [] }, fn(span) { "" }, "normal", 1, "", ""), ["t"])
+	const effects = command.run(hang.Context(fn() { [] }, fn(span) { "" }, "normal", 1, "", "", 0, false), ["t"])
 	return assert.equal("t", effects[0].launch["test"])
 }
 
@@ -334,4 +336,22 @@ fn testSwitchCase() -> Result {
 fn testSwitchToUppercase() -> Result {
 	const effects = hang.builtinCommands["switch-to-uppercase"](fakeContext(["aB1", "öl"]), [])
 	return assert.equal([hang.Edit([hang.Change(0, 3, "AB1"), hang.Change(5, 9, "ÖL")])], effects)
+}
+
+@tests.Test()
+fn testTrimSelections() -> Result {
+	const effects = hang.builtinCommands["trim-selections"](fakeContext([" a ", " b  "]), [])
+	return assert.equal([hang.Select([hang.Span(1, 2), hang.Span(7, 6)])], effects)
+}
+
+@tests.Test()
+fn testTrimSelectionsOnlySpace() -> Result {
+	const effects = hang.builtinCommands["trim-selections"](fakeContext(["   ", "    "]), [])
+	return assert.equal([hang.Select([hang.Span(2, 2)])], effects)
+}
+
+@tests.Test()
+fn testRotateSelectionContents() -> Result {
+	const effects = hang.builtinCommands["rotate-selection-contents-forward"](fakeContext(["one", "four"]), [])
+	return assert.equal([hang.Edit([hang.Change(0, 3, "four"), hang.Change(5, 9, "one")])], effects)
 }

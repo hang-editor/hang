@@ -258,7 +258,7 @@ func (m *Model) callHost(name string, c editor.Ctx, answer any, filled map[int]s
 	}
 	snap := config.Snapshot{
 		Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name,
-		Count: c.Count, Register: c.Register, Path: m.b.path, Answer: answer, Filled: filled,
+		Count: c.Count, HasCount: c.HasCount, Register: c.Register, Path: m.b.path, Answer: answer, Filled: filled,
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := call(snap)

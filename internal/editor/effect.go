@@ -44,9 +44,16 @@ type CallBuiltin struct {
 	Ctx  Ctx
 }
 
-// builtinAction is a built-in command hang carries out in Zirric; it
-// leaves select mode, as the editor's own changes do.
+// builtinAction is a built-in command hang carries out in Zirric.
 func builtinAction(name, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {
+		e.Emit(CallBuiltin{Name: name, Ctx: c})
+	}}
+}
+
+// builtinChange is a built-in command hang carries out in Zirric that
+// leaves select mode, as the case changes do.
+func builtinChange(name, help string) *Action {
 	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {
 		e.Emit(CallBuiltin{Name: name, Ctx: c})
 		e.exitSelectMode()

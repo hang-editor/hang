@@ -76,13 +76,15 @@ What a command can read, in `hang.Context`:
 | `count` | the count typed before the keys, or 1 |
 | `register` | the register chosen with `"`, or `""` |
 | `path` | the file, or `""` for a scratch buffer |
+| `primary` | the index of the primary selection in `selections()` |
+| `hasCount` | whether a count was typed |
 
 What it can ask for, as `hang.Effect`:
 
 | Effect | What it does |
 |---|---|
 | `hang.Edit(changes)` | replace parts of the document, all at once; selections move along |
-| `hang.Select(spans)` | replace the selections |
+| `hang.Select(spans)` | replace the selections; the first span is the primary one |
 | `hang.Notify(message)` | show a message in the status line |
 | `hang.Run(command)` | run a command, as `hang.Run(commands.Write(""))` or `hang.Run(commands.Terminal("htop"))` |
 | `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |

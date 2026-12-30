@@ -19,6 +19,7 @@ type Snapshot struct {
 	Selection text.Selection
 	Mode      string
 	Count     int
+	HasCount  bool
 	Register  string
 	Path      string
 	// Answer is passed as the second argument when set: a Spawn's
@@ -69,7 +70,7 @@ type Effect any
 // overlap.
 type Edit struct{ Edits []text.Edit }
 
-// Select replaces the selection.
+// Select replaces the selection; the first range is the primary one.
 type Select struct{ Ranges []text.Range }
 
 // Notify shows a message.
@@ -316,6 +317,8 @@ func (h *Host) context(s Snapshot) (rt.RuntimeValue, error) {
 		"count":      rt.Int(s.Count),
 		"register":   rt.String(s.Register),
 		"path":       rt.String(s.Path),
+		"primary":    rt.Int(s.Selection.Primary),
+		"hasCount":   rt.Bool(s.HasCount),
 	})
 }
 

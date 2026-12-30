@@ -3,7 +3,6 @@ package editor
 import (
 	"sort"
 	"strings"
-	"unicode"
 
 	"github.com/hang-editor/hang/internal/text"
 )
@@ -30,9 +29,7 @@ var (
 	AlignSelections = &Action{Name: "align-selections", Help: "Align selections in column", Run: func(e *Editor, c Ctx) {
 		e.alignSelections()
 	}}
-	TrimSelections = &Action{Name: "trim-selections", Help: "Trim whitespace from selections", Run: func(e *Editor, c Ctx) {
-		e.trimSelections()
-	}}
+	TrimSelections           = builtinAction("trim-selections", "Trim whitespace from selections")
 	RotateSelectionsBackward = &Action{Name: "rotate-selections-backward", Help: "Rotate selections backward", Run: func(e *Editor, c Ctx) {
 		n := len(e.sel.Ranges)
 		s := e.sel
@@ -44,13 +41,9 @@ var (
 		s.Primary = (s.Primary + c.Count) % len(s.Ranges)
 		e.SetSelection(s)
 	}}
-	RotateSelectionContentsBackward = &Action{Name: "rotate-selection-contents-backward", Help: "Rotate selections contents backward", Run: func(e *Editor, c Ctx) {
-		e.reorderContents(c, false)
-	}}
-	RotateSelectionContentsForward = &Action{Name: "rotate-selection-contents-forward", Help: "Rotate selection contents forward", Run: func(e *Editor, c Ctx) {
-		e.reorderContents(c, true)
-	}}
-	EnsureSelectionsForward = &Action{Name: "ensure-selections-forward", Help: "Ensure all selections face forward", Run: func(e *Editor, c Ctx) {
+	RotateSelectionContentsBackward = builtinAction("rotate-selection-contents-backward", "Rotate selections contents backward")
+	RotateSelectionContentsForward  = builtinAction("rotate-selection-contents-forward", "Rotate selection contents forward")
+	EnsureSelectionsForward         = &Action{Name: "ensure-selections-forward", Help: "Ensure all selections face forward", Run: func(e *Editor, c Ctx) {
 		e.SetSelection(e.sel.Transform(func(r text.Range) text.Range { return r.WithDirection(true) }))
 	}}
 	MergeSelections = &Action{Name: "merge-selections", Help: "Merge selections", Run: func(e *Editor, c Ctx) {
@@ -84,8 +77,8 @@ var (
 			return text.Range{Anchor: start, Head: end}.WithDirection(r.Forward())
 		}))
 	}}
-	SwitchToLowercase     = builtinAction("switch-to-lowercase", "Switch to lowercase")
-	SwitchToUppercase     = builtinAction("switch-to-uppercase", "Switch to uppercase")
+	SwitchToLowercase     = builtinChange("switch-to-lowercase", "Switch to lowercase")
+	SwitchToUppercase     = builtinChange("switch-to-uppercase", "Switch to uppercase")
 	DeleteSelectionNoYank = &Action{Name: "delete-selection-noyank", Help: "Delete selection without yanking", Run: func(e *Editor, c Ctx) {
 		e.deleteSelection(c, false)
 		e.exitSelectMode()
@@ -223,33 +216,6 @@ func skipBlanks(t text.Rope, pos int) int {
 	return pos
 }
 
-func (e *Editor) trimSelections() {
-	t := e.text
-	var ranges []text.Range
-	for _, r := range e.sel.Ranges {
-		frag := r.Fragment(t)
-		if r.IsEmpty() || strings.TrimFunc(frag, unicode.IsSpace) == "" {
-			continue
-		}
-		start := r.From() + len(frag) - len(strings.TrimLeftFunc(frag, unicode.IsSpace))
-		end := r.From() + len(strings.TrimRightFunc(frag, unicode.IsSpace))
-		ranges = append(ranges, text.Range{Anchor: start, Head: end}.WithDirection(r.Forward()))
-	}
-	if len(ranges) == 0 {
-		e.SetSelection(text.Selection{Ranges: []text.Range{text.Point(e.sel.PrimaryRange().Cursor(t))}})
-		return
-	}
-	primary := e.sel.PrimaryRange()
-	idx := len(ranges) - 1
-	for i, r := range ranges {
-		if r.Overlaps(primary) {
-			idx = i
-			break
-		}
-	}
-	e.SetSelection(text.Selection{Ranges: ranges, Primary: idx})
-}
-
 // alignSelections pads the selections on a line with spaces so the ones
 // in the same column across lines start at the same screen column.
 func (e *Editor) alignSelections() {
@@ -310,35 +276,4 @@ func helixColumn(t text.Rope, pos, tab int) int {
 		}
 	}
 	return col
-}
-
-// reorderContents rotates the selected texts among the selections, in
-// groups of count (all of them without a count).
-func (e *Editor) reorderContents(c Ctx, forward bool) {
-	t := e.text
-	frags := e.sel.Fragments(t)
-	group := len(frags)
-	if c.HasCount {
-		group = min(c.Count, len(frags))
-	}
-	for i := 0; i < len(frags); i += group {
-		chunk := frags[i:min(i+group, len(frags))]
-		if len(chunk) < 2 {
-			continue
-		}
-		if forward {
-			last := chunk[len(chunk)-1]
-			copy(chunk[1:], chunk[:len(chunk)-1])
-			chunk[0] = last
-		} else {
-			first := chunk[0]
-			copy(chunk, chunk[1:])
-			chunk[len(chunk)-1] = first
-		}
-	}
-	edits := make([]text.Edit, len(frags))
-	for i, r := range e.sel.Ranges {
-		edits[i] = text.Edit{From: r.From(), To: r.To(), Text: frags[i]}
-	}
-	e.Apply(text.NewChangeSet(t.Len(), edits), nil)
 }
