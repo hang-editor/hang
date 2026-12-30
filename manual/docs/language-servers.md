@@ -8,7 +8,7 @@ description: "Which servers hang starts, what they give you, and the keys to use
 hang starts a language server for a file when one serves its type and
 is installed (its program is in your `PATH`), once for each workspace
 root. The root is the nearest folder with one of the server's root
-markers. Installed a server while hang runs? `:lsp-restart` restarts the
+markers (a marker may be a pattern, as `*.csproj`). Installed a server while hang runs? `:lsp-restart` restarts the
 buffer's servers and starts any that were installed since.
 
 <!-- built-in servers: written by go run ./tools/docgen -->
@@ -22,6 +22,32 @@ buffer's servers and starts any that were installed since.
 | `typescript-language-server` | `typescript-language-server --stdio` | `.cjs`, `.js`, `.jsx`, `.mjs`, `.ts`, `.tsx` | `package.json`, `tsconfig.json`, `.git` |  |
 | `pyright` | `pyright-langserver --stdio` | `.py` | `pyproject.toml`, `setup.py`, `.git` |  |
 | `clangd` | `clangd` | `.c`, `.cc`, `.cpp`, `.h`, `.hpp` | `compile_commands.json`, `.clangd`, `.git` |  |
+| `bash-language-server` | `bash-language-server start` | `.bash`, `.bash_profile`, `.bashrc`, `.profile`, `.sh`, `.zsh`, `.zshrc` | `.git` |  |
+| `clojure-lsp` | `clojure-lsp` | `.clj`, `.cljc`, `.cljs`, `.edn` | `deps.edn`, `project.clj`, `bb.edn`, `.git` |  |
+| `csharp-ls` | `csharp-ls` | `.cs`, `.csx` | `*.sln`, `*.csproj`, `.git` |  |
+| `dart` | `dart language-server --client-id=hang` | `.dart` | `pubspec.yaml`, `.git` | yes |
+| `docker-langserver` | `docker-langserver --stdio` | `.dockerfile`, `Containerfile`, `Dockerfile` | `.git` |  |
+| `elixir-ls` | `elixir-ls` | `.ex`, `.exs` | `mix.exs`, `.git` |  |
+| `elm-language-server` | `elm-language-server` | `.elm` | `elm.json`, `.git` |  |
+| `erlang_ls` | `erlang_ls` | `.erl`, `.hrl` | `rebar.config`, `.git` |  |
+| `gleam` | `gleam lsp` | `.gleam` | `gleam.toml`, `.git` | yes |
+| `haskell-language-server` | `haskell-language-server-wrapper --lsp` | `.cabal`, `.hs`, `.lhs` | `hie.yaml`, `cabal.project`, `stack.yaml`, `Setup.hs`, `.git` |  |
+| `jdtls` | `jdtls` | `.java` | `pom.xml`, `build.gradle`, `build.gradle.kts`, `.git` |  |
+| `vscode-json-language-server` | `vscode-json-language-server --stdio` | `.json`, `.jsonc` | `.git` |  |
+| `kotlin-language-server` | `kotlin-language-server` | `.kt`, `.kts` | `settings.gradle`, `settings.gradle.kts`, `.git` |  |
+| `texlab` | `texlab` | `.bib`, `.cls`, `.sty`, `.tex` | `.latexmkrc`, `latexmkrc`, `.git` |  |
+| `lua-language-server` | `lua-language-server` | `.lua`, `.rockspec` | `.luarc.json`, `.luacheckrc`, `.stylua.toml`, `selene.toml`, `.git` |  |
+| `marksman` | `marksman server` | `.markdown`, `.md` | `.marksman.toml`, `.git` |  |
+| `ocamllsp` | `ocamllsp` | `.ml`, `.mli` | `dune-project`, `dune-workspace`, `.git` |  |
+| `zls` | `zls` | `.zig`, `.zon` | `build.zig`, `.git` | yes |
+| `yaml-language-server` | `yaml-language-server --stdio` | `.yaml`, `.yml` | `.git` |  |
+| `terraform-ls` | `terraform-ls serve` | `.hcl`, `.tf`, `.tfvars` | `.terraform`, `.git` |  |
+| `ruby-lsp` | `ruby-lsp` | `.gemspec`, `.rake`, `.rb`, `Gemfile`, `Rakefile` | `Gemfile`, `.git` |  |
+| `metals` | `metals` | `.sbt`, `.sc`, `.scala` | `build.sbt`, `build.sc`, `build.mill`, `.scala-build`, `.git` |  |
+| `sourcekit-lsp` | `sourcekit-lsp` | `.swift` | `Package.swift`, `.git` |  |
+| `vscode-css-language-server` | `vscode-css-language-server --stdio` | `.css`, `.less`, `.scss` | `package.json`, `.git` |  |
+| `vscode-html-language-server` | `vscode-html-language-server --stdio` | `.htm`, `.html`, `.xhtml` | `package.json`, `.git` |  |
+| `taplo` | `taplo lsp stdio` | `.toml` | `.git` |  |
 | `copilot` | `copilot-language-server --stdio` | every file but `.env`, `.envrc` | `.git` |  |
 
 <!-- end of built-in servers -->

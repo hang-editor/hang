@@ -25,7 +25,7 @@ type ServerConfig struct {
 	// such as GitHub Copilot's. An empty id is detected (DetectLanguageID).
 	Files map[string]string
 	// RootMarkers are the files whose folder is the workspace root, found
-	// by walking up from the file.
+	// by walking up from the file; a marker may be a pattern, as *.sln.
 	RootMarkers []string
 	// AutoFormat formats documents with the server before they are
 	// written, as Helix's auto-format.
@@ -145,7 +145,11 @@ func Root(path string, markers []string) string {
 	}
 	for dir := filepath.Dir(abs); ; {
 		for _, m := range markers {
-			if _, err := os.Stat(filepath.Join(dir, m)); err == nil {
+			if strings.ContainsAny(m, "*?[") { // a pattern, as *.sln
+				if found, _ := filepath.Glob(filepath.Join(dir, m)); len(found) > 0 {
+					return dir
+				}
+			} else if _, err := os.Stat(filepath.Join(dir, m)); err == nil {
 				return dir
 			}
 		}
@@ -205,6 +209,71 @@ func Defaults() []ServerConfig {
 		{Name: "clangd", Command: []string{"clangd"},
 			Files:       map[string]string{".c": "c", ".h": "c", ".cc": "cpp", ".cpp": "cpp", ".hpp": "cpp"},
 			RootMarkers: []string{"compile_commands.json", ".clangd", ".git"}},
+		// From here on, from langserver.org's list, with the commands
+		// Helix uses; one server per kind of file.
+		{Name: "bash-language-server", Command: []string{"bash-language-server", "start"},
+			Files: map[string]string{".sh": "shellscript", ".bash": "shellscript", ".zsh": "shellscript",
+				".bashrc": "shellscript", ".bash_profile": "shellscript", ".zshrc": "shellscript", ".profile": "shellscript"},
+			RootMarkers: []string{".git"}},
+		{Name: "clojure-lsp", Command: []string{"clojure-lsp"},
+			Files:       map[string]string{".clj": "clojure", ".cljs": "clojure", ".cljc": "clojure", ".edn": "clojure"},
+			RootMarkers: []string{"deps.edn", "project.clj", "bb.edn", ".git"}},
+		{Name: "csharp-ls", Command: []string{"csharp-ls"}, Files: map[string]string{".cs": "csharp", ".csx": "csharp"},
+			RootMarkers: []string{"*.sln", "*.csproj", ".git"}},
+		{Name: "dart", Command: []string{"dart", "language-server", "--client-id=hang"}, Files: map[string]string{".dart": "dart"},
+			RootMarkers: []string{"pubspec.yaml", ".git"}, AutoFormat: true},
+		{Name: "docker-langserver", Command: []string{"docker-langserver", "--stdio"},
+			Files:       map[string]string{"Dockerfile": "dockerfile", "Containerfile": "dockerfile", ".dockerfile": "dockerfile"},
+			RootMarkers: []string{".git"}},
+		{Name: "elixir-ls", Command: []string{"elixir-ls"}, Files: map[string]string{".ex": "elixir", ".exs": "elixir"},
+			RootMarkers: []string{"mix.exs", ".git"}, Settings: map[string]any{"elixirLS": map[string]any{"dialyzerEnabled": false}}},
+		{Name: "elm-language-server", Command: []string{"elm-language-server"}, Files: map[string]string{".elm": "elm"},
+			RootMarkers: []string{"elm.json", ".git"}},
+		{Name: "erlang_ls", Command: []string{"erlang_ls"}, Files: map[string]string{".erl": "erlang", ".hrl": "erlang"},
+			RootMarkers: []string{"rebar.config", ".git"}},
+		{Name: "gleam", Command: []string{"gleam", "lsp"}, Files: map[string]string{".gleam": "gleam"},
+			RootMarkers: []string{"gleam.toml", ".git"}, AutoFormat: true},
+		{Name: "haskell-language-server", Command: []string{"haskell-language-server-wrapper", "--lsp"},
+			Files:       map[string]string{".hs": "haskell", ".lhs": "lhaskell", ".cabal": "cabal"},
+			RootMarkers: []string{"hie.yaml", "cabal.project", "stack.yaml", "Setup.hs", ".git"}},
+		{Name: "jdtls", Command: []string{"jdtls"}, Files: map[string]string{".java": "java"},
+			RootMarkers: []string{"pom.xml", "build.gradle", "build.gradle.kts", ".git"}},
+		{Name: "vscode-json-language-server", Command: []string{"vscode-json-language-server", "--stdio"},
+			Files:       map[string]string{".json": "json", ".jsonc": "jsonc"},
+			RootMarkers: []string{".git"}, Settings: map[string]any{"provideFormatter": true, "json": map[string]any{"validate": map[string]any{"enable": true}}}},
+		{Name: "kotlin-language-server", Command: []string{"kotlin-language-server"}, Files: map[string]string{".kt": "kotlin", ".kts": "kotlin"},
+			RootMarkers: []string{"settings.gradle", "settings.gradle.kts", ".git"}},
+		{Name: "texlab", Command: []string{"texlab"},
+			Files:       map[string]string{".tex": "latex", ".sty": "latex", ".cls": "latex", ".bib": "bibtex"},
+			RootMarkers: []string{".latexmkrc", "latexmkrc", ".git"}},
+		{Name: "lua-language-server", Command: []string{"lua-language-server"}, Files: map[string]string{".lua": "lua", ".rockspec": "lua"},
+			RootMarkers: []string{".luarc.json", ".luacheckrc", ".stylua.toml", "selene.toml", ".git"}},
+		{Name: "marksman", Command: []string{"marksman", "server"}, Files: map[string]string{".md": "markdown", ".markdown": "markdown"},
+			RootMarkers: []string{".marksman.toml", ".git"}},
+		{Name: "ocamllsp", Command: []string{"ocamllsp"}, Files: map[string]string{".ml": "ocaml", ".mli": "ocaml.interface"},
+			RootMarkers: []string{"dune-project", "dune-workspace", ".git"}},
+		{Name: "zls", Command: []string{"zls"}, Files: map[string]string{".zig": "zig", ".zon": "zig"},
+			RootMarkers: []string{"build.zig", ".git"}, AutoFormat: true},
+		{Name: "yaml-language-server", Command: []string{"yaml-language-server", "--stdio"}, Files: map[string]string{".yaml": "yaml", ".yml": "yaml"},
+			RootMarkers: []string{".git"}},
+		{Name: "terraform-ls", Command: []string{"terraform-ls", "serve"},
+			Files:       map[string]string{".tf": "terraform", ".tfvars": "terraform-vars", ".hcl": "hcl"},
+			RootMarkers: []string{".terraform", ".git"}},
+		{Name: "ruby-lsp", Command: []string{"ruby-lsp"},
+			Files:       map[string]string{".rb": "ruby", ".rake": "ruby", ".gemspec": "ruby", "Gemfile": "ruby", "Rakefile": "ruby"},
+			RootMarkers: []string{"Gemfile", ".git"}},
+		{Name: "metals", Command: []string{"metals"}, Files: map[string]string{".scala": "scala", ".sbt": "scala", ".sc": "scala"},
+			RootMarkers: []string{"build.sbt", "build.sc", "build.mill", ".scala-build", ".git"}},
+		{Name: "sourcekit-lsp", Command: []string{"sourcekit-lsp"}, Files: map[string]string{".swift": "swift"},
+			RootMarkers: []string{"Package.swift", ".git"}},
+		{Name: "vscode-css-language-server", Command: []string{"vscode-css-language-server", "--stdio"},
+			Files:       map[string]string{".css": "css", ".scss": "scss", ".less": "less"},
+			RootMarkers: []string{"package.json", ".git"}, Settings: map[string]any{"provideFormatter": true, "css": map[string]any{"validate": map[string]any{"enable": true}}}},
+		{Name: "vscode-html-language-server", Command: []string{"vscode-html-language-server", "--stdio"},
+			Files:       map[string]string{".html": "html", ".htm": "html", ".xhtml": "html"},
+			RootMarkers: []string{"package.json", ".git"}, Settings: map[string]any{"provideFormatter": true}},
+		{Name: "taplo", Command: []string{"taplo", "lsp", "stdio"}, Files: map[string]string{".toml": "toml"},
+			RootMarkers: []string{".git"}},
 		// GitHub Copilot, for every file but those that hold secrets; its
 		// suggestions join the completion menu (:copilot-sign-in).
 		{Name: "copilot", Command: []string{"copilot-language-server", "--stdio"},

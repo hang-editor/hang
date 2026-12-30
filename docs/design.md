@@ -55,7 +55,7 @@ TODO:
 
 - License hang under MPL-2.0 (the user's choice, for later): a LICENSE file with its text, and the README and manual saying so.
 - Terminals on Windows (ConPTY).
-- Built-in defaults for the language servers langserver.org lists (Lithia's is in), each running only when installed. The manual's server table and the config's list of names should then be generated from `lsp.Defaults()`.
+- Built-in defaults for the language servers langserver.org lists. Done: Lithia, then a first batch with Helix's commands (bash, clojure, C#, Dart, Docker, Elixir, Elm, Erlang, Gleam, Haskell, Java, JSON, Kotlin, LaTeX, Lua, Markdown, OCaml, Zig, YAML, Terraform, Ruby, Scala, Swift, CSS, HTML, TOML). One server per kind of file, enforced by a test, so two defaults never compete (pick another in the config with `hang.serve`/`hang.unserve`); servers with a canonical formatter (Dart, Gleam, Zig) format on write. Root markers may be patterns (`*.csproj`). Next: the rest of the list (Nix, Julia, R, PHP, Perl, F#, D, Crystal, Odin, PureScript, V, Vala, Standard ML, Racket, Fennel, Helm, Jsonnet, Ada, GLSL, XML, SystemVerilog, ...).
 - Tree views: hierarchical results shown as a tree you expand step by step (document symbols, call and type hierarchies), as section 7 plans for hierarchies.
 - rust-analyzer's `debugSingle` and `debugRunnable` lenses, once hang can drive a debugger (DAP).
 
