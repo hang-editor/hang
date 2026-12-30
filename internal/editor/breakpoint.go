@@ -17,8 +17,8 @@ type Breakpoint struct {
 	Hits      string
 }
 
-// plain reports whether it stops whenever it is reached.
-func (b Breakpoint) plain() bool { return b.Condition == "" && b.Log == "" && b.Hits == "" }
+// Plain reports whether it stops whenever it is reached.
+func (b Breakpoint) Plain() bool { return b.Condition == "" && b.Log == "" && b.Hits == "" }
 
 type breakpoint struct {
 	pos                  int // the start of its line
@@ -187,4 +187,6 @@ var (
 	DapThreads   = commandAction("dap_switch_thread", "debug-threads", "Switch current thread")
 	DapRestart   = commandAction("dap_restart", "debug-restart", "Restart debugging session")
 	DapEval      = commandAction("dap_eval", "debug-eval", "Evaluate the selection")
+	// DapBreakpoints is hang's: Helix has no list of breakpoints.
+	DapBreakpoints = commandAction("dap_breakpoints", "debug-breakpoints", "List the breakpoints in open files")
 )

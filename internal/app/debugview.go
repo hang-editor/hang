@@ -411,3 +411,47 @@ func (m *Model) debugUnwatch(expr string) tea.Cmd {
 	m.message = "stopped watching " + expr
 	return m.evalWatches(m.debug)
 }
+
+// breakpointItem is a breakpoint in the :debug-breakpoints picker.
+type breakpointItem struct {
+	b    *buffer
+	line int // from 0
+}
+
+// debugBreakpointsPicker is :debug-breakpoints: the breakpoints of the
+// open files, each with its line's text and what it waits for.
+func (m *Model) debugBreakpointsPicker() {
+	var items []picker.Item
+	for _, b := range m.bufs {
+		if b.path == "" || !b.ed.HasBreakpoints() {
+			continue
+		}
+		t := b.ed.Text()
+		for _, bp := range b.ed.BreakpointList() {
+			text := strings.TrimSpace(strings.TrimRight(t.Slice(t.LineStart(bp.Line), t.LineEnd(bp.Line)), "\r\n"))
+			label := fmt.Sprintf("%s:%d  %s", displayPath(b.path), bp.Line+1, text)
+			if !bp.Plain() {
+				label += "  (" + strings.TrimPrefix(breakpointSays(bp), "the breakpoint ") + ")"
+			}
+			items = append(items, picker.Item{Label: label, Value: breakpointItem{b, bp.Line}})
+		}
+	}
+	if len(items) == 0 {
+		m.message = "no breakpoints in the open files; space G b sets one"
+		return
+	}
+	m.picker, m.pickerKind = picker.New("Breakpoints"), "debug_breakpoints"
+	m.picker.Ordered = true
+	m.picker.SetItems(items)
+}
+
+func (m *Model) goToBreakpoint(v breakpointItem) {
+	if !slices.Contains(m.bufs, v.b) {
+		m.fail("that file was closed")
+		return
+	}
+	m.b.ed.PushJump()
+	m.show(v.b)
+	goToLine(v.b, v.line+1, 1)
+	m.scroll()
+}

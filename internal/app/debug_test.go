@@ -532,3 +532,37 @@ func TestDebugRunInTerminal(t *testing.T) {
 		t.Error("the terminal ended with the session")
 	}
 }
+
+func TestDebugBreakpointsPicker(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.prog": "one\ntwo\nthree\n", "b.prog": "four\nfive\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.prog"), filepath.Join(dir, "b.prog")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	sized(m, 80, 14)
+	d.press("space G B")
+	if m.picker != nil || m.message != "no breakpoints in the open files; space G b sets one" {
+		t.Fatalf("without breakpoints: %q", m.message)
+	}
+	if !strings.HasSuffix(m.b.path, "a.prog") {
+		t.Fatalf("shown first: %s", m.b.path)
+	}
+	d.press("j space G b") // a.prog line 2
+	d.press(": " + keysOfText("buffer-next") + " enter")
+	d.press("j : " + keysOfText("debug-hits 2") + " enter") // b.prog line 2
+	d.press("g g space G B")
+	if m.picker == nil || m.pickerKind != "debug_breakpoints" {
+		t.Fatal("no picker")
+	}
+	got := strings.Join(m.picker.Matches(), "\n")
+	for _, want := range []string{"a.prog:2  two", "b.prog:2  five  (stops at hit 2)"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("items:\n%s\nlack %q", got, want)
+		}
+	}
+	d.press(keysOfText("two") + " enter")
+	if line, _ := cursorLineCol(m); !strings.HasSuffix(m.b.path, "a.prog") || line != 1 {
+		t.Errorf("at %s line %d", m.b.path, line)
+	}
+}

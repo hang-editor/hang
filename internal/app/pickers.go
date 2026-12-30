@@ -313,6 +313,8 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			m.show(v)
 		case locationItem:
 			return m.jumpTo(v.loc, v.enc)
+		case breakpointItem:
+			m.goToBreakpoint(v)
 		case pickChoice:
 			return m.callPlugin(editor.CallPlugin{Plugin: v.run, Ctx: editor.Ctx{Count: 1}})
 		case unresolvedSymbol:

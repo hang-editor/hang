@@ -164,6 +164,9 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.debugUnwatch(arg), true
 	case "debug-exceptions":
 		return m.debugExceptions(arg), true
+	case "debug-breakpoints":
+		m.debugBreakpointsPicker()
+		return nil, true
 	case "debug-threads":
 		return m.debugThreadsPicker(), true
 	case "debug-restart":
