@@ -27,6 +27,7 @@ var commandAliases = map[string]string{
 	"bco!": "buffer-close-others!", "bcloseother!": "buffer-close-others!",
 	"bca": "buffer-close-all", "bcloseall": "buffer-close-all",
 	"bca!": "buffer-close-all!", "bcloseall!": "buffer-close-all!",
+	"wbc": "write-buffer-close", "wbc!": "write-buffer-close!",
 	"w!": "write!", "wq!": "write-quit!", "x!": "write-quit!", "wa!": "write-all!",
 	"wqa!": "write-quit-all!", "xa!": "write-quit-all!", "cq": "cquit", "cq!": "cquit!",
 	"cd": "change-current-directory", "pwd": "show-directory",
@@ -48,11 +49,23 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 	switch name {
 	case "new":
 		m.show(m.addBuffer("", ""))
+	case "write-buffer-close":
+		b := m.b
+		return m.willCreate(m.newFiles(b, args), func() tea.Cmd {
+			return m.beforeWrite([]*buffer{b}, func() tea.Cmd {
+				m.on(b, func() {
+					if m.write(args) {
+						m.closeBuffer(false)
+					}
+				})
+				return nil
+			})
+		}), true
 	case "vsplit-new", "hsplit-new":
 		m.windowCommand(map[string]string{"vsplit-new": "vsplit_new", "hsplit-new": "hsplit_new"}[name], 1)
 	case "buffer-close-others", "buffer-close-others!", "buffer-close-all", "buffer-close-all!":
 		m.closeBuffers(strings.HasPrefix(name, "buffer-close-all"), strings.HasSuffix(name, "!"))
-	case "write!", "write-quit!", "write-all!", "write-quit-all!":
+	case "write!", "write-quit!", "write-all!", "write-quit-all!", "write-buffer-close!":
 		return m.forcedWrite(name, args), true
 	case "cquit", "cquit!":
 		code := 1
@@ -395,6 +408,9 @@ func (m *Model) forcedWrite(name string, args []string) tea.Cmd {
 	case "write!":
 		mkdirs([]*buffer{m.b})
 		return m.runCommand(strings.Join(append([]string{"write"}, args...), " "))
+	case "write-buffer-close!":
+		mkdirs([]*buffer{m.b})
+		return m.runCommand(strings.Join(append([]string{"write-buffer-close"}, args...), " "))
 	case "write-all!":
 		mkdirs(m.modified())
 		return m.runCommand("write-all")

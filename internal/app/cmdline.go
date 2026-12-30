@@ -28,7 +28,7 @@ const (
 // typableCommands are the commands runCommand and typedCommand know, by
 // every name they answer to (commandAliases add more).
 var typableCommands = map[string]argKind{
-	"w": argFile, "write": argFile, "write!": argFile, "wq": argFile, "x": argFile,
+	"w": argFile, "write": argFile, "write!": argFile, "write-buffer-close": argFile, "write-buffer-close!": argFile, "wq": argFile, "x": argFile,
 	"write-quit": argFile, "write-quit!": argFile,
 	"o": argFile, "open": argFile, "e": argFile, "edit": argFile,
 	"vs": argFile, "vsplit": argFile, "sp": argFile, "hsplit": argFile,

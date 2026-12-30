@@ -23,6 +23,8 @@ var commandDocs = []commandGroup{
 	{"Files", []commandDoc{
 		{[]string{"write", "w"}, "[path]", "Write the buffer, to path if given (the buffer is then named after it)."},
 		{[]string{"write!", "w!"}, "[path]", "Write, creating missing folders."},
+		{[]string{"write-buffer-close", "wbc"}, "[path]", "Write the buffer, then close it."},
+		{[]string{"write-buffer-close!", "wbc!"}, "[path]", "Write the buffer, creating missing folders, then close it."},
 		{[]string{"write-quit", "wq", "x"}, "[path]", "Write the buffer, then close the window."},
 		{[]string{"write-quit!", "wq!", "x!"}, "[path]", "Write, then close the window, even with other buffers unsaved."},
 		{[]string{"write-all", "wa"}, "", "Write every modified buffer."},

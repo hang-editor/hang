@@ -19,6 +19,8 @@ with its name when it takes arguments.
 |---|---|---|
 | `:write [path]` | `:w` | Write the buffer, to path if given (the buffer is then named after it). |
 | `:write! [path]` | `:w!` | Write, creating missing folders. |
+| `:write-buffer-close [path]` | `:wbc` | Write the buffer, then close it. |
+| `:write-buffer-close! [path]` | `:wbc!` | Write the buffer, creating missing folders, then close it. |
 | `:write-quit [path]` | `:wq` `:x` | Write the buffer, then close the window. |
 | `:write-quit! [path]` | `:wq!` `:x!` | Write, then close the window, even with other buffers unsaved. |
 | `:write-all` | `:wa` | Write every modified buffer. |
