@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"strings"
 )
 
 // option is a setting :set, :get, :toggle and the config's options
@@ -60,6 +61,27 @@ var options = map[string]option{
 	}),
 	"scrolloff":  intOption(func(m *Model) *int { return &m.scrolloff }, 0, 1000),
 	"text-width": intOption(func(m *Model) *int { return &m.textWidth }, 1, 10000),
+	"rulers": {
+		get: func(m *Model) string {
+			s := make([]string, len(m.rulers))
+			for i, r := range m.rulers {
+				s[i] = strconv.Itoa(r)
+			}
+			return strings.Join(s, ",")
+		},
+		set: func(m *Model, v string) error {
+			var rulers []int
+			for _, f := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' }) {
+				n, err := strconv.Atoi(f)
+				if err != nil || n < 1 || n > 10000 {
+					return fmt.Errorf("takes columns from 1 to 10000, as 80,120, or nothing")
+				}
+				rulers = append(rulers, n)
+			}
+			m.rulers = rulers
+			return nil
+		},
+	},
 	"indent-style": {
 		// The shown buffer's: a config has none to set it for.
 		get: func(m *Model) string { return indentStyleName(m.b.ed.Indent()) },
@@ -92,4 +114,24 @@ func (m *Model) setOption(name, value string) error {
 		return fmt.Errorf("%s %w", name, err)
 	}
 	return nil
+}
+
+// rulerColumns are the screen columns of win's text that show a ruler:
+// the rulers option's and the file's .editorconfig max_line_length, moved
+// by the horizontal scroll. last is one past the rightmost.
+func (m *Model) rulerColumns(win *window, left int) (cols map[int]bool, last int) {
+	rulers := m.rulers
+	if n, ok := win.b.config.Int("max_line_length"); ok && n > 0 {
+		rulers = append(rulers[:len(rulers):len(rulers)], n)
+	}
+	for _, r := range rulers {
+		if c := r - 1 - left; c >= 0 {
+			if cols == nil {
+				cols = map[int]bool{}
+			}
+			cols[c] = true
+			last = max(last, c+1)
+		}
+	}
+	return cols, last
 }

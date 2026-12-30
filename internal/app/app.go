@@ -97,6 +97,8 @@ type Model struct {
 	mouseOn bool
 	// inlineBlame draws who last changed the cursor line after it.
 	inlineBlame bool
+	// rulers are the columns the rulers option marks, counted from 1.
+	rulers []int
 	// commitPending is a commit message buffer just written.
 	commitPending *buffer
 	// tree is the file tree beside the windows, nil when hidden.

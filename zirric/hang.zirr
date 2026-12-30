@@ -181,7 +181,8 @@ fn theme(config: Config, name: String) -> Config {
 	return Config(config.bindings, config.servers, Theme(name, config.theme.colors), config.options)
 }
 
-// Sets an option, as :set does: a Bool, an Int or a String.
+// Sets an option, as :set does: a Bool, an Int, a String or a list of
+// Ints, as `hang.set(config, "rulers", [80, 120])`.
 fn set(config: Config, name: String, value: Any) -> Config {
 	const options = config.options
 	options[name] = value

@@ -98,6 +98,7 @@ func applyTheme(t Theme) {
 	styleStatusInactive = on(t.Surface, t.Subtle)
 	styleBorder = fg(t.Selection)
 	styleHint = fg(t.Muted).Italic(true)
+	rulerColor = col(t.Surface)
 	styleJumpLabel = fg(t.Pink).Bold(true)
 	styleError = fg(t.Red)
 	stylePopup = popup

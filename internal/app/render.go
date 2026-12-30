@@ -3,6 +3,7 @@ package app
 import (
 	"code.knabel.dev/zirric-lang/hang/internal/diff"
 	"fmt"
+	"image/color"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -33,6 +34,7 @@ var (
 	styleStatusInactive lipgloss.Style
 	styleBorder         lipgloss.Style
 	styleHint           lipgloss.Style
+	rulerColor          color.Color // the background of ruler columns
 	styleJumpLabel      lipgloss.Style
 	styleError          lipgloss.Style
 	stylePopup          lipgloss.Style
@@ -364,6 +366,11 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			labels[l.Pos] = l.Text
 		}
 	}
+	left := win.left
+	if wrap > 0 {
+		left = 0
+	}
+	rulers, lastRuler := m.rulerColumns(win, left)
 	lines := make([]string, 0, height)
 	skip := 0 // rows of the top line above the window
 	if wrap > 0 {
@@ -376,12 +383,20 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 		if line >= t.LenLines() {
 			var r row
 			r.add(strings.Repeat(" ", gw-2)+"~", &styleGutter, gw-1)
+			for c := -1; c < min(lastRuler, textWidth); c++ { // the gutter's last cell, then text
+				st := &stylePlain
+				if rulers[c] {
+					st = rulerStyle(st)
+				}
+				r.add(" ", st, 1)
+			}
 			lines = append(lines, r.String())
 			continue
 		}
 		rows, cx, cy := m.renderLine(win, line, lineContext{
 			primary: primary, primaryLine: primaryLine, cursors: cursors, sel: sel,
 			gw: gw, textWidth: textWidth, wrap: wrap, marks: marks, labels: labels,
+			rulers: rulers, lastRuler: lastRuler,
 		})
 		if cy >= skip && cx >= 0 {
 			if y := len(lines) + cy - skip; y < height {
@@ -407,6 +422,8 @@ type lineContext struct {
 	cursors              map[int]bool
 	sel                  text.Selection
 	gw, textWidth, wrap  int
+	rulers               map[int]bool // screen columns of the text
+	lastRuler            int
 	marks                map[int]diff.Kind
 	labels               map[int]string
 }
@@ -488,10 +505,18 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 		case col-left+w > textWidth:
 			return false
 		default:
+			if w == 1 && c.rulers[col-left] {
+				st = rulerStyle(st)
+			}
 			r.add(g, st, w)
 		}
 		col += w
 		return true
+	}
+	// fill draws blanks up to the last ruler, at the end of a row.
+	fill := func() {
+		for col-left < c.lastRuler && draw(" ", &stylePlain, 1) {
+		}
 	}
 	// put draws text that is not part of the document.
 	put := func(s string, st *lipgloss.Style) bool {
@@ -541,6 +566,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	rowNo := 0
 	for _, g := range layout.Glyphs {
 		if g.Row != rowNo { // a continued row: blank gutter, indent, indicator
+			fill()
 			rows = append(rows, r.String())
 			r = row{}
 			rowNo = g.Row
@@ -585,6 +611,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 			put(bl, &styleHint)
 		}
 	}
+	fill()
 	rows = append(rows, r.String())
 	return rows, curX, curY
 }
@@ -863,4 +890,14 @@ func (m *Model) promptCompletionRow() string {
 		b.WriteString(styleMenu.Render(strings.Repeat(" ", m.width-used)))
 	}
 	return b.String()
+}
+
+// rulerStyle is st on a ruler column: with the ruler's background unless
+// st has one, as a selection or cursor does.
+func rulerStyle(st *lipgloss.Style) *lipgloss.Style {
+	if _, none := st.GetBackground().(lipgloss.NoColor); !none && st.GetBackground() != nil {
+		return st
+	}
+	r := st.Background(rulerColor)
+	return &r
 }

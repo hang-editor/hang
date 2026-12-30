@@ -198,6 +198,7 @@ func TestLoadErrors(t *testing.T) {
 		// Without type hints, only the conversion at run time catches it.
 		{"wrong result", withConfig("fn configure(config) { return 1 }\n"), "not a hang.Config"},
 		{"configure panics", withConfig("fn configure(config) { panic(\"nope\") }\n"), "nope"},
+		{"option list of strings", withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.set(config, \"rulers\", [\"80\"]) }\n"), "not an Int"},
 		{"unknown import", withConfig("import nothing.here\n\nfn configure(config: hang.Config) -> hang.Config { return config }\n"), "nothing.here"},
 		{"major version", map[string]string{
 			"Cavefile":    "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {\n\t@cave.Git(\"https://code.knabel.dev/zirric-lang/hang-api\")\n\t@cave.Version(\"v9.0.0\")\n\thang\n}\n",
@@ -324,5 +325,15 @@ fn configure(config: hang.Config) -> hang.Config {
 `)), Options{RegistryFS: memfs.New(), Servers: defaults})
 	if err == nil || !strings.Contains(err.Error(), "no language server is named gpls") {
 		t.Errorf("unknown server: %v", err)
+	}
+}
+
+func TestOptionLists(t *testing.T) {
+	_, cfg, err := load(t, write(t, withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.set(config, \"rulers\", [80, 120]) }\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Options["rulers"]; got != "80,120" {
+		t.Errorf("rulers %q", got)
 	}
 }

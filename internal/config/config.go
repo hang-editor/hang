@@ -278,8 +278,18 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 			val = strconv.FormatBool(bool(o))
 		case rt.Int:
 			val = strconv.FormatInt(int64(o), 10)
+		case rt.Array: // a list of Ints, as rulers: [80, 120]
+			parts := make([]string, len(o))
+			for i, e := range o {
+				n, ok := e.(rt.Int)
+				if !ok {
+					return nil, fmt.Errorf("option %s lists a %s, not an Int", ks, rt.TypeName(e))
+				}
+				parts[i] = strconv.FormatInt(int64(n), 10)
+			}
+			val = strings.Join(parts, ",")
 		default:
-			return nil, fmt.Errorf("option %s is a %s, not a Bool, Int or String", ks, rt.TypeName(o))
+			return nil, fmt.Errorf("option %s is a %s, not a Bool, Int, String or list of Ints", ks, rt.TypeName(o))
 		}
 		if cfg.Options == nil {
 			cfg.Options = map[string]string{}
