@@ -40,7 +40,9 @@ fn configure(config: hang.Config) -> hang.Config {
 | `rulers` | none | columns to mark with a faint line, as `[80, 120]` in the config or `:set rulers 80,120` |
 | `indent-style` | from the file | the buffer's indentation: `tabs` or a number of spaces; only `:set` changes it |
 
-An unknown option or a bad value in the config is a config error.
+An unknown option or a bad value in the config is a config error; a
+mistyped option, theme or color role name gets the nearest real one
+suggested (`unknown option scrolof (did you mean scrolloff?)`).
 
 
 ### The status line

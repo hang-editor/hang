@@ -471,3 +471,34 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("the panel is read-only: %q", panel.ed.Text().String())
 	}
 }
+
+// A mistyped name in the config gets the nearest real one suggested.
+func TestConfigTypoSuggestion(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.color(hang.set(config, "scrolof", 5), "selction", "#ff0000")
+}
+`), "x")
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), "unknown option scrolof (did you mean scrolloff?)") ||
+		!strings.Contains(m.configErr.Error(), "selction (did you mean selection?)") {
+		t.Errorf("errors: %v", m.configErr)
+	}
+	m, _ = Open(nil, Options{})
+	sized(m, 80, 10)
+	press(m, ": "+keysOfText("set mosue false")+" enter")
+	if m.message != "unknown option mosue (did you mean mouse?)" {
+		t.Errorf(":set: %q", m.message)
+	}
+}
+
+func TestDidYouMean(t *testing.T) {
+	names := []string{"mouse", "scrolloff", "rulers", "cursorline"}
+	for in, want := range map[string]string{
+		"mosue": " (did you mean mouse?)", "Scrollof": " (did you mean scrolloff?)",
+		"xyz": "", "cursor": "", "ruler": " (did you mean rulers?)",
+	} {
+		if got := didYouMean(in, names); got != want {
+			t.Errorf("%s: %q, want %q", in, got, want)
+		}
+	}
+}

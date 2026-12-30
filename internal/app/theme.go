@@ -180,6 +180,9 @@ func (m *Model) configTheme(ct config.Theme) error {
 	}
 	t, ok := themes[name]
 	if !ok {
+		if s := didYouMean(name, ThemeNames()); s != "" {
+			return fmt.Errorf("unknown theme %q%s", name, s)
+		}
 		return fmt.Errorf("unknown theme %q (%s)", name, strings.Join(ThemeNames(), ", "))
 	}
 	if len(ct.Colors) > 0 {
@@ -188,7 +191,12 @@ func (m *Model) configTheme(ct config.Theme) error {
 		for role, c := range ct.Colors {
 			p, ok := roles[role]
 			if !ok {
-				bad = append(bad, role)
+				known := make([]string, 0, len(roles))
+				for r := range roles {
+					known = append(known, r)
+				}
+				sort.Strings(known) // a tie picks the same name each time
+				bad = append(bad, role+didYouMean(role, known))
 				continue
 			}
 			*p = c

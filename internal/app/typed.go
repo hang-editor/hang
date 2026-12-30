@@ -395,7 +395,11 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		if arg == "" {
 			m.message = m.theme
 		} else if !m.setTheme(arg) {
-			m.fail("unknown theme " + arg + " (" + strings.Join(ThemeNames(), ", ") + ")")
+			if s := didYouMean(arg, ThemeNames()); s != "" {
+				m.fail("unknown theme " + arg + s)
+			} else {
+				m.fail("unknown theme " + arg + " (" + strings.Join(ThemeNames(), ", ") + ")")
+			}
 		}
 	case "encoding":
 		if arg == "" {
@@ -743,7 +747,11 @@ func (m *Model) optionCommand(name string, args []string) {
 	key := args[0]
 	o, ok := options[key]
 	if !ok {
-		m.fail("unknown option " + key + " (" + strings.Join(OptionNames(), ", ") + ")")
+		if s := didYouMean(key, OptionNames()); s != "" {
+			m.fail("unknown option " + key + s)
+		} else {
+			m.fail("unknown option " + key + " (" + strings.Join(OptionNames(), ", ") + ")")
+		}
 		return
 	}
 	switch name {

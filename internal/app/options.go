@@ -138,7 +138,7 @@ func OptionNames() []string {
 func (m *Model) setOption(name, value string) error {
 	o, ok := options[name]
 	if !ok {
-		return fmt.Errorf("unknown option %s", name)
+		return fmt.Errorf("unknown option %s%s", name, didYouMean(name, OptionNames()))
 	}
 	if err := o.set(m, value); err != nil {
 		return fmt.Errorf("%s %w", name, err)
