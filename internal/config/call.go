@@ -39,6 +39,19 @@ type Run struct{ Command string }
 // Execute runs a :-command line, such as "terminal lazygit".
 type Execute struct{ Line string }
 
+// Pick opens a picker of choices; a depth above 0 makes a tree.
+type Pick struct {
+	Title   string
+	Choices []Choice
+}
+
+// Choice is an entry of a Pick; choosing it calls Run.
+type Choice struct {
+	Label string
+	Depth int
+	Run   *Plugin
+}
+
 // Result is what a plugin call answered.
 type Result struct {
 	Effects []Effect
@@ -190,6 +203,24 @@ func convertEffects(v rt.RuntimeValue) ([]Effect, error) {
 			out = append(out, Run{Command: str(e.Lookup("command"))})
 		case "Execute":
 			out = append(out, Execute{Line: str(e.Lookup("line"))})
+		case "Pick":
+			choices, ok := e.Lookup("choices").(rt.Array)
+			if !ok {
+				return nil, fmt.Errorf("effect %d: choices is not a list", i)
+			}
+			pick := Pick{Title: str(e.Lookup("title"))}
+			for j, c := range choices {
+				if rt.TypeName(c) != "Choice" {
+					return nil, fmt.Errorf("effect %d: choice %d is a %s, not a hang.Choice", i, j, rt.TypeName(c))
+				}
+				depth, err := toInt(c.Lookup("depth"), "depth")
+				if err != nil {
+					return nil, fmt.Errorf("effect %d: choice %d: %w", i, j, err)
+				}
+				label := str(c.Lookup("label"))
+				pick.Choices = append(pick.Choices, Choice{Label: label, Depth: max(depth, 0), Run: &Plugin{fn: c.Lookup("run"), Name: label}})
+			}
+			out = append(out, pick)
 		default:
 			return nil, fmt.Errorf("effect %d is a %s, not a hang.Effect", i, rt.TypeName(e))
 		}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 	"errors"
 	"fmt"
 	"reflect"
@@ -171,6 +172,8 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 				break
 			}
 			m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
+		case config.Pick:
+			m.openPick(eff)
 		case config.Execute:
 			if !m.b.ed.Mode().Insert {
 				m.b.ed.Commit() // the line may show another buffer
@@ -214,4 +217,24 @@ func (m *Model) pushSettings() {
 			}
 		}
 	}
+}
+
+// pickChoice is a plugin's choice in a picker.
+type pickChoice struct{ run *config.Plugin }
+
+// openPick shows a plugin's choices, as a tree when any is nested.
+func (m *Model) openPick(p config.Pick) {
+	m.closePicker()
+	title := p.Title
+	if title == "" {
+		title = "Choose"
+	}
+	m.picker, m.pickerKind = picker.New(title), "pick"
+	m.picker.Ordered = true
+	items := make([]picker.Item, len(p.Choices))
+	for i, c := range p.Choices {
+		items[i] = picker.Item{Label: c.Label, Value: pickChoice{c.Run}, Depth: c.Depth}
+		m.picker.Tree = m.picker.Tree || c.Depth > 0
+	}
+	m.picker.SetItems(items)
 }

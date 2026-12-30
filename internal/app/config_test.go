@@ -241,3 +241,39 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("the space popup shows the line as help:\n%s", frame(m))
 	}
 }
+
+func TestPluginPicks(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space o", "Outline", fn(ctx) {
+			[hang.Pick("Outline", [
+				hang.Choice("Fruits", 0, fn(c) { [hang.Notify("fruits")] }),
+				hang.Choice("apple", 1, fn(c) { [hang.Notify("picked apple")] }),
+				hang.choose("Scroll margin", "set scrolloff 9"),
+			])]
+		}),
+	])
+}
+`), "one two")
+	if m.isError {
+		t.Fatalf("config failed: %s", m.message)
+	}
+	sized(m, 60, 12)
+	press(m, "space o")
+	if m.picker == nil || m.picker.Title != "Outline" {
+		t.Fatalf("no picker; message %q", m.message)
+	}
+	if got := strings.Join(m.picker.Matches(), "|"); got != "Fruits|Scroll margin" {
+		t.Errorf("the tree shows %s", got)
+	}
+	press(m, "right down enter")
+	if m.picker != nil || m.message != "picked apple" {
+		t.Errorf("choosing apple: message %q", m.message)
+	}
+	// hang.choose runs a command line.
+	press(m, "space o m a r enter")
+	if m.scrolloff != 9 {
+		t.Errorf(":set did not run: scrolloff %d, message %q", m.scrolloff, m.message)
+	}
+}

@@ -65,6 +65,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Notify(message)` | show a message in the status line |
 | `hang.Run(command)` | run a built-in command by name |
 | `hang.Execute(line)` | run a command line as typed after `:`, such as `"write"` or `"terminal htop"` |
+| `hang.Pick(title, choices)` | open a picker; choosing an entry runs its function |
 
 Offsets are bytes into the text before the edit. `hang.replaceEach(ctx,
 transform)` is the common case: it replaces every selection's text with
@@ -72,6 +73,29 @@ what `transform` makes of it.
 
 Counts, registers, `.` and macros work with your commands as with the
 built-in ones, and one call is one undo step.
+
+### Pickers of your own
+
+`hang.Pick` opens a picker. Each `hang.Choice(label, depth, run)` says
+what it shows, how deep it sits, and what choosing it does; a depth
+above 0 makes a tree, each choice following its parent one level
+deeper, opened with `right`. `hang.choose(label, line)` is a choice that
+runs a `:` command line:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bindAll(config, [
+		hang.Binding(hang.normal, "space G", "Git", fn(ctx) {
+			[hang.Pick("Git", [
+				hang.choose("Commit", "commit"),
+				hang.Choice("Hunks", 0, fn(c) { [hang.Notify("open it with right")] }),
+				hang.Choice("Stage", 1, fn(c) { [hang.Execute("stage-hunk")] }),
+				hang.Choice("Unstage", 1, fn(c) { [hang.Execute("unstage-hunk")] }),
+			])]
+		}),
+	])
+}
+```
 
 ::: callout tip
 A command that fails or panics shows its error with the file and line,

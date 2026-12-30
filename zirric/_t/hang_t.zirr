@@ -48,6 +48,12 @@ fn testExecute() -> Result {
 	}
 }
 
+@tests.Test()
+fn testChoose() -> Result {
+	const choice = hang.choose("Commit", "commit")
+	return assert.equal([hang.Execute("commit")], choice.run(fakeContext(["", ""])))
+}
+
 fn noTheme() -> hang.Theme {
 	return hang.Theme("", ["fg": "#ffffff"])
 }

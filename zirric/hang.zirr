@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.9.0"
+const version = "0.10.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -66,6 +66,18 @@ union Effect {
 	// Runs a command line as typed after `:`, such as "terminal lazygit"
 	// or "commit".
 	data Execute { line: String }
+	// Opens a picker of choices; choosing one runs its function. Choices
+	// with a depth above 0 make a tree: each follows its parent, one
+	// level deeper, and shows once the parent is opened.
+	data Pick { title: String, choices: [Choice] }
+}
+
+// An entry of a Pick: what it shows, how deep it sits in a tree (0 for
+// a list), and what choosing it does.
+data Choice {
+	label: String
+	depth: Int
+	run: fn(Context) -> [Effect]
 }
 
 // What keys do. A config lists its bindings in Config.
@@ -136,6 +148,12 @@ data Config {
 	// "scrolloff": 5]: soft-wrap.enable, cursor-blink, mouse, inline-blame,
 	// lsp.display-inlay-hints, scrolloff, text-width and indent-style.
 	options: Dict
+}
+
+// A choice of a list that runs a command line as typed after `:`, as
+// `hang.choose("Commit", "commit")`.
+fn choose(label: String, line: String) -> Choice {
+	return Choice(label, 0, fn(ctx) { [Execute(line)] })
 }
 
 // Binds keys to a command line as typed after `:`, such as
