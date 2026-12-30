@@ -48,6 +48,21 @@ buffer's servers and starts any that were installed since.
 | `vscode-css-language-server` | `vscode-css-language-server --stdio` | `.css`, `.less`, `.scss` | `package.json`, `.git` |  |
 | `vscode-html-language-server` | `vscode-html-language-server --stdio` | `.htm`, `.html`, `.xhtml` | `package.json`, `.git` |  |
 | `taplo` | `taplo lsp stdio` | `.toml` | `.git` |  |
+| `nil` | `nil` | `.nix` | `flake.nix`, `.git` |  |
+| `purescript-language-server` | `purescript-language-server --stdio` | `.purs` | `spago.yaml`, `spago.dhall`, `bower.json`, `.git` |  |
+| `fsautocomplete` | `fsautocomplete` | `.fs`, `.fsi`, `.fsx` | `*.fsproj`, `*.sln`, `.git` |  |
+| `serve-d` | `serve-d` | `.d`, `.di` | `dub.json`, `dub.sdl`, `.git` |  |
+| `crystalline` | `crystalline --stdio` | `.cr` | `shard.yml`, `.git` |  |
+| `perlnavigator` | `perlnavigator --stdio` | `.pl`, `.pm`, `.t` | `cpanfile`, `Makefile.PL`, `.git` |  |
+| `intelephense` | `intelephense --stdio` | `.php`, `.phtml` | `composer.json`, `.git` |  |
+| `vala-language-server` | `vala-language-server` | `.vala`, `.vapi` | `meson.build`, `.git` |  |
+| `v-analyzer` | `v-analyzer` | `.v`, `.vsh`, `v.mod` | `v.mod`, `.git` |  |
+| `millet` | `millet-ls` | `.fun`, `.sig`, `.sml` | `millet.toml`, `.git` |  |
+| `fennel-ls` | `fennel-ls` | `.fnl` | `flsproject.fnl`, `.git` |  |
+| `jsonnet-language-server` | `jsonnet-language-server -t --lint` | `.jsonnet`, `.libsonnet` | `jsonnetfile.json`, `.git` |  |
+| `ada_language_server` | `ada_language_server` | `.adb`, `.ads` | `alire.toml`, `*.gpr`, `.git` |  |
+| `glsl_analyzer` | `glsl_analyzer` | `.comp`, `.frag`, `.geom`, `.glsl`, `.tesc`, `.tese`, `.vert` | `.git` |  |
+| `ols` | `ols` | `.odin` | `ols.json`, `.git` |  |
 | `copilot` | `copilot-language-server --stdio` | every file but `.env`, `.envrc` | `.git` |  |
 
 <!-- end of built-in servers -->
