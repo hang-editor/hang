@@ -645,3 +645,21 @@ func TestStarterConfigKeepsDefaults(t *testing.T) {
 		t.Errorf("theme %q", m.theme)
 	}
 }
+
+// A mode close to one of hang's is a typo, not a new plugin mode.
+func TestConfigTypoMode(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Command("nromal", "Z", "move_next_word_start"),
+		hang.Command("surround", "s", "move_next_word_start"),
+	])
+}
+`), "x")
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), `there is no mode "nromal" (did you mean normal?)`) {
+		t.Errorf("typo: %v", m.configErr)
+	}
+	if strings.Contains(m.configErr.Error(), "surround") {
+		t.Errorf("a plugin mode taken for a typo: %v", m.configErr)
+	}
+}

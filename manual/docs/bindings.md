@@ -86,7 +86,10 @@ built-in ones, and one call is one undo step.
 
 ### Modes of your own
 
-Binding keys in a mode hang does not have makes that mode. Enter it
+Binding keys in a mode hang does not have makes that mode, unless its
+name is close to one of hang's (`"nromal"`): that is a config error
+asking whether you meant `normal`, rather than keys that never work.
+Enter it
 with `hang.Enter`; the status line shows its name, only its keys work
 (motions select as in normal mode, with counts and registers), and
 `esc` leaves it:

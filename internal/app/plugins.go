@@ -107,7 +107,9 @@ func (m *Model) loadConfig() {
 }
 
 // bind applies a binding to its mode. Keys bound in a mode hang does
-// not have make it: a plugin's mode, entered with hang.Enter.
+// not have make it: a plugin's mode, entered with hang.Enter. A name
+// close to one of hang's own modes is taken for a typo, which would
+// otherwise leave the keys silently unbound.
 func bind(modes *[]*editor.Mode, b config.Bind) error {
 	var mode *editor.Mode
 	for _, md := range *modes {
@@ -116,6 +118,13 @@ func bind(modes *[]*editor.Mode, b config.Bind) error {
 		}
 	}
 	if mode == nil && !b.Unbind && b.Mode != "" {
+		var builtin []string
+		for _, md := range editor.HelixModes() {
+			builtin = append(builtin, md.Name)
+		}
+		if s := didYouMean(b.Mode, builtin); s != "" {
+			return fmt.Errorf("%q: there is no mode %q%s; a plugin's own mode needs a name further from hang's", b.Keys, b.Mode, s)
+		}
 		mode = editor.PluginMode(b.Mode)
 		*modes = append(*modes, mode)
 	}
