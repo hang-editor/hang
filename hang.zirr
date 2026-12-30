@@ -65,8 +65,8 @@ union Effect {
 	data Select { spans: [Span] }
 	// Shows a message in the status line.
 	data Notify { message: String }
-	// Runs a command, as hang.Run(hang.MoveNextWordStart()) or
-	// hang.Run(hang.Terminal("lazygit")).
+	// Runs a command, as hang.Run(commands.MoveNextWordStart()) or
+	// hang.Run(commands.Terminal("lazygit")).
 	data Run { command: @Command }
 	// Shows text in a read-only pane below the focused window, titled
 	// [title]; showing a title again replaces its text.
@@ -195,7 +195,7 @@ union Bind {
 		run: fn(Context) -> [Effect]
 	}
 	// Binds keys to a command, as hang.Key(hang.normal, "space n",
-	// hang.BufferNext()). Pressing them never calls into Zirric.
+	// commands.BufferNext()). Pressing them never calls into Zirric.
 	data Key {
 		mode: String
 		keys: String
@@ -332,7 +332,7 @@ data Config {
 }
 
 // A choice of a list that runs a command, as
-// `hang.choose("Commit", hang.Commit(""))`.
+// `hang.choose("Commit", commands.Commit(""))`.
 fn choose(label: String, command: @Command) -> Choice {
 	return Choice(label, 0, fn(ctx) { [Run(command)] })
 }
@@ -504,7 +504,7 @@ union Setup {
 
 // Applies changes to a config in order, as
 // `hang.apply(config, [hang.Theme("ansi", [:]), hang.Options(["scrolloff": 5]),
-// hang.Key(hang.normal, "space n", hang.BufferNext())])`: later ones
+// hang.Key(hang.normal, "space n", commands.BufferNext())])`: later ones
 // win for the same keys, server or option.
 fn apply(config: Config, changes: [Setup]) -> Config {
 	var out = config
@@ -687,9 +687,8 @@ fn _baseName(path: String) -> String {
 
 // Marks a data type as a command: hang runs the command of that name,
 // with the type's fields as its arguments, in order ("" leaves one out).
-// Every command hang has is one in commands.zirr, as hang.BufferNext()
-// or hang.Write(path); a type of a name that clashes with another of this
-// API's has "Command" added, as hang.RunCommand.
+// The module hang.commands has every built-in command, as
+// commands.BufferNext() or commands.Write(path).
 attr Command {
 	name: String
 }

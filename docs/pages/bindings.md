@@ -12,8 +12,8 @@ three kinds:
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		// keys → a command, with its arguments if it takes any
-		hang.Key(hang.normal, "space n", hang.BufferNext()),
-		hang.Key(hang.normal, "space v", hang.Terminal("lazygit")),
+		hang.Key(hang.normal, "space n", commands.BufferNext()),
+		hang.Key(hang.normal, "space v", commands.Terminal("lazygit")),
 		// keys → a Zirric function, with a help text for menus
 		hang.Binding(hang.normal, "space u", "Parenthesize selections", parens),
 		// keys → nothing
@@ -22,13 +22,12 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 ```
 
-Every command is a type in the `hang` module, named after it:
-`buffer-next` is `hang.BufferNext()`, `:terminal` is
-`hang.Terminal(command)`, `:write!` is `hang.WriteForce(path)`. Its
-fields are the command's arguments, all strings, and `""` leaves an
-optional one out. The [Keys](/keys) and [Commands](/commands) pages list
-the commands; a command whose name is also one of the API's own types
-has `Command` added, as `hang.RunCommand(command)` for `:run`. A
+Every built-in command is a type in the module `hang.commands`
+(`import hang.commands`), named after it: `buffer-next` is
+`commands.BufferNext()`, `:terminal` is `commands.Terminal(command)`,
+`:write!` is `commands.WriteForce(path)`. Its fields are the command's
+arguments, all strings, and `""` leaves an optional one out. The
+[Keys](/keys) and [Commands](/commands) pages list the commands. A
 misspelled command is an error when the config compiles.
 
 - **Modes** are `hang.normal`, `hang.insert` and `hang.select`. A mode is
@@ -39,7 +38,7 @@ misspelled command is an error when the config compiles.
   spaces: `space g s`. Binding a sequence creates the menus on the way.
 - Later bindings win over earlier ones for the same keys.
 - **Sequences in insert mode**, as `hang.Key(hang.insert, "j k",
-  hang.NormalMode())`, wait for the rest of the keys: if another key comes
+  commands.NormalMode())`, wait for the rest of the keys: if another key comes
   instead, or none within the `key-timeout` option's milliseconds (1000;
   0 waits for ever), the keys are typed as text.
 
@@ -76,7 +75,7 @@ What it can ask for, as `hang.Effect`:
 | `hang.Edit(changes)` | replace parts of the document, all at once; selections move along |
 | `hang.Select(spans)` | replace the selections |
 | `hang.Notify(message)` | show a message in the status line |
-| `hang.Run(command)` | run a command, as `hang.Run(hang.Write(""))` or `hang.Run(hang.Terminal("htop"))` |
+| `hang.Run(command)` | run a command, as `hang.Run(commands.Write(""))` or `hang.Run(commands.Terminal("htop"))` |
 | `hang.Panel(title, text)` | show text in a read-only pane `[title]` below; the same title again replaces it |
 | `hang.StyledPanel(title, lines)` | show `hang.Line`s in such a pane, in colors; `enter` on a line runs its function |
 | `hang.Enter(mode)` | enter a mode: a built-in one or your own |
@@ -107,10 +106,10 @@ with `hang.Enter`; the status line shows its name, only its keys work
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space W", "Window mode", fn(ctx) { [hang.Enter("window")] }),
-		hang.Key("window", "h", hang.JumpViewLeft()),
-		hang.Key("window", "l", hang.JumpViewRight()),
-		hang.Key("window", ">", hang.GrowViewWidth()),
-		hang.Key("window", "<", hang.ShrinkViewWidth()),
+		hang.Key("window", "h", commands.JumpViewLeft()),
+		hang.Key("window", "l", commands.JumpViewRight()),
+		hang.Key("window", ">", commands.GrowViewWidth()),
+		hang.Key("window", "<", commands.ShrinkViewWidth()),
 	])
 }
 ```
@@ -134,12 +133,12 @@ fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space v", "Git", fn(ctx) {
 			[hang.Pick("Git", [
-				hang.choose("Commit", hang.Commit("")),
+				hang.choose("Commit", commands.Commit("")),
 				hang.Choice("Hunks", 0, fn(c) { [hang.Notify("open it with right")] }),
-				hang.Choice("Stage", 1, fn(c) { [hang.Run(hang.StageHunk())] }),
-				hang.Choice("Unstage", 1, fn(c) { [hang.Run(hang.UnstageHunk())] }),
+				hang.Choice("Stage", 1, fn(c) { [hang.Run(commands.StageHunk())] }),
+				hang.Choice("Unstage", 1, fn(c) { [hang.Run(commands.UnstageHunk())] }),
 				hang.Branch("Scroll margin", 0, fn(c) { [] }, fn(c) {
-					for n <- ["0", "3", "9"] { hang.choose(n, hang.SetOption("scrolloff", n)) }
+					for n <- ["0", "3", "9"] { hang.choose(n, commands.SetOption("scrolloff", n)) }
 				}),
 			])]
 		}),
@@ -211,7 +210,7 @@ fn todoLine(found: String) -> hang.Line {
 	const line = parts[1]
 	return hang.Line(
 		[hang.Piece(file, "string"), hang.Piece(strings.trimPrefix(found, file), "comment")],
-		fn(ctx) { [hang.Run(hang.Open(file)), hang.Run(hang.Goto(line))] },
+		fn(ctx) { [hang.Run(commands.Open(file)), hang.Run(commands.Goto(line))] },
 	)
 }
 
@@ -258,7 +257,7 @@ effects apply to that file's buffer:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.On(hang.Saved(), fn(ctx) { [hang.Run(hang.RunCommand("go vet ./..."))] }),
+		hang.On(hang.Saved(), fn(ctx) { [hang.Run(commands.Run("go vet ./..."))] }),
 	])
 }
 ```

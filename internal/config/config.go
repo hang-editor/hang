@@ -211,11 +211,12 @@ func loadProject(project billy.Filesystem, cavefile string, opts Options) (*Host
 		return nil, nil, err
 	}
 	api := registry.LogicalURI("hang")
-	if _, err := o.ParseModule(ctx, staticmodule.NewModule(api, []registry.Source{
-		staticmodule.NewSource(api.Join("hang.zirr"), hangapi.Source),
-		staticmodule.NewSource(api.Join("commands.zirr"), hangapi.Commands),
-	}), res); err != nil {
+	if _, err := o.ParseModule(ctx, staticmodule.NewModule(api, []registry.Source{staticmodule.NewSource(api.Join("hang.zirr"), hangapi.Source)}), res); err != nil {
 		return nil, nil, fmt.Errorf("the built-in hang API does not parse: %w", err)
+	}
+	cmds := registry.LogicalURI("hang.commands")
+	if _, err := o.ParseModule(ctx, staticmodule.NewModule(cmds, []registry.Source{staticmodule.NewSource(cmds.Join("commands.zirr"), hangapi.Commands)}), res); err != nil {
+		return nil, nil, fmt.Errorf("the built-in hang.commands does not parse: %w", err)
 	}
 	mod, err := o.ParseModulePath(ctx, ".", res)
 	if err != nil {

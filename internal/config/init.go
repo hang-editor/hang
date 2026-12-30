@@ -53,6 +53,7 @@ data Config {
 const configTemplate = `mod user.config
 
 import hang
+import hang.commands
 import strings
 
 // hang calls configure at startup and on :config-reload. It gets the
@@ -89,8 +90,8 @@ fn configure(config: hang.Config) -> hang.Config {
 		// do. Keys bound here replace hang's own: the Keys page of the
 		// docs list those, and space, g or z followed by a wait shows
 		// them.
-		hang.Key(hang.normal, "space n", hang.BufferNext()),
-		hang.Key(hang.normal, "space v", hang.Commit("")),
+		hang.Key(hang.normal, "space n", commands.BufferNext()),
+		hang.Key(hang.normal, "space v", commands.Commit("")),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
 }

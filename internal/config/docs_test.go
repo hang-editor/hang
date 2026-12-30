@@ -54,6 +54,9 @@ func TestDocsExamples(t *testing.T) {
 			} else {
 				cfg += "\n" + strings.Join(helpers, "\n")
 			}
+			if strings.HasPrefix(cfg, header) && strings.Contains(cfg, "commands.") {
+				cfg = strings.Replace(cfg, "import hang\n", "import hang\nimport hang.commands\n", 1)
+			}
 			files := map[string]string{"Cavefile": cavefile, "config.zirr": cfg}
 			for path, mod := range modules {
 				files[path] = mod

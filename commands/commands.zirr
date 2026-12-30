@@ -1,1577 +1,1579 @@
-mod hang
+mod hang.commands
 
-// Every command, as a type marked with @Command (hang.zirr). Written by
+// Every built-in command, as a type marked with @hang.Command. Written by
 // go run ./tools/docgen from hang's command tables; do not edit.
 
+import hang
+
 // Write the buffer, to path if given (the buffer is then named after it).
-@Command("write")
+@hang.Command("write")
 data Write {
 	path: String
 }
 
 // Write, creating missing folders.
-@Command("write!")
+@hang.Command("write!")
 data WriteForce {
 	path: String
 }
 
 // Write the buffer, then close it.
-@Command("write-buffer-close")
+@hang.Command("write-buffer-close")
 data WriteBufferClose {
 	path: String
 }
 
 // Write the buffer, creating missing folders, then close it.
-@Command("write-buffer-close!")
+@hang.Command("write-buffer-close!")
 data WriteBufferCloseForce {
 	path: String
 }
 
 // Write the buffer, then close the window.
-@Command("write-quit")
+@hang.Command("write-quit")
 data WriteQuit {
 	path: String
 }
 
 // Write, then close the window, even with other buffers unsaved.
-@Command("write-quit!")
+@hang.Command("write-quit!")
 data WriteQuitForce {
 	path: String
 }
 
 // Write every modified buffer.
-@Command("write-all")
+@hang.Command("write-all")
 data WriteAll {}
 
 // Write every modified buffer, creating missing folders.
-@Command("write-all!")
+@hang.Command("write-all!")
 data WriteAllForce {}
 
 // Write every modified buffer, then quit.
-@Command("write-quit-all")
+@hang.Command("write-quit-all")
 data WriteQuitAll {}
 
 // Write every modified buffer, creating missing folders, then quit.
-@Command("write-quit-all!")
+@hang.Command("write-quit-all!")
 data WriteQuitAllForce {}
 
 // Write the buffer only if it has unsaved changes.
-@Command("update")
+@hang.Command("update")
 data Update {}
 
 // Open a file (a folder opens the file picker on it).
-@Command("open")
+@hang.Command("open")
 data Open {
 	path: String
 }
 
 // Insert a file's contents at the selections.
-@Command("read")
+@hang.Command("read")
 data Read {
 	path: String
 }
 
 // Read the buffer's file again, dropping unsaved changes.
-@Command("reload")
+@hang.Command("reload")
 data Reload {}
 
 // Read every buffer's file again.
-@Command("reload-all")
+@hang.Command("reload-all")
 data ReloadAll {}
 
 // Rename the buffer's file; language servers update what refers to it.
-@Command("move")
+@hang.Command("move")
 data Move {
 	path: String
 }
 
 // Delete the buffer's file and close the buffer.
-@Command("delete")
+@hang.Command("delete")
 data Delete {}
 
 // Delete the file even with unsaved changes.
-@Command("delete!")
+@hang.Command("delete!")
 data DeleteForce {}
 
 // Take back the unsaved changes kept from a crash.
-@Command("recover")
+@hang.Command("recover")
 data Recover {}
 
 // Drop the unsaved changes kept from a crash.
-@Command("recover-discard")
+@hang.Command("recover-discard")
 data RecoverDiscard {}
 
 // Change the working folder.
-@Command("change-current-directory")
+@hang.Command("change-current-directory")
 data ChangeCurrentDirectory {
 	path: String
 }
 
 // Show the working folder.
-@Command("show-directory")
+@hang.Command("show-directory")
 data ShowDirectory {}
 
 // Close the window; quit with the last one.
-@Command("quit")
+@hang.Command("quit")
 data Quit {}
 
 // Close the window, dropping unsaved changes.
-@Command("quit!")
+@hang.Command("quit!")
 data QuitForce {}
 
 // Quit.
-@Command("quit-all")
+@hang.Command("quit-all")
 data QuitAll {}
 
 // Quit, dropping unsaved changes.
-@Command("quit-all!")
+@hang.Command("quit-all!")
 data QuitAllForce {}
 
 // Quit with an exit code (1 by default).
-@Command("cquit")
+@hang.Command("cquit")
 data Cquit {
 	code: String
 }
 
 // Quit with an exit code, dropping unsaved changes.
-@Command("cquit!")
+@hang.Command("cquit!")
 data CquitForce {
 	code: String
 }
 
 // Open a scratch buffer.
-@Command("new")
+@hang.Command("new")
 data New {}
 
 // Split the window side by side, with a file if given.
-@Command("vsplit")
+@hang.Command("vsplit")
 data Vsplit {
 	path: String
 }
 
 // Split the window one above the other, with a file if given.
-@Command("hsplit")
+@hang.Command("hsplit")
 data Hsplit {
 	path: String
 }
 
 // A scratch buffer in a side-by-side split.
-@Command("vsplit-new")
+@hang.Command("vsplit-new")
 data VsplitNew {}
 
 // A scratch buffer in a split below.
-@Command("hsplit-new")
+@hang.Command("hsplit-new")
 data HsplitNew {}
 
 // Show the next buffer.
-@Command("buffer-next")
+@hang.Command("buffer-next")
 data BufferNext {}
 
 // Show the previous buffer.
-@Command("buffer-previous")
+@hang.Command("buffer-previous")
 data BufferPrevious {}
 
 // Close the buffer.
-@Command("buffer-close")
+@hang.Command("buffer-close")
 data BufferClose {}
 
 // Close the buffer, dropping unsaved changes.
-@Command("buffer-close!")
+@hang.Command("buffer-close!")
 data BufferCloseForce {}
 
 // Close every other buffer.
-@Command("buffer-close-others")
+@hang.Command("buffer-close-others")
 data BufferCloseOthers {}
 
 // Close every other buffer, dropping unsaved changes.
-@Command("buffer-close-others!")
+@hang.Command("buffer-close-others!")
 data BufferCloseOthersForce {}
 
 // Close every buffer.
-@Command("buffer-close-all")
+@hang.Command("buffer-close-all")
 data BufferCloseAll {}
 
 // Close every buffer, dropping unsaved changes.
-@Command("buffer-close-all!")
+@hang.Command("buffer-close-all!")
 data BufferCloseAllForce {}
 
 // Replace matches in the buffer, choosing them in a picker.
-@Command("replace")
+@hang.Command("replace")
 data Replace {
 	regex: String
 	text: String
 }
 
 // Replace matches in every workspace file, choosing them in a picker.
-@Command("replace-all")
+@hang.Command("replace-all")
 data ReplaceAll {
 	regex: String
 	text: String
 }
 
 // Sort the selections' texts.
-@Command("sort")
+@hang.Command("sort")
 data Sort {}
 
 // Rewrap the selections at the text width.
-@Command("reflow")
+@hang.Command("reflow")
 data Reflow {
 	width: String
 }
 
 // Go to a line.
-@Command("goto")
+@hang.Command("goto")
 data Goto {
 	line: String
 }
 
 // Go back n steps in the order the changes were made, across undo branches, or to the text as it was a time period ago, as 5m, 1h30m or 2d.
-@Command("earlier")
+@hang.Command("earlier")
 data Earlier {
 	when: String
 }
 
 // Go forward n steps in the order the changes were made, or a time period, as 5m.
-@Command("later")
+@hang.Command("later")
 data Later {
 	when: String
 }
 
 // Show or change the buffer's line ending; cr is the classic Mac one.
-@Command("line-ending")
+@hang.Command("line-ending")
 data LineEnding {
 	ending: String
 }
 
 // Show or change the buffer's indentation.
-@Command("indent-style")
+@hang.Command("indent-style")
 data IndentStyle {
 	style: String
 }
 
 // Show or change the encoding the buffer's file is saved in: utf-8, utf-8-bom, latin1, utf-16le, utf-16be or an older one, as windows-1252 or shift_jis.
-@Command("encoding")
+@hang.Command("encoding")
 data Encoding {
 	name: String
 }
 
 // Read the buffer's file again in another encoding, for a file that opened garbled; :reload keeps it.
-@Command("reopen-encoding")
+@hang.Command("reopen-encoding")
 data ReopenEncoding {
 	name: String
 }
 
 // Undo the unstaged changes in the selections' hunks.
-@Command("reset-diff-change")
+@hang.Command("reset-diff-change")
 data ResetDiffChange {}
 
 // Stage the changes in the selections' hunks, as the buffer has them, with git add.
-@Command("stage-hunk")
+@hang.Command("stage-hunk")
 data StageHunk {}
 
 // Run the command, or your shell, in a terminal split below; ctrl+\ gives the keys back to hang, i types again.
-@Command("terminal")
+@hang.Command("terminal")
 data Terminal {
 	command: String
 }
 
 // Commit what is staged: with the message, or in a buffer that commits when written.
-@Command("commit")
+@hang.Command("commit")
 data Commit {
 	message: String
 }
 
 // Unstage the staged changes in the selections' hunks, keeping them in the file.
-@Command("unstage-hunk")
+@hang.Command("unstage-hunk")
 data UnstageHunk {}
 
 // Show the code points under the cursor.
-@Command("character-info")
+@hang.Command("character-info")
 data CharacterInfo {}
 
 // Show the highlight class under the cursor, which a theme colors: the language server's or the lexer's.
-@Command("highlight-name")
+@hang.Command("highlight-name")
 data HighlightName {}
 
 // Forget the focused window's jumps.
-@Command("jumplist-clear")
+@hang.Command("jumplist-clear")
 data JumplistClear {}
 
 // Reopen the files open when hang last quit in this directory, as hang --restore does.
-@Command("session-restore")
+@hang.Command("session-restore")
 data SessionRestore {}
 
 // Debug the program, the shown file unless named, with the debugger configured for its kind of file; breakpoints are set first.
-@Command("debug-start")
+@hang.Command("debug-start")
 data DebugStart {
 	program: String
 }
 
 // Let the stopped program run on, to the next breakpoint.
-@Command("debug-continue")
+@hang.Command("debug-continue")
 data DebugContinue {}
 
 // Run the stopped program to the next line.
-@Command("debug-next")
+@hang.Command("debug-next")
 data DebugNext {}
 
 // Step into the call on the stopped line.
-@Command("debug-step-in")
+@hang.Command("debug-step-in")
 data DebugStepIn {}
 
 // Run until the current function returns.
-@Command("debug-step-out")
+@hang.Command("debug-step-out")
 data DebugStepOut {}
 
 // Stop the running program where it is.
-@Command("debug-pause")
+@hang.Command("debug-pause")
 data DebugPause {}
 
 // Debug the last program debugged again, ending its session if it still runs.
-@Command("debug-restart")
+@hang.Command("debug-restart")
 data DebugRestart {}
 
 // End the debug session and the program.
-@Command("debug-stop")
+@hang.Command("debug-stop")
 data DebugStop {}
 
 // Show the variables of the stopped frame as a tree; structured values open with right or enter.
-@Command("debug-variables")
+@hang.Command("debug-variables")
 data DebugVariables {}
 
 // Pick a frame of the stack to show and inspect with :debug-variables.
-@Command("debug-frames")
+@hang.Command("debug-frames")
 data DebugFrames {}
 
 // Make the breakpoint on each cursor's line, set where there is none, stop only when the condition holds; without one, always.
-@Command("debug-condition")
+@hang.Command("debug-condition")
 data DebugCondition {
 	condition: String
 }
 
 // Make the breakpoint on each cursor's line log the message, its {expressions} filled in, instead of stopping; without one, stop again.
-@Command("debug-log")
+@hang.Command("debug-log")
 data DebugLog {
 	message: String
 }
 
 // Watch an expression: it is evaluated at every stop, in the chosen frame, and shown in the [watches] pane. Without one, evaluate the watches again.
-@Command("debug-watch")
+@hang.Command("debug-watch")
 data DebugWatch {
 	expression: String
 }
 
 // Stop watching an expression, or every one.
-@Command("debug-unwatch")
+@hang.Command("debug-unwatch")
 data DebugUnwatch {
 	expression: String
 }
 
 // Say which exceptions the program stops at; with filters (as the debugger names them), all or none, stop at those, in later sessions too.
-@Command("debug-exceptions")
+@hang.Command("debug-exceptions")
 data DebugExceptions {
 	filters: String
 }
 
 // Debug one test, the one named or the test function around the cursor, with the debugger of the file shown, if it can run single tests (Delve can).
-@Command("debug-test")
+@hang.Command("debug-test")
 data DebugTest {
 	name: String
 }
 
 // Pick a breakpoint of the open files, with what it waits for, and go to its line.
-@Command("debug-breakpoints")
+@hang.Command("debug-breakpoints")
 data DebugBreakpoints {}
 
 // Pick a thread of the stopped program to show; steps, continue and :debug-frames then act on it.
-@Command("debug-threads")
+@hang.Command("debug-threads")
 data DebugThreads {}
 
 // Make the breakpoint on each cursor's line, set where there is none, stop only at the hits given, as the debugger reads them ("3", ">= 3"); without a count, at every hit.
-@Command("debug-hits")
+@hang.Command("debug-hits")
 data DebugHits {
 	count: String
 }
 
 // Evaluate the expression, or the selected text, in the stopped frame and show its value.
-@Command("debug-eval")
+@hang.Command("debug-eval")
 data DebugEval {
 	expression: String
 }
 
 // Replace the selections with what a shell command makes of them.
-@Command("pipe")
+@hang.Command("pipe")
 data Pipe {
 	command: String
 }
 
 // Feed the selections to a shell command, ignoring what it prints.
-@Command("pipe-to")
+@hang.Command("pipe-to")
 data PipeTo {
 	command: String
 }
 
 // Insert what a shell command prints before the selections.
-@Command("insert-output")
+@hang.Command("insert-output")
 data InsertOutput {
 	command: String
 }
 
 // Insert what a shell command prints after the selections.
-@Command("append-output")
+@hang.Command("append-output")
 data AppendOutput {
 	command: String
 }
 
 // Run a shell command and show what it prints.
-@Command("run-shell-command")
+@hang.Command("run-shell-command")
 data RunShellCommand {
 	command: String
 }
 
 // Run a shell command in the background, its output streaming into a window below; again with no command.
-@Command("run")
-data RunCommand {
+@hang.Command("run")
+data Run {
 	command: String
 }
 
 // Stop the command :run started, and what it started.
-@Command("run-stop")
+@hang.Command("run-stop")
 data RunStop {}
 
 // Show the coding agent's pane, starting the agent if none runs, and send it the prompt. In the pane, insert mode types a prompt and enter sends it.
-@Command("agent")
-data AgentCommand {
+@hang.Command("agent")
+data Agent {
 	prompt: String
 }
 
 // Send the prompt to the agent with the selected text, or the whole file when nothing is selected; without a prompt, the next one typed in the agent's pane takes them.
-@Command("agent-selection")
+@hang.Command("agent-selection")
 data AgentSelection {
 	prompt: String
 }
 
 // Change one of the agent's settings, such as its model; without a value, pick one, without a setting, pick the setting.
-@Command("agent-set")
+@hang.Command("agent-set")
 data AgentSet {
 	setting: String
 	value: String
 }
 
 // List the agent's earlier sessions in this folder; picking one continues it in the pane, its conversation shown again.
-@Command("agent-sessions")
+@hang.Command("agent-sessions")
 data AgentSessions {}
 
 // List the agent's slash commands, such as /review; picking one starts an :agent prompt with it.
-@Command("agent-commands")
+@hang.Command("agent-commands")
 data AgentCommands {}
 
 // Change the agent's way of working to a mode it offers, such as planning without changing files; without a mode, pick one.
-@Command("agent-mode")
+@hang.Command("agent-mode")
 data AgentMode {
 	mode: String
 }
 
 // Pick the agent :agent starts from those installed, and start it in place of the one running.
-@Command("agent-pick")
+@hang.Command("agent-pick")
 data AgentPick {}
 
 // Ask the agent to stop working on its prompt.
-@Command("agent-cancel")
+@hang.Command("agent-cancel")
 data AgentCancel {}
 
 // Stop the agent; its pane stays.
-@Command("agent-stop")
+@hang.Command("agent-stop")
 data AgentStop {}
 
 // Send a line to the running command, or without text the selections.
-@Command("run-input")
+@hang.Command("run-input")
 data RunInput {
 	text: String
 }
 
 // Close the running command's input, as ctrl+d in a terminal.
-@Command("run-eof")
+@hang.Command("run-eof")
 data RunEof {}
 
 // Yank the selections joined into one.
-@Command("yank-join")
+@hang.Command("yank-join")
 data YankJoin {
 	separator: String
 }
 
 // Empty a register, or every one.
-@Command("clear-register")
+@hang.Command("clear-register")
 data ClearRegister {
 	name: String
 }
 
 // Yank the primary selection to the clipboard.
-@Command("clipboard-yank")
+@hang.Command("clipboard-yank")
 data ClipboardYank {}
 
 // Yank the selections, joined, to the clipboard.
-@Command("clipboard-yank-join")
+@hang.Command("clipboard-yank-join")
 data ClipboardYankJoin {
 	separator: String
 }
 
 // Paste the clipboard after the selections.
-@Command("clipboard-paste-after")
+@hang.Command("clipboard-paste-after")
 data ClipboardPasteAfter {}
 
 // Paste the clipboard before the selections.
-@Command("clipboard-paste-before")
+@hang.Command("clipboard-paste-before")
 data ClipboardPasteBefore {}
 
 // Replace the selections with the clipboard.
-@Command("clipboard-paste-replace")
+@hang.Command("clipboard-paste-replace")
 data ClipboardPasteReplace {}
 
 // Yank the primary selection to the primary selection clipboard.
-@Command("primary-clipboard-yank")
+@hang.Command("primary-clipboard-yank")
 data PrimaryClipboardYank {}
 
 // Yank the selections, joined, to the primary selection clipboard.
-@Command("primary-clipboard-yank-join")
+@hang.Command("primary-clipboard-yank-join")
 data PrimaryClipboardYankJoin {
 	separator: String
 }
 
 // Paste the primary selection clipboard after the selections.
-@Command("primary-clipboard-paste-after")
+@hang.Command("primary-clipboard-paste-after")
 data PrimaryClipboardPasteAfter {}
 
 // Paste the primary selection clipboard before the selections.
-@Command("primary-clipboard-paste-before")
+@hang.Command("primary-clipboard-paste-before")
 data PrimaryClipboardPasteBefore {}
 
 // Replace the selections with the primary selection clipboard.
-@Command("primary-clipboard-paste-replace")
+@hang.Command("primary-clipboard-paste-replace")
 data PrimaryClipboardPasteReplace {}
 
 // Show which program hang uses for the clipboard.
-@Command("show-clipboard-provider")
+@hang.Command("show-clipboard-provider")
 data ShowClipboardProvider {}
 
 // Yank the diagnostics under the selections, to the clipboard unless a register is given.
-@Command("yank-diagnostic")
+@hang.Command("yank-diagnostic")
 data YankDiagnostic {
 	register: String
 }
 
 // Format the buffer with its language server.
-@Command("format")
+@hang.Command("format")
 data Format {}
 
 // Show the buffer's servers and what they can do.
-@Command("lsp-info")
+@hang.Command("lsp-info")
 data LspInfo {}
 
 // Open the tutor: a short course in hang's keys, done in place.
-@Command("tutor")
+@hang.Command("tutor")
 data Tutor {}
 
 // Show the status line's messages so far, errors marked, in a read-only buffer.
-@Command("log-open")
+@hang.Command("log-open")
 data LogOpen {}
 
 // Show what the buffer's servers logged, and their errors, in a read-only buffer.
-@Command("lsp-log")
+@hang.Command("lsp-log")
 data LspLog {}
 
 // Pick a command the buffer's servers offer for the whole workspace, or run one by name, with JSON arguments (%{buffer_uri} is the file's URI).
-@Command("lsp-workspace-command")
+@hang.Command("lsp-workspace-command")
 data LspWorkspaceCommand {
 	name: String
 	arguments: String
 }
 
 // Restart the buffer's servers.
-@Command("lsp-restart")
+@hang.Command("lsp-restart")
 data LspRestart {}
 
 // Stop the buffer's servers, or one of them.
-@Command("lsp-stop")
+@hang.Command("lsp-stop")
 data LspStop {
 	name: String
 }
 
 // Turn inlay hints on, off, or around.
-@Command("inlay-hints")
+@hang.Command("inlay-hints")
 data InlayHints {
 	state: String
 }
 
 // Pick a caller of the function under the cursor.
-@Command("incoming-calls")
+@hang.Command("incoming-calls")
 data IncomingCalls {}
 
 // Pick a function the one under the cursor calls.
-@Command("outgoing-calls")
+@hang.Command("outgoing-calls")
 data OutgoingCalls {}
 
 // Pick a supertype of the type under the cursor.
-@Command("supertypes")
+@hang.Command("supertypes")
 data Supertypes {}
 
 // Show the monikers of the symbol under the cursor: its names across projects, as "scheme:identifier".
-@Command("lsp-moniker")
+@hang.Command("lsp-moniker")
 data LspMoniker {}
 
 // Pick a subtype of the type under the cursor.
-@Command("subtypes")
+@hang.Command("subtypes")
 data Subtypes {}
 
 // Write the color under the cursor another way, chosen in a picker.
-@Command("color-presentation")
+@hang.Command("color-presentation")
 data ColorPresentation {}
 
 // Sign in to GitHub Copilot: copies a code and opens GitHub to enter it.
-@Command("copilot-sign-in")
+@hang.Command("copilot-sign-in")
 data CopilotSignIn {}
 
 // Sign out of GitHub Copilot.
-@Command("copilot-sign-out")
+@hang.Command("copilot-sign-out")
 data CopilotSignOut {}
 
 // Pick what rust-analyzer can run at the cursor (tests, binaries) and run it with :run.
-@Command("rust-runnables")
+@hang.Command("rust-runnables")
 data RustRunnables {}
 
 // Change an option.
-@Command("set-option")
+@hang.Command("set-option")
 data SetOption {
 	name: String
 	value: String
 }
 
 // Show an option.
-@Command("get-option")
+@hang.Command("get-option")
 data GetOption {
 	name: String
 }
 
 // Turn an on/off option around.
-@Command("toggle-option")
+@hang.Command("toggle-option")
 data ToggleOption {
 	name: String
 }
 
 // Switch the theme.
-@Command("theme")
-data ThemeCommand {
+@hang.Command("theme")
+data Theme {
 	name: String
 }
 
 // Highlight the buffer as another language.
-@Command("set-language")
+@hang.Command("set-language")
 data SetLanguage {
 	name: String
 }
 
 // Open the config.
-@Command("config-open")
+@hang.Command("config-open")
 data ConfigOpen {}
 
 // Load the config again.
-@Command("config-reload")
+@hang.Command("config-reload")
 data ConfigReload {}
 
 // Show why the config did not load.
-@Command("config-error")
+@hang.Command("config-error")
 data ConfigError {}
 
 // Show text in the status line.
-@Command("echo")
+@hang.Command("echo")
 data Echo {
 	text: String
 }
 
 // Draw the screen again.
-@Command("redraw")
+@hang.Command("redraw")
 data Redraw {}
 
 // Do nothing.
-@Command("noop")
+@hang.Command("noop")
 data Noop {}
 
 // Add newline above
-@Command("add-newline-above")
+@hang.Command("add-newline-above")
 data AddNewlineAbove {}
 
 // Add newline below
-@Command("add-newline-below")
+@hang.Command("add-newline-below")
 data AddNewlineBelow {}
 
 // Write a prompt for the coding agent
-@Command("agent-prompt")
+@hang.Command("agent-prompt")
 data AgentPrompt {}
 
 // Write a prompt for the coding agent, given the selections or the file
-@Command("agent-prompt-selection")
+@hang.Command("agent-prompt-selection")
 data AgentPromptSelection {}
 
 // Align selections in column
-@Command("align-selections")
+@hang.Command("align-selections")
 data AlignSelections {}
 
 // Align view bottom
-@Command("align-view-bottom")
+@hang.Command("align-view-bottom")
 data AlignViewBottom {}
 
 // Align view center
-@Command("align-view-center")
+@hang.Command("align-view-center")
 data AlignViewCenter {}
 
 // Align view middle
-@Command("align-view-middle")
+@hang.Command("align-view-middle")
 data AlignViewMiddle {}
 
 // Align view top
-@Command("align-view-top")
+@hang.Command("align-view-top")
 data AlignViewTop {}
 
 // Append after selection
-@Command("append-mode")
+@hang.Command("append-mode")
 data AppendMode {}
 
 // Open buffer picker
-@Command("buffer-picker")
+@hang.Command("buffer-picker")
 data BufferPicker {}
 
 // Change selection
-@Command("change-selection")
+@hang.Command("change-selection")
 data ChangeSelection {}
 
 // Change selection without yanking
-@Command("change-selection-noyank")
+@hang.Command("change-selection-noyank")
 data ChangeSelectionNoyank {}
 
 // Open changed file picker
-@Command("changed-file-picker")
+@hang.Command("changed-file-picker")
 data ChangedFilePicker {}
 
 // Fold every outermost block
-@Command("close-all-folds")
+@hang.Command("close-all-folds")
 data CloseAllFolds {}
 
 // Perform code action
-@Command("code-action")
+@hang.Command("code-action")
 data CodeAction {}
 
 // Run a code lens on the line
-@Command("code-lens")
+@hang.Command("code-lens")
 data CodeLens {}
 
 // Collapse selection into single cursor
-@Command("collapse-selection")
+@hang.Command("collapse-selection")
 data CollapseSelection {}
 
 // Enter command mode
-@Command("command-mode")
+@hang.Command("command-mode")
 data CommandMode {}
 
 // Open command palette
-@Command("command-palette")
+@hang.Command("command-palette")
 data CommandPalette {}
 
 // Commit changes to new checkpoint
-@Command("commit-undo-checkpoint")
+@hang.Command("commit-undo-checkpoint")
 data CommitUndoCheckpoint {}
 
 // Invoke completion popup
-@Command("completion")
+@hang.Command("completion")
 data Completion {}
 
 // Copy selection on next line
-@Command("copy-selection-on-next-line")
+@hang.Command("copy-selection-on-next-line")
 data CopySelectionOnNextLine {}
 
 // Copy selection on previous line
-@Command("copy-selection-on-prev-line")
+@hang.Command("copy-selection-on-prev-line")
 data CopySelectionOnPrevLine {}
 
 // Edit breakpoint condition on current line
-@Command("debug-edit-condition")
+@hang.Command("debug-edit-condition")
 data DebugEditCondition {}
 
 // Edit breakpoint log message on current line
-@Command("debug-edit-log")
+@hang.Command("debug-edit-log")
 data DebugEditLog {}
 
 // Decrement item under cursor
-@Command("decrement")
+@hang.Command("decrement")
 data Decrement {}
 
 // Delete previous char
-@Command("delete-char-backward")
+@hang.Command("delete-char-backward")
 data DeleteCharBackward {}
 
 // Delete next char
-@Command("delete-char-forward")
+@hang.Command("delete-char-forward")
 data DeleteCharForward {}
 
 // Delete selection
-@Command("delete-selection")
+@hang.Command("delete-selection")
 data DeleteSelection {}
 
 // Delete selection without yanking
-@Command("delete-selection-noyank")
+@hang.Command("delete-selection-noyank")
 data DeleteSelectionNoyank {}
 
 // Delete previous word
-@Command("delete-word-backward")
+@hang.Command("delete-word-backward")
 data DeleteWordBackward {}
 
 // Delete next word
-@Command("delete-word-forward")
+@hang.Command("delete-word-forward")
 data DeleteWordForward {}
 
 // Open diagnostic picker
-@Command("diagnostics-picker")
+@hang.Command("diagnostics-picker")
 data DiagnosticsPicker {}
 
 // Ensure all selections face forward
-@Command("ensure-selections-forward")
+@hang.Command("ensure-selections-forward")
 data EnsureSelectionsForward {}
 
 // Make all windows the same size
-@Command("equalize-views")
+@hang.Command("equalize-views")
 data EqualizeViews {}
 
 // Expand selection to parent syntax node
-@Command("expand-selection")
+@hang.Command("expand-selection")
 data ExpandSelection {}
 
 // Select current line, if already selected, extend to previous line
-@Command("extend-line-above")
+@hang.Command("extend-line-above")
 data ExtendLineAbove {}
 
 // Select current line, if already selected, extend to next line
-@Command("extend-line-below")
+@hang.Command("extend-line-below")
 data ExtendLineBelow {}
 
 // Add next search match to selection
-@Command("extend-search-next")
+@hang.Command("extend-search-next")
 data ExtendSearchNext {}
 
 // Add previous search match to selection
-@Command("extend-search-prev")
+@hang.Command("extend-search-prev")
 data ExtendSearchPrev {}
 
 // Extend selection to line bounds
-@Command("extend-to-line-bounds")
+@hang.Command("extend-to-line-bounds")
 data ExtendToLineBounds {}
 
 // Open file explorer in workspace root
-@Command("file-explorer")
+@hang.Command("file-explorer")
 data FileExplorer {}
 
 // Open file explorer at current buffer's directory
-@Command("file-explorer-in-current-buffer-directory")
+@hang.Command("file-explorer-in-current-buffer-directory")
 data FileExplorerInCurrentBufferDirectory {}
 
 // Open file picker
-@Command("file-picker")
+@hang.Command("file-picker")
 data FilePicker {}
 
 // Open file picker at current buffer's directory
-@Command("file-picker-in-current-buffer-directory")
+@hang.Command("file-picker-in-current-buffer-directory")
 data FilePickerInCurrentBufferDirectory {}
 
 // Show the file tree, focus it, or hide it
-@Command("file-tree")
+@hang.Command("file-tree")
 data FileTree {}
 
 // Move to next occurrence of char
-@Command("find-next-char")
+@hang.Command("find-next-char")
 data FindNextChar {}
 
 // Move to previous occurrence of char
-@Command("find-prev-char")
+@hang.Command("find-prev-char")
 data FindPrevChar {}
 
 // Move till next occurrence of char
-@Command("find-till-char")
+@hang.Command("find-till-char")
 data FindTillChar {}
 
 // Flip selection cursor and anchor
-@Command("flip-selections")
+@hang.Command("flip-selections")
 data FlipSelections {}
 
 // Format selection
-@Command("format-selections")
+@hang.Command("format-selections")
 data FormatSelections {}
 
 // Global search in workspace folder
-@Command("global-search")
+@hang.Command("global-search")
 data GlobalSearch {}
 
 // Goto column
-@Command("goto-column")
+@hang.Command("goto-column")
 data GotoColumn {}
 
 // Goto declaration
-@Command("goto-declaration")
+@hang.Command("goto-declaration")
 data GotoDeclaration {}
 
 // Goto definition
-@Command("goto-definition")
+@hang.Command("goto-definition")
 data GotoDefinition {}
 
 // Goto files/URLs in selections
-@Command("goto-file")
+@hang.Command("goto-file")
 data GotoFile {}
 
 // Goto files in selections (hsplit)
-@Command("goto-file-hsplit")
+@hang.Command("goto-file-hsplit")
 data GotoFileHsplit {}
 
 // Goto line number <n> else file start
-@Command("goto-file-start")
+@hang.Command("goto-file-start")
 data GotoFileStart {}
 
 // Goto files in selections (vsplit)
-@Command("goto-file-vsplit")
+@hang.Command("goto-file-vsplit")
 data GotoFileVsplit {}
 
 // Goto first change
-@Command("goto-first-change")
+@hang.Command("goto-first-change")
 data GotoFirstChange {}
 
 // Goto first diagnostic
-@Command("goto-first-diag")
+@hang.Command("goto-first-diag")
 data GotoFirstDiag {}
 
 // Goto first non-blank in line
-@Command("goto-first-nonwhitespace")
+@hang.Command("goto-first-nonwhitespace")
 data GotoFirstNonwhitespace {}
 
 // Goto implementation
-@Command("goto-implementation")
+@hang.Command("goto-implementation")
 data GotoImplementation {}
 
 // Goto last accessed file
-@Command("goto-last-accessed-file")
+@hang.Command("goto-last-accessed-file")
 data GotoLastAccessedFile {}
 
 // Goto last change
-@Command("goto-last-change")
+@hang.Command("goto-last-change")
 data GotoLastChange {}
 
 // Goto last diagnostic
-@Command("goto-last-diag")
+@hang.Command("goto-last-diag")
 data GotoLastDiag {}
 
 // Goto last line
-@Command("goto-last-line")
+@hang.Command("goto-last-line")
 data GotoLastLine {}
 
 // Goto last modification
-@Command("goto-last-modification")
+@hang.Command("goto-last-modification")
 data GotoLastModification {}
 
 // Goto last modified file
-@Command("goto-last-modified-file")
+@hang.Command("goto-last-modified-file")
 data GotoLastModifiedFile {}
 
 // Goto line
-@Command("goto-line")
+@hang.Command("goto-line")
 data GotoLine {}
 
 // Goto line end
-@Command("goto-line-end")
+@hang.Command("goto-line-end")
 data GotoLineEnd {}
 
 // Goto newline at line end
-@Command("goto-line-end-newline")
+@hang.Command("goto-line-end-newline")
 data GotoLineEndNewline {}
 
 // Goto line start
-@Command("goto-line-start")
+@hang.Command("goto-line-start")
 data GotoLineStart {}
 
 // Goto next change
-@Command("goto-next-change")
+@hang.Command("goto-next-change")
 data GotoNextChange {}
 
 // Goto next type definition
-@Command("goto-next-class")
+@hang.Command("goto-next-class")
 data GotoNextClass {}
 
 // Goto next diagnostic
-@Command("goto-next-diag")
+@hang.Command("goto-next-diag")
 data GotoNextDiag {}
 
 // Goto next function
-@Command("goto-next-function")
+@hang.Command("goto-next-function")
 data GotoNextFunction {}
 
 // Goto next paragraph
-@Command("goto-next-paragraph")
+@hang.Command("goto-next-paragraph")
 data GotoNextParagraph {}
 
 // Goto next test
-@Command("goto-next-test")
+@hang.Command("goto-next-test")
 data GotoNextTest {}
 
 // Goto previous change
-@Command("goto-prev-change")
+@hang.Command("goto-prev-change")
 data GotoPrevChange {}
 
 // Goto previous type definition
-@Command("goto-prev-class")
+@hang.Command("goto-prev-class")
 data GotoPrevClass {}
 
 // Goto previous diagnostic
-@Command("goto-prev-diag")
+@hang.Command("goto-prev-diag")
 data GotoPrevDiag {}
 
 // Goto previous function
-@Command("goto-prev-function")
+@hang.Command("goto-prev-function")
 data GotoPrevFunction {}
 
 // Goto previous paragraph
-@Command("goto-prev-paragraph")
+@hang.Command("goto-prev-paragraph")
 data GotoPrevParagraph {}
 
 // Goto previous test
-@Command("goto-prev-test")
+@hang.Command("goto-prev-test")
 data GotoPrevTest {}
 
 // Goto references
-@Command("goto-reference")
+@hang.Command("goto-reference")
 data GotoReference {}
 
 // Goto type definition
-@Command("goto-type-definition")
+@hang.Command("goto-type-definition")
 data GotoTypeDefinition {}
 
 // Goto window bottom
-@Command("goto-window-bottom")
+@hang.Command("goto-window-bottom")
 data GotoWindowBottom {}
 
 // Goto window center
-@Command("goto-window-center")
+@hang.Command("goto-window-center")
 data GotoWindowCenter {}
 
 // Goto window top
-@Command("goto-window-top")
+@hang.Command("goto-window-top")
 data GotoWindowTop {}
 
 // Jump to a two-character label
-@Command("goto-word")
+@hang.Command("goto-word")
 data GotoWord {}
 
 // Heighten the window by a row
-@Command("grow-view-height")
+@hang.Command("grow-view-height")
 data GrowViewHeight {}
 
 // Widen the window by a column
-@Command("grow-view-width")
+@hang.Command("grow-view-width")
 data GrowViewWidth {}
 
 // Move half page down
-@Command("half-page-down")
+@hang.Command("half-page-down")
 data HalfPageDown {}
 
 // Move half page up
-@Command("half-page-up")
+@hang.Command("half-page-up")
 data HalfPageUp {}
 
 // Show docs for item under cursor
-@Command("hover")
+@hang.Command("hover")
 data Hover {}
 
 // Increment item under cursor
-@Command("increment")
+@hang.Command("increment")
 data Increment {}
 
 // Indent selection
-@Command("indent")
+@hang.Command("indent")
 data Indent {}
 
 // Insert at end of line
-@Command("insert-at-line-end")
+@hang.Command("insert-at-line-end")
 data InsertAtLineEnd {}
 
 // Insert at start of line
-@Command("insert-at-line-start")
+@hang.Command("insert-at-line-start")
 data InsertAtLineStart {}
 
 // Insert before selection and invoke completion popup
-@Command("insert-completion")
+@hang.Command("insert-completion")
 data InsertCompletion {}
 
 // Insert before selection
-@Command("insert-mode")
+@hang.Command("insert-mode")
 data InsertMode {}
 
 // Insert newline char
-@Command("insert-newline")
+@hang.Command("insert-newline")
 data InsertNewline {}
 
 // Insert register
-@Command("insert-register")
+@hang.Command("insert-register")
 data InsertRegister {}
 
 // Insert tab char
-@Command("insert-tab")
+@hang.Command("insert-tab")
 data InsertTab {}
 
 // Join lines inside selection
-@Command("join-selections")
+@hang.Command("join-selections")
 data JoinSelections {}
 
 // Join lines inside selection and select spaces
-@Command("join-selections-space")
+@hang.Command("join-selections-space")
 data JoinSelectionsSpace {}
 
 // Jump backward on jumplist
-@Command("jump-backward")
+@hang.Command("jump-backward")
 data JumpBackward {}
 
 // Jump forward on jumplist
-@Command("jump-forward")
+@hang.Command("jump-forward")
 data JumpForward {}
 
 // Jump to split below
-@Command("jump-view-down")
+@hang.Command("jump-view-down")
 data JumpViewDown {}
 
 // Jump to left split
-@Command("jump-view-left")
+@hang.Command("jump-view-left")
 data JumpViewLeft {}
 
 // Jump to right split
-@Command("jump-view-right")
+@hang.Command("jump-view-right")
 data JumpViewRight {}
 
 // Jump to split above
-@Command("jump-view-up")
+@hang.Command("jump-view-up")
 data JumpViewUp {}
 
 // Open jumplist picker
-@Command("jumplist-picker")
+@hang.Command("jumplist-picker")
 data JumplistPicker {}
 
 // Keep primary selection
-@Command("keep-primary-selection")
+@hang.Command("keep-primary-selection")
 data KeepPrimarySelection {}
 
 // Keep selections matching regex
-@Command("keep-selections")
+@hang.Command("keep-selections")
 data KeepSelections {}
 
 // Delete till end of line
-@Command("kill-to-line-end")
+@hang.Command("kill-to-line-end")
 data KillToLineEnd {}
 
 // Delete till start of line
-@Command("kill-to-line-start")
+@hang.Command("kill-to-line-start")
 data KillToLineStart {}
 
 // Open last picker
-@Command("last-picker")
+@hang.Command("last-picker")
 data LastPicker {}
 
 // Leave a plugin's mode
-@Command("leave-mode")
+@hang.Command("leave-mode")
 data LeaveMode {}
 
 // Goto matching bracket
-@Command("match-brackets")
+@hang.Command("match-brackets")
 data MatchBrackets {}
 
 // Merge consecutive selections
-@Command("merge-consecutive-selections")
+@hang.Command("merge-consecutive-selections")
 data MergeConsecutiveSelections {}
 
 // Merge selections
-@Command("merge-selections")
+@hang.Command("merge-selections")
 data MergeSelections {}
 
 // Move left
-@Command("move-char-left")
+@hang.Command("move-char-left")
 data MoveCharLeft {}
 
 // Move right
-@Command("move-char-right")
+@hang.Command("move-char-right")
 data MoveCharRight {}
 
 // Move down
-@Command("move-line-down")
+@hang.Command("move-line-down")
 data MoveLineDown {}
 
 // Move up
-@Command("move-line-up")
+@hang.Command("move-line-up")
 data MoveLineUp {}
 
 // Move to end of next WORD
-@Command("move-next-long-word-end")
+@hang.Command("move-next-long-word-end")
 data MoveNextLongWordEnd {}
 
 // Move to start of next WORD
-@Command("move-next-long-word-start")
+@hang.Command("move-next-long-word-start")
 data MoveNextLongWordStart {}
 
 // Move to end of next word
-@Command("move-next-word-end")
+@hang.Command("move-next-word-end")
 data MoveNextWordEnd {}
 
 // Move to start of next word
-@Command("move-next-word-start")
+@hang.Command("move-next-word-start")
 data MoveNextWordStart {}
 
 // Move to start of previous WORD
-@Command("move-prev-long-word-start")
+@hang.Command("move-prev-long-word-start")
 data MovePrevLongWordStart {}
 
 // Move to start of previous word
-@Command("move-prev-word-start")
+@hang.Command("move-prev-word-start")
 data MovePrevWordStart {}
 
 // Move down
-@Command("move-visual-line-down")
+@hang.Command("move-visual-line-down")
 data MoveVisualLineDown {}
 
 // Move up
-@Command("move-visual-line-up")
+@hang.Command("move-visual-line-up")
 data MoveVisualLineUp {}
 
 // Enter normal mode
-@Command("normal-mode")
+@hang.Command("normal-mode")
 data NormalMode {}
 
 // Open new line above selection
-@Command("open-above")
+@hang.Command("open-above")
 data OpenAbove {}
 
 // Unfold every fold
-@Command("open-all-folds")
+@hang.Command("open-all-folds")
 data OpenAllFolds {}
 
 // Open new line below selection
-@Command("open-below")
+@hang.Command("open-below")
 data OpenBelow {}
 
 // Move page and cursor down
-@Command("page-cursor-down")
+@hang.Command("page-cursor-down")
 data PageCursorDown {}
 
 // Move page and cursor half down
-@Command("page-cursor-half-down")
+@hang.Command("page-cursor-half-down")
 data PageCursorHalfDown {}
 
 // Move page and cursor half up
-@Command("page-cursor-half-up")
+@hang.Command("page-cursor-half-up")
 data PageCursorHalfUp {}
 
 // Move page and cursor up
-@Command("page-cursor-up")
+@hang.Command("page-cursor-up")
 data PageCursorUp {}
 
 // Move page down
-@Command("page-down")
+@hang.Command("page-down")
 data PageDown {}
 
 // Move page up
-@Command("page-up")
+@hang.Command("page-up")
 data PageUp {}
 
 // Paste after selection
-@Command("paste-after")
+@hang.Command("paste-after")
 data PasteAfter {}
 
 // Paste before selection
-@Command("paste-before")
+@hang.Command("paste-before")
 data PasteBefore {}
 
 // Open recently used file picker
-@Command("recent-file-picker")
+@hang.Command("recent-file-picker")
 data RecentFilePicker {}
 
 // Record macro
-@Command("record-macro")
+@hang.Command("record-macro")
 data RecordMacro {}
 
 // Redo change
-@Command("redo")
+@hang.Command("redo")
 data Redo {}
 
 // Remove primary selection
-@Command("remove-primary-selection")
+@hang.Command("remove-primary-selection")
 data RemovePrimarySelection {}
 
 // Remove selections matching regex
-@Command("remove-selections")
+@hang.Command("remove-selections")
 data RemoveSelections {}
 
 // Rename symbol
-@Command("rename-symbol")
+@hang.Command("rename-symbol")
 data RenameSymbol {}
 
 // Repeat last motion
-@Command("repeat-last-motion")
+@hang.Command("repeat-last-motion")
 data RepeatLastMotion {}
 
 // Replace with new char
-@Command("replace-char")
+@hang.Command("replace-char")
 data ReplaceChar {}
 
 // Replace with yanked text
-@Command("replace-with-yanked")
+@hang.Command("replace-with-yanked")
 data ReplaceWithYanked {}
 
 // Replay macro
-@Command("replay-macro")
+@hang.Command("replay-macro")
 data ReplayMacro {}
 
 // Rotate selections contents backward
-@Command("rotate-selection-contents-backward")
+@hang.Command("rotate-selection-contents-backward")
 data RotateSelectionContentsBackward {}
 
 // Rotate selection contents forward
-@Command("rotate-selection-contents-forward")
+@hang.Command("rotate-selection-contents-forward")
 data RotateSelectionContentsForward {}
 
 // Rotate selections backward
-@Command("rotate-selections-backward")
+@hang.Command("rotate-selections-backward")
 data RotateSelectionsBackward {}
 
 // Rotate selections forward
-@Command("rotate-selections-forward")
+@hang.Command("rotate-selections-forward")
 data RotateSelectionsForward {}
 
 // Goto next window
-@Command("rotate-view")
+@hang.Command("rotate-view")
 data RotateView {}
 
 // Reverse search for regex pattern
-@Command("rsearch")
+@hang.Command("rsearch")
 data Rsearch {}
 
 // Save current selection to jumplist
-@Command("save-selection")
+@hang.Command("save-selection")
 data SaveSelection {}
 
 // Scroll view down
-@Command("scroll-down")
+@hang.Command("scroll-down")
 data ScrollDown {}
 
 // Scroll view up
-@Command("scroll-up")
+@hang.Command("scroll-up")
 data ScrollUp {}
 
 // Search for regex pattern
-@Command("search")
+@hang.Command("search")
 data Search {}
 
 // Select next search match
-@Command("search-next")
+@hang.Command("search-next")
 data SearchNext {}
 
 // Select previous search match
-@Command("search-prev")
+@hang.Command("search-prev")
 data SearchPrev {}
 
 // Use current selection as search pattern
-@Command("search-selection")
+@hang.Command("search-selection")
 data SearchSelection {}
 
 // Use current selection as the search pattern, automatically wrapping with `\b` on word boundaries
-@Command("search-selection-detect-word-boundaries")
+@hang.Command("search-selection-detect-word-boundaries")
 data SearchSelectionDetectWordBoundaries {}
 
 // Select whole document
-@Command("select-all")
+@hang.Command("select-all")
 data SelectAll {}
 
 // Enter selection extend mode
-@Command("select-mode")
+@hang.Command("select-mode")
 data SelectMode {}
 
 // Select next sibling in the syntax tree
-@Command("select-next-sibling")
+@hang.Command("select-next-sibling")
 data SelectNextSibling {}
 
 // Select previous sibling in the syntax tree
-@Command("select-prev-sibling")
+@hang.Command("select-prev-sibling")
 data SelectPrevSibling {}
 
 // Select symbol references
-@Command("select-references-to-symbol-under-cursor")
+@hang.Command("select-references-to-symbol-under-cursor")
 data SelectReferencesToSymbolUnderCursor {}
 
 // Select all regex matches inside selections
-@Command("select-regex")
+@hang.Command("select-regex")
 data SelectRegex {}
 
 // Select around object
-@Command("select-textobject-around")
+@hang.Command("select-textobject-around")
 data SelectTextobjectAround {}
 
 // Select inside object
-@Command("select-textobject-inner")
+@hang.Command("select-textobject-inner")
 data SelectTextobjectInner {}
 
 // Append shell command output after selections
-@Command("shell-append-output")
+@hang.Command("shell-append-output")
 data ShellAppendOutput {}
 
 // Insert shell command output before selections
-@Command("shell-insert-output")
+@hang.Command("shell-insert-output")
 data ShellInsertOutput {}
 
 // Filter selections with shell predicate
-@Command("shell-keep-pipe")
+@hang.Command("shell-keep-pipe")
 data ShellKeepPipe {}
 
 // Pipe selections through shell command
-@Command("shell-pipe")
+@hang.Command("shell-pipe")
 data ShellPipe {}
 
 // Pipe selections into shell command ignoring output
-@Command("shell-pipe-to")
+@hang.Command("shell-pipe-to")
 data ShellPipeTo {}
 
 // Shrink selection to previously expanded syntax node
-@Command("shrink-selection")
+@hang.Command("shrink-selection")
 data ShrinkSelection {}
 
 // Shrink selection to line bounds
-@Command("shrink-to-line-bounds")
+@hang.Command("shrink-to-line-bounds")
 data ShrinkToLineBounds {}
 
 // Lower the window by a row
-@Command("shrink-view-height")
+@hang.Command("shrink-view-height")
 data ShrinkViewHeight {}
 
 // Narrow the window by a column
-@Command("shrink-view-width")
+@hang.Command("shrink-view-width")
 data ShrinkViewWidth {}
 
 // Insert tab if all cursors have all whitespace to their left
-@Command("smart-tab")
+@hang.Command("smart-tab")
 data SmartTab {}
 
 // Split selections on regex matches
-@Command("split-selection")
+@hang.Command("split-selection")
 data SplitSelection {}
 
 // Split selection on newlines
-@Command("split-selection-on-newline")
+@hang.Command("split-selection-on-newline")
 data SplitSelectionOnNewline {}
 
 // Surround add
-@Command("surround-add")
+@hang.Command("surround-add")
 data SurroundAdd {}
 
 // Surround delete
-@Command("surround-delete")
+@hang.Command("surround-delete")
 data SurroundDelete {}
 
 // Surround replace
-@Command("surround-replace")
+@hang.Command("surround-replace")
 data SurroundReplace {}
 
 // Suspend and return to shell
-@Command("suspend")
+@hang.Command("suspend")
 data Suspend {}
 
 // Swap with split below
-@Command("swap-view-down")
+@hang.Command("swap-view-down")
 data SwapViewDown {}
 
 // Swap with left split
-@Command("swap-view-left")
+@hang.Command("swap-view-left")
 data SwapViewLeft {}
 
 // Swap with right split
-@Command("swap-view-right")
+@hang.Command("swap-view-right")
 data SwapViewRight {}
 
 // Swap with split above
-@Command("swap-view-up")
+@hang.Command("swap-view-up")
 data SwapViewUp {}
 
 // Switch (toggle) case
-@Command("switch-case")
+@hang.Command("switch-case")
 data SwitchCase {}
 
 // Switch to lowercase
-@Command("switch-to-lowercase")
+@hang.Command("switch-to-lowercase")
 data SwitchToLowercase {}
 
 // Switch to uppercase
-@Command("switch-to-uppercase")
+@hang.Command("switch-to-uppercase")
 data SwitchToUppercase {}
 
 // Open symbol picker
-@Command("symbol-picker")
+@hang.Command("symbol-picker")
 data SymbolPicker {}
 
 // Move till previous occurrence of char
-@Command("till-prev-char")
+@hang.Command("till-prev-char")
 data TillPrevChar {}
 
 // Block comment/uncomment selections
-@Command("toggle-block-comments")
+@hang.Command("toggle-block-comments")
 data ToggleBlockComments {}
 
 // Toggle breakpoint
-@Command("toggle-breakpoint")
+@hang.Command("toggle-breakpoint")
 data ToggleBreakpoint {}
 
 // Comment/uncomment selections
-@Command("toggle-comments")
+@hang.Command("toggle-comments")
 data ToggleComments {}
 
 // Fold or unfold the block at the cursor
-@Command("toggle-fold")
+@hang.Command("toggle-fold")
 data ToggleFold {}
 
 // Line comment/uncomment selections
-@Command("toggle-line-comments")
+@hang.Command("toggle-line-comments")
 data ToggleLineComments {}
 
 // Transpose splits
-@Command("transpose-view")
+@hang.Command("transpose-view")
 data TransposeView {}
 
 // Trim whitespace from selections
-@Command("trim-selections")
+@hang.Command("trim-selections")
 data TrimSelections {}
 
 // Undo change
-@Command("undo")
+@hang.Command("undo")
 data Undo {}
 
 // Unindent selection
-@Command("unindent")
+@hang.Command("unindent")
 data Unindent {}
 
 // Close window
-@Command("wclose")
+@hang.Command("wclose")
 data Wclose {}
 
 // Close windows except current
-@Command("wonly")
+@hang.Command("wonly")
 data Wonly {}
 
 // Open workspace diagnostic picker
-@Command("workspace-diagnostics-picker")
+@hang.Command("workspace-diagnostics-picker")
 data WorkspaceDiagnosticsPicker {}
 
 // Open workspace symbol picker
-@Command("workspace-symbol-picker")
+@hang.Command("workspace-symbol-picker")
 data WorkspaceSymbolPicker {}
 
 // Yank selection
-@Command("yank")
+@hang.Command("yank")
 data Yank {}
 
 // Yank main selection to clipboard
-@Command("yank-main-selection-to-clipboard")
+@hang.Command("yank-main-selection-to-clipboard")
 data YankMainSelectionToClipboard {}

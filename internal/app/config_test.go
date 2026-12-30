@@ -18,12 +18,20 @@ import (
 
 const testCavefile = "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n"
 
+// commandsImport imports hang.commands for a test config that uses it.
+func commandsImport(body string) string {
+	if strings.Contains(body, "commands.") {
+		return "import hang.commands\n"
+	}
+	return ""
+}
+
 func configDir(t *testing.T, body string) string {
 	t.Helper()
 	dir := t.TempDir()
 	files := map[string]string{
 		"Cavefile":    testCavefile,
-		"config.zirr": "mod user.config\n\nimport hang\nimport strings\n\n" + body,
+		"config.zirr": "mod user.config\n\nimport hang\n" + commandsImport(body) + "import strings\n\n" + body,
 	}
 	for name, contents := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(contents), 0o644); err != nil {
@@ -44,9 +52,9 @@ const plugins = `
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.Config([
 		hang.Binding("normal", "space u", "Uppercase", fn(ctx) { hang.replaceEach(ctx, strings.toUpper) }),
-		hang.Key("normal", "Z", hang.MoveNextWordStart()),
+		hang.Key("normal", "Z", commands.MoveNextWordStart()),
 		hang.Unbind("normal", "w"),
-		hang.Binding("normal", "space n", "Notify", fn(ctx) { [hang.Notify("hello"), hang.Run(hang.SelectAll())] }),
+		hang.Binding("normal", "space n", "Notify", fn(ctx) { [hang.Notify("hello"), hang.Run(commands.SelectAll())] }),
 		hang.Binding("normal", "space l", "Hangs", fn(ctx) {
 			for true { const busy = 1 }
 			return []
@@ -224,7 +232,7 @@ func TestExecuteBinding(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.Key(hang.normal, "space G", hang.SetOption("scrolloff", "7")),
+		hang.Key(hang.normal, "space G", commands.SetOption("scrolloff", "7")),
 	])
 }
 `), "one two")
@@ -250,7 +258,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			[hang.Pick("Outline", [
 				hang.Choice("Fruits", 0, fn(c) { [hang.Notify("fruits")] }),
 				hang.Choice("apple", 1, fn(c) { [hang.Notify("picked apple")] }),
-				hang.choose("Scroll margin", hang.SetOption("scrolloff", "9")),
+				hang.choose("Scroll margin", commands.SetOption("scrolloff", "9")),
 			])]
 		}),
 	])
@@ -287,7 +295,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		// A save hook that edits and writes again: the write must not
 		// set off the hook once more.
 		hang.On(hang.Saved(), fn(ctx) {
-			[hang.Edit([hang.Change(0, 0, "!")]), hang.Run(hang.Write("")), hang.Notify("saved " + ctx.path)]
+			[hang.Edit([hang.Change(0, 0, "!")]), hang.Run(commands.Write("")), hang.Notify("saved " + ctx.path)]
 		}),
 	])
 }
@@ -375,7 +383,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestInsertSequenceTimeout(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.apply(config, [hang.Key(hang.insert, "j k", hang.NormalMode()), hang.Options(["key-timeout": 50])])
+	return hang.apply(config, [hang.Key(hang.insert, "j k", commands.NormalMode()), hang.Options(["key-timeout": 50])])
 }
 `), "")
 	if m.isError {
@@ -402,7 +410,7 @@ func TestPluginModes(t *testing.T) {
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Binding(hang.normal, "space m", "Words mode", fn(ctx) { [hang.Enter("words")] }),
-		hang.Key("words", "n", hang.MoveNextWordStart()),
+		hang.Key("words", "n", commands.MoveNextWordStart()),
 		hang.Binding("words", "i", "Insert", fn(ctx) { [hang.Enter(hang.insert)] }),
 		hang.Binding(hang.normal, "space z", "Nowhere", fn(ctx) { [hang.Enter("nowhere")] }),
 	])
@@ -646,8 +654,8 @@ func TestConfigTypoMode(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.Key("nromal", "Z", hang.MoveNextWordStart()),
-		hang.Key("surround", "s", hang.MoveNextWordStart()),
+		hang.Key("nromal", "Z", commands.MoveNextWordStart()),
+		hang.Key("surround", "s", commands.MoveNextWordStart()),
 	])
 }
 `), "x")

@@ -45,7 +45,15 @@ func load(t *testing.T, dir string) (*Host, *Config, error) {
 const cavefile = "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {}\n"
 
 func withConfig(body string) map[string]string {
-	return map[string]string{"Cavefile": cavefile, "config.zirr": "mod user.config\n\nimport hang\nimport strings\n\n" + body}
+	return map[string]string{"Cavefile": cavefile, "config.zirr": "mod user.config\n\n" + imports(body) + "\n" + body}
+}
+
+// imports are a test config's imports: hang.commands when it uses it.
+func imports(body string) string {
+	if strings.Contains(body, "commands.") {
+		return "import hang\nimport hang.commands\nimport strings\n"
+	}
+	return "import hang\nimport strings\n"
 }
 
 func snapshot(s string) Snapshot {
@@ -136,7 +144,7 @@ fn effects(ctx: hang.Context) -> [hang.Effect] {
 	return [
 		hang.Notify(ctx.mode + " " + ctx.text(first) + " " + strings.repeat("I", ctx.count)),
 		hang.Select([hang.Span(4, 2)]),
-		hang.Run(hang.DeleteSelection()),
+		hang.Run(commands.DeleteSelection()),
 	]
 }
 `)))

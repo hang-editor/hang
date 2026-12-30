@@ -70,14 +70,15 @@ config to use:
 mod user.config
 
 import hang
+import hang.commands
 import strings
 
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(hang.apply(config, hang.defaults), [
 		hang.Theme("tokyonight", [:]),
 		hang.Options(["scrolloff": 5, "soft-wrap.enable": false]),
-		hang.Key(hang.normal, "space n", hang.BufferNext()),
-		hang.Key(hang.normal, "space v", hang.Commit("")),
+		hang.Key(hang.normal, "space n", commands.BufferNext()),
+		hang.Key(hang.normal, "space v", commands.Commit("")),
 		hang.Binding(hang.normal, "space u", "Uppercase selections", upper),
 	])
 }

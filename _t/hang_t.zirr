@@ -1,6 +1,7 @@
 mod hang._t
 
 import hang
+import hang.commands
 import tests
 import tests.assert
 
@@ -33,7 +34,7 @@ fn testReplaceEach() -> Result {
 
 @tests.Test()
 fn testBind() -> Result {
-	const config = hang.apply(hang.Config([], [], noTheme(), ["scrolloff": 1], []), [hang.Key("normal", "space w", hang.MoveNextWordStart())])
+	const config = hang.apply(hang.Config([], [], noTheme(), ["scrolloff": 1], []), [hang.Key("normal", "space w", commands.MoveNextWordStart())])
 	return assert.equal(1, len(config.bindings))
 }
 
@@ -69,14 +70,14 @@ fn testDebugTests() -> Result {
 
 @tests.Test()
 fn testKey() -> Result {
-	const binding = hang.Key(hang.normal, "space v", hang.Terminal("lazygit"))
+	const binding = hang.Key(hang.normal, "space v", commands.Terminal("lazygit"))
 	return assert.equal("lazygit", binding.command.command)
 }
 
 @tests.Test()
 fn testChoose() -> Result {
-	const choice = hang.choose("Commit", hang.Commit(""))
-	return assert.equal([hang.Run(hang.Commit(""))], choice.run(fakeContext(["", ""])))
+	const choice = hang.choose("Commit", commands.Commit(""))
+	return assert.equal([hang.Run(commands.Commit(""))], choice.run(fakeContext(["", ""])))
 }
 
 @tests.Test()
@@ -131,12 +132,12 @@ fn testPanel() -> Result {
 
 @tests.Test()
 fn testStyledPanel() -> Result {
-	const line = hang.Line([hang.Piece("main.go", "string"), hang.Piece(":3", "")], fn(ctx) { [hang.Run(hang.Open("main.go:3"))] })
+	const line = hang.Line([hang.Piece("main.go", "string"), hang.Piece(":3", "")], fn(ctx) { [hang.Run(commands.Open("main.go:3"))] })
 	const panel = hang.StyledPanel("results", [line, hang.Line([hang.Piece("done", "comment")], hang.nothing)])
 	const ctx = fakeContext(["", ""])
 	const checks = [
 		assert.equal(2, len(panel.lines)),
-		assert.equal([hang.Run(hang.Open("main.go:3"))], line.run(ctx)),
+		assert.equal([hang.Run(commands.Open("main.go:3"))], line.run(ctx)),
 		assert.equal([], panel.lines[1].run(ctx)),
 	]
 	for c <- checks {
@@ -190,14 +191,14 @@ fn testUnserve() -> Result {
 
 @tests.Test()
 fn testModes() -> Result {
-	const config = hang.apply(hang.Config([], [], noTheme(), [:], []), [hang.Key(hang.select, "x", hang.ExtendLineBelow())])
+	const config = hang.apply(hang.Config([], [], noTheme(), [:], []), [hang.Key(hang.select, "x", commands.ExtendLineBelow())])
 	return assert.equal(["normal", "insert", "select"], [hang.normal, hang.insert, config.bindings[0].mode])
 }
 
 @tests.Test()
 fn testBindAll() -> Result {
 	const start = hang.apply(hang.Config([], [], noTheme(), [:], []), [hang.Unbind(hang.normal, "w")])
-	const config = hang.apply(start, [hang.Key(hang.normal, "a", hang.WriteQuit("")), hang.Key(hang.select, "b", hang.Yank())])
+	const config = hang.apply(start, [hang.Key(hang.normal, "a", commands.WriteQuit("")), hang.Key(hang.select, "b", commands.Yank())])
 	return assert.equal(["w", "a", "b"], for b <- config.bindings { b.keys })
 }
 
@@ -240,8 +241,8 @@ fn testCopilot() -> Result {
 
 @tests.Test()
 fn testPickTakesBranches() -> Result {
-	const branch = hang.Branch("more", 0, fn(c) { [] }, fn(c) { [hang.choose("one", hang.SetOption("scrolloff", "1"))] })
-	const pick = hang.Pick("Choose", [hang.choose("first", hang.Write("")), branch])
+	const branch = hang.Branch("more", 0, fn(c) { [] }, fn(c) { [hang.choose("one", commands.SetOption("scrolloff", "1"))] })
+	const pick = hang.Pick("Choose", [hang.choose("first", commands.Write("")), branch])
 	return assert.equal(2, len(pick.choices))
 }
 
@@ -256,7 +257,7 @@ fn testApply() -> Result {
 		hang.AutoFormat("a", true),
 		hang.Unserve("b"),
 		server("c", "three"),
-		hang.Key(hang.normal, "space n", hang.BufferNext()),
+		hang.Key(hang.normal, "space n", commands.BufferNext()),
 		hang.Unbind(hang.normal, "w"),
 		hang.Agent("codex", ["codex-acp", "--local"]),
 		hang.Agent("mine", ["my-agent"]),

@@ -7,10 +7,6 @@ import (
 	"github.com/hang-editor/hang/internal/editor"
 )
 
-// clashingTypes are names hang.zirr gives its own types: a command of
-// such a name gets "Command" added to its type's name.
-var clashingTypes = map[string]bool{"Run": true, "Agent": true, "Theme": true}
-
 // argFields names the fields of a command's type from the arguments
 // its docs give, where the words themselves do not make good names.
 var argFields = map[string][]string{
@@ -24,7 +20,7 @@ var argFields = map[string][]string{
 	"<name>":             {"name"},
 }
 
-// commandType is a command as hang.zirr declares it.
+// commandType is a command as hang.commands declares it.
 type commandType struct {
 	name, typeName, help string
 	fields               []string
@@ -85,24 +81,22 @@ func typeNameOf(name string) string {
 	if force {
 		b.WriteString("Force")
 	}
-	if clashingTypes[b.String()] {
-		b.WriteString("Command")
-	}
 	return b.String()
 }
 
-// CommandTypes is commands.zirr, which declares every command as a
-// data type of the hang module marked with @Command.
+// CommandTypes is commands/commands.zirr, the module hang.commands,
+// which declares every built-in command as a data type marked with
+// @hang.Command.
 func CommandTypes() string {
 	var b strings.Builder
-	b.WriteString("mod hang\n\n// Every command, as a type marked with @Command (hang.zirr). Written by\n// go run ./tools/docgen from hang's command tables; do not edit.\n")
+	b.WriteString("mod hang.commands\n\n// Every built-in command, as a type marked with @hang.Command. Written by\n// go run ./tools/docgen from hang's command tables; do not edit.\n\nimport hang\n")
 	for _, c := range commandTypes() {
 		help := strings.TrimSpace(c.help)
 		b.WriteString("\n")
 		if help != "" {
 			fmt.Fprintf(&b, "// %s\n", strings.ReplaceAll(help, "\n", "\n// "))
 		}
-		fmt.Fprintf(&b, "@Command(%q)\ndata %s {", c.name, c.typeName)
+		fmt.Fprintf(&b, "@hang.Command(%q)\ndata %s {", c.name, c.typeName)
 		if len(c.fields) == 0 {
 			b.WriteString("}\n")
 			continue
