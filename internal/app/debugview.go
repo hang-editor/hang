@@ -3,9 +3,11 @@ package app
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
+	"code.knabel.dev/zirric-lang/hang/internal/config"
 	"code.knabel.dev/zirric-lang/hang/internal/dap"
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
@@ -203,4 +205,49 @@ func (m *Model) debugVariablesShown(msg debugVariables) {
 	m.picker, m.pickerKind = picker.New("Variables"), "debug_variables"
 	m.picker.Ordered, m.picker.Tree, m.picker.OpenTop = true, true, true
 	m.picker.SetItems(msg.items)
+}
+
+type debugEvaluated struct {
+	s            *debugSession
+	expr, result string
+	err          error
+}
+
+// debugEval is :debug-eval: the expression, or the primary selection
+// when none is given, evaluated by the debugger in the chosen frame.
+func (m *Model) debugEval(expr string) tea.Cmd {
+	s := m.stoppedSession("debug-eval")
+	if s == nil {
+		return nil
+	}
+	if strings.TrimSpace(expr) == "" {
+		r := m.b.ed.Selection().PrimaryRange()
+		expr = m.b.ed.Text().Slice(r.From(), r.To())
+	}
+	expr = strings.TrimSpace(expr)
+	if expr == "" {
+		m.fail(":debug-eval needs an expression; name one or select it")
+		return nil
+	}
+	frame := s.frame
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(context.Background(), debugWait)
+		defer cancel()
+		result, err := s.client.Evaluate(ctx, expr, frame)
+		return debugEvaluated{s, expr, result, err}
+	}
+}
+
+// debugEvaluatedShown shows a result: in the message when it is one
+// line, else in the [debug eval] pane.
+func (m *Model) debugEvaluatedShown(msg debugEvaluated) {
+	switch {
+	case msg.s != m.debug:
+	case msg.err != nil:
+		m.fail(oneLine(msg.expr) + ": " + oneLine(msg.err.Error()))
+	case strings.Contains(strings.TrimSpace(msg.result), "\n"):
+		m.showPanel(config.Panel{Title: "debug eval", Text: msg.expr + "\n=\n" + msg.result})
+	default:
+		m.message = oneLine(msg.expr) + " = " + msg.result
+	}
 }

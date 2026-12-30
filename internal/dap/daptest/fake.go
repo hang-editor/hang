@@ -7,7 +7,9 @@
 // next line with a breakpoint or to the end, next goes one line on. A
 // stop has the frame "main" on the current line and, past the first line,
 // the caller "start" on the first. A frame's locals are its line number
-// and the program, whose one child is its file name.
+// and the program, whose one child is its file name. Evaluating "line"
+// gives the frame's line, "lines" three lines, "bad" an error and
+// anything else "evaluated" and the expression.
 package daptest
 
 import (
@@ -174,7 +176,22 @@ func (f *fake) handle(req *dap.Message) bool {
 		f.reply(req, map[string]any{"variables": vars}, "")
 	case "evaluate":
 		expr, _ := args["expression"].(string)
-		f.reply(req, map[string]any{"result": "evaluated " + expr, "variablesReference": 0}, "")
+		id, _ := args["frameId"].(float64)
+		result := "evaluated " + expr
+		switch expr {
+		case "line": // the line of the frame asked about
+			for _, fr := range f.frames() {
+				if fr.ID == int(id) {
+					result = fmt.Sprint(fr.Line)
+				}
+			}
+		case "lines":
+			result = strings.Repeat("a line\n", 3)
+		case "bad":
+			f.reply(req, nil, "cannot evaluate bad")
+			return true
+		}
+		f.reply(req, map[string]any{"result": result, "variablesReference": 0}, "")
 	case "continue":
 		f.reply(req, map[string]any{"allThreadsContinued": true}, "")
 		f.run(f.line + 1)

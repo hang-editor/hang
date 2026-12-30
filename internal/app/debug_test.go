@@ -142,3 +142,43 @@ func TestDebugVariablesAndFrames(t *testing.T) {
 	d.press("space G c")
 	d.until("ended", func() bool { return m.debug == nil })
 }
+
+func TestDebugEval(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nline\nc\nd\n"})
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{fakeDebugger()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 60, 14)
+	cmdline(m, "debug-eval x")
+	if !strings.Contains(m.message, "no debug session") {
+		t.Errorf("without a session: %q", m.message)
+	}
+	d.press("2 j space G b space G l")
+	d.until("stopped", func() bool { return m.debug != nil && m.debug.stopped && m.debug.stopLine == 2 })
+
+	d.press(": " + keysOfText("debug-eval x+1") + " enter")
+	d.until("evaluated", func() bool { return m.message == "x+1 = evaluated x+1" })
+	// The selection, in the chosen frame.
+	d.press("k x space G e")
+	d.until("the selection", func() bool { return m.message == "line = 3" })
+	d.press("space G f")
+	d.until("frames", func() bool { return m.picker != nil && m.pickerKind == "debug_frames" })
+	d.press("down enter")
+	d.press("j x space G e")
+	d.until("in the caller", func() bool { return m.message == "line = 1" })
+	// Long results go to a pane; failures say so.
+	d.press(": " + keysOfText("debug-eval lines") + " enter")
+	d.until("the pane", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug eval]" && strings.Count(b.ed.Text().String(), "a line") == 3 {
+				return true
+			}
+		}
+		return false
+	})
+	d.press(": " + keysOfText("debug-eval bad") + " enter")
+	d.until("the error", func() bool { return m.isError && strings.Contains(m.message, "cannot evaluate bad") })
+}

@@ -605,6 +605,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.lspSaveEdits(msg)
 	case lspOutline:
 		m.lspOutline(msg)
+	case debugEvaluated:
+		m.debugEvaluatedShown(msg)
 	case debugFrames:
 		m.debugFramesShown(msg)
 	case debugVariables:

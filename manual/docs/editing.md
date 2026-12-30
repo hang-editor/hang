@@ -208,6 +208,7 @@ in Helix:
 | `space G h` | pause the running program |
 | `space G v` | the variables where it stopped, as a tree: `right` or `enter` opens a structured value |
 | `space G f` | the stack: choosing a frame shows its line, and `space G v` then lists its variables |
+| `space G e` | evaluate the selected text in that frame (`:debug-eval [expression]`) |
 | `space G t` | end the session |
 
 Where the program stops, hang opens the file at that line and marks it
