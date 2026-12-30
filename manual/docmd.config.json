@@ -1,5 +1,11 @@
 {
   "title": "hang",
+  "logo": {
+    "light": "assets/hang-logo-light.svg",
+    "dark": "assets/hang-logo-dark.svg",
+    "alt": "hang"
+  },
+  "favicon": "assets/favicon.svg",
   "src": "docs",
   "out": "site",
   "markdown": {

@@ -23,6 +23,7 @@ and deliberate difference from Helix; read the parts you touch.
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
 | `Cavefile`, `hang.zirr`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, its version in `const version`; `api.go` embeds it). |
 | `manual/` | The user manual, a docmd site (`manual/docs/*.md`). |
+| `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the manual has copies of those it uses. Filenames in English. |
 | `tools/docgen` | Writes the manual's keys and commands pages, and the built-in server table on its language servers page. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
 | `docs/demo.tape` | The VHS recording of the manual's and README's GIF. |

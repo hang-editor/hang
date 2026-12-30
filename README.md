@@ -1,4 +1,9 @@
-# hang
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo/hang-logo-dark.svg">
+    <img src="assets/logo/hang-logo-light.svg" alt="hang" height="56">
+  </picture>
+</h1>
 
 hang is a modal editor for the terminal. It moves and selects as
 [Helix](https://helix-editor.com) does: you select first, then act on the
