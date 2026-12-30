@@ -2,6 +2,7 @@ package app
 
 import (
 	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -35,6 +36,7 @@ func (m *Model) loadConfig() {
 
 	m.host.Close()
 	m.host, m.busy, m.configErr, m.hooks = nil, "", nil, nil
+	m.stopPluginWork()
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	if m.opts.ConfigDir == "" {
 		return
@@ -330,9 +332,10 @@ type answered struct {
 // spawn runs a plugin's program in the background, in the workspace's
 // folder; its done function is called with the output when it ends.
 func (m *Model) spawn(s config.Spawn) tea.Cmd {
-	b, host, dir := m.b, m.host, m.opts.Root
+	b, host, dir, ctx := m.b, m.host, m.opts.Root, m.pluginContext()
 	return func() tea.Msg {
-		cmd := exec.Command(s.Command[0], s.Command[1:]...)
+		cmd := exec.CommandContext(ctx, s.Command[0], s.Command[1:]...)
+		cmd.WaitDelay = time.Second // output pipes of children left behind
 		cmd.Dir = dir
 		cmd.Stdin = strings.NewReader(s.Input)
 		var stdout, stderr strings.Builder
@@ -358,10 +361,10 @@ const maxResponse = 16 << 20
 // request sends a plugin's HTTP request in the background; its done
 // function is called with the response.
 func (m *Model) request(r config.Request) tea.Cmd {
-	b, host := m.b, m.host
+	b, host, ctx := m.b, m.host, m.pluginContext()
 	return func() tea.Msg {
 		resp := &config.Response{}
-		req, err := http.NewRequest(r.Method, r.URL, strings.NewReader(r.Body))
+		req, err := http.NewRequestWithContext(ctx, r.Method, r.URL, strings.NewReader(r.Body))
 		if err == nil {
 			for k, v := range r.Headers {
 				req.Header.Set(k, v)
@@ -425,5 +428,23 @@ func (m *Model) showPanel(p config.Panel) {
 		m.showOnly(b)
 		m.focus(focused)
 		m.b = current
+	}
+}
+
+// pluginContext is the context of the config's background work: reloading
+// the config or closing hang cancels it, which stops the programs plugins
+// spawned and their requests.
+func (m *Model) pluginContext() context.Context {
+	if m.pluginCtx == nil {
+		m.pluginCtx, m.pluginStop = context.WithCancel(context.Background())
+	}
+	return m.pluginCtx
+}
+
+// stopPluginWork stops the programs and requests plugins started.
+func (m *Model) stopPluginWork() {
+	if m.pluginStop != nil {
+		m.pluginStop()
+		m.pluginCtx, m.pluginStop = nil, nil
 	}
 }

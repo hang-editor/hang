@@ -298,6 +298,7 @@ func (m *Model) stopJob(report bool) {
 // :run is running.
 func (m *Model) Close() {
 	m.stopJob(false)
+	m.stopPluginWork()
 	for _, b := range m.bufs {
 		if b.term != nil {
 			b.term.stop()

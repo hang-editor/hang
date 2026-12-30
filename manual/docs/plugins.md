@@ -52,7 +52,8 @@ start programs. Two rules keep the editor working:
 
 A command that takes longer than a moment is shown as running in the
 status line, and typing goes on; its answer is dropped when the text
-changed meanwhile. `:config-reload` starts plugins afresh. `:log-open`
+changed meanwhile. `:config-reload` starts plugins afresh and stops
+the programs and requests they started, as quitting does. `:log-open`
 lists the messages, errors included, that plugins showed.
 
 ## A plugin in a subfolder

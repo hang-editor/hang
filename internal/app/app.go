@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -99,9 +100,12 @@ type Model struct {
 	inlineBlame bool
 	// hooks are the config's hang.On functions by event; events wait for
 	// them, and inHook is set while they run.
-	hooks  map[string][]*config.Plugin
-	events []hookEvent
-	inHook bool
+	hooks map[string][]*config.Plugin
+	// pluginCtx is cancelled to stop what plugins run in the background.
+	pluginCtx  context.Context
+	pluginStop context.CancelFunc
+	events     []hookEvent
+	inHook     bool
 	// messages are the status line's messages so far, for :log-open;
 	// logged is the last one recorded, so a message stays one entry.
 	messages []string
