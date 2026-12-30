@@ -48,4 +48,5 @@ Checked 2026-12-30 against Zirric v0.2.2, by running the snippets with
 | Feature | What hang would move to Zirric |
 |---|---|
 | Comparing strings with a function, as `strings.compare(a, b) -> Int` (`<` and `>` stay undefined for `String` and `Char` on purpose), or the code point of a `Char` (`Char(codePoint)` builds one; nothing gives it back) | `:sort`, which orders the selections' texts, optionally ignoring case. |
+| The display width of a string, in terminal cells, as `strings.width(s)` (wide East Asian characters and emoji take two, combining marks none) | `:reflow`, which wraps at a width in cells, and `&` (align selections), which pads to a screen column. |
 | General sorting helpers: a list sorted by a comparison function, as `arrays.sortBy(list, compare)`, stable | `:sort` without a hand-written merge sort; also `:sort` by a key. |

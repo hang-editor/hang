@@ -45,9 +45,13 @@ go build ./...
 go vet ./...
 go test -race -timeout 400s ./...          # the whole suite, before every commit
 go run ./tools/docgen                      # after changing keys, commands or built-in servers (also writes commands/commands.zirr)
-zirric test                                # after changing hang.zirr
+zirric test                                # after changing hang.zirr (the suite runs these too, with go.mod's Zirric)
 (cd docs && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the docs
 ```
+
+`TestZirricTests` (`zirric_test.go`) runs the API's Zirric tests (`_t`)
+with the Zirric in `go.mod`, which a `zirric` on the machine may not be;
+when they disagree, go.mod's is the one configs run with.
 
 Run the whole suite before committing, not just the package you changed:
 golden frames and generated pages fail elsewhere, and a test at the root
