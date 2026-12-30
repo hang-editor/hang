@@ -26,6 +26,9 @@ fn configure(config: hang.Config) -> hang.Config {
 | `indent-guides.render` | `false` | draw a faint `│` at each indent level in a line's leading whitespace (the theme's `indentGuide` colour); blank lines inside a block keep its guides |
 | `whitespace.render` | `none` | `all` shows spaces as `·`, tabs as `→`, line breaks as `⏎` and no-break spaces as `⍽` (the theme's `whitespace` colour) |
 | `bufferline` | `never` | list the open buffers on the top row: `always`, or `multiple` when more than one is open; a click shows one |
+| `statusline.left` | `mode`, `file-name`, `buffer-index`, `file-modification-indicator` | what the status line shows on its left; see [the status line](#the-status-line) |
+| `statusline.center` | none | what it shows in its middle |
+| `statusline.right` | `pending-keys`, `spinner`, `diagnostics`, `selections`, `file-encoding`, `position` | what it shows on its right |
 | `cursorline` | `false` | give the lines with a cursor a background, in the focused window (the theme's `cursorLine` colour) |
 | `auto-pairs` | `true` | typing `(`, `[`, `{` or a quote types its closer too, typing the closer steps over it, and `backspace` between the two deletes both |
 | `inline-blame` | `false` | show who last changed the cursor line, when and why, after it (from git) |
@@ -37,6 +40,39 @@ fn configure(config: hang.Config) -> hang.Config {
 | `indent-style` | from the file | the buffer's indentation: `tabs` or a number of spaces; only `:set` changes it |
 
 An unknown option or a bad value in the config is a config error.
+
+
+### The status line
+
+Each window's status line is made of elements, listed in the
+`statusline.left`, `statusline.center` and `statusline.right` options:
+
+| Element | Shows |
+|---|---|
+| `mode` | the mode, in the focused window |
+| `file-name`, `file-base-name`, `file-absolute-path` | the buffer's path as opened, its file name, its full path |
+| `buffer-index` | which of the open buffers it is, as `(2/5)` |
+| `file-modification-indicator` | `[+]` when changed since saving |
+| `pending-keys` | the keys typed so far of a longer sequence |
+| `spinner` | that a plugin is running |
+| `diagnostics` | the numbers of errors and warnings |
+| `selections` | which selection is the primary one, with several |
+| `primary-selection-length` | the characters in the primary selection |
+| `file-encoding`, `file-line-ending`, `file-type` | the encoding (when not UTF-8), `LF` or `CRLF`, the language |
+| `position`, `position-percentage`, `total-line-numbers` | line and column, how far down, the number of lines |
+
+```zirric
+import hang
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.setAll(config, [
+		"statusline.left": ["mode", "file-base-name", "file-modification-indicator"],
+		"statusline.right": ["diagnostics", "file-type", "position"],
+	])
+}
+```
+
+`:set statusline.right diagnostics,position` changes it while you work.
 
 ## .editorconfig
 

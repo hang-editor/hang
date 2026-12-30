@@ -292,18 +292,24 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 			val = strconv.FormatBool(bool(o))
 		case rt.Int:
 			val = strconv.FormatInt(int64(o), 10)
-		case rt.Array: // a list of Ints, as rulers: [80, 120]
+		case rt.Array: // Ints, as rulers: [80, 120]; or Strings, as statusline.left
 			parts := make([]string, len(o))
 			for i, e := range o {
-				n, ok := e.(rt.Int)
-				if !ok {
-					return nil, fmt.Errorf("option %s lists a %s, not an Int", ks, rt.TypeName(e))
+				switch e := e.(type) {
+				case rt.Int:
+					parts[i] = strconv.FormatInt(int64(e), 10)
+				case rt.String:
+					parts[i] = string(e)
+				default:
+					return nil, fmt.Errorf("option %s lists a %s, not an Int or a String", ks, rt.TypeName(e))
 				}
-				parts[i] = strconv.FormatInt(int64(n), 10)
+				if i > 0 && rt.TypeName(o[i]) != rt.TypeName(o[0]) {
+					return nil, fmt.Errorf("option %s mixes %s and %s; list only Ints or only Strings", ks, rt.TypeName(o[0]), rt.TypeName(o[i]))
+				}
 			}
 			val = strings.Join(parts, ",")
 		default:
-			return nil, fmt.Errorf("option %s is a %s, not a Bool, Int, String or list of Ints", ks, rt.TypeName(o))
+			return nil, fmt.Errorf("option %s is a %s, not a Bool, Int, String or list", ks, rt.TypeName(o))
 		}
 		if cfg.Options == nil {
 			cfg.Options = map[string]string{}

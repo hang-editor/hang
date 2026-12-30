@@ -1,0 +1,39 @@
+package app
+
+import (
+	"github.com/charmbracelet/x/ansi"
+	"strings"
+	"testing"
+)
+
+func TestStatuslineOptions(t *testing.T) {
+	m := sized(New("dir/a.txt", "one\ntwo\nthree\nfour\n", Options{}), 50, 6)
+	status := func() string {
+		frame(m)
+		return ansi.Strip(m.renderStatus(m.win, true))
+	}
+	if got := status(); !strings.HasPrefix(got, " NOR  dir/a.txt") || !strings.HasSuffix(strings.TrimRight(got, " "), "1:1") {
+		t.Fatalf("default %q", got)
+	}
+	cmdline(m, "set statusline.left mode,file-base-name")
+	cmdline(m, "set statusline.center file-type")
+	cmdline(m, "set statusline.right position-percentage,total-line-numbers,file-line-ending")
+	press(m, "j")
+	got := status()
+	if !strings.HasPrefix(got, " NOR  a.txt ") || !strings.HasSuffix(strings.TrimRight(got, " "), "40%  5  LF") {
+		t.Errorf("configured %q", got)
+	}
+	if !strings.Contains(got, "plaintext") && !strings.Contains(got, "text") {
+		t.Errorf("no file type in %q", got)
+	}
+	if err := m.setOption("statusline.left", "mode,clock"); err == nil || !strings.Contains(err.Error(), "clock") {
+		t.Errorf("an unknown element: %v", err)
+	}
+	// A long name gives way at its start; the right side stays.
+	cmdline(m, "set statusline.left mode,file-name")
+	m.b.path = strings.Repeat("long/", 20) + "end.txt"
+	got = status()
+	if !strings.Contains(got, "…") || !strings.Contains(got, "end.txt") || !strings.HasSuffix(strings.TrimRight(got, " "), "LF") {
+		t.Errorf("shortened %q", got)
+	}
+}

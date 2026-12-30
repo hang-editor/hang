@@ -77,6 +77,9 @@ var options = map[string]option{
 	"indent-guides.render": boolOption(func(m *Model) *bool { return &m.indentGuides }, nil),
 	"whitespace.render":    choiceOption(func(m *Model) *string { return &m.whitespace }, "none", "all"),
 	"bufferline":           choiceOption(func(m *Model) *string { return &m.bufferline }, "never", "always", "multiple"),
+	"statusline.left":      statusOption(func(m *Model) *[]string { return &m.statusLeft }),
+	"statusline.center":    statusOption(func(m *Model) *[]string { return &m.statusCenter }),
+	"statusline.right":     statusOption(func(m *Model) *[]string { return &m.statusRight }),
 	"cursorline":           boolOption(func(m *Model) *bool { return &m.cursorLine }, nil),
 	"auto-pairs":           boolOption(func(m *Model) *bool { return &m.shared.AutoPairs }, nil),
 	"lsp.display-inlay-hints": boolOption(func(m *Model) *bool { return &m.inlayHints }, func(m *Model) {
