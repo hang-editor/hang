@@ -24,7 +24,7 @@ func main() {
 }
 
 const usage = `usage:
-  hang [files...]      edit files
+  hang [files...]      edit files; file:line or file:line:column opens there
   hang <directory>     work in a directory, starting with its file picker
   hang --tutor         learn hang's keys in a short course
   hang config init     create the config in %[1]s

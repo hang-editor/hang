@@ -79,11 +79,34 @@ func TestFileLineArgumentWinsOverTheRememberedPosition(t *testing.T) {
 	m, _ := Open([]string{a}, Options{StateDir: state})
 	press(m, "4 0 g g")
 	m.Close()
-	m, _ = Open(nil, Options{StateDir: state})
-	if _, err := m.openTarget(m.b, a+":10", ""); err != nil {
-		t.Fatal(err)
-	}
+	m, _ = Open([]string{a + ":10"}, Options{StateDir: state})
 	if l, _ := cursorLineCol(m); l != 9 {
 		t.Errorf("the cursor is on line %d, want 9", l)
+	}
+}
+
+func TestOpeningFileLineAndColumn(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\nthree four\n", "odd:2": "a file with a colon\n"})
+	a := filepath.Join(dir, "a.txt")
+	for _, c := range []struct {
+		arg        string
+		line, col  int
+		wantBuffer string
+	}{
+		{a + ":3:7", 2, 6, "a.txt"},
+		{a + ":2:", 1, 0, "a.txt"},
+		{a + ":99", 3, 0, "a.txt"}, // past the end: the last line
+		{filepath.Join(dir, "odd:2"), 0, 0, "odd:2"},
+	} {
+		m, err := Open([]string{c.arg}, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := filepath.Base(m.b.path); got != c.wantBuffer {
+			t.Errorf("%s opened %s, want %s", c.arg, got, c.wantBuffer)
+		}
+		if l, col := cursorLineCol(m); l != c.line || col != c.col {
+			t.Errorf("%s: cursor at %d:%d, want %d:%d", c.arg, l, col, c.line, c.col)
+		}
 	}
 }

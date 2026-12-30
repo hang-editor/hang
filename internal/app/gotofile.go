@@ -129,13 +129,20 @@ func (m *Model) openTarget(from *buffer, s, split string) (dir string, err error
 	}
 	m.show(b)
 	if line > 0 {
-		t := b.ed.Text()
-		l := min(line-1, t.LenLines()-1)
-		pos := min(t.LineStart(l)+max(col-1, 0), t.LineEnd(l))
 		b.ed.PushJump()
-		b.ed.SetSelection(text.Single(pos, pos).EnsureInvariants(t))
+		goToLine(b, line, col)
 	}
 	return "", nil
+}
+
+// goToLine puts b's cursor on a line and column counted from 1 (column 0:
+// the line's start), within the text, and has its window show it.
+func goToLine(b *buffer, line, col int) {
+	t := b.ed.Text()
+	l := min(max(line-1, 0), t.LenLines()-1)
+	pos := min(t.LineStart(l)+max(col-1, 0), t.LineEnd(l))
+	b.ed.SetSelection(text.Single(pos, pos).EnsureInvariants(t))
+	b.reveal = true
 }
 
 // resolvePath reads a path relative to the file of from, as Helix does,

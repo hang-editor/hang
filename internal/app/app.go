@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -327,6 +328,17 @@ func Open(paths []string, opts Options) (*Model, error) {
 			if !m.startPicker {
 				m.opts.Root, m.startPicker = p, true
 			}
+			continue
+		}
+		// file:line and file:line:column, when no file has that name.
+		if g := lineSuffix.FindStringSubmatch(p); g != nil && !fileExists(p) && fileExists(g[1]) {
+			b, err := m.openFile(g[1])
+			if err != nil {
+				return nil, err
+			}
+			line, _ := strconv.Atoi(g[2])
+			col, _ := strconv.Atoi(g[3])
+			goToLine(b, line, col)
 			continue
 		}
 		if _, err := m.openFile(p); err != nil {
