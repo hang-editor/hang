@@ -5,6 +5,7 @@ package picker
 
 import (
 	"fmt"
+	"github.com/hang-editor/hang/internal/text"
 	"image/color"
 	"sort"
 	"strings"
@@ -513,13 +514,13 @@ func (p *Picker) View(width, height int) (string, int) {
 		count = "loading…"
 	}
 	// A long title (a folder's path) keeps its end, leaving room for the count.
-	name := []rune(p.Title)
+	name := []rune(text.VisibleControls(p.Title))
 	if room := inner - len(count) - 1; len(name) > room && room > 1 {
 		name = append([]rune("…"), name[len(name)-room+1:]...)
 	}
 	title := styleTitle.Render(string(name))
 	b.WriteString(title + strings.Repeat(" ", max(inner-lipgloss.Width(title)-len(count), 1)) + styleCount.Render(count) + "\n")
-	b.WriteString("> " + string(p.query) + "\n")
+	b.WriteString("> " + text.VisibleControls(string(p.query)) + "\n")
 	b.WriteString(styleCount.Render(strings.Repeat("─", inner)))
 
 	first := 0
@@ -534,7 +535,7 @@ func (p *Picker) View(width, height int) (string, int) {
 		b.WriteString("\n")
 	}
 	box := styleBox.Width(width).Render(b.String())
-	return box, 2 + 2 + uniseg.StringWidth(string(p.query[:p.at]))
+	return box, 2 + 2 + uniseg.StringWidth(text.VisibleControls(string(p.query[:p.at])))
 }
 
 // row draws one label, cut to width, with its matched runes highlighted.
@@ -571,7 +572,8 @@ func (p *Picker) row(m match, width int, selected bool) string {
 		w += uniseg.StringWidth(prefix)
 	}
 	for i, r := range []rune(p.items[m.item].Label) {
-		rw := uniseg.StringWidth(string(r))
+		g := text.VisibleControls(string(r))
+		rw := uniseg.StringWidth(g)
 		if w+rw > width {
 			break
 		}
@@ -579,7 +581,7 @@ func (p *Picker) row(m match, width int, selected bool) string {
 		if matched[i] {
 			st = hi
 		}
-		b.WriteString(st.Render(string(r)))
+		b.WriteString(st.Render(g))
 		w += rw
 	}
 	if selected && w < width {

@@ -505,14 +505,14 @@ func (m *Model) renderCompletion(maxWidth int) string {
 	last := min(first+menuRows, len(c.shown))
 	labelW, kindW := 0, 0
 	for _, i := range c.shown[first:last] {
-		labelW = max(labelW, lipgloss.Width(c.items[i].Label))
+		labelW = max(labelW, lipgloss.Width(text.VisibleControls(c.items[i].Label)))
 		kindW = max(kindW, len(kindNames[c.items[i].Kind]))
 	}
 	labelW = min(labelW, max(maxWidth-kindW-3, 8))
 	var rows []string
 	for n, i := range c.shown[first:last] {
 		it := c.items[i]
-		label := truncate(it.Label, labelW)
+		label := truncate(text.VisibleControls(it.Label), labelW)
 		if it.Deprecated {
 			label = styleMenuDeprecated.Render(label)
 		}

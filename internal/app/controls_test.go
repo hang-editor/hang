@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/hang-editor/hang/internal/text"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -62,4 +63,25 @@ func TestControlCharactersInNames(t *testing.T) {
 	check("file picker")
 	d.press("esc space b")
 	check("buffer picker")
+}
+
+// A preview of a file with control characters and completion labels with
+// them do not write them to the terminal.
+func TestControlCharactersInPreviewsAndMenus(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "x\n", "evil.txt": "clear \x1b[2J here\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 120, 20)
+	d.press("space f " + keysOfText("evil"))
+	d.until("the preview", func() bool { return strings.Contains(frame(m), "clear ␛[2J here") })
+	if strings.Contains(m.View().Content, "\x1b[2J") {
+		t.Error("the preview writes the escape")
+	}
+	if got := truncate(text.VisibleControls("a\x1b]0;T\x07b"), 20); strings.ContainsAny(got, "\x1b\x07") {
+		t.Errorf("completion label %q", got)
+	}
 }

@@ -210,7 +210,7 @@ func (m *Model) renderPreview(p *preview, width, height int) string {
 	out = append(out, styleGutter.Render(title))
 	switch {
 	case p.note != "":
-		out = append(out, styleGutter.Render(p.note))
+		out = append(out, styleGutter.Render(text.VisibleControls(p.note)))
 	case p.lines != nil:
 		for i, l := range p.lines {
 			if i == rows {
@@ -218,7 +218,7 @@ func (m *Model) renderPreview(p *preview, width, height int) string {
 				out = out[:rows+1]
 				break
 			}
-			l = cutWidth(l, inner)
+			l = cutWidth(text.VisibleControls(l), inner)
 			if p.diff {
 				switch {
 				case strings.HasPrefix(l, "+"):
@@ -277,7 +277,7 @@ func (m *Model) previewLine(p *preview, l, width int) string {
 		if i < len(p.hl) && p.hl[i].From <= pos {
 			class = p.hl[i].Class
 		}
-		s := string(r)
+		s := text.VisibleControls(string(r))
 		if r == '\t' {
 			s = strings.Repeat(" ", 4-w%4)
 		}
