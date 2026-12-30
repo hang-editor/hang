@@ -14,13 +14,21 @@ func TestPickerPreview(t *testing.T) {
 		long.WriteString(strings.Repeat("x", i%7))
 		long.WriteString("\n")
 	}
-	dir := writeFiles(t, map[string]string{
+	// A folder name long enough that the explorer's title, the folder's
+	// path, is cut on any system, whatever its temporary folder.
+	files := map[string]string{
 		"a.txt":          "alpha one\nalpha two\n",
 		"sub/b.txt":      "beta\n",
 		"sub/inner/c.go": "package c\n",
 		"bin.dat":        "ab\x00cd",
 		"long.txt":       long.String(),
-	})
+	}
+	const deep = "a-folder-with-a-name-long-enough-to-be-cut"
+	nested := map[string]string{}
+	for name, text := range files {
+		nested[deep+"/"+name] = text
+	}
+	dir := filepath.Join(writeFiles(t, nested), deep)
 	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
 	if err != nil {
 		t.Fatal(err)
@@ -36,7 +44,7 @@ func TestPickerPreview(t *testing.T) {
 		t.Helper()
 		m.picker.SetQuery(q)
 	}
-	if f := frame(m); strings.Contains(f, "/T") && !strings.Contains(f, "…") {
+	if f := frame(m); !strings.Contains(f, "…") {
 		t.Errorf("the long title is not cut:\n%s", f)
 	}
 	sel("sub/")
