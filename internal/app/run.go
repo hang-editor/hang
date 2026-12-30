@@ -91,6 +91,9 @@ func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 		cmd.Env = append(os.Environ(), env...)
 	}
 	newProcessGroup(cmd)
+	// A process that left the group and keeps the output open must not
+	// keep the job running once the command itself has ended.
+	cmd.WaitDelay = 2 * time.Second
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
 	in, err := cmd.StdinPipe()
