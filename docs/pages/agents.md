@@ -68,7 +68,9 @@ after `›`, and `enter` sends it. The reply streams in, with the agent's
 thoughts after `∴`, its plan, and its tool calls, each on a line that
 follows it: `⚙` while it runs, with what it does as soon as the agent
 says (the command it runs, the file it reads) and, after two seconds,
-for how long, then `✓` or `✗` when it ends. One prompt runs at a time: one given while the
+for how long, then `✓` or `✗` when it ends. A command that ended keeps
+how long it took and shows the last line of its output below, such as
+the summary of a test run. One prompt runs at a time: one given while the
 agent works goes when it is done. `:agent-cancel` stops the prompt, and
 `:agent-stop` stops the agent, keeping the pane.
 

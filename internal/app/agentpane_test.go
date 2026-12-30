@@ -387,3 +387,24 @@ func TestAgentModes(t *testing.T) {
 	d.press(": " + keysOfText("agent switch plan") + " enter")
 	d.until("the change", func() bool { return strings.Count(pane(), "\nMode: Plan\n") == 2 && !m.agent.working })
 }
+
+func TestAgentCommandEnd(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.Config()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	d.press(": " + keysOfText("agent test") + " enter")
+	d.until("the end", func() bool { return m.agent != nil && strings.Contains(pane(), "tested") && !m.agent.working })
+	// The command's line, then the last line of its output.
+	if !strings.Contains(pane(), "✓ go test ./...\n  FAIL    pkg/b    0.2s\n") || strings.Contains(pane(), "⚙") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+}
+
+func TestLastOutputLine(t *testing.T) {
+	for in, want := range map[string]string{"": "", "a\nb\n\n": "b", "x\n\tindented  \n": "indented", strings.Repeat("é", 300): strings.Repeat("é", 200) + "…"} {
+		if got := lastOutputLine(in); got != want {
+			t.Errorf("lastOutputLine(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

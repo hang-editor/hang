@@ -446,7 +446,18 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 			if e.Status == "failed" {
 				mark = "✗"
 			}
-			m.agentToolLine(st, e.ID, mark+" "+e.Title)
+			line := mark + " " + e.Title
+			// A command says how long it took and how it ended: the last
+			// line of its output, as a test run's summary.
+			if e.Kind == "execute" {
+				if took := time.Since(st.started[e.ID]); took >= agentShowTimeAfter {
+					line += fmt.Sprintf(" (%ds)", int(took.Seconds()))
+				}
+				if last := lastOutputLine(e.Output); last != "" {
+					line += "\n  " + last
+				}
+			}
+			m.agentToolLine(st, e.ID, line)
 			// Agents mostly change files themselves: the buffers catch
 			// up now rather than at the next look at the disk.
 			if e.Kind != "read" && e.Kind != "search" && e.Kind != "think" && e.Kind != "fetch" {
@@ -1100,4 +1111,14 @@ func (m *Model) agentModeSetMsg(msg agentModeSet) {
 	modes, _ := st.sess.Modes()
 	m.agentAppend(st, "\nMode: "+modeName(modes, msg.id)+"\n", "")
 	m.message = st.sess.Agent + " is in the mode " + modeName(modes, msg.id) + " now"
+}
+
+// lastOutputLine is the last line of s with text, cut to 200 characters.
+func lastOutputLine(s string) string {
+	lines := strings.Split(strings.TrimRight(s, " \t\r\n"), "\n")
+	last := strings.TrimSpace(strings.ReplaceAll(lines[len(lines)-1], "\t", "    "))
+	if r := []rune(last); len(r) > 200 {
+		last = string(r[:200]) + "…"
+	}
+	return last
 }

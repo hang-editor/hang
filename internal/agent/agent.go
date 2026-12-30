@@ -106,6 +106,32 @@ type ToolCall struct {
 	ID, Title, Kind, Status string
 	// Paths are the files it works on, when the agent says.
 	Paths []string
+	// Output is what it gave, such as a command's output, when the
+	// agent says: its raw output, else the text of its content.
+	Output string
+}
+
+// output is a tool call's output: its raw output when that is text,
+// else the text of its content without code fences.
+func output(raw json.RawMessage, content []acp.ToolCallContent) string {
+	var s string
+	if len(raw) > 0 && json.Unmarshal(raw, &s) == nil && s != "" {
+		return s
+	}
+	var texts []string
+	for _, tc := range content {
+		if tc.Content != nil && tc.Content.Content.Text != nil {
+			t := tc.Content.Content.Text.Text
+			if strings.HasPrefix(t, "```") {
+				lines := strings.Split(strings.TrimSpace(t), "\n")
+				if len(lines) >= 2 && strings.HasPrefix(lines[len(lines)-1], "```") {
+					t = strings.Join(lines[1:len(lines)-1], "\n")
+				}
+			}
+			texts = append(texts, t)
+		}
+	}
+	return strings.Join(texts, "\n")
 }
 
 // Plan is the agent's plan, replacing the last one.
@@ -530,7 +556,7 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 	case u.ToolCall != nil:
 		t := u.ToolCall
 		c.learn(t.ToolCallId, t.Title, string(t.Kind), t.Content, t.RawInput)
-		c.s.events <- ToolCall{ID: string(t.ToolCallId), Title: t.Title, Kind: string(t.Kind), Status: string(t.Status), Paths: paths(t.Locations)}
+		c.s.events <- ToolCall{ID: string(t.ToolCallId), Title: t.Title, Kind: string(t.Kind), Status: string(t.Status), Paths: paths(t.Locations), Output: output(t.RawOutput, nil)}
 	case u.ToolCallUpdate != nil:
 		t := u.ToolCallUpdate
 		title, _ := t.Title.Value()
@@ -550,6 +576,14 @@ func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) e
 		}
 		if v, ok := t.Locations.Value(); ok {
 			e.Paths = paths(v)
+		}
+		// Content before the end describes the call; at the end, it is
+		// its output.
+		rawOut, _ := t.RawOutput.Value()
+		if e.Status == "completed" || e.Status == "failed" {
+			e.Output = output(rawOut, content)
+		} else {
+			e.Output = output(rawOut, nil)
 		}
 		c.s.events <- e
 	case u.Plan != nil:

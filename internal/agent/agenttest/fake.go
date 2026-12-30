@@ -104,6 +104,13 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 	f.n++
 	tool := acp.ToolCallId(fmt.Sprintf("t%d", f.n))
 	switch {
+	case len(fields) == 1 && fields[0] == "test":
+		// A command that ends with output, as a test run.
+		say(acp.StartToolCall(tool, "Terminal", acp.WithStartKind(acp.ToolKindExecute), acp.WithStartStatus(acp.ToolCallStatusPending)))
+		say(acp.UpdateToolCall(tool, acp.WithUpdateTitle("go test ./..."), acp.WithUpdateStatus(acp.ToolCallStatusInProgress)))
+		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted),
+			acp.WithUpdateContent([]acp.ToolCallContent{acp.ToolContent(acp.TextBlock("```console\nok  \tpkg/a\t0.1s\nFAIL\tpkg/b\t0.2s\n```"))})))
+		say(acp.UpdateAgentMessageText("tested"))
 	case len(fields) == 1 && fields[0] == "mode?":
 		say(acp.UpdateAgentMessageText("mode: " + f.mode))
 	case len(fields) == 2 && fields[0] == "switch":
