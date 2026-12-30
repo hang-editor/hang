@@ -57,3 +57,40 @@ func TestSessionRestore(t *testing.T) {
 		t.Errorf("%d buffers after restoring again", len(m.bufs))
 	}
 }
+
+func TestSessionRestoresWindows(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n", "b.txt": "two\n"})
+	t.Chdir(dir)
+	state := t.TempDir()
+	m, err := Open([]string{"a.txt", "b.txt"}, Options{StateDir: state})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 20)
+	cmdline(m, "vsplit")      // a.txt | a.txt, the right one focused
+	cmdline(m, "buffer-next") // right: b.txt
+	cmdline(m, "hsplit")      // right: b.txt over b.txt, the lower focused
+	m.Close()
+
+	m, err = Open(nil, Options{StateDir: state, Restore: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 80, 20)
+	var shown []string
+	for _, w := range m.windows() {
+		shown = append(shown, filepath.Base(w.b.path))
+	}
+	if strings.Join(shown, " ") != "a.txt b.txt b.txt" {
+		t.Errorf("windows show %v", shown)
+	}
+	if !m.root.vertical || len(m.root.children) != 2 || m.root.children[1].vertical || len(m.root.children[1].children) != 2 {
+		t.Errorf("layout lost its shape")
+	}
+	if ws := m.windows(); m.win != ws[2] {
+		t.Errorf("focus not on the lower right window")
+	}
+	if len(m.bufs) != 2 {
+		t.Errorf("%d buffers, want 2 (the scratch buffer dropped)", len(m.bufs))
+	}
+}

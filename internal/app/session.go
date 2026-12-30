@@ -18,6 +18,66 @@ type session struct {
 	Files   []string  `json:"files"`
 	Current int       `json:"current"`
 	Used    time.Time `json:"used"`
+	// Layout is the windows, Focus the focused one's place among them,
+	// top left to bottom right.
+	Layout *layoutNode `json:"layout,omitempty"`
+	Focus  int         `json:"focus,omitempty"`
+}
+
+// layoutNode is a part of the layout in a session: a window on a file of
+// the session, by its index, or splits.
+type layoutNode struct {
+	File     int          `json:"file"`
+	Vertical bool         `json:"vertical,omitempty"`
+	Size     int          `json:"size,omitempty"`
+	Children []layoutNode `json:"children,omitempty"`
+}
+
+// saveLayout describes n for a session whose files are index; a window on
+// a buffer without a file shows the session's current file.
+func saveLayout(n *node, index map[*buffer]int, current int) layoutNode {
+	if n.win != nil {
+		f, ok := index[n.win.b]
+		if !ok {
+			f = current
+		}
+		return layoutNode{File: f, Size: n.size}
+	}
+	out := layoutNode{Vertical: n.vertical, Size: n.size}
+	for _, c := range n.children {
+		out.Children = append(out.Children, saveLayout(c, index, current))
+	}
+	return out
+}
+
+// restoreLayout builds the session's windows on its files, opened in bufs
+// (nil for a file that is gone, whose windows show fallback instead), and
+// focuses the one focused then.
+func (m *Model) restoreLayout(s session, fallback *buffer) {
+	old := m.win.b
+	var build func(l layoutNode, parent *node) *node
+	build = func(l layoutNode, parent *node) *node {
+		n := &node{parent: parent, size: l.Size, vertical: l.Vertical}
+		if len(l.Children) == 0 {
+			b := fallback
+			if l.File >= 0 && l.File < len(s.Files) {
+				if ob := m.bufferOf(s.Files[l.File]); ob != nil {
+					b = ob
+				}
+			}
+			n.win = m.newWindow(b)
+			return n
+		}
+		for _, c := range l.Children {
+			n.children = append(n.children, build(c, n))
+		}
+		return n
+	}
+	m.root = build(*s.Layout, nil)
+	ws := m.windows()
+	m.layout()
+	m.focus(ws[min(max(s.Focus, 0), len(ws)-1)])
+	m.dropScratch(old)
 }
 
 // sessionsFile is where sessions are kept, "" without a state folder.
@@ -49,6 +109,7 @@ func (m *Model) saveSession() error {
 		return err
 	}
 	var s session
+	index := map[*buffer]int{}
 	for _, b := range m.bufs {
 		if b.path == "" || b.term != nil || b.run != "" || b.title != "" {
 			continue
@@ -60,12 +121,20 @@ func (m *Model) saveSession() error {
 		if b == m.b {
 			s.Current = len(s.Files)
 		}
+		index[b] = len(s.Files)
 		s.Files = append(s.Files, abs)
 	}
 	if len(s.Files) == 0 {
 		return nil
 	}
 	s.Used = time.Now()
+	layout := saveLayout(m.root, index, s.Current)
+	s.Layout = &layout
+	for i, w := range m.windows() {
+		if w == m.win {
+			s.Focus = i
+		}
+	}
 	all := loadSessions(path)
 	all[wd] = s
 	if len(all) > maxSessions {
@@ -124,23 +193,10 @@ func (m *Model) restoreSession() error {
 	if shown == nil {
 		return fmt.Errorf("the files of the session saved for %s are gone", wd)
 	}
-	m.show(shown)
-	// An empty scratch buffer hang started with makes way, unless a
-	// window still shows it.
-	for i, b := range m.bufs {
-		if b.path != "" || b.term != nil || b.run != "" || b.title != "" || b.ed.Text().Len() > 0 || b == shown {
-			continue
-		}
-		shownSomewhere := false
-		for _, w := range m.windows() {
-			shownSomewhere = shownSomewhere || w.b == b
-		}
-		if !shownSomewhere {
-			m.dropRecovery(b)
-			m.detach(b)
-			m.bufs = append(m.bufs[:i:i], m.bufs[i+1:]...)
-		}
-		break
+	if s.Layout != nil {
+		m.restoreLayout(s, shown)
+		return nil
 	}
+	m.show(shown) // which drops the empty scratch buffer hang started with
 	return nil
 }

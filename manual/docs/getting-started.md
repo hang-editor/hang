@@ -73,4 +73,4 @@ hang also remembers where the cursor was in each file, for the last
 file again puts the cursor back there. When hang quits, it notes the
 files open in the working directory (in `sessions.json`, beside it);
 `hang --restore`, or `:session-restore` while working, opens them again,
-each where it was, showing the one you were in.
+each where it was, in the windows and splits you had.
