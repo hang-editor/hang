@@ -1,0 +1,108 @@
+package dap_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"code.knabel.dev/zirric-lang/hang/internal/dap"
+	"code.knabel.dev/zirric-lang/hang/internal/dap/daptest"
+)
+
+func TestMain(m *testing.M) {
+	daptest.Main()
+	os.Exit(m.Run())
+}
+
+// next waits for the next event with that name, skipping others.
+func next(t *testing.T, c *dap.Client, name string) dap.Event {
+	t.Helper()
+	timeout := time.After(5 * time.Second)
+	for {
+		select {
+		case e, ok := <-c.Events():
+			if !ok {
+				t.Fatalf("the adapter exited before %s", name)
+			}
+			if e.Name == name {
+				return e
+			}
+		case <-timeout:
+			t.Fatalf("no %s event", name)
+		}
+	}
+}
+
+func TestSession(t *testing.T) {
+	program := filepath.Join(t.TempDir(), "prog.txt")
+	if err := os.WriteFile(program, []byte("a\nb\nc\nd\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	c, err := dap.Start(daptest.Config())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.Initialize(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !c.Capabilities.SupportsConfigurationDoneRequest {
+		t.Error("capabilities not kept")
+	}
+	next(t, c, "initialized")
+	if err := c.Launch(ctx, map[string]any{"program": program}); err != nil {
+		t.Fatal(err)
+	}
+	bps, err := c.SetBreakpoints(ctx, program, []dap.SourceBreakpoint{{Line: 3}})
+	if err != nil || len(bps) != 1 || !bps[0].Verified || bps[0].Line != 3 {
+		t.Fatalf("breakpoints %v, %v", bps, err)
+	}
+	if err := c.ConfigurationDone(ctx); err != nil {
+		t.Fatal(err)
+	}
+	next(t, c, "stopped")
+	frames, err := c.StackTrace(ctx, 1)
+	if err != nil || len(frames) != 1 || frames[0].Line != 3 || frames[0].Source.Path != program {
+		t.Fatalf("frames %v, %v", frames, err)
+	}
+	scopes, err := c.Scopes(ctx, frames[0].ID)
+	if err != nil || len(scopes) != 1 {
+		t.Fatalf("scopes %v, %v", scopes, err)
+	}
+	vars, err := c.Variables(ctx, scopes[0].VariablesReference)
+	if err != nil || len(vars) != 1 || vars[0].Value != "3" {
+		t.Fatalf("variables %v, %v", vars, err)
+	}
+	if err := c.Next(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	next(t, c, "stopped")
+	if frames, _ := c.StackTrace(ctx, 1); len(frames) != 1 || frames[0].Line != 4 {
+		t.Errorf("after next: %v", frames)
+	}
+	if got, err := c.Evaluate(ctx, "x+1", 1); err != nil || got != "evaluated x+1" {
+		t.Errorf("evaluate %q, %v", got, err)
+	}
+	if err := c.Request(ctx, "nonsense", nil, nil); err == nil {
+		t.Error("a failed request is no error")
+	}
+	if err := c.Continue(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	next(t, c, "terminated")
+	if err := c.Disconnect(ctx); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-c.Done():
+	case <-time.After(5 * time.Second):
+		t.Fatal("the adapter did not exit after disconnect")
+	}
+	if err := c.Next(ctx, 1); err == nil {
+		t.Error("a request to an exited adapter is no error")
+	}
+}

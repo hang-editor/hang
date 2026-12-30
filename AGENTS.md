@@ -17,6 +17,7 @@ and deliberate difference from Helix; read the parts you touch.
 | `internal/editor` | The pure editor: text, selections, modes, keymaps, Helix's commands (`helix.go`). No I/O; effects are emitted and the app carries them out. |
 | `internal/app` | The Bubble Tea model: windows, rendering, pickers, language servers, git, `:` commands. |
 | `internal/lsp` | The language server client; `lsptest` is a fake server for tests. |
+| `internal/dap` | The debug adapter client; `daptest` is a fake adapter for tests. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
 | `zirric/` | The `hang` Zirric API package (`hang.zirr`, its version in `const version`). |
