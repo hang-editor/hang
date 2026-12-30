@@ -1,6 +1,8 @@
 package app
 
 import (
+	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/hang-editor/hang/internal/config"
 	"strings"
 	"testing"
 
@@ -65,5 +67,18 @@ func TestHealth(t *testing.T) {
 	out.Reset()
 	if err := Health(&out, opts, "env"); err == nil {
 		t.Errorf("env: only a server for every file that leaves it out, yet no error:\n%s", out.String())
+	}
+}
+
+// A config that does not load is named with its error, and that hang
+// goes on with its defaults.
+func TestHealthBrokenConfig(t *testing.T) {
+	dir := configDir(t, "fn configure(config: hang.Config) -> hang.Config { return nope }\n")
+	var out strings.Builder
+	if err := Health(&out, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}}, ""); err != nil {
+		t.Fatal(err)
+	}
+	if got := out.String(); !strings.Contains(got, "nope") || !strings.Contains(got, "hang uses its defaults until it loads") {
+		t.Errorf("health:\n%s", got)
 	}
 }

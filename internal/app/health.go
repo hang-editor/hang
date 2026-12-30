@@ -116,7 +116,7 @@ func (m *Model) healthConfig() string {
 	case m.opts.ConfigDir == "":
 		return "none"
 	case m.configErr != nil:
-		return "✗ " + m.opts.ConfigDir + ": " + oneLine(m.configErr.Error())
+		return "✗ " + m.opts.ConfigDir + ": " + oneLine(m.configErr.Error()) + " (hang uses its defaults until it loads)"
 	}
 	if _, err := os.Stat(m.opts.ConfigDir); err != nil {
 		return "none at " + m.opts.ConfigDir + " (hang config init makes one)"
