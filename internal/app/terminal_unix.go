@@ -16,11 +16,15 @@ type ptyProcess struct {
 }
 
 // startTerminal starts argv on a pseudo-terminal of t's size and connects
-// it to t's emulator.
-func startTerminal(t *terminal, argv []string, dir string) (terminalProcess, error) {
+// it to t's emulator; env is the program's whole environment, or nil for
+// hang's.
+func startTerminal(t *terminal, argv []string, dir string, env []string) (terminalProcess, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "TERM=xterm-256color", "COLORTERM=truecolor")
+	if env == nil {
+		env = os.Environ()
+	}
+	cmd.Env = append(env, "TERM=xterm-256color", "COLORTERM=truecolor")
 	f, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: uint16(t.w), Rows: uint16(t.h)})
 	if err != nil {
 		return nil, err
@@ -59,6 +63,8 @@ func startTerminal(t *terminal, argv []string, dir string) (terminalProcess, err
 	}()
 	return p, nil
 }
+
+func (p *ptyProcess) pid() int { return p.cmd.Process.Pid }
 
 func (p *ptyProcess) resize(w, h int) {
 	_ = pty.Setsize(p.pty, &pty.Winsize{Cols: uint16(w), Rows: uint16(h)})

@@ -81,6 +81,17 @@ func Main() {
 		if m.Type == "request" && !f.handle(m) {
 			os.Exit(0)
 		}
+		if m.Type == "response" && m.Command == "runInTerminal" {
+			var body struct {
+				ProcessID int `json:"processId"`
+			}
+			_ = json.Unmarshal(m.Body, &body)
+			out := fmt.Sprintf("running in a terminal as process %d\n", body.ProcessID)
+			if !m.Success {
+				out = "runInTerminal failed: " + m.Message + "\n"
+			}
+			f.event("output", dap.OutputEvent{Category: "console", Output: out})
+		}
 	}
 }
 
@@ -144,6 +155,12 @@ func (f *fake) handle(req *dap.Message) bool {
 		f.lines = strings.Count(string(data), "\n")
 		f.stopOnEntry, _ = args["stopOnEntry"].(bool)
 		f.reply(req, nil, "")
+		// "terminal": the arguments to run in the client's terminal.
+		if argv, ok := args["terminal"].([]any); ok {
+			body, _ := json.Marshal(map[string]any{"kind": "integrated", "title": "fake program", "cwd": filepath.Dir(program),
+				"args": argv, "env": map[string]any{"FAKE_DAP_VAR": "set by the adapter"}})
+			f.send(&dap.Message{Type: "request", Command: "runInTerminal", Arguments: body})
+		}
 	case "setBreakpoints":
 		var a struct {
 			Source      dap.Source             `json:"source"`

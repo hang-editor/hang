@@ -234,6 +234,13 @@ evaluates it in the frame shown and lists it with its value in a
 `[watches]` pane; `:debug-unwatch expression` stops that, and
 `:debug-unwatch` alone forgets every watch.
 
+Some debuggers run the program in a terminal of the editor, so it can
+read what you type (for debugpy, `"console": "integratedTerminal"` in
+its launch settings). hang opens such a program in a terminal split
+below, as `:terminal` does: it takes the keys, and `ctrl+\` gives them
+back. The terminal stays when the session ends, to read what the
+program printed.
+
 `:debug-exceptions` says which exceptions the program stops at, by the
 debugger's own names for them (such as `raised` and `uncaught`);
 `:debug-exceptions raised`, `all` or `none` changes that, for later

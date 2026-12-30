@@ -34,6 +34,7 @@ type terminal struct {
 
 // terminalProcess is the platform's side of a terminal.
 type terminalProcess interface {
+	pid() int
 	resize(w, h int)
 	stop()
 }
@@ -57,15 +58,38 @@ func (m *Model) openTerminal(args []string) tea.Cmd {
 		}
 		argv, command = []string{shell}, shell
 	}
-	w, h := max(m.win.w, 20), max(m.textHeight()/2, 5)
-	t := &terminal{emu: cvt.NewSafeEmulator(w, h), command: command, typing: true, w: w, h: h,
-		changed: make(chan struct{}, 1), exited: make(chan error, 1)}
-	proc, err := startTerminal(t, argv, m.opts.Root)
+	t, err := runTerminal(argv, command, m.opts.Root, nil, m.terminalSize())
 	if err != nil {
 		m.fail("terminal: " + err.Error())
 		return nil
 	}
+	return m.showTerminal(t)
+}
+
+// terminalSize is the size a new terminal starts with: the split below
+// the window shown.
+func (m *Model) terminalSize() [2]int {
+	return [2]int{max(m.win.w, 20), max(m.textHeight()/2, 5)}
+}
+
+// runTerminal starts argv in a new terminal of the size given; env nil
+// is hang's environment. It does not touch the model, so it may run on
+// any goroutine.
+func runTerminal(argv []string, command, dir string, env []string, size [2]int) (*terminal, error) {
+	w, h := size[0], size[1]
+	t := &terminal{emu: cvt.NewSafeEmulator(w, h), command: command, typing: true, w: w, h: h,
+		changed: make(chan struct{}, 1), exited: make(chan error, 1)}
+	proc, err := startTerminal(t, argv, dir, env)
+	if err != nil {
+		return nil, err
+	}
 	t.proc = proc
+	return t, nil
+}
+
+// showTerminal shows a started terminal in a split below, taking the
+// keys.
+func (m *Model) showTerminal(t *terminal) tea.Cmd {
 	b := m.addBuffer("", "")
 	b.ed.ReadOnly = true
 	b.term = t

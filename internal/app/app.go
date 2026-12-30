@@ -700,6 +700,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.debugEvent(msg)
 	case debugStopped:
 		return m.debugStopped(msg)
+	case debugTerminalStarted:
+		return m.debugTerminalShown(msg)
 	case debugWatched:
 		m.debugWatchedShown(msg)
 	case debugDone:

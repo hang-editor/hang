@@ -32,6 +32,22 @@ type Config struct {
 	// added to Command with {} replaced by a free port, and hang connects
 	// to it, as Helix's port-arg (Delve: "-l 127.0.0.1:{}").
 	PortArg string
+	// RunInTerminal, when set, runs a program the adapter asks for in a
+	// terminal (the runInTerminal reverse request) and gives its process
+	// id; without it, hang tells adapters it cannot.
+	RunInTerminal func(RunInTerminalArgs) (pid int, err error)
+}
+
+// RunInTerminalArgs is what the adapter asks to run.
+type RunInTerminalArgs struct {
+	// Kind is "integrated" or "external"; hang uses its own terminal
+	// either way.
+	Kind  string   `json:"kind,omitempty"`
+	Title string   `json:"title,omitempty"`
+	Cwd   string   `json:"cwd"`
+	Args  []string `json:"args"`
+	// Env is added to the environment; a nil value removes the variable.
+	Env map[string]*string `json:"env,omitempty"`
 }
 
 // Event is an event the adapter sent, as "stopped" or "output".
@@ -217,11 +233,36 @@ func (c *Client) read(r *bufio.Reader) {
 		case "event":
 			c.events <- Event{m.Event, m.Body}
 		case "request":
-			// Reverse requests (runInTerminal, startDebugging) are not
-			// supported yet: say so, so the adapter does not wait.
+			if m.Command == "runInTerminal" && c.cfg.RunInTerminal != nil {
+				go c.runInTerminal(m)
+				continue
+			}
+			// Other reverse requests (startDebugging) are not supported
+			// yet: say so, so the adapter does not wait.
 			c.send(&Message{Type: "response", RequestSeq: m.Seq, Command: m.Command, Success: false, Message: "hang does not support " + m.Command + " yet"})
 		}
 	}
+}
+
+// runInTerminal answers the adapter's runInTerminal request.
+func (c *Client) runInTerminal(req *Message) {
+	resp := &Message{Type: "response", RequestSeq: req.Seq, Command: req.Command}
+	var args RunInTerminalArgs
+	err := json.Unmarshal(req.Arguments, &args)
+	if err == nil && len(args.Args) == 0 {
+		err = fmt.Errorf("runInTerminal has no program to run")
+	}
+	var pid int
+	if err == nil {
+		pid, err = c.cfg.RunInTerminal(args)
+	}
+	if err != nil {
+		resp.Message = err.Error()
+	} else {
+		resp.Success = true
+		resp.Body, _ = json.Marshal(map[string]int{"processId": pid})
+	}
+	_ = c.send(resp)
 }
 
 func (c *Client) send(m *Message) error {

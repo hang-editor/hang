@@ -101,7 +101,7 @@ func (c *Client) Initialize(ctx context.Context) error {
 	return c.Request(ctx, "initialize", map[string]any{
 		"clientID": "hang", "clientName": "hang", "adapterID": c.cfg.Name,
 		"linesStartAt1": true, "columnsStartAt1": true, "pathFormat": "path",
-		"supportsRunInTerminalRequest": false,
+		"supportsRunInTerminalRequest": c.cfg.RunInTerminal != nil,
 	}, &c.Capabilities)
 }
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -79,6 +80,9 @@ type debugSession struct {
 	exceptions []string
 	// sent are the breakpoint lines the adapter has, by file.
 	sent map[string][]editor.Breakpoint
+	// terminals are programs the adapter asked to run in a terminal, to
+	// be shown.
+	terminals chan *terminal
 }
 
 type (
@@ -282,6 +286,8 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 	if d.Dir == "" {
 		d.Dir = filepath.Dir(abs) // where Delve builds, for one
 	}
+	terminals := make(chan *terminal, 4)
+	d.Config.RunInTerminal = debugTerminal(terminals, m.terminalSize())
 	bps := m.breakpointsByFile()
 	choice := m.exceptionChoice
 	m.message = "starting " + d.Name + "…"
@@ -295,7 +301,7 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 			return debugStarted{err: err}
 		}
 		starting.set(c)
-		s := &debugSession{client: c, name: d.Name, stopLine: -1, sent: map[string][]editor.Breakpoint{}}
+		s := &debugSession{client: c, name: d.Name, stopLine: -1, sent: map[string][]editor.Breakpoint{}, terminals: terminals}
 		var early []dap.Event
 		fail := func(err error) tea.Msg {
 			// What the adapter printed while failing says why.
@@ -313,6 +319,7 @@ func (m *Model) launchDebug(d Debugger, abs string) tea.Cmd {
 				}
 			}
 			go c.Close()
+			go stopTerminals(terminals)
 			return debugStarted{err: err, early: early}
 		}
 		if err := c.Initialize(ctx); err != nil {
@@ -396,12 +403,72 @@ func (s *startingDebug) stop() {
 	}
 }
 
-// debugListen waits for the session's next event.
+// debugListen waits for the session's next event, or a program it asks
+// to run in a terminal.
 func debugListen(s *debugSession) tea.Cmd {
 	return func() tea.Msg {
-		ev, ok := <-s.client.Events()
-		return debugEvent{s, ev, ok}
+		select {
+		case ev, ok := <-s.client.Events():
+			return debugEvent{s, ev, ok}
+		case t := <-s.terminals:
+			return debugTerminalStarted{s, t}
+		}
 	}
+}
+
+type debugTerminalStarted struct {
+	s *debugSession
+	t *terminal
+}
+
+// debugTerminal answers the adapter's runInTerminal request: it starts
+// the program in a terminal, which the session then shows.
+func debugTerminal(out chan<- *terminal, size [2]int) func(dap.RunInTerminalArgs) (int, error) {
+	return func(a dap.RunInTerminalArgs) (int, error) {
+		env := os.Environ()
+		for k, v := range a.Env {
+			env = slices.DeleteFunc(env, func(e string) bool { return strings.HasPrefix(e, k+"=") })
+			if v != nil {
+				env = append(env, k+"="+*v)
+			}
+		}
+		title := a.Title
+		if title == "" {
+			title = strings.Join(a.Args, " ")
+		}
+		t, err := runTerminal(a.Args, title, a.Cwd, env, size)
+		if err != nil {
+			return 0, err
+		}
+		select {
+		case out <- t:
+			return t.proc.pid(), nil
+		default:
+			t.stop()
+			return 0, fmt.Errorf("too many programs in terminals at once")
+		}
+	}
+}
+
+// stopTerminals stops the terminals a session started but did not show.
+func stopTerminals(ts chan *terminal) {
+	for {
+		select {
+		case t := <-ts:
+			t.stop()
+		default:
+			return
+		}
+	}
+}
+
+func (m *Model) debugTerminalShown(msg debugTerminalStarted) tea.Cmd {
+	if msg.s != m.debug {
+		msg.t.stop()
+		return nil
+	}
+	m.message = "the program runs in a terminal; ctrl+\\ gives the keys back to hang"
+	return tea.Batch(m.showTerminal(msg.t), debugListen(msg.s))
 }
 
 func (m *Model) debugStarted(msg debugStarted) tea.Cmd {
@@ -623,6 +690,7 @@ func (s *debugSession) end() {
 	defer cancel()
 	_ = s.client.Disconnect(ctx)
 	s.client.Close()
+	stopTerminals(s.terminals)
 }
 
 // closeDebug ends any debug session before hang exits, waiting for it.

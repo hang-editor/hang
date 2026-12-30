@@ -505,3 +505,30 @@ func TestBreakpointHits(t *testing.T) {
 		t.Errorf("says %q", got)
 	}
 }
+
+func TestDebugRunInTerminal(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
+	dbg := fakeDebugger()
+	dbg.Launch = map[string]any{"program": "{file}", "stopOnEntry": true,
+		"terminal": []any{"sh", "-c", `echo "in $(basename "$PWD"): $FAKE_DAP_VAR"; sleep 5`}}
+	m, err := Open([]string{filepath.Join(dir, "main.prog")}, Options{Debuggers: []Debugger{dbg}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	d := drive(t, m)
+	sized(m, 70, 14)
+	d.press("space G l")
+	d.until("the program in a terminal", func() bool { return m.b.term != nil })
+	want := "in " + filepath.Base(dir) + ": set by the adapter"
+	d.until("its output", func() bool { return strings.Contains(frame(m), want) })
+	// The adapter heard the process id.
+	d.until("the answer", func() bool {
+		return m.debug != nil && strings.Contains(m.debug.output.String(), "running in a terminal as process ")
+	})
+	// Ending the session leaves the terminal to the user; quitting stops it.
+	cmdline(m, "debug-stop")
+	if m.b.term == nil || m.b.term.done {
+		t.Error("the terminal ended with the session")
+	}
+}
