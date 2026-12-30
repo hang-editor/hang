@@ -77,8 +77,11 @@ type fake struct {
 	// showRefs is set when the client carries out
 	// rust-analyzer.showReferences: "fn x" lines get a references lens.
 	showRefs bool
-	conn     *jsonrpc2.Connection
-	docs     map[string]string
+	// debugLens is set when the client announces fake.debug: "fn x"
+	// lines get a "⚙ Debug" lens running it.
+	debugLens bool
+	conn      *jsonrpc2.Connection
+	docs      map[string]string
 	// tokenRequests counts semantic token requests.
 	tokenRequests int
 	// deltaRequests counts the delta ones; sentTokens are the last tokens
@@ -123,6 +126,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		}
 		json.Unmarshal(req.Params, &ip)
 		f.runSingle = os.Getenv("HANG_FAKE_LSP_RUNNABLES") != "" && slices.Contains(ip.Capabilities.Experimental.Commands.Commands, "rust-analyzer.runSingle")
+		f.debugLens = os.Getenv("HANG_FAKE_LSP_RUNNABLES") != "" && slices.Contains(ip.Capabilities.Experimental.Commands.Commands, "fake.debug")
 		f.showRefs = os.Getenv("HANG_FAKE_LSP_RUNNABLES") != "" && slices.Contains(ip.Capabilities.Experimental.Commands.Commands, "rust-analyzer.showReferences")
 		enc := lsp.UTF8
 		if f.utf16 {
@@ -402,6 +406,11 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 				runnable := fakeRunnable(name)
 				lenses = append(lenses, map[string]any{"range": rng, "command": map[string]any{
 					"title": "▶ Run Test", "command": "rust-analyzer.runSingle", "arguments": []any{runnable}}})
+			}
+			if name, ok := strings.CutPrefix(strings.TrimSpace(line), "fn "); ok && f.debugLens {
+				rng := lsp.Range{Start: f.position(s, off), End: f.position(s, off+len(strings.TrimRight(line, "\n")))}
+				lenses = append(lenses, map[string]any{"range": rng, "command": map[string]any{
+					"title": "⚙ Debug", "command": "fake.debug", "arguments": []any{name}}})
 			}
 			if _, ok := strings.CutPrefix(strings.TrimSpace(line), "fn "); ok && f.showRefs {
 				// rust-analyzer's references lens: the places are the

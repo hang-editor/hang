@@ -187,7 +187,10 @@ rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). hang carries
 those two out itself; `hang.DebugCommand` adds others, or replaces how
 hang carries out one of them: it names the command, the debugger, and a
 function that makes the launch arguments from the command's arguments.
-A `"cwd"` among them is also the folder the debugger runs in.
+A `"cwd"` among them is also the folder the debugger runs in. hang tells
+language servers it carries out the command, since some offer a lens
+only then; a server started before the config changed learns it when
+`:lsp-restart` starts it again.
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {

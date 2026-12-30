@@ -152,6 +152,12 @@ func (b *buffer) hasServer(name string) bool {
 
 func (m *Model) startServer(srv *server) tea.Cmd {
 	cfg, root, events := srv.cfg, srv.root, m.lspEvents
+	for name := range m.debugCommands {
+		if !slices.Contains(hlsp.ClientCommands, name) {
+			cfg.Commands = append(cfg.Commands, name)
+		}
+	}
+	slices.Sort(cfg.Commands)
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
 		defer cancel()

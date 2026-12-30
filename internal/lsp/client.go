@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -167,7 +168,7 @@ func (c *Client) initialize(ctx context.Context) error {
 			ProcessID:    int32(os.Getpid()),
 			ClientInfo:   &lsp.ClientInfo{Name: "hang"},
 			RootURI:      lsp.DocumentURI(URI(c.Root)),
-			Capabilities: capabilities(),
+			Capabilities: capabilities(c.Config.Commands),
 		},
 		WorkspaceFoldersInitializeParams: lsp.WorkspaceFoldersInitializeParams{
 			WorkspaceFolders: []lsp.WorkspaceFolder{{URI: URI(c.Root), Name: filepath.Base(c.Root)}},
@@ -192,13 +193,14 @@ func (c *Client) initialize(ctx context.Context) error {
 	return c.conn.Notify(ctx, "initialized", &lsp.InitializedParams{})
 }
 
-// capabilities are what hang advertises: only what it does.
-func capabilities() lsp.ClientCapabilities {
+// capabilities are what hang advertises: only what it does, with extra
+// commands it carries out.
+func capabilities(extra []string) lsp.ClientCapabilities {
 	return lsp.ClientCapabilities{
 		General: &lsp.GeneralClientCapabilities{PositionEncodings: []lsp.PositionEncodingKind{lsp.UTF8, lsp.UTF16}},
 		// Commands hang carries out itself when a lens or action names
 		// them (rust-analyzer shows its run lenses only to such clients).
-		Experimental: map[string]any{"commands": map[string]any{"commands": ClientCommands}},
+		Experimental: map[string]any{"commands": map[string]any{"commands": append(slices.Clone(ClientCommands), extra...)}},
 		TextDocument: lsp.TextDocumentClientCapabilities{
 			Synchronization:    &lsp.TextDocumentSyncClientCapabilities{DidSave: true, WillSave: true, WillSaveWaitUntil: true},
 			PublishDiagnostics: lsp.PublishDiagnosticsClientCapabilities{VersionSupport: true},

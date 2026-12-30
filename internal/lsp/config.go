@@ -34,6 +34,10 @@ type ServerConfig struct {
 	// workspace/configuration: a section is looked up by its dotted path,
 	// where a first part naming the server is skipped.
 	Settings map[string]any
+	// Commands are commands of lenses and code actions that hang carries
+	// out besides ClientCommands, announced with them (a config's debug
+	// commands).
+	Commands []string
 }
 
 // Section returns the settings below a dotted section name, or all of

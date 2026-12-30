@@ -19,6 +19,7 @@ import (
 	"github.com/hang-editor/hang/internal/dap/daptest"
 	"github.com/hang-editor/hang/internal/editor"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/lsp/lsptest"
 	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
@@ -1033,4 +1034,51 @@ fn configure(config: hang.Config) -> hang.Config {
 	if !m.isError || !strings.Contains(m.message, `DebugCommand "x.debug" needs a debugger's name`) {
 		t.Errorf("message %q", m.message)
 	}
+}
+
+// A config's debug command is announced to servers, which then offer its
+// lens; choosing the lens debugs as the config says.
+func TestDebugCommandLens(t *testing.T) {
+	cfg := daptest.Config()
+	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")
+	dir := configDir(t, fmt.Sprintf(`
+fn configure(config: hang.Config) -> hang.Config {
+	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
+	return hang.bindAll(config, [fake, hang.DebugCommand("fake.debug", "fake", fn(args) { ["test": args[0]] })])
+}
+`, cfg.Command[0], cfg.Command[1]))
+	files := writeFiles(t, map[string]string{"a.fake": "fn one\nx\n"})
+	m, err := Open([]string{filepath.Join(files, "a.fake")}, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second,
+		Servers: []hlsp.ServerConfig{lsptest.Config(".fake", "HANG_FAKE_LSP_RUNNABLES="+files)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 80, 20)
+	d.until("the debug lens", func() bool {
+		for _, l := range m.b.lenses.list {
+			if l.cmd.Command == "fake.debug" {
+				return true
+			}
+		}
+		return false
+	})
+	d.press("space L")
+	if m.picker == nil {
+		t.Fatalf("no lens picker: %q", m.message)
+	}
+	d.press(keysOfText("Debug") + " enter")
+	d.until("the test launched", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "testing one") {
+				return true
+			}
+		}
+		return false
+	})
 }
