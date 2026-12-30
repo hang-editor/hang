@@ -51,7 +51,7 @@ func TestAgentPane(t *testing.T) {
 	if !strings.Contains(pane(), "⚙ Read "+path) || !strings.Contains(pane(), "✓ Read "+path) {
 		t.Errorf("tool call:\n%s", pane())
 	}
-	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+	d.until("the end of the turn", func() bool { return !m.agent.working })
 
 	// In the pane, insert mode types a prompt and enter sends it.
 	for _, w := range m.windows() {
@@ -66,7 +66,7 @@ func TestAgentPane(t *testing.T) {
 	d.press("backspace backspace backspace backspace enter")
 	d.until("the typed prompt's reply", func() bool { return strings.Contains(pane(), "You said: typed") })
 	d.press("esc")
-	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+	d.until("the end of the turn", func() bool { return !m.agent.working })
 
 	// A permission request asks in a picker, previewing the change.
 	d.press(": " + keysOfText("agent write "+path+" from agent") + " enter")
@@ -90,14 +90,14 @@ func TestAgentPane(t *testing.T) {
 	if !strings.Contains(pane(), "→ Allow") {
 		t.Errorf("answer:\n%s", pane())
 	}
-	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+	d.until("the end of the turn", func() bool { return !m.agent.working })
 
 	// esc answers nothing: the agent hears no choice.
 	d.press(": " + keysOfText("agent write "+path+" again") + " enter")
 	d.until("the question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
 	d.press("esc")
 	d.until("the refusal", func() bool { return strings.Contains(pane(), "not allowed") })
-	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+	d.until("the end of the turn", func() bool { return !m.agent.working })
 	if !strings.Contains(pane(), "→ no answer") || source.ed.Text().String() != "from agent\n" {
 		t.Errorf("after esc %q:\n%s", source.ed.Text().String(), pane())
 	}
@@ -105,13 +105,23 @@ func TestAgentPane(t *testing.T) {
 	// What the agent changes itself shows when its tool call ends.
 	d.press(": " + keysOfText("agent edit "+path+" edited on disk") + " enter")
 	d.until("the reload", func() bool { return source.ed.Text().String() == "edited on disk\n" })
-	d.until("the end of the turn", func() bool { return !m.agent.sess.Working() })
+	d.until("the end of the turn", func() bool { return !m.agent.working })
 
 	// :agent-cancel stops a prompt.
 	d.press(": " + keysOfText("agent slow") + " enter")
 	d.until("work", func() bool { return strings.Contains(pane(), "working") })
+	// A prompt given meanwhile goes when the agent is done.
+	d.press(": " + keysOfText("agent afterwards") + " enter")
+	if !strings.Contains(m.message, "The prompt goes when") {
+		t.Errorf("message %q", m.message)
+	}
 	d.press(": " + keysOfText("agent-cancel") + " enter")
 	d.until("the cancel", func() bool { return strings.Contains(pane(), "(cancelled)") })
+	d.until("the waiting prompt", func() bool { return strings.Contains(pane(), "You said: afterwards") })
+	if strings.Index(pane(), "(cancelled)") > strings.Index(pane(), "› afterwards") {
+		t.Errorf("order:\n%s", pane())
+	}
+	d.until("the end of the turn", func() bool { return !m.agent.working })
 
 	// :agent-stop stops the agent; the pane stays.
 	d.press(": " + keysOfText("agent-stop") + " enter")
@@ -249,5 +259,47 @@ func TestAgentSignIn(t *testing.T) {
 	d.until("the terminal", func() bool { return m.b.term != nil })
 	if m.agent != nil || !strings.HasSuffix(m.b.term.command, " --login") {
 		t.Errorf("agent %v, terminal %q", m.agent, m.b.term.command)
+	}
+}
+
+func TestAgentSelection(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\nthree\n"})
+	path := filepath.Join(dir, "a.txt")
+	m, err := Open([]string{path}, Options{Root: dir, Agents: []agent.Config{agenttest.Config()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 100, 30)
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+	uri := "file://" + filepath.ToSlash(path)
+
+	// Nothing selected: the whole file goes.
+	d.press(": " + keysOfText("agent-selection explain") + " enter")
+	d.until("the end of the turn", func() bool {
+		return m.agent != nil && strings.Contains(pane(), "You said: explain") && !m.agent.working
+	})
+	if !strings.Contains(pane(), "with "+uri+` "one\ntwo\nthree\n"`) || !strings.Contains(pane(), "  with "+displayPath(path)+"\n") {
+		t.Errorf("whole file:\n%s", pane())
+	}
+	d.until("the end of the turn", func() bool { return !m.agent.working })
+
+	// The selected lines go, and without a prompt they wait for the next.
+	d.press("j x x")
+	d.press(": " + keysOfText("agent-selection") + " enter")
+	if !strings.Contains(m.message, "The next prompt goes with "+displayPath(path)+", lines 2 to 3") {
+		t.Errorf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("agent why") + " enter")
+	d.until("the end of the turn", func() bool { return strings.Contains(pane(), "You said: why") && !m.agent.working })
+	if !strings.Contains(pane(), "with "+uri+`#L2-3 "two\nthree\n"`) {
+		t.Errorf("selection:\n%s", pane())
+	}
+	d.until("the end of the turn", func() bool { return !m.agent.working })
+	d.press(": " + keysOfText("agent again") + " enter")
+	d.until("the reply", func() bool { return strings.Contains(pane(), "You said: again") })
+	if strings.Count(pane(), "#L2-3") != 1 {
+		t.Errorf("the selection went twice:\n%s", pane())
 	}
 }

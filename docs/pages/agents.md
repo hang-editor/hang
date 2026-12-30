@@ -65,8 +65,14 @@ in hang's working folder. `:agent fix the failing test` sends a prompt
 from anywhere; in the pane, `i` and typing writes a prompt at its end,
 after `›`, and `enter` sends it. The reply streams in, with the agent's
 thoughts after `∴`, its plan, and its tool calls: `⚙` when one starts,
-`✓` or `✗` when it ends. One prompt runs at a time; `:agent-cancel`
-stops it, and `:agent-stop` stops the agent, keeping the pane.
+`✓` or `✗` when it ends. One prompt runs at a time: one given while the
+agent works goes when it is done. `:agent-cancel` stops the prompt, and
+`:agent-stop` stops the agent, keeping the pane.
+
+`:agent-selection explain this` sends the prompt with what you
+selected, each selection with its file and lines, or with the whole
+file when nothing is selected; as you have it in hang, unsaved changes
+included. Without a prompt, the next one you give takes them along.
 
 The agent mostly works in your files itself: when one of its tool calls
 ends, hang reloads the files that changed, unless you changed them too.

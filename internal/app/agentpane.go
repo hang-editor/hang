@@ -30,7 +30,13 @@ type agentState struct {
 	starting bool
 	// queued is a prompt given while the agent starts, sent once it runs.
 	queued string
-	typed  string
+	// files are text given for the next prompt, from :agent-selection.
+	files []agent.Resource
+	// working is from a prompt sent until its Done is shown: the
+	// session's own Working ends when the agent answers, which may be
+	// before its last events are shown.
+	working bool
+	typed   string
 	// last is what the transcript ended with: "you", "agent", "thought",
 	// "tool" or "", to know when a new paragraph starts.
 	last  string
@@ -261,11 +267,21 @@ func (m *Model) agentPrompt(st *agentState, prompt string) tea.Cmd {
 		m.fail("the agent is not running; :agent starts it")
 		return nil
 	}
-	if err := st.sess.Prompt(prompt); err != nil {
+	if st.working {
+		st.queued = prompt
+		m.message = "The prompt goes when " + st.sess.Agent + " is done; :agent-cancel stops it"
+		return nil
+	}
+	files := st.files
+	if err := st.sess.Prompt(prompt, files...); err != nil {
 		m.fail(err.Error())
 		return nil
 	}
+	st.files, st.working = nil, true
 	m.agentAppend(st, "› "+prompt+"\n", "you")
+	for _, f := range files {
+		m.agentAppend(st, "  with "+resourceName(f)+"\n", "you")
+	}
 	m.message = st.sess.Agent + " is working; :agent-cancel stops it"
 	return nil
 }
@@ -439,6 +455,12 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 			end = "\n" + end
 		}
 		m.agentAppend(st, end+"\n\n", "")
+		st.working = false
+		if st.queued != "" {
+			prompt := st.queued
+			st.queued = ""
+			return m.agentPrompt(st, prompt)
+		}
 	}
 	return nil
 }
@@ -582,7 +604,7 @@ func (m *Model) agentClearTyped(st *agentState) { m.agentType(st, "") }
 
 // agentCancel is :agent-cancel: it asks the agent to stop the prompt.
 func (m *Model) agentCancel() {
-	if m.agent == nil || m.agent.sess == nil || !m.agent.sess.Working() {
+	if m.agent == nil || m.agent.sess == nil || !m.agent.working {
 		m.fail("the agent is not working on a prompt")
 		return
 	}
@@ -827,4 +849,58 @@ func (m *Model) agentSignInMsg(msg agentSignInChosen) tea.Cmd {
 	return func() tea.Msg {
 		return agentStarted{st, sess, sess.SignIn(context.Background(), method.ID)}
 	}
+}
+
+// resourceName names a file's text given with a prompt.
+func resourceName(r agent.Resource) string {
+	if r.From == 0 {
+		return displayPath(r.Path)
+	}
+	if r.From == r.To {
+		return fmt.Sprintf("%s, line %d", displayPath(r.Path), r.From)
+	}
+	return fmt.Sprintf("%s, lines %d to %d", displayPath(r.Path), r.From, r.To)
+}
+
+// agentSelection is :agent-selection [prompt]: the selections' text, or
+// the whole file when nothing is selected, goes with the prompt, or with
+// the next one typed in the agent's pane.
+func (m *Model) agentSelection(prompt string) tea.Cmd {
+	b := m.b
+	if b.path == "" || b.panel || b.term != nil {
+		m.fail("the window shown has no file to give the agent")
+		return nil
+	}
+	path, _ := filepath.Abs(b.path)
+	t := b.ed.Text()
+	var files []agent.Resource
+	for _, r := range b.ed.Selection().Ranges {
+		if r.To() <= text.NextGraphemeBoundary(t, r.From()) {
+			continue // a cursor, not a selection
+		}
+		from, to := r.LineRange(t)
+		files = append(files, agent.Resource{Path: path, Text: r.Fragment(t), From: from + 1, To: to + 1})
+	}
+	if len(files) == 0 {
+		files = []agent.Resource{{Path: path, Text: t.String()}}
+	}
+	cmd := m.agentCommand("")
+	st := m.agent
+	if st == nil {
+		return cmd // it did not start, and said why
+	}
+	st.files = append(st.files, files...)
+	if prompt == "" {
+		names := make([]string, len(st.files))
+		for i, f := range st.files {
+			names[i] = resourceName(f)
+		}
+		m.message = "The next prompt goes with " + strings.Join(names, "; ")
+		return cmd
+	}
+	if st.starting {
+		st.queued = prompt
+		return cmd
+	}
+	return tea.Batch(cmd, m.agentPrompt(st, prompt))
 }

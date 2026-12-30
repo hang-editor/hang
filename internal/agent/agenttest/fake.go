@@ -13,6 +13,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 
 	acp "github.com/coder/acp-go-sdk"
@@ -51,6 +52,7 @@ type fake struct {
 
 func (f *fake) Initialize(ctx context.Context, p acp.InitializeRequest) (acp.InitializeResponse, error) {
 	r := acp.InitializeResponse{ProtocolVersion: acp.ProtocolVersionNumber, AgentInfo: &acp.Implementation{Name: "fake-agent", Version: "1.0"}}
+	r.AgentCapabilities.PromptCapabilities.EmbeddedContext = true
 	if os.Getenv(signedOut) != "" {
 		desc := "run fake login"
 		r.AuthMethods = []acp.AuthMethod{
@@ -80,9 +82,14 @@ func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.New
 
 func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptResponse, error) {
 	var text strings.Builder
+	var resources []string
 	for _, b := range p.Prompt {
 		if b.Text != nil {
 			text.WriteString(b.Text.Text)
+		}
+		if b.Resource != nil && b.Resource.Resource.TextResourceContents != nil {
+			r := b.Resource.Resource.TextResourceContents
+			resources = append(resources, r.Uri+" "+strconv.Quote(r.Text))
 		}
 	}
 	say := func(u acp.SessionUpdate) {
@@ -146,6 +153,9 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdatePlan(acp.PlanEntry{Content: "answer", Status: acp.PlanEntryStatusInProgress, Priority: acp.PlanEntryPriorityMedium}))
 		say(acp.UpdateAgentMessageText("You said: "))
 		say(acp.UpdateAgentMessageText(text.String()))
+		for _, r := range resources {
+			say(acp.UpdateAgentMessageText("\nwith " + r))
+		}
 	}
 	return acp.PromptResponse{StopReason: acp.StopReasonEndTurn}, nil
 }

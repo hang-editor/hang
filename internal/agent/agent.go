@@ -13,8 +13,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -140,6 +142,52 @@ type Session struct {
 	cancel context.CancelFunc // the running prompt's, or nil
 
 	dir string // the session's folder, for one opened after a sign-in
+	// embedded is whether the agent takes files' text in prompts as
+	// resources; else it goes into the prompt's text.
+	embedded bool
+}
+
+// Resource is text of a file given with a prompt: all of it, or lines
+// From to To (from 1).
+type Resource struct {
+	Path     string
+	Text     string
+	From, To int
+}
+
+// uri is the resource's file URI, with its lines as a fragment.
+func (r Resource) uri() string {
+	u := (&url.URL{Scheme: "file", Path: filepath.ToSlash(r.Path)}).String()
+	if r.From > 0 {
+		u += fmt.Sprintf("#L%d-%d", r.From, r.To)
+	}
+	return u
+}
+
+// blocks are a prompt's content: its text, and the resources as embedded
+// resources or, for an agent that takes none, written after the text.
+func blocks(text string, files []Resource, embedded bool) []acp.ContentBlock {
+	if embedded {
+		out := []acp.ContentBlock{acp.TextBlock(text)}
+		for _, r := range files {
+			out = append(out, acp.ResourceBlock(acp.EmbeddedResourceResource{TextResourceContents: &acp.TextResourceContents{Uri: r.uri(), Text: r.Text}}))
+		}
+		return out
+	}
+	var sb strings.Builder
+	sb.WriteString(text)
+	for _, r := range files {
+		where := r.Path
+		if r.From > 0 {
+			where = fmt.Sprintf("%s, lines %d to %d", r.Path, r.From, r.To)
+		}
+		fence := "```"
+		for strings.Contains(r.Text, fence) {
+			fence += "`"
+		}
+		fmt.Fprintf(&sb, "\n\n%s:\n%s\n%s\n%s", where, fence, strings.TrimSuffix(r.Text, "\n"), fence)
+	}
+	return []acp.ContentBlock{acp.TextBlock(sb.String())}
 }
 
 // Start runs the agent in dir, initializes it and opens a session there.
@@ -178,6 +226,7 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 		s.Close()
 		return nil, s.failed("starting", err)
 	}
+	s.embedded = init.AgentCapabilities.PromptCapabilities.EmbeddedContext
 	if i := init.AgentInfo; i != nil && i.Name != "" {
 		s.Agent = strings.TrimSpace(i.Name + " " + i.Version)
 	}
@@ -273,9 +322,9 @@ func (s *Session) failed(doing string, err error) error {
 // Events are the events of the session's prompts.
 func (s *Session) Events() <-chan Event { return s.events }
 
-// Prompt sends text to the agent. Its events, ending with Done, arrive on
-// Events; one prompt runs at a time.
-func (s *Session) Prompt(text string) error {
+// Prompt sends text to the agent, with the text of files as context. Its
+// events, ending with Done, arrive on Events; one prompt runs at a time.
+func (s *Session) Prompt(text string, files ...Resource) error {
 	s.mu.Lock()
 	if s.cancel != nil {
 		s.mu.Unlock()
@@ -285,7 +334,7 @@ func (s *Session) Prompt(text string) error {
 	s.cancel = cancel
 	s.mu.Unlock()
 	go func() {
-		resp, err := s.conn.Prompt(ctx, acp.PromptRequest{SessionId: s.id, Prompt: []acp.ContentBlock{acp.TextBlock(text)}})
+		resp, err := s.conn.Prompt(ctx, acp.PromptRequest{SessionId: s.id, Prompt: blocks(text, files, s.embedded)})
 		s.mu.Lock()
 		s.cancel = nil
 		s.mu.Unlock()
