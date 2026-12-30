@@ -56,7 +56,7 @@ Agent support (section 10), DAP debugging (a first part is built: `internal/dap`
 TODO:
 
 - License hang under MPL-2.0 (the user's choice, for later): a LICENSE file with its text, and the README and manual saying so.
-- Publishing at https://code.knabel.dev/zirric-lang/hang.git (`origin`; push only when the user says to): tag the API's versions (`v0.18.0`, …) so configs' `@cave.Version` finds them, and make `go install` work outside a checkout next to Zirric's, which `go.mod`'s `replace ../zirric` prevents.
+- Publishing at https://github.com/hang-editor/hang.git (`origin`; push only when the user says to): tag the API's versions (`v0.18.0`, …) so configs' `@cave.Version` finds them; decide whether the Go module path follows the repository (`github.com/hang-editor/hang`, for `go install github.com/hang-editor/hang/cmd/hang`; it is still `code.knabel.dev/zirric-lang/hang`); and make `go install` work outside a checkout next to Zirric's, which `go.mod`'s `replace ../zirric` prevents.
 - Workflow automation (the user's idea, for later): build checks run on every push and pull request at code.knabel.dev (Forgejo Actions, `.forgejo/workflows/`): `go build`, `go vet`, the whole race suite, `zirric test`, docgen being current and the manual validating. hang builds against the Zirric sources next to it (`replace ../zirric`), so a run checks out both.
 - Releases with GoReleaser (the user's idea, for later): a `.goreleaser.yaml` building hang for macOS, Linux and Windows (pure Go, no cgo, so cross-compiling needs nothing else), archives and checksums, run on a version tag; the tags are also the API's versions (above).
 - Terminals on Windows: built on ConPTY (`terminal_windows.go`: `CreatePseudoConsole`, the program started with `CreateProcess` and the console in its attribute list, closed after the program exits so its last output arrives first), with `cmd /C` as the shell for commands, as Helix uses there, and `%ComSpec%` for `:terminal`. It builds and vets for Windows, but has not run on Windows yet: check it there (and run the test suite, whose shell-using tests assume `sh`).
@@ -197,7 +197,7 @@ import cave
 
 @cave.Package()
 data Config {
-	@cave.Git("https://code.knabel.dev/zirric-lang/hang")
+	@cave.Git("https://github.com/hang-editor/hang")
 	@cave.Version("v1.0.0")
 	hang
 }

@@ -47,7 +47,7 @@ sources it compiles your config with:
 
 ```bash
 git clone https://code.knabel.dev/zirric-lang/zirric
-git clone https://code.knabel.dev/zirric-lang/hang
+git clone https://github.com/hang-editor/hang
 cd hang
 go build -o ~/.local/bin/hang ./cmd/hang
 ```

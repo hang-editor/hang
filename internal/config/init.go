@@ -34,7 +34,7 @@ func Init(dir string) error {
 
 // APIURL is the repository Zirric's tools fetch the hang API from:
 // hang's own, whose root is the API package.
-const APIURL = "https://code.knabel.dev/zirric-lang/hang"
+const APIURL = "https://github.com/hang-editor/hang"
 
 const cavefileTemplate = `// The hang config. hang compiles it with its own copy of the hang API;
 // the dependency below is for zirric test, zirric fmt and the language server.

@@ -22,7 +22,7 @@ This writes two files and refuses to overwrite an existing config.
   `zirric test`, `zirric fmt` and the Zirric language server understand
   your config. hang itself compiles the config with its own copy of the
   API. Those tools fetch the API from hang's repository,
-  `@cave.Git("https://code.knabel.dev/zirric-lang/hang")`.
+  `@cave.Git("https://github.com/hang-editor/hang")`.
 - `config.zirr` is the config.
 
 ## Edit it

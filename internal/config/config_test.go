@@ -214,7 +214,7 @@ func TestLoadErrors(t *testing.T) {
 		{"option list mixed", withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.set(config, \"rulers\", [80, \"120\"]) }\n"), "mixes"},
 		{"unknown import", withConfig("import nothing.here\n\nfn configure(config: hang.Config) -> hang.Config { return config }\n"), "nothing.here"},
 		{"major version", map[string]string{
-			"Cavefile":    "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {\n\t@cave.Git(\"https://code.knabel.dev/zirric-lang/hang\")\n\t@cave.Version(\"v9.0.0\")\n\thang\n}\n",
+			"Cavefile":    "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {\n\t@cave.Git(\"https://github.com/hang-editor/hang\")\n\t@cave.Version(\"v9.0.0\")\n\thang\n}\n",
 			"config.zirr": "mod user.config\n\nimport hang\n\nfn configure(config: hang.Config) -> hang.Config { return config }\n",
 		}, "use @cave.Version(\"v0."},
 	} {
