@@ -17,7 +17,7 @@ func TestReloadStopsSpawnedPrograms(t *testing.T) {
 	pidFile := filepath.Join(t.TempDir(), "pid")
 	m := withPlugins(t, configDir(t, fmt.Sprintf(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space l", "Long", fn(ctx) {
 			[hang.Spawn(["sh", "-c", "sleep 30 & echo $! > %s; wait"], "", fn(later, out) { [hang.Notify("ended")] })]
 		}),

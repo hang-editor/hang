@@ -21,7 +21,7 @@ func TestRequest(t *testing.T) {
 	closed.Close() // nothing listens there now
 	m := withPlugins(t, configDir(t, fmt.Sprintf(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space r", "Post", fn(ctx) {
 			[hang.Request("POST", %q, ["X-Token": "secret"], "hello", fn(later, res) {
 				if res.status == 201 { [hang.Notify(res.body + " / " + res.headers["x-seen"])] } else { [hang.Notify("status")] }

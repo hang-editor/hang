@@ -135,7 +135,7 @@ func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
 		t.Errorf("the default keys still work, selection %+v", r)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "config.zirr"), []byte("mod user.config\n\nimport hang\n\n"+
-		"fn configure(config: hang.Config) -> hang.Config {\n\treturn hang.bind(config, hang.Command(\"nope\", \"x\", \"what\"))\n}\n"), 0o644); err != nil {
+		"fn configure(config: hang.Config) -> hang.Config {\n\treturn hang.apply(config, [hang.Command(\"nope\", \"x\", \"what\")])\n}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	press(m, ": c o n f i g - r e l o a d enter")
@@ -147,7 +147,7 @@ func TestBrokenConfigFallsBackToDefaults(t *testing.T) {
 func TestConfigTheme(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.color(hang.theme(config, "ansi"), "blue", "#123456")
+	return hang.apply(config, [hang.Theme("ansi", ["blue": "#123456"])])
 }
 `), "x")
 	if m.isError {
@@ -158,7 +158,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	m = withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.color(config, "nonsense", "1")
+	return hang.apply(config, [hang.Theme("", ["nonsense": "1"])])
 }
 `), "x")
 	if !m.isError || !strings.Contains(m.message, "nonsense") {
@@ -174,7 +174,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestConfigOptions(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.set(hang.set(config, "soft-wrap.enable", true), "scrolloff", 5)
+	return hang.apply(config, [hang.Options(["soft-wrap.enable": true, "scrolloff": 5])])
 }
 `), "x")
 	if m.isError {
@@ -185,7 +185,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	m = withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.set(hang.set(config, "scrolloff", "many"), "nope", 1)
+	return hang.apply(config, [hang.Options(["scrolloff": "many"]), hang.Options(["nope": 1])])
 }
 `), "x")
 	if !m.isError || !strings.Contains(m.message, "and 1 more") {
@@ -222,7 +222,7 @@ func TestOptionCommands(t *testing.T) {
 func TestExecuteBinding(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.execute(hang.normal, "space G", "set scrolloff 7"),
 		hang.execute(hang.normal, "space B", ":no-such-command"),
 	])
@@ -249,7 +249,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestPluginPicks(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space o", "Outline", fn(ctx) {
 			[hang.Pick("Outline", [
 				hang.Choice("Fruits", 0, fn(c) { [hang.Notify("fruits")] }),
@@ -286,7 +286,7 @@ func TestHooks(t *testing.T) {
 	cfg := configDir(t, `
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.On(hang.opened, fn(ctx) { [hang.Notify("opened " + ctx.path)] }),
 		// A save hook that edits and writes again: the write must not
 		// set off the hook once more.
@@ -334,7 +334,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestUnknownHookEvent(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [hang.On("closed", fn(ctx) { [] })])
+	return hang.apply(config, [hang.On("closed", fn(ctx) { [] })])
 }
 `), "x")
 	if !m.isError || !strings.Contains(m.message, `there is no event "closed" (open, save)`) {
@@ -345,7 +345,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestSpawn(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space o", "Sort", fn(ctx) {
 			const sel = ctx.selections()[0]
 			return [hang.Spawn(["sort"], ctx.text(sel), fn(later, out) { hang.replaceEach(later, fn(s) { out.stdout }) })]
@@ -379,8 +379,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestInsertSequenceTimeout(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	const bound = hang.bindAll(config, [hang.Command(hang.insert, "j k", "normal_mode")])
-	return hang.set(bound, "key-timeout", 50)
+	return hang.apply(config, [hang.Command(hang.insert, "j k", "normal_mode"), hang.Options(["key-timeout": 50])])
 }
 `), "")
 	if m.isError {
@@ -405,7 +404,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestPluginModes(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space m", "Words mode", fn(ctx) { [hang.Enter("words")] }),
 		hang.Command("words", "n", "move_next_word_start"),
 		hang.Binding("words", "i", "Insert", fn(ctx) { [hang.Enter(hang.insert)] }),
@@ -446,7 +445,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestPanels(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space o", "Outline", fn(ctx) { [hang.Panel("outline", "first\nsecond")] }),
 		hang.Binding(hang.normal, "space O", "Outline again", fn(ctx) { [hang.Panel("outline", "third")] }),
 	])
@@ -482,7 +481,7 @@ func TestStyledPanels(t *testing.T) {
 fn configure(config: hang.Config) -> hang.Config {
 	const found = hang.Line([hang.Piece("main.go", "string"), hang.Piece(":3", "")], fn(ctx) { [hang.Edit([hang.Change(0, 0, "chosen ")])] })
 	const done = hang.Line([hang.Piece("done", "comment")], hang.nothing)
-	return hang.bindAll(config, [
+	return hang.apply(config, [
 		hang.Binding(hang.normal, "space o", "Results", fn(ctx) { [hang.StyledPanel("results", [found, done])] }),
 		hang.Binding(hang.normal, "space O", "Bad", fn(ctx) { [hang.StyledPanel("bad", [hang.Line([hang.Piece("x", "red")], hang.nothing)])] }),
 	])
@@ -524,7 +523,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestConfigTypoSuggestion(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.color(hang.set(config, "scrolof", 5), "selction", "#ff0000")
+	return hang.apply(config, [hang.Options(["scrolof": 5]), hang.Theme("", ["selction": "#ff0000"])])
 }
 `), "x")
 	if m.configErr == nil || !strings.Contains(m.configErr.Error(), "unknown option scrolof (did you mean scrolloff?)") ||
@@ -555,7 +554,7 @@ func TestDidYouMean(t *testing.T) {
 func TestConfigTypoCommandAndServer(t *testing.T) {
 	m := withPlugins(t, configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Command("normal", "Z", "move_next_word_strat"))
+	return hang.apply(config, [hang.Command("normal", "Z", "move_next_word_strat")])
 }
 `), "x")
 	if m.configErr == nil || !strings.Contains(m.configErr.Error(), `there is no command "move_next_word_strat" (did you mean move_next_word_start?)`) {
@@ -563,7 +562,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	m = New("test.txt", "x", Options{ConfigDir: configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.settings(config, "gopl", ["staticcheck": true])
+	return hang.apply(config, [hang.Settings("gopl", ["staticcheck": true])])
 }
 `), Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second,
 		Servers: []hlsp.ServerConfig{{Name: "gopls", Command: []string{"hang-test-no-such-server"}, Files: map[string]string{".go": "go"}}}})
@@ -596,9 +595,9 @@ fn numbers(prefix: String, depth: Int) -> [hang.AnyChoice] {
 }
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Binding(hang.normal, "space o", "Numbers", fn(ctx) {
+	return hang.apply(config, [hang.Binding(hang.normal, "space o", "Numbers", fn(ctx) {
 		[hang.Pick("Numbers", [hang.Branch("n", 0, fn(c) { [hang.Notify("n")] }, fn(c) { numbers("n", 1) })])]
-	}))
+	})])
 }
 `), "x")
 	if m.isError {

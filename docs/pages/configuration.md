@@ -103,22 +103,6 @@ same keys, server or option. A change is one of these:
 | `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)`, `hang.DebugCommand(…)` | add a debugger, change how one runs tests, or debug with a lens command |
 | `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |
 
-A config is a value of `hang.Config`, and each change has a helper that
-returns a changed copy, for configs that compute their way there:
-
-| Helper | What it does |
-|---|---|
-| `hang.theme(config, name)` | start from a built-in theme |
-| `hang.color(config, role, color)` | change one color of the theme |
-| `hang.set(config, name, value)` | set an option |
-| `hang.setAll(config, [name: value, …])` | set several options |
-| `hang.bind(config, binding)` | add a key binding |
-| `hang.bindAll(config, [binding, …])` | add several, in order |
-| `hang.serve(config, server)` | add a language server, or replace one of the same name |
-| `hang.unserve(config, name)` | remove a language server; a name hang does not know is an error |
-| `hang.bind(config, hang.debugger(…))` | add a debugger, or replace one of the same name |
-| `hang.agent(config, agent)` | add a coding agent, or replace one of the same name |
-
 See [Options and themes](/options-and-themes),
 [Key bindings](/bindings) and [Plugins](/plugins).
 
@@ -172,14 +156,16 @@ settings. For other root markers, build the whole server:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.serve(config, hang.LanguageServer(
-		"lua-language-server",      // name
-		["lua-language-server"],    // command
-		[".lua": "lua"],            // files and their language ids
-		[".luarc.json", ".git"],    // root markers
-		true,                       // format before writing
-		["Lua.hint.enable": true],  // settings
-	))
+	return hang.apply(config, [
+		hang.LanguageServer(
+			"lua-language-server",      // name
+			["lua-language-server"],    // command
+			[".lua": "lua"],            // files and their language ids
+			[".luarc.json", ".git"],    // root markers
+			true,                       // format before writing
+			["Lua.hint.enable": true],  // settings
+		),
+	])
 }
 ```
 

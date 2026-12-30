@@ -326,7 +326,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
 	// Replaces the built-in one of its name.
 	const dlv = hang.Debugger("dlv", ["dlv-that-is-not-there"], [".go"], [:], "-l 127.0.0.1:{}", false)
-	return hang.bindAll(config, [fake, dlv])
+	return hang.apply(config, [fake, dlv])
 }
 `, cfg.Command[0], cfg.Command[1]))
 	files := writeFiles(t, map[string]string{"main.prog": "a\nb\nc\n", "main.go": "package main\n"})
@@ -355,7 +355,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestBrokenDebuggerInTheConfig(t *testing.T) {
 	dir := configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Debugger("tcp", ["x"], [".x"], [:], "--port", false))
+	return hang.apply(config, [hang.Debugger("tcp", ["x"], [".x"], [:], "--port", false)])
 }
 `)
 	m := withPlugins(t, dir, "")
@@ -649,7 +649,7 @@ func TestDebugTestsFromTheConfig(t *testing.T) {
 	dir := configDir(t, fmt.Sprintf(`
 fn configure(config: hang.Config) -> hang.Config {
 	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
-	return hang.bindAll(config, [fake, hang.DebugTests("fake", ["program": "{file}", "test": "{test}"])])
+	return hang.apply(config, [fake, hang.DebugTests("fake", ["program": "{file}", "test": "{test}"])])
 }
 `, cfg.Command[0], cfg.Command[1]))
 	files := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
@@ -677,7 +677,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestBrokenDebugTestsInTheConfig(t *testing.T) {
 	dir := configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.DebugTests("", [:]))
+	return hang.apply(config, [hang.DebugTests("", [:])])
 }
 `)
 	m := withPlugins(t, dir, "")
@@ -995,7 +995,7 @@ func TestDebugCommandFromTheConfig(t *testing.T) {
 fn configure(config: hang.Config) -> hang.Config {
 	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
 	const debugTest = hang.DebugCommand("zirric.debugTest", "fake", fn(args) { ["test": "my." + args[0], "cwd": args[1]] })
-	return hang.bindAll(config, [fake, debugTest])
+	return hang.apply(config, [fake, debugTest])
 }
 `, cfg.Command[0], cfg.Command[1]))
 	files := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
@@ -1027,7 +1027,7 @@ fn configure(config: hang.Config) -> hang.Config {
 func TestBrokenDebugCommandInTheConfig(t *testing.T) {
 	dir := configDir(t, `
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.DebugCommand("x.debug", "", fn(args) { [:] }))
+	return hang.apply(config, [hang.DebugCommand("x.debug", "", fn(args) { [:] })])
 }
 `)
 	m := withPlugins(t, dir, "")
@@ -1044,7 +1044,7 @@ func TestDebugCommandLens(t *testing.T) {
 	dir := configDir(t, fmt.Sprintf(`
 fn configure(config: hang.Config) -> hang.Config {
 	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
-	return hang.bindAll(config, [fake, hang.DebugCommand("fake.debug", "fake", fn(args) { ["test": args[0]] })])
+	return hang.apply(config, [fake, hang.DebugCommand("fake.debug", "fake", fn(args) { ["test": args[0]] })])
 }
 `, cfg.Command[0], cfg.Command[1]))
 	files := writeFiles(t, map[string]string{"a.fake": "fn one\nx\n"})

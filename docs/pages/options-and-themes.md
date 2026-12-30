@@ -13,7 +13,7 @@ the same names:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.setAll(config, ["scrolloff": 5, "mouse": false])
+	return hang.apply(config, [hang.Options(["scrolloff": 5, "mouse": false])])
 }
 ```
 
@@ -71,9 +71,11 @@ Each window's status line is made of elements, listed in the
 import hang
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.setAll(config, [
-		"statusline.left": ["mode", "file-base-name", "file-modification-indicator"],
-		"statusline.right": ["diagnostics", "file-type", "position"],
+	return hang.apply(config, [
+		hang.Options([
+			"statusline.left": ["mode", "file-base-name", "file-modification-indicator"],
+			"statusline.right": ["diagnostics", "file-type", "position"],
+		]),
 	])
 }
 ```

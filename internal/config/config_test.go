@@ -211,7 +211,7 @@ func TestLoadErrors(t *testing.T) {
 		// Without type hints, only the conversion at run time catches it.
 		{"wrong result", withConfig("fn configure(config) { return 1 }\n"), "not a hang.Config"},
 		{"configure panics", withConfig("fn configure(config) { panic(\"nope\") }\n"), "nope"},
-		{"option list mixed", withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.set(config, \"rulers\", [80, \"120\"]) }\n"), "mixes"},
+		{"option list mixed", withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.apply(config, [hang.Options([\"rulers\": [80, \"120\"]])]) }\n"), "mixes"},
 		{"unknown import", withConfig("import nothing.here\n\nfn configure(config: hang.Config) -> hang.Config { return config }\n"), "nothing.here"},
 		{"major version", map[string]string{
 			"Cavefile":    "mod user.config\n\nimport cave\n\n@cave.Package()\ndata Config {\n\t@cave.Git(\"https://github.com/hang-editor/hang\")\n\t@cave.Version(\"v9.0.0\")\n\thang\n}\n",
@@ -231,7 +231,7 @@ func TestPluginsAsSubfolder(t *testing.T) {
 	files := withConfig(`import surround
 
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Binding("normal", "S", "Surround", surround.parens))
+	return hang.apply(config, [hang.Binding("normal", "S", "Surround", surround.parens)])
 }
 `)
 	files["surround/surround.zirr"] = `mod user.config.surround
@@ -270,7 +270,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		}
 	}
 	const zls = hang.LanguageServer("zls", ["zls", "--stdio"], [".zig": "zig"], ["build.zig"], true, [:])
-	return hang.unserve(hang.serve(config, zls), "clangd")
+	return hang.apply(config, [zls, hang.Unserve("clangd")])
 }
 `))
 	h, cfg, err := Load(dir, Options{RegistryFS: memfs.New(), Servers: defaults})
@@ -299,7 +299,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Mistakes name the server.
 	_, _, err = Load(write(t, withConfig(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.serve(config, hang.LanguageServer("bad", [], [:], [], false, [:]))
+	return hang.apply(config, [hang.LanguageServer("bad", [], [:], [], false, [:])])
 }
 `)), Options{RegistryFS: memfs.New(), Servers: defaults})
 	if err == nil || !strings.Contains(err.Error(), "servers[2] (bad): command") {
@@ -314,8 +314,11 @@ func TestServerHelpers(t *testing.T) {
 	}
 	h, cfg, err := Load(write(t, withConfig(`
 fn configure(config: hang.Config) -> hang.Config {
-	const tuned = hang.autoFormat(hang.settings(config, "gopls", ["staticcheck": true]), "gopls", false)
-	return hang.serve(tuned, hang.server("lua", ["lua-language-server"], [".lua": "lua"]))
+	return hang.apply(config, [
+		hang.Settings("gopls", ["staticcheck": true]),
+		hang.AutoFormat("gopls", false),
+		hang.server("lua", ["lua-language-server"], [".lua": "lua"]),
+	])
 }
 `)), Options{RegistryFS: memfs.New(), Servers: defaults})
 	if err != nil {
@@ -333,7 +336,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	// Naming no server is a config error that says which.
 	_, _, err = Load(write(t, withConfig(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.settings(config, "gpls", ["staticcheck": true])
+	return hang.apply(config, [hang.Settings("gpls", ["staticcheck": true])])
 }
 `)), Options{RegistryFS: memfs.New(), Servers: defaults})
 	if err == nil || !strings.Contains(err.Error(), "no language server is named gpls") {
@@ -342,7 +345,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	// So is removing none, which would leave the server running.
 	_, _, err = Load(write(t, withConfig(`
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.unserve(config, "gpls")
+	return hang.apply(config, [hang.Unserve("gpls")])
 }
 `)), Options{RegistryFS: memfs.New(), Servers: defaults})
 	if err == nil || !strings.Contains(err.Error(), "no language server is named gpls") {
@@ -351,14 +354,14 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 
 func TestOptionLists(t *testing.T) {
-	_, cfg, err := load(t, write(t, withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.set(config, \"rulers\", [80, 120]) }\n")))
+	_, cfg, err := load(t, write(t, withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.apply(config, [hang.Options([\"rulers\": [80, 120]])]) }\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := cfg.Options["rulers"]; got != "80,120" {
 		t.Errorf("rulers %q", got)
 	}
-	_, cfg, err = load(t, write(t, withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.set(config, \"statusline.right\", [\"diagnostics\", \"position\"]) }\n")))
+	_, cfg, err = load(t, write(t, withConfig("fn configure(config: hang.Config) -> hang.Config { return hang.apply(config, [hang.Options([\"statusline.right\": [\"diagnostics\", \"position\"]])]) }\n")))
 	if err != nil {
 		t.Fatal(err)
 	}

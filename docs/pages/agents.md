@@ -183,6 +183,6 @@ To keep agents out, turn the `mcp` option off, for one hang with
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.set(config, "mcp", false)
+	return hang.apply(config, [hang.Options(["mcp": false])])
 }
 ```
