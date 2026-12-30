@@ -44,6 +44,10 @@ type Shared struct {
 	Complete func(label, input string) (start int, items []string)
 	// AutoPairs makes typing an opener type its closer (autopairs.go).
 	AutoPairs bool
+	// ReplayKey handles a key of a macro being replayed, so the program
+	// carries out each key's effects before the next key; nil hands the
+	// keys to the replaying editor.
+	ReplayKey func(key string)
 	// history is what each prompt submitted, by label, oldest first.
 	history map[string][]string
 }
@@ -155,7 +159,11 @@ var (
 		defer delete(e.shared.replaying, reg)
 		for i := 0; i < c.Count; i++ {
 			for _, k := range ks {
-				e.HandleKey(k)
+				if f := e.shared.ReplayKey; f != nil {
+					f(k)
+				} else {
+					e.HandleKey(k)
+				}
 			}
 		}
 	}}

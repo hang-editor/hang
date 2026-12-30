@@ -262,6 +262,9 @@ func (m *Model) callHost(name string, c editor.Ctx, answer any, filled map[int]s
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
 	ch := call(snap)
+	if m.replaying > 0 { // the macro's next key needs the result
+		return m.applyPlugin(<-ch)
+	}
 	select {
 	case r := <-ch:
 		return m.applyPlugin(r)

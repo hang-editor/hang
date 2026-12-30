@@ -31,6 +31,10 @@ import (
 
 // Model is the whole program state. Only Update changes it.
 type Model struct {
+	// replaying counts the macro keys being replayed (replayKey), and
+	// replayed holds their commands until the key that replays is done.
+	replaying int
+	replayed  []tea.Cmd
 	hierarchyState
 	job *runJob // the shell command :run started last
 	// agent is the coding agent :agent started, if it runs; agentName
@@ -493,6 +497,7 @@ func newModel(opts Options) *Model {
 		scrolloff: 3, textWidth: editor.DefaultTextWidth, keyTimeout: 1000, mouseOn: true, mcpOn: true, softWrap: true, inlineValues: true,
 		servers: map[string]*server{}, lspEvents: make(chan any, 1024)}
 	shared.Complete = m.completeCommandLine
+	shared.ReplayKey = m.replayKey
 	m.setTheme(DefaultTheme)
 	m.loadConfig()
 	return m
@@ -848,6 +853,23 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 
 // key handles one key press, written as hang writes keys.
 func (m *Model) key(k string) tea.Cmd {
+	cmd := m.handleKey(k)
+	if m.replaying == 0 && len(m.replayed) > 0 {
+		cmd = tea.Batch(append(m.replayed, cmd)...)
+		m.replayed = nil
+	}
+	return cmd
+}
+
+// replayKey handles a key of a macro as if pressed, with its effects,
+// so the next key of the macro sees them.
+func (m *Model) replayKey(k string) {
+	m.replaying++
+	defer func() { m.replaying-- }()
+	m.replayed = append(m.replayed, m.handleKey(k))
+}
+
+func (m *Model) handleKey(k string) tea.Cmd {
 	m.message, m.isError = "", false
 	m.hover = ""
 	if m.picker != nil {

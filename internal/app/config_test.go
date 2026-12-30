@@ -969,3 +969,28 @@ func TestBuiltinCommandsInZirric(t *testing.T) {
 		})
 	}
 }
+
+// A macro's keys are carried out one after another, effects included:
+// a command written in Zirric, pressed or typed after :, changes the
+// text before the macro's next key moves on.
+func TestMacroReplaysEffectsInOrder(t *testing.T) {
+	files := writeFiles(t, map[string]string{"a.txt": "ab\ncd\nef\ngh\n"})
+	m, err := Open([]string{filepath.Join(files, "a.txt")}, Options{ConfigDir: t.TempDir(), Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.press("Q x ~ j g h Q")
+	d.press("q")
+	if got := m.b.ed.Text().String(); got != "AB\nCD\nef\ngh\n" {
+		t.Errorf("replaying x ~ j g h: %q", got)
+	}
+	d.press(`" a Q x`)
+	d.press(": ")
+	d.press(keysOfText("switch-case"))
+	d.press("enter j g h Q")
+	d.press(`" a q`)
+	if got := m.b.ed.Text().String(); got != "AB\nCD\nEF\nGH\n" {
+		t.Errorf("replaying x :switch-case j g h: %q, %q", got, m.message)
+	}
+}
