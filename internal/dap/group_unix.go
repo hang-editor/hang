@@ -11,7 +11,10 @@ import (
 
 // ownGroup runs cmd in a process group of its own.
 func ownGroup(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// A session of its own, which is a group of its own without hang's
+	// terminal: in a background group of that terminal, the kernel stops
+	// a program that touches it (SIGTTOU, SIGTTIN), and it waits forever.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 }
 
 // killGroup kills cmd and every program it started, those that left its
