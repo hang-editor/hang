@@ -614,3 +614,46 @@ func TestDebugTest(t *testing.T) {
 		t.Errorf("without TestLaunch: %q", m.message)
 	}
 }
+
+func TestDebugTestsFromTheConfig(t *testing.T) {
+	cfg := daptest.Config()
+	t.Setenv(strings.SplitN(cfg.Env[0], "=", 2)[0], "1")
+	dir := configDir(t, fmt.Sprintf(`
+fn configure(config: hang.Config) -> hang.Config {
+	const fake = hang.debugger("fake", [%q, %q], [".prog"], ["program": "{file}"])
+	return hang.bindAll(config, [fake, hang.DebugTests("fake", ["program": "{file}", "test": "{test}"])])
+}
+`, cfg.Command[0], cfg.Command[1]))
+	files := writeFiles(t, map[string]string{"main.prog": "a\nb\n"})
+	m, err := Open([]string{filepath.Join(files, "main.prog")}, Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press(": " + keysOfText("debug-test TestThree") + " enter")
+	d.until("the test launched", func() bool {
+		for _, b := range m.bufs {
+			if b.title == "[debug]" && strings.Contains(b.ed.Text().String(), "testing TestThree") {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+func TestBrokenDebugTestsInTheConfig(t *testing.T) {
+	dir := configDir(t, `
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.bind(config, hang.DebugTests("", [:]))
+}
+`)
+	m := withPlugins(t, dir, "")
+	if !m.isError || !strings.Contains(m.message, "DebugTests needs a debugger's name") {
+		t.Errorf("message %q", m.message)
+	}
+}

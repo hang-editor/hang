@@ -192,6 +192,20 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 ```
 
+`:debug-test` (`space G T`) debugs one test with the launch arguments
+`hang.DebugTests` gives a debugger, `{test}` being the test's name. The
+built-in Delve has them; for others, add them:
+
+```zirric
+fn configure(config: hang.Config) -> hang.Config {
+	const pytest = ["module": "pytest", "args": ["{file}", "-k", "{test}"]]
+	return hang.bindAll(config, [
+		hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"]),
+		hang.DebugTests("debugpy", pytest),
+	])
+}
+```
+
 ## When the config is wrong
 
 hang still starts, with its defaults, and says what went wrong in the

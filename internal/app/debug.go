@@ -121,6 +121,9 @@ func (m *Model) debuggers() []Debugger {
 	var out []Debugger
 	for _, d := range append(slices.Clone(m.opts.Debuggers), m.configDebuggers...) {
 		out = slices.DeleteFunc(out, func(o Debugger) bool { return o.Name == d.Name })
+		if t, ok := m.debugTests[d.Name]; ok {
+			d.TestLaunch = t
+		}
 		out = append(out, d)
 	}
 	return out

@@ -36,7 +36,7 @@ func (m *Model) loadConfig() {
 	}()
 
 	m.host.Close()
-	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers = nil, "", nil, nil, nil
+	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers, m.debugTests = nil, "", nil, nil, nil, nil
 	m.stopPluginWork()
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	if m.opts.ConfigDir == "" {
@@ -75,6 +75,13 @@ func (m *Model) loadConfig() {
 				m.hooks = map[string][]*config.Plugin{}
 			}
 			m.hooks[b.Event] = append(m.hooks[b.Event], b.Plugin)
+			continue
+		}
+		if t := b.DebugTests; t != nil {
+			if m.debugTests == nil {
+				m.debugTests = map[string]map[string]any{}
+			}
+			m.debugTests[t.Debugger] = t.Launch
 			continue
 		}
 		if d := b.Debugger; d != nil {

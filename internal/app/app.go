@@ -113,6 +113,8 @@ type Model struct {
 	lastDebug *lastDebug
 	// configDebuggers are the debuggers the config adds.
 	configDebuggers []Debugger
+	// debugTests are the config's test launch arguments, by debugger.
+	debugTests map[string]map[string]any
 	// exceptionChoice are the exception filters :debug-exceptions chose,
 	// nil for the debugger\'s defaults.
 	exceptionChoice *[]string

@@ -50,6 +50,17 @@ fn testDebugger() -> Result {
 }
 
 @tests.Test()
+fn testDebugTests() -> Result {
+	const config = hang.bind(hang.Config([], [], noTheme(), [:]), hang.DebugTests("dlv", ["mode": "test"]))
+	return switch config.bindings[0] {
+	case is hang.DebugTests:
+		assert.equal("dlv", config.bindings[0].debugger)
+	case _:
+		assert.fail("not DebugTests")
+	}
+}
+
+@tests.Test()
 fn testExecute() -> Result {
 	const binding = hang.execute(hang.normal, "space v", "terminal lazygit")
 	switch binding {

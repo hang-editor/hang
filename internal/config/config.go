@@ -60,6 +60,15 @@ type Bind struct {
 	Event string
 	// Debugger is set for hang.Debugger, which adds a debugger.
 	Debugger *Debugger
+	// DebugTests is set for hang.DebugTests, how a debugger runs one test.
+	DebugTests *DebugTests
+}
+
+// DebugTests are the launch arguments the debugger of that name gets to
+// run one test.
+type DebugTests struct {
+	Debugger string
+	Launch   map[string]any
 }
 
 // Debugger is a debug adapter the config adds.
@@ -269,6 +278,21 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 				return nil, fmt.Errorf("bindings[%d]: debugger %q: %w", i, str(b.Lookup("name")), err)
 			}
 			cfg.Bindings = append(cfg.Bindings, Bind{Debugger: d})
+			continue
+		}
+		if rt.TypeName(b) == "DebugTests" {
+			name := str(b.Lookup("debugger"))
+			launch, err := fromZirric(b.Lookup("launch"))
+			m, _ := launch.(map[string]any)
+			switch {
+			case name == "":
+				return nil, fmt.Errorf("bindings[%d]: DebugTests needs a debugger's name", i)
+			case err != nil:
+				return nil, fmt.Errorf("bindings[%d]: DebugTests %q: launch: %w", i, name, err)
+			case m == nil:
+				return nil, fmt.Errorf("bindings[%d]: DebugTests %q: launch must be a dict", i, name)
+			}
+			cfg.Bindings = append(cfg.Bindings, Bind{DebugTests: &DebugTests{name, m}})
 			continue
 		}
 		bind := Bind{Mode: str(b.Lookup("mode")), Keys: str(b.Lookup("keys"))}
