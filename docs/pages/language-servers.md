@@ -113,7 +113,7 @@ where `:run` alone runs it again and `:run-stop` stops it. Lenses such
 as rust-analyzer's "3 references" or "2 implementations" list those
 places in a picker. Its "Debug" lenses build the test or program with
 cargo, without running it, and debug what was built with lldb-dap (see
-[Debugging](/editing#debugging)), its arguments, folder and environment those
+[Debugging](/debugging)), its arguments, folder and environment those
 rust-analyzer gives. `zirric lsp`'s "⚙ Debug test" and "⚙ Debug tests"
 lenses debug one test or a whole test module with `zirric dap`.
 

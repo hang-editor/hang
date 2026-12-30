@@ -230,73 +230,9 @@ the new ones; other changes apply to servers started afterwards
 
 ## Debuggers
 
-hang has Delve (`dlv`), debugpy, `zirric dap`, `lldb-dap` and js-debug built in (see
-[Debugging](/editing#debugging)). A debugger is a program speaking the
-Debug Adapter Protocol; add one with `hang.debugger`, bound like a key:
-
-```zirric
-fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.debugger(
-		"debugpy",                                // name
-		["python3", "-m", "debugpy.adapter"],     // command
-		[".py"],                                  // the files it debugs
-		["program": "{file}", "console": "internalConsole"], // launch arguments
-	))
-}
-```
-
-The launch arguments are the debugger's own: its documentation lists
-them. In strings, `{file}` is the program's path, the file shown unless
-`:debug-start` names another, and `{dir}` its folder.
-
-`hang.debugger` makes a debugger that speaks on its standard input and
-output and debugs the file shown. For one that listens on a port, or
-one that needs a built program, build the whole `hang.Debugger`:
-
-```zirric
-fn configure(config: hang.Config) -> hang.Config {
-	return hang.bind(config, hang.Debugger(
-		"dlv",                            // replaces the built-in one
-		["dlv", "dap", "--log"],          // command
-		[".go"],                          // the files it debugs
-		["mode": "debug", "program": "{dir}"], // launch arguments
-		"-l 127.0.0.1:{}",                // listen on a port: {} is a free one
-		false,                            // true: :debug-start names a built program
-	))
-}
-```
-
-`:debug-test` (`space G T`) debugs one test with the launch arguments
-`hang.DebugTests` gives a debugger, `{test}` being the test's name. The
-built-in Delve has them; for others, add them:
-
-```zirric
-fn configure(config: hang.Config) -> hang.Config {
-	const pytest = ["module": "pytest", "args": ["{file}", "-k", "{test}"]]
-	return hang.bindAll(config, [
-		hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"]),
-		hang.DebugTests("debugpy", pytest),
-	])
-}
-```
-
-Language servers offer lenses and code actions whose command debugs,
-such as `zirric lsp`'s "⚙ Debug tests" (`zirric.debugTest`) or
-rust-analyzer's "Debug" (`rust-analyzer.debugSingle`). hang carries
-those two out itself; `hang.DebugCommand` adds others, or replaces how
-hang carries out one of them: it names the command, the debugger, and a
-function that makes the launch arguments from the command's arguments.
-A `"cwd"` among them is also the folder the debugger runs in.
-
-```zirric
-fn configure(config: hang.Config) -> hang.Config {
-	// zirric.debugTest's argument is ["test": name, "cwd": folder].
-	return hang.bind(config, hang.DebugCommand("zirric.debugTest", "zirric", fn(args) {
-		const arg = args[0]
-		return ["test": arg["test"], "cwd": arg["cwd"], "stopOnEntry": true]
-	}))
-}
-```
+`hang.debugger`, `hang.Debugger`, `hang.DebugTests` and
+`hang.DebugCommand` add debuggers and say how they run tests and debug
+lenses: see [Adding debuggers](/debugging#adding-debuggers).
 
 ## When the config is wrong
 
