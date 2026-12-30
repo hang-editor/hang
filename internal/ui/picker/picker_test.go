@@ -226,3 +226,23 @@ func TestFreeTextAndUnchecked(t *testing.T) {
 		t.Errorf("checked %v", got)
 	}
 }
+
+// A query with accents finds names with them, written composed (é) or
+// decomposed (e and a combining accent, as macOS may write file names).
+func TestAccentedQuery(t *testing.T) {
+	for _, item := range []string{"e\u0301te\u0301.txt", "\u00e9t\u00e9.txt", "\u00c9T\u00c9.txt"} {
+		for _, q := range []string{"\u00e9t\u00e9", "e\u0301te\u0301", "ete"} {
+			p := New("files")
+			p.SetItems([]Item{{Label: item}, {Label: "other.txt"}})
+			for _, r := range q {
+				p.Key(string(r))
+			}
+			if p.Len() != 1 {
+				t.Errorf("%q on %q: %d matches", q, item, p.Len())
+			}
+		}
+	}
+	if _, ok := Score("\u00e9t\u00e9", "notes/\u00e9t\u00e9.md"); !ok {
+		t.Error("Score does not match an accented query")
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"unicode"
 
 	"charm.land/lipgloss/v2"
 	"github.com/junegunn/fzf/src/algo"
@@ -350,16 +351,29 @@ func (p *Picker) Reveal(i int) {
 	}
 }
 
+// pattern is what a query matches with: case-insensitive unless it has
+// an upper-case letter, and without accents, as the matcher takes them
+// off the items: "été" finds été.txt, written with é or with e and a
+// combining accent.
+func pattern(query string) (caseSensitive bool, pat []rune) {
+	caseSensitive = strings.ToLower(query) != query
+	if !caseSensitive {
+		query = strings.ToLower(query)
+	}
+	for _, r := range algo.NormalizeRunes([]rune(query)) {
+		if !unicode.Is(unicode.Mn, r) {
+			pat = append(pat, r)
+		}
+	}
+	return caseSensitive, pat
+}
+
 // matchItem matches every space-separated term of the query, in any order.
 // Terms are case-insensitive unless they have an upper-case letter.
 func (p *Picker) matchItem(i int, terms []string) (match, bool) {
 	m := match{item: i}
 	for _, term := range terms {
-		caseSensitive := strings.ToLower(term) != term
-		pat := []rune(term)
-		if !caseSensitive {
-			pat = []rune(strings.ToLower(term))
-		}
+		caseSensitive, pat := pattern(term)
 		res, pos := algo.FuzzyMatchV2(caseSensitive, true, true, &p.chars[i], pat, true, nil)
 		if res.Start < 0 {
 			return m, false
@@ -598,11 +612,7 @@ func Score(query, s string) (int, bool) {
 	if query == "" {
 		return 0, true
 	}
-	caseSensitive := strings.ToLower(query) != query
-	pat := []rune(query)
-	if !caseSensitive {
-		pat = []rune(strings.ToLower(query))
-	}
+	caseSensitive, pat := pattern(query)
 	chars := util.ToChars([]byte(s))
 	res, _ := algo.FuzzyMatchV2(caseSensitive, true, true, &chars, pat, false, nil)
 	return res.Score, res.Start >= 0
