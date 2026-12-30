@@ -120,9 +120,11 @@ func Categorize(c rune) CharCategory {
 	return Unknown
 }
 
-// IsWordChar reports whether c belongs to a word: letters, digits and '_'.
+// IsWordChar reports whether c belongs to a word: letters, the marks
+// that combine with them (as the accent of a decomposed é), digits and
+// '_'.
 func IsWordChar(c rune) bool {
-	return c == '_' || unicode.In(c, unicode.L, unicode.Nd, unicode.Nl, unicode.No, unicode.Other_Alphabetic)
+	return c == '_' || unicode.In(c, unicode.L, unicode.M, unicode.Nd, unicode.Nl, unicode.No, unicode.Other_Alphabetic)
 }
 
 // IsWhitespace reports whether c is whitespace, line breaks included.

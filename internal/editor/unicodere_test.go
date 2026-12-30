@@ -62,3 +62,15 @@ func TestSearchSelectionAccentedWord(t *testing.T) {
 		t.Errorf("* n: %v, register %q, %q", got, e.Register(SearchRegister), e.Message)
 	}
 }
+
+// A decomposed é (e and a combining accent) is one word with its
+// neighbours.
+func TestDecomposedWord(t *testing.T) {
+	e := NewHelix("x e\u0301te\u0301 y\n")
+	for _, k := range []string{"w", "w"} {
+		e.HandleKey(k)
+	}
+	if got := e.Selection().Fragments(e.Text()); len(got) != 1 || got[0] != "e\u0301te\u0301 " {
+		t.Errorf("w w: %q", got)
+	}
+}
