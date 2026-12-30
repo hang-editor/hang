@@ -10,9 +10,6 @@ on:
 permissions:
   contents: write
 
-env:
-  GOPRIVATE: code.knabel.dev/zirric-lang
-
 jobs:
   release:
     runs-on: ubuntu-latest

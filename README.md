@@ -52,12 +52,11 @@ Download hang for macOS, Linux, Windows or FreeBSD from the
 on your `PATH`. Or build it with Go 1.26 or newer:
 
 ```bash
-GOPRIVATE=code.knabel.dev/zirric-lang go install github.com/hang-editor/hang/cmd/hang@latest
+go install github.com/hang-editor/hang/cmd/hang@latest
 ```
 
-`GOPRIVATE` lets Go fetch Zirric, which hang compiles your config with,
-straight from its host, since Google's module proxy cannot. From a
-checkout, `go build -o ~/.local/bin/hang ./cmd/hang` does the same.
+From a checkout, `go build -o ~/.local/bin/hang ./cmd/hang` does the
+same.
 `hang --version` says which version you have.
 
 Then `hang .` opens the file picker on a folder, and `hang config edit`

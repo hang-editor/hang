@@ -34,11 +34,8 @@ and deliberate difference from Helix; read the parts you touch.
 ## Build and check
 
 hang depends on a released Zirric (`code.knabel.dev/zirric-lang/zirric` in
-`go.mod`). Google's module proxy and checksum database cannot fetch it
-(the host refuses them), so Go falls back to fetching it directly and
-`go.sum` holds its hashes. Bumping it needs
-`GOPRIVATE=code.knabel.dev/zirric-lang go get code.knabel.dev/zirric-lang/zirric@vX.Y.Z`;
-to try unreleased Zirric changes, add `replace … => ../zirric` locally
+`go.mod`); bump it with
+`go get code.knabel.dev/zirric-lang/zirric@vX.Y.Z`. To try unreleased Zirric changes, add `replace … => ../zirric` locally
 and don't commit it.
 
 ```bash

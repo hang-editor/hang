@@ -12,9 +12,6 @@ permissions:
   contents: read
 
 env:
-  # Google's module proxy cannot fetch Zirric from code.knabel.dev, so Go
-  # fetches it directly; go.sum holds its hashes.
-  GOPRIVATE: code.knabel.dev/zirric-lang
   ZIRRIC_VERSION: v0.2.0
 
 jobs:
