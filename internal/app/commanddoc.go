@@ -113,6 +113,7 @@ var commandDocs = []commandGroup{
 	{"Language servers", []commandDoc{
 		{[]string{"format", "fmt"}, "", "Format the buffer with its language server."},
 		{[]string{"lsp-info"}, "", "Show the buffer's servers and what they can do."},
+		{[]string{"log-open"}, "", "Show the status line's messages so far, errors marked, in a read-only buffer."},
 		{[]string{"lsp-log"}, "", "Show what the buffer's servers logged, and their errors, in a read-only buffer."},
 		{[]string{"lsp-workspace-command"}, "[name [arguments]]", "Pick a command the buffer's servers offer for the whole workspace, or run one by name, with JSON arguments (%{buffer_uri} is the file's URI)."},
 		{[]string{"lsp-restart"}, "", "Restart the buffer's servers."},

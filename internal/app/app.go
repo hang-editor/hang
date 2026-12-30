@@ -102,6 +102,10 @@ type Model struct {
 	hooks  map[string][]*config.Plugin
 	events []hookEvent
 	inHook bool
+	// messages are the status line's messages so far, for :log-open;
+	// logged is the last one recorded, so a message stays one entry.
+	messages []string
+	logged   string
 	// keyTimeout is how many milliseconds insert mode waits for the
 	// rest of a sequence of typed keys (the key-timeout option); keySeq
 	// counts keys, so a wait knows whether one came.
@@ -457,6 +461,7 @@ func (m *Model) Init() tea.Cmd {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	cmd := m.update(msg)
 	cmd = tea.Batch(cmd, m.commitWritten(), m.syncHooks())
+	m.logMessage()
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()

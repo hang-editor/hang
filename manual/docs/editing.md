@@ -17,7 +17,9 @@ act on every selection at once.
 | insert | `i` `a` `I` `A` `o` `O` `c` | type text |
 | select | `v` | movements extend the selections |
 
-The status line shows the mode (`NOR`, `INS`, `SEL`).
+The status line shows the mode (`NOR`, `INS`, `SEL`) and the last
+message; `:log-open` lists every message so far, with its time, so an
+error that the next key cleared can still be read.
 
 ## Moving and selecting
 

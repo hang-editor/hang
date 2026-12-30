@@ -222,6 +222,9 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 	case "lsp-log":
 		m.lspLog()
 		return nil, true
+	case "log-open":
+		m.logOpen()
+		return nil, true
 	case "lsp-workspace-command":
 		return m.workspaceCommands(arg), true
 	case "runnables":

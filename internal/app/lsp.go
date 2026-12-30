@@ -655,3 +655,47 @@ func (m *Model) lspLog() {
 	m.setOutput(b, sb.String(), true)
 	m.show(b)
 }
+
+// maxMessages is how many status line messages :log-open keeps.
+const maxMessages = 1000
+
+// logMessage records the status line's message when it is new.
+func (m *Model) logMessage() {
+	if m.message == m.logged {
+		return
+	}
+	m.logged = m.message
+	if m.message == "" {
+		return
+	}
+	line := time.Now().Format("15:04:05") + "  " + m.message
+	if m.isError {
+		line = time.Now().Format("15:04:05") + "  error: " + m.message
+	}
+	m.messages = append(m.messages, line)
+	if len(m.messages) > maxMessages {
+		m.messages = m.messages[len(m.messages)-maxMessages:]
+	}
+}
+
+// logOpen is :log-open: the status line's messages so far, oldest first,
+// in a read-only buffer, brought up to date when run again.
+func (m *Model) logOpen() {
+	var b *buffer
+	for _, o := range m.bufs {
+		if o.title == "[log] messages" {
+			b = o
+		}
+	}
+	if b == nil {
+		b = m.addBuffer("", "")
+		b.title = "[log] messages"
+		b.ed.ReadOnly = true
+	}
+	text := strings.Join(m.messages, "\n")
+	if text == "" {
+		text = "(no messages yet)"
+	}
+	m.setOutput(b, text+"\n", true)
+	m.show(b)
+}
