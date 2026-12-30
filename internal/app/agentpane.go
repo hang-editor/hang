@@ -284,8 +284,15 @@ func (m *Model) agentStartedMsg(msg agentStarted) tea.Cmd {
 		}
 		return nil
 	}
+	var need *agent.SignInNeeded
+	if errors.As(msg.err, &need) {
+		return m.agentSignIn(st, msg.sess, need)
+	}
 	st.starting = false
 	if msg.err != nil {
+		if msg.sess != nil {
+			msg.sess.Close()
+		}
 		m.agent = nil
 		close(st.done)
 		m.agentAppend(st, msg.err.Error()+"\n", "")
@@ -756,4 +763,68 @@ func diffLines(before, after string) []string {
 		shown = to
 	}
 	return out
+}
+
+// agentSignInChosen is the sign-in method the user picked, -1 for none.
+type agentSignInChosen struct {
+	st   *agentState
+	sess *agent.Session
+	need *agent.SignInNeeded
+	i    int
+}
+
+// agentSignIn asks the user how to sign in to the agent, which waits.
+func (m *Model) agentSignIn(st *agentState, sess *agent.Session, need *agent.SignInNeeded) tea.Cmd {
+	st.sess = sess // for :agent-stop
+	names := make([]string, len(need.Methods))
+	for i, sm := range need.Methods {
+		names[i] = sm.Label()
+	}
+	m.agentAppend(st, need.Agent+" wants you to sign in first.\n", "")
+	answered := make(chan int, 1)
+	m.question(question{title: need.Agent + " wants you to sign in", actions: names, reply: answered, agent: st})
+	go func() {
+		i := <-answered
+		select {
+		case st.msgs <- agentSignInChosen{st, sess, need, i}:
+		case <-st.done:
+		}
+	}()
+	return st.listen()
+}
+
+// agentSignInMsg signs in the way the user picked: through the agent,
+// or by running it in a terminal for the user to answer.
+func (m *Model) agentSignInMsg(msg agentSignInChosen) tea.Cmd {
+	st := msg.st
+	if st != m.agent {
+		return nil
+	}
+	if msg.i < 0 || msg.i >= len(msg.need.Methods) {
+		m.stopAgent(false)
+		m.agentAppend(st, "Not signed in; :agent asks again.\n", "")
+		m.message = "Not signed in to " + msg.need.Agent
+		return nil
+	}
+	method := msg.need.Methods[msg.i]
+	if method.Terminal != nil {
+		m.stopAgent(false)
+		argv := append([]string{st.cfg.Command[0]}, method.Terminal...)
+		env := append(append(os.Environ(), st.cfg.Env...), method.Env...)
+		t, err := runTerminal(argv, strings.Join(argv, " "), m.opts.Root, env, m.terminalSize())
+		if err != nil {
+			m.fail("signing in: " + err.Error())
+			return nil
+		}
+		m.agentAppend(st, "Sign in in the terminal, then :agent again.\n", "")
+		cmd := m.showTerminal(t)
+		m.message = "Sign in to " + msg.need.Agent + " here, then :agent again"
+		return cmd
+	}
+	m.agentAppend(st, "Signing in: "+method.Name+"…\n", "")
+	m.message = "Signing in to " + msg.need.Agent + "; it may open your browser"
+	sess := msg.sess
+	return func() tea.Msg {
+		return agentStarted{st, sess, sess.SignIn(context.Background(), method.ID)}
+	}
 }

@@ -54,8 +54,11 @@ fn configure(config: hang.Config) -> hang.Config {
 }
 ```
 
-Sign in as you do for the agent itself; when it wants a sign-in first,
-hang says which ways it offers.
+An agent signed in as you use it elsewhere is signed in in hang too.
+When it wants a sign-in first, hang lists the ways it offers: the agent
+signs in by itself (and may open your browser), or, for some ways, hang
+runs it in a terminal for you to answer, after which `:agent` starts
+it. `esc` leaves it signed out.
 
 `:agent` opens the agent's pane below the window, starting the agent
 in hang's working folder. `:agent fix the failing test` sends a prompt

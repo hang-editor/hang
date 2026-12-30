@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"os"
 	"os/exec"
+	"sort"
 	"strings"
 	"sync"
 
@@ -137,6 +138,8 @@ type Session struct {
 
 	mu     sync.Mutex
 	cancel context.CancelFunc // the running prompt's, or nil
+
+	dir string // the session's folder, for one opened after a sign-in
 }
 
 // Start runs the agent in dir, initializes it and opens a session there.
@@ -178,17 +181,80 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 	if i := init.AgentInfo; i != nil && i.Name != "" {
 		s.Agent = strings.TrimSpace(i.Name + " " + i.Version)
 	}
-	sess, err := s.conn.NewSession(ctx, acp.NewSessionRequest{Cwd: dir, McpServers: []acp.McpServer{}})
+	s.dir = dir
+	err = s.open(ctx)
+	var re *acp.RequestError
+	if err != nil && errors.As(err, &re) && re.Code == authRequired {
+		methods := signInMethods(init.AuthMethods)
+		if len(methods) == 0 {
+			s.Close()
+			return nil, fmt.Errorf("%s wants you to sign in first, with its own program, then :agent again", cfg.Name)
+		}
+		// The agent keeps running for SignIn.
+		return s, &SignInNeeded{Agent: cfg.Name, Methods: methods}
+	}
 	if err != nil {
 		s.Close()
-		var re *acp.RequestError
-		if errors.As(err, &re) && re.Code == authRequired {
-			return nil, fmt.Errorf("%s wants you to sign in first%s, then :agent again", cfg.Name, signIns(init.AuthMethods))
-		}
 		return nil, s.failed("opening a session", err)
 	}
-	s.id = sess.SessionId
 	return s, nil
+}
+
+// open opens the session in the session's folder.
+func (s *Session) open(ctx context.Context) error {
+	sess, err := s.conn.NewSession(ctx, acp.NewSessionRequest{Cwd: s.dir, McpServers: []acp.McpServer{}})
+	if err != nil {
+		return err
+	}
+	s.id = sess.SessionId
+	return nil
+}
+
+// SignInNeeded is Start's error when the agent wants a sign-in first.
+// Start then returns the session too, still running: SignIn signs in
+// with one of the methods (one that is not a Terminal's) and opens it,
+// or Close stops it.
+type SignInNeeded struct {
+	Agent   string
+	Methods []SignInMethod
+}
+
+func (e *SignInNeeded) Error() string {
+	var ways []string
+	for _, m := range e.Methods {
+		ways = append(ways, m.Label())
+	}
+	return fmt.Sprintf("%s wants you to sign in first: %s", e.Agent, strings.Join(ways, "; "))
+}
+
+// SignInMethod is a way an agent signs in.
+type SignInMethod struct {
+	ID, Name, Description string
+	// Terminal, when set, says the agent signs in when run with these
+	// arguments (and Env) in a terminal, where the user answers it,
+	// instead of through SignIn.
+	Terminal []string
+	Env      []string
+}
+
+// Label is the method's name and description.
+func (m SignInMethod) Label() string {
+	if m.Description != "" {
+		return m.Name + " (" + m.Description + ")"
+	}
+	return m.Name
+}
+
+// SignIn signs in with a method of SignInNeeded, then opens the session.
+// The agent may take a while, opening a browser for the user.
+func (s *Session) SignIn(ctx context.Context, id string) error {
+	if _, err := s.conn.Authenticate(ctx, acp.AuthenticateRequest{MethodId: acp.AuthMethodId(id)}); err != nil {
+		return s.failed("signing in", err)
+	}
+	if err := s.open(ctx); err != nil {
+		return s.failed("opening a session", err)
+	}
+	return nil
 }
 
 // Version is the client version hang gives agents; the app sets it.
@@ -462,27 +528,31 @@ var _ io.Writer = (*tail)(nil)
 // authRequired is the error code of an agent that wants a sign-in.
 const authRequired = -32000
 
-// signIns says how an agent signs in, from what it offered.
-func signIns(methods []acp.AuthMethod) string {
-	var ways []string
+// signInMethods are the ways an agent offered to sign in.
+func signInMethods(methods []acp.AuthMethod) []SignInMethod {
+	var out []SignInMethod
 	for _, m := range methods {
-		var name string
+		var sm SignInMethod
 		var desc *string
 		switch {
 		case m.Agent != nil:
-			name, desc = m.Agent.Name, m.Agent.Description
+			sm = SignInMethod{ID: string(m.Agent.Id), Name: m.Agent.Name}
+			desc = m.Agent.Description
 		case m.Terminal != nil:
-			name, desc = m.Terminal.Name, m.Terminal.Description
+			t := m.Terminal
+			sm = SignInMethod{ID: string(t.Id), Name: t.Name, Terminal: append([]string{}, t.Args...)}
+			for k, v := range t.Env {
+				sm.Env = append(sm.Env, k+"="+v)
+			}
+			sort.Strings(sm.Env)
+			desc = t.Description
 		default:
 			continue
 		}
-		if desc != nil && *desc != "" {
-			name += " (" + *desc + ")"
+		if desc != nil {
+			sm.Description = *desc
 		}
-		ways = append(ways, name)
+		out = append(out, sm)
 	}
-	if len(ways) == 0 {
-		return " with its own program"
-	}
-	return ": " + strings.Join(ways, "; ")
+	return out
 }

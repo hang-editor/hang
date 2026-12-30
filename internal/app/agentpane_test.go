@@ -213,3 +213,41 @@ fn configure(config: hang.Config) -> hang.Config {
 	d.press(": " + keysOfText("agent hi") + " enter")
 	d.until("the reply", func() bool { return m.agent != nil && strings.Contains(m.agent.b.ed.Text().String(), "You said: hi") })
 }
+
+func TestAgentSignIn(t *testing.T) {
+	m := sized(New("a.txt", "x\n", Options{Agents: []agent.Config{agenttest.SignedOut()}}), 100, 30)
+	defer m.Close()
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+
+	// esc signs in nowhere.
+	d.press(": " + keysOfText("agent hi") + " enter")
+	d.until("the sign-in question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	if !strings.Contains(m.message, "fake wants you to sign in") || m.picker.Len() != 2 {
+		t.Errorf("question %q", m.message)
+	}
+	d.press("esc")
+	d.until("the agent stops", func() bool { return m.agent == nil })
+	if !strings.Contains(m.message, "Not signed in") {
+		t.Errorf("message %q", m.message)
+	}
+
+	// Signing in through the agent opens the session and sends the prompt.
+	d.press(": " + keysOfText("agent hi") + " enter")
+	d.until("the sign-in question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	d.press("enter")
+	d.until("the reply", func() bool { return m.agent != nil && strings.Contains(pane(), "You said: hi") })
+	if !strings.Contains(pane(), "Signing in: Log in") {
+		t.Errorf("transcript:\n%s", pane())
+	}
+	d.press(": " + keysOfText("agent-stop") + " enter")
+
+	// A terminal's method runs the agent so in a terminal.
+	d.press(": " + keysOfText("agent") + " enter")
+	d.until("the sign-in question", func() bool { return m.picker != nil && m.pickerKind == "ask" })
+	d.press("down enter")
+	d.until("the terminal", func() bool { return m.b.term != nil })
+	if m.agent != nil || !strings.HasSuffix(m.b.term.command, " --login") {
+		t.Errorf("agent %v, terminal %q", m.agent, m.b.term.command)
+	}
+}

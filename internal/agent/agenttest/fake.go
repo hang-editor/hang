@@ -44,15 +44,19 @@ func Main() {
 }
 
 type fake struct {
-	conn *acp.AgentSideConnection
-	n    int
+	signedIn bool
+	conn     *acp.AgentSideConnection
+	n        int
 }
 
 func (f *fake) Initialize(ctx context.Context, p acp.InitializeRequest) (acp.InitializeResponse, error) {
 	r := acp.InitializeResponse{ProtocolVersion: acp.ProtocolVersionNumber, AgentInfo: &acp.Implementation{Name: "fake-agent", Version: "1.0"}}
 	if os.Getenv(signedOut) != "" {
 		desc := "run fake login"
-		r.AuthMethods = []acp.AuthMethod{{Agent: &acp.AuthMethodAgent{Id: "login", Name: "Log in", Description: &desc}}}
+		r.AuthMethods = []acp.AuthMethod{
+			{Agent: &acp.AuthMethodAgent{Id: "login", Name: "Log in", Description: &desc}},
+			{Terminal: &acp.AuthMethodTerminalInline{Id: "tty", Name: "In a terminal", Type: "terminal", Args: []string{"--login"}, Env: map[string]string{"FAKE_LOGIN": "1"}}},
+		}
 	}
 	return r, nil
 }
@@ -68,7 +72,7 @@ func SignedOut() agent.Config {
 }
 
 func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.NewSessionResponse, error) {
-	if os.Getenv(signedOut) != "" {
+	if os.Getenv(signedOut) != "" && !f.signedIn {
 		return acp.NewSessionResponse{}, acp.NewAuthRequired(nil)
 	}
 	return acp.NewSessionResponse{SessionId: "s1"}, nil
@@ -149,6 +153,10 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 func (f *fake) Cancel(ctx context.Context, p acp.CancelNotification) error { return nil }
 
 func (f *fake) Authenticate(ctx context.Context, p acp.AuthenticateRequest) (acp.AuthenticateResponse, error) {
+	if p.MethodId != "login" {
+		return acp.AuthenticateResponse{}, acp.NewInvalidParams(map[string]any{"method": p.MethodId})
+	}
+	f.signedIn = true
 	return acp.AuthenticateResponse{}, nil
 }
 func (f *fake) Logout(ctx context.Context, p acp.LogoutRequest) (acp.LogoutResponse, error) {

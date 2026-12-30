@@ -182,10 +182,32 @@ func TestSession(t *testing.T) {
 	}
 }
 
-func TestSignInFirst(t *testing.T) {
-	_, err := agent.Start(context.Background(), agenttest.SignedOut(), t.TempDir(), &host{})
-	if err == nil || err.Error() != "fake wants you to sign in first: Log in (run fake login), then :agent again" {
-		t.Errorf("err %v", err)
+func TestSignIn(t *testing.T) {
+	s, err := agent.Start(context.Background(), agenttest.SignedOut(), t.TempDir(), &host{})
+	var need *agent.SignInNeeded
+	if !errors.As(err, &need) || s == nil {
+		t.Fatalf("err %v", err)
+	}
+	defer s.Close()
+	if err.Error() != "fake wants you to sign in first: Log in (run fake login); In a terminal" || need.Methods[1].Terminal[0] != "--login" || need.Methods[1].Env[0] != "FAKE_LOGIN=1" {
+		t.Errorf("err %v, %+v", err, need.Methods)
+	}
+	if err := s.SignIn(context.Background(), "nope"); err == nil {
+		t.Errorf("an unknown method signed in")
+	}
+	if err := s.SignIn(context.Background(), "login"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Prompt("hi"); err != nil {
+		t.Fatal(err)
+	}
+	for e := range s.Events() {
+		if d, ok := e.(agent.Done); ok {
+			if d.Err != nil {
+				t.Error(d.Err)
+			}
+			break
+		}
 	}
 }
 

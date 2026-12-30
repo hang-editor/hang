@@ -714,6 +714,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.agentStartedMsg(msg)
 	case agentEventMsg, agentRead, agentWrite, agentPermission:
 		return m.agentMsg(msg)
+	case agentSignInChosen:
+		return m.agentSignInMsg(msg)
 	case agentAnswered:
 		if msg.st == m.agent {
 			m.agentAnsweredMsg(msg)
