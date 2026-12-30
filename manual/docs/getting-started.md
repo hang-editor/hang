@@ -30,6 +30,7 @@ hang main.go:42:5        # open a file at line 42, column 5
 git diff | hang          # read what is piped in, into a buffer without a file
 hang .                   # work in a folder: the file picker opens on it
 hang                     # an empty scratch buffer
+hang --restore           # the files open when hang last quit here
 hang --tutor             # a short course in hang's keys
 hang --help              # the usage, with the config folder
 ```
@@ -69,4 +70,7 @@ reloaded when the buffer has no unsaved changes.
 
 hang also remembers where the cursor was in each file, for the last
 1,000 files, in `positions.json` next to the recovery folder: opening a
-file again puts the cursor back there.
+file again puts the cursor back there. When hang quits, it notes the
+files open in the working directory (in `sessions.json`, beside it);
+`hang --restore`, or `:session-restore` while working, opens them again,
+each where it was, showing the one you were in.

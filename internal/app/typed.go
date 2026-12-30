@@ -148,6 +148,10 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.runCommand("write"), true
 	case "character-info":
 		m.characterInfo()
+	case "session-restore":
+		if err := m.restoreSession(); err != nil {
+			m.fail(err.Error())
+		}
 	case "jumplist-clear":
 		m.win.jumps.Clear()
 		m.message = "jumplist cleared"

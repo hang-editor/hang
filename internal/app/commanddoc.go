@@ -84,6 +84,7 @@ var commandDocs = []commandGroup{
 		{[]string{"character-info", "char"}, "", "Show the code points under the cursor."},
 		{[]string{"highlight-name", "tree-sitter-highlight-name"}, "", "Show the highlight class under the cursor, which a theme colors: the language server's or the lexer's."},
 		{[]string{"jumplist-clear"}, "", "Forget the focused window's jumps."},
+		{[]string{"session-restore"}, "", "Reopen the files open when hang last quit in this directory, as hang --restore does."},
 	}},
 	{"Shell", []commandDoc{
 		{[]string{"pipe", "|"}, "command", "Replace the selections with what a shell command makes of them."},

@@ -29,6 +29,7 @@ const usage = `usage:
   hang [files...]      edit files; file:line or file:line:column opens there
   hang <directory>     work in a directory, starting with its file picker
   ... | hang [files]   read what is piped in into a buffer without a file
+  hang --restore       reopen the files open when hang last quit here
   hang --tutor         learn hang's keys in a short course
   hang config init     create the config in %[1]s
   hang config edit     edit the config project in %[1]s, creating it if needed`
@@ -52,7 +53,14 @@ func run(args []string) error {
 		}
 		args = []string{path}
 	}
-	tutor := false
+	tutor, restore := false, false
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--restore" || args[i] == "-r" {
+			restore = true
+			args = append(args[:i:i], args[i+1:]...)
+			i--
+		}
+	}
 	for i, a := range args {
 		if a == "-h" || a == "--help" {
 			return fmt.Errorf(usage, config.Dir())
@@ -77,7 +85,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Restore: restore, Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
 	if err != nil {
 		return err
 	}

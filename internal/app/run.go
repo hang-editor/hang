@@ -298,6 +298,7 @@ func (m *Model) stopJob(report bool) {
 // :run is running.
 func (m *Model) Close() {
 	_ = m.savePositions() // nothing to tell anyone about at exit
+	_ = m.saveSession()
 	m.stopJob(false)
 	m.stopPluginWork()
 	for _, b := range m.bufs {

@@ -322,6 +322,9 @@ type Options struct {
 	// StateDir is where hang remembers where the cursor was in each file;
 	// "" remembers nothing.
 	StateDir string
+	// Restore reopens the files open when hang last quit in the working
+	// directory (hang --restore).
+	Restore bool
 	// Root is the folder the file picker lists; "" is the working
 	// directory.
 	Root string
@@ -374,6 +377,11 @@ func Open(paths []string, opts Options) (*Model, error) {
 		first = m.bufs[0]
 	}
 	m.setWindow(first)
+	if opts.Restore {
+		if err := m.restoreSession(); err != nil {
+			m.fail(err.Error())
+		}
+	}
 	return m, nil
 }
 

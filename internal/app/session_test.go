@@ -1,0 +1,59 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestSessionRestore(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n", "b.txt": "two\nlines\n", "c.txt": "three\n"})
+	t.Chdir(dir)
+	state := t.TempDir()
+
+	// Nothing saved yet.
+	m, err := Open(nil, Options{StateDir: state, Restore: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(m.message, "no session saved") {
+		t.Errorf("without a session: %q", m.message)
+	}
+
+	m, err = Open([]string{"a.txt", "b.txt", "c.txt"}, Options{StateDir: state})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmdline(m, "buffer-next")
+	press(m, "j") // b.txt, on its second line
+	m.Close()
+
+	// c.txt goes away before the next start.
+	if err := os.Remove(filepath.Join(dir, "c.txt")); err != nil {
+		t.Fatal(err)
+	}
+	m, err = Open(nil, Options{StateDir: state, Restore: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, b := range m.bufs {
+		names = append(names, filepath.Base(b.path))
+	}
+	if strings.Join(names, " ") != "a.txt b.txt" {
+		t.Errorf("buffers %v, want a.txt b.txt (no scratch, no deleted file)", names)
+	}
+	if filepath.Base(m.b.path) != "b.txt" {
+		t.Errorf("shown %q, want b.txt", m.b.path)
+	}
+	if l, _ := cursorLineCol(m); l != 1 {
+		t.Errorf("cursor on line %d, want 1", l)
+	}
+
+	// :session-restore does the same while working, without doubles.
+	cmdline(m, "session-restore")
+	if len(m.bufs) != 2 {
+		t.Errorf("%d buffers after restoring again", len(m.bufs))
+	}
+}
