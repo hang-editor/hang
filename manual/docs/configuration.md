@@ -36,6 +36,30 @@ opens `config.zirr` with the config folder as the working folder, so
 project. It creates the config first if there is none. Inside hang,
 `:config-open` opens it and `:config-reload` applies your changes.
 
+## Check what is installed
+
+```bash
+hang config health
+```
+
+lists what hang uses and whether it is installed: whether the config
+loads, the clipboard tool, git, the shell, then every language server
+and debugger, installed ones first, with where each was found or what
+is missing. Debuggers that are a package of an interpreter, such as
+debugpy, are checked by running that check, and the line says how to
+install them.
+
+```bash
+hang config health go
+```
+
+lists only what serves one language, by its id (`go`, `python`), an
+extension (`.py`) or a file name (`Cavefile`), with each server's
+command, root markers and whether it formats on write. Servers for every
+file, such as Copilot, count unless they leave the language out. It
+uses your config and the overrides below, so `hang --unserve copilot
+config health` shows Copilot gone.
+
 ## `configure`
 
 hang calls `configure` when it starts and on `:config-reload`. It gets

@@ -38,11 +38,14 @@ const usage = `usage:
   hang --version       print hang's version, which is its config API's too
   hang config init     create the config in %[1]s
   hang config edit     edit the config project in %[1]s, creating it if needed
+  hang config health [language]
+                       which tools hang uses are installed or missing: language
+                       servers, debuggers, clipboard, git; for a language
+                       (go, .py, Cavefile) those serving it, in detail
   hang mcp             let an agent read the running hang (an MCP server on
                        standard input and output, for the agent to start)
 
-These override the config, as do HANG_SET, HANG_UNSERVE and HANG_THEME
-(flags win over those):
+These override the config, as do HANG_SET, HANG_UNSERVE and HANG_THEME (flags win over those):
   --set name=value     set an option, as :set does; repeat for more
   --unserve name       do not run a language server, such as copilot
   --theme name         use a built-in theme`
@@ -84,6 +87,13 @@ func run(args []string) error {
 	overrides, args, err := parseOverrides(os.Getenv, args)
 	if err != nil {
 		return err
+	}
+	if len(args) >= 2 && args[0] == "config" && args[1] == "health" && len(args) <= 3 {
+		language := ""
+		if len(args) == 3 {
+			language = args[2]
+		}
+		return app.Health(os.Stdout, app.Options{ConfigDir: config.Dir(), Debuggers: app.DefaultDebuggers(), Servers: lsp.Defaults(), Overrides: overrides}, language)
 	}
 	tutor, restore := false, false
 	for i := 0; i < len(args); i++ {

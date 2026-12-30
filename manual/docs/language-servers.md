@@ -10,6 +10,9 @@ is installed (its program is in your `PATH`), once for each workspace
 root. The root is the nearest folder with one of the server's root
 markers (a marker may be a pattern, as `*.csproj`). Installed a server while hang runs? `:lsp-restart` restarts the
 buffer's servers and starts any that were installed since.
+`hang config health` lists which are installed and which are missing,
+and `hang config health go` those for one language
+(see [Check what is installed](/configuration#check-what-is-installed)).
 
 <!-- built-in servers: written by go run ./tools/docgen -->
 
