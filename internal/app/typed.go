@@ -22,7 +22,7 @@ import (
 var commandAliases = map[string]string{
 	"bclose": "bc", "bclose!": "bc!", "bnext": "bn", "bprev": "bp", "hs": "sp",
 	"vnew": "vsplit-new", "hnew": "hsplit-new", "n": "new",
-	"ear": "earlier", "lat": "later", "g": "goto", "u": "update", "char": "character-info",
+	"ear": "earlier", "lat": "later", "g": "goto", "u": "update", "char": "character-info", "tree-sitter-highlight-name": "highlight-name",
 	"bco": "buffer-close-others", "bcloseother": "buffer-close-others",
 	"bco!": "buffer-close-others!", "bcloseother!": "buffer-close-others!",
 	"bca": "buffer-close-all", "bcloseall": "buffer-close-all",
@@ -148,6 +148,11 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		return m.runCommand("write"), true
 	case "character-info":
 		m.characterInfo()
+	case "jumplist-clear":
+		m.win.jumps.Clear()
+		m.message = "jumplist cleared"
+	case "highlight-name":
+		m.highlightName()
 	case "reflow":
 		width := m.textWidth
 		if arg != "" {
@@ -448,6 +453,31 @@ func (m *Model) forcedWrite(name string, args []string) tea.Cmd {
 
 // characterInfo describes the character under the primary cursor, as
 // Helix's :character-info.
+// highlightName shows the highlight class under the cursor: the language
+// server's when it gives one, which wins, and the lexer's.
+func (m *Model) highlightName() {
+	t := m.b.ed.Text()
+	pos := m.b.ed.Selection().PrimaryRange().Cursor(t)
+	end := max(text.NextGraphemeBoundary(t, pos), pos+1)
+	lexer, server := syntax.None, syntax.None
+	if s := m.b.hl.In(pos, end); len(s) > 0 && s[0].From <= pos {
+		lexer = s[0].Class
+	}
+	if s := m.b.sem.In(pos, end); len(s) > 0 && s[0].From <= pos {
+		server = s[0].Class
+	}
+	switch {
+	case server != syntax.None && lexer != syntax.None && server != lexer:
+		m.message = fmt.Sprintf("%s (from the language server; the lexer says %s)", server, lexer)
+	case server != syntax.None:
+		m.message = fmt.Sprintf("%s (from the language server)", server)
+	case lexer != syntax.None:
+		m.message = lexer.String()
+	default:
+		m.message = "no highlight here"
+	}
+}
+
 func (m *Model) characterInfo() {
 	t := m.b.ed.Text()
 	pos := m.b.ed.Selection().PrimaryRange().Cursor(t)

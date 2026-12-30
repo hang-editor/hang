@@ -84,6 +84,8 @@ with its name when it takes arguments.
 | `:commit [message]` |  | Commit what is staged: with the message, or in a buffer that commits when written. |
 | `:unstage-hunk` |  | Unstage the staged changes in the selections' hunks, keeping them in the file. |
 | `:character-info` | `:char` | Show the code points under the cursor. |
+| `:highlight-name` | `:tree-sitter-highlight-name` | Show the highlight class under the cursor, which a theme colors: the language server's or the lexer's. |
+| `:jumplist-clear` |  | Forget the focused window's jumps. |
 
 ## Shell
 

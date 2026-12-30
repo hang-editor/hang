@@ -33,6 +33,9 @@ func sameSelection(a, b text.Selection) bool {
 	return true
 }
 
+// Clear forgets every jump.
+func (l *JumpList) Clear() { l.jumps, l.current = nil, 0 }
+
 // Push records a jump, forgetting the ones after the current place; a jump
 // equal to the last one is not recorded twice.
 func (l *JumpList) Push(j Jump) {

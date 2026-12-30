@@ -82,6 +82,8 @@ var commandDocs = []commandGroup{
 		{[]string{"commit"}, "[message]", "Commit what is staged: with the message, or in a buffer that commits when written."},
 		{[]string{"unstage-hunk"}, "", "Unstage the staged changes in the selections' hunks, keeping them in the file."},
 		{[]string{"character-info", "char"}, "", "Show the code points under the cursor."},
+		{[]string{"highlight-name", "tree-sitter-highlight-name"}, "", "Show the highlight class under the cursor, which a theme colors: the language server's or the lexer's."},
+		{[]string{"jumplist-clear"}, "", "Forget the focused window's jumps."},
 	}},
 	{"Shell", []commandDoc{
 		{[]string{"pipe", "|"}, "command", "Replace the selections with what a shell command makes of them."},
