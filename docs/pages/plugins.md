@@ -24,6 +24,7 @@ describes each:
 | start debugging | `hang.Debug` |
 | carry out a language server's command | `hang.ClientCommand` |
 | react to files opened and saved | `hang.On` |
+| add commands of its own | `@hang.Command`, `@hang.RunEffects`, `hang.Commands` (below) |
 
 A whole plugin, that runs the tests whenever a file is saved and shows
 the result in a pane:
@@ -40,6 +41,36 @@ fn configure(config: hang.Config) -> hang.Config {
 	])
 }
 ```
+
+## Commands of your own
+
+A command is a type marked with `@hang.Command(name)`, its fields the
+command's arguments; `@hang.RunEffects(run)` says what it does: `run`
+gets the context and the command, and answers with effects.
+`hang.Commands` adds such types to hang, so `:` runs them by name, the
+last field taking the rest of the line, and `space ?` lists them with
+the comment above the type as their help. `hang.Key` and `hang.Run`
+take them as they take the built-in ones:
+
+```zirric
+// Surrounds every selection with a pair.
+@hang.Command("surround")
+@hang.RunEffects(fn(ctx, cmd) { hang.replaceEach(ctx, fn(s) { cmd.open + s + cmd.close }) })
+data Surround {
+	open: String
+	close: String
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Commands([Surround]),
+		hang.Key(hang.normal, "space z", Surround("(", ")")),
+	])
+}
+```
+
+`:surround < >` surrounds with angle brackets. A command named as one
+hang has is an error.
 
 ## Staying out of the way
 

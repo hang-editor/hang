@@ -67,6 +67,8 @@ type Bind struct {
 	// ClientCommand is set for hang.ClientCommand, a server's command
 	// the config carries out.
 	ClientCommand *ClientCommand
+	// PluginCommand is set for each type hang.Commands adds.
+	PluginCommand *PluginCommand
 }
 
 // ClientCommand is a command of lenses and code actions that Run carries
@@ -100,6 +102,9 @@ var Events = map[string]string{"Opened": "open", "Saved": "save"}
 type Plugin struct {
 	fn   rt.RuntimeValue
 	Name string
+	// self, when set, is passed after the context: the command value a
+	// @hang.RunEffects function carries out.
+	self rt.RuntimeValue
 }
 
 // Config is what `configure` returned.
@@ -348,6 +353,20 @@ func convertConfig(m *vm.VM, v rt.RuntimeValue, defaults []lsp.ServerConfig, def
 			cfg.Bindings = append(cfg.Bindings, Bind{Debugger: d})
 			continue
 		}
+		if rt.TypeName(b) == "Commands" {
+			types, ok := b.Lookup("types").(rt.Array)
+			if !ok {
+				return nil, fmt.Errorf("bindings[%d]: Commands takes a list of types", i)
+			}
+			for _, t := range types {
+				pc, err := pluginCommand(m, t)
+				if err != nil {
+					return nil, fmt.Errorf("bindings[%d]: %w", i, err)
+				}
+				cfg.Bindings = append(cfg.Bindings, Bind{PluginCommand: pc})
+			}
+			continue
+		}
 		if rt.TypeName(b) == "ClientCommand" {
 			c := &ClientCommand{Command: str(b.Lookup("command"))}
 			if c.Command == "" {
@@ -378,9 +397,18 @@ func convertConfig(m *vm.VM, v rt.RuntimeValue, defaults []lsp.ServerConfig, def
 			bind.Help = str(b.Lookup("help"))
 			bind.Plugin = &Plugin{fn: b.Lookup("run"), Name: bind.Keys}
 		case "Key":
-			name, args, err := commandOf(m, b.Lookup("command"))
+			cmd := b.Lookup("command")
+			name, args, err := commandOf(m, cmd)
 			if err != nil {
 				return nil, fmt.Errorf("bindings[%d] (%q): %w", i, bind.Keys, err)
+			}
+			p, err := runEffectsOf(m, cmd, name)
+			if err != nil {
+				return nil, fmt.Errorf("bindings[%d] (%q): %w", i, bind.Keys, err)
+			}
+			if p != nil { // a command of the config's own
+				bind.Plugin, bind.Help = p, ":"+CommandLine(name, args)
+				break
 			}
 			bind.Command, bind.Args = name, args
 		case "Unbind":

@@ -87,6 +87,17 @@ func isCommand(name string) bool {
 	return ok
 }
 
+// commandNames lists every name : takes, the config's own commands
+// included, sorted.
+func (m *Model) commandNames() []string {
+	names := commandNames()
+	for n := range m.pluginCommands {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
+}
+
 // commandNames lists every name : takes, sorted: the typable commands,
 // their aliases and the commands keys run.
 func commandNames() []string {
@@ -114,7 +125,7 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 	}
 	space := strings.LastIndexByte(input, ' ')
 	if space < 0 {
-		return 0, matching(commandNames(), input)
+		return 0, matching(m.commandNames(), input)
 	}
 	fields := strings.Fields(input)
 	name := fields[0]

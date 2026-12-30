@@ -701,3 +701,62 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("mistakes: %v", m.configErr)
 	}
 }
+
+// A config adds a command of its own: keys and hang.Run take it with its
+// arguments, : runs it by name, and the palette lists it with its help.
+func TestConfigCommands(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+// Surrounds every selection with a pair.
+@hang.Command("surround")
+@hang.RunEffects(fn(ctx, cmd) { hang.replaceEach(ctx, fn(s) { cmd.open + s + cmd.close }) })
+data Surround {
+	open: String
+	close: String
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Commands([Surround]),
+		hang.Key(hang.normal, "space z", Surround("(", ")")),
+		hang.Binding(hang.normal, "space Z", "Brackets", fn(ctx) { [hang.Run(Surround("[", "]"))] }),
+	])
+}
+`), "one two")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	d.press("w") // "one "
+	d.press("space z")
+	if got := m.b.ed.Text().String(); got != "(one )two" {
+		t.Fatalf("space z: %q", got)
+	}
+	d.press("space Z")
+	if got := m.b.ed.Text().String(); got != "[(one )]two" {
+		t.Fatalf("space Z: %q", got)
+	}
+	d.press(": " + keysOfText("surround < >") + " enter")
+	if got := m.b.ed.Text().String(); got != "<[(one )]>two" {
+		t.Fatalf(":surround: %q, %q", got, m.message)
+	}
+	d.press("space ?")
+	d.press(keysOfText("surround"))
+	if got := m.picker.Matches(); len(got) == 0 || !strings.Contains(got[0], ":surround open close") || !strings.Contains(got[0], "Surrounds every selection with a pair.") {
+		t.Errorf("palette %q", got)
+	}
+}
+
+func TestConfigCommandNamedAsHangsOwn(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+@hang.Command("write")
+@hang.RunEffects(fn(ctx, cmd) { [] })
+data MyWrite {}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [hang.Commands([MyWrite])])
+}
+`), "x")
+	if m.configErr == nil || !strings.Contains(m.configErr.Error(), `hang has a command "write" already`) {
+		t.Errorf("config error %v", m.configErr)
+	}
+}

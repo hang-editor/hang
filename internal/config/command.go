@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
 )
@@ -58,4 +59,95 @@ func commandOf(m *vm.VM, v rt.RuntimeValue) (string, []string, error) {
 // CommandLine is a command and its arguments as typed after `:`.
 func CommandLine(name string, args []string) string {
 	return strings.TrimSpace(name + " " + strings.Join(args, " "))
+}
+
+// PluginCommand is a command a config or plugin defines, registered with
+// hang.Commands: a type marked with @hang.Command and @hang.RunEffects.
+type PluginCommand struct {
+	// Name is what : runs it by; Help the first line of the comment above
+	// its type; Fields its fields' names, the arguments in order.
+	Name, Help string
+	Fields     []string
+	typ        *rt.DataType
+	run        rt.RuntimeValue
+}
+
+// attribute is the payload of the attribute hang.<name> on attrs, or nil.
+func attribute(m *vm.VM, attrs map[rt.TypeId]int, name string) (rt.RuntimeValue, error) {
+	v, err := m.ResolveModuleMember("hang", name)
+	if err != nil {
+		return nil, err
+	}
+	at, ok := v.(*rt.AttributeType)
+	if !ok {
+		return nil, fmt.Errorf("hang.%s is a %s, not an attribute", name, rt.TypeName(v))
+	}
+	idx, ok := attrs[at.TypeConstantId()]
+	if !ok {
+		return nil, nil
+	}
+	return m.ResolveGlobal(idx)
+}
+
+// pluginCommand reads a type given to hang.Commands.
+func pluginCommand(m *vm.VM, v rt.RuntimeValue) (*PluginCommand, error) {
+	dt, ok := v.(*rt.DataType)
+	if !ok {
+		return nil, fmt.Errorf("hang.Commands takes types, as hang.Commands([Surround]), not a %s", rt.TypeName(v))
+	}
+	name := dt.Symbol.Name
+	marked, err := attribute(m, dt.TypeAttributes(), "Command")
+	if err != nil {
+		return nil, err
+	}
+	if marked == nil {
+		return nil, fmt.Errorf("%s is not marked with @hang.Command(name)", name)
+	}
+	impl, err := attribute(m, dt.TypeAttributes(), "RunEffects")
+	if err != nil {
+		return nil, err
+	}
+	if impl == nil {
+		return nil, fmt.Errorf("%s has no @hang.RunEffects(run) to carry it out", name)
+	}
+	c := &PluginCommand{Name: str(marked.Lookup("name")), typ: dt, run: impl.Lookup("run")}
+	if c.Name == "" {
+		return nil, fmt.Errorf("%s's @hang.Command names no command", name)
+	}
+	if decl, ok := dt.Symbol.Decl.(*ast.DeclData); ok && decl.Docs != nil {
+		c.Help, _, _ = strings.Cut(strings.TrimSpace(decl.Docs.Content), "\n")
+	}
+	for _, f := range dt.Fields() {
+		c.Fields = append(c.Fields, f.Name)
+	}
+	return c, nil
+}
+
+// runEffectsOf is the Plugin carrying out a command value whose type has
+// @hang.RunEffects, called with the value; nil for other commands.
+func runEffectsOf(m *vm.VM, v rt.RuntimeValue, name string) (*Plugin, error) {
+	impl, err := attribute(m, m.AttributesOf(v), "RunEffects")
+	if err != nil || impl == nil {
+		return nil, err
+	}
+	return &Plugin{fn: impl.Lookup("run"), Name: name, self: v}, nil
+}
+
+// CallCommand runs a command of the config's own as typed after `:`,
+// with args filling its fields in order, the last taking the rest, on
+// the host's goroutine as Call does.
+func (h *Host) CallCommand(c *PluginCommand, args []string, s Snapshot) <-chan Result {
+	values := make([]rt.RuntimeValue, len(c.Fields))
+	for i := range values {
+		switch {
+		case i >= len(args):
+			values[i] = rt.String("")
+		case i == len(values)-1:
+			values[i] = rt.String(strings.Join(args[i:], " "))
+		default:
+			values[i] = rt.String(args[i])
+		}
+	}
+	p := &Plugin{fn: c.run, Name: c.Name, self: rt.MakeDataValue(c.typ, values)}
+	return h.Call(p, s)
 }

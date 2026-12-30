@@ -185,6 +185,22 @@ func (m *Model) commandPalette() {
 			items = append(items, picker.Item{Value: typedItem{d}})
 		}
 	}
+	// The config's own commands, with their fields as what they take.
+	own := make([]string, 0, len(m.pluginCommands))
+	for name := range m.pluginCommands {
+		own = append(own, name)
+	}
+	sort.Strings(own)
+	for _, name := range own {
+		pc := m.pluginCommands[name]
+		d := commandDoc{names: []string{name}, args: strings.Join(pc.Fields, " "), help: pc.Help}
+		label := ":" + name
+		if d.args != "" {
+			label += " " + d.args
+		}
+		rows = append(rows, []string{label, d.help, ""})
+		items = append(items, picker.Item{Value: typedItem{d}})
+	}
 	for i, label := range picker.Columns(rows) {
 		items[i].Label = label
 	}

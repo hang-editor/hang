@@ -253,6 +253,14 @@ union Bind {
 		command: String
 		run: fn(Context, [Any]) -> [Effect]
 	}
+	// Adds commands of your own, as hang.Commands([Surround]): types
+	// marked with @Command(name) and @RunEffects(run). : runs them by
+	// name with their fields as the arguments, the last taking the rest
+	// of the line; the palette lists them with the comment above the
+	// type as their help. A name hang already has is an error.
+	data Commands {
+		types: [Any]
+	}
 }
 
 // A debugger speaking on its standard input and output that debugs the
@@ -691,4 +699,13 @@ fn _baseName(path: String) -> String {
 // commands.BufferNext() or commands.Write(path).
 attr Command {
 	name: String
+}
+
+// Carries out a command of your own, marked with @Command(name) too:
+// run gets the context and the command, whose fields are its arguments,
+// and its effects apply, as a Binding's do. hang.Key and hang.Run take
+// such a command as they take a built-in one; hang.Commands lets : and
+// the palette run it.
+attr RunEffects {
+	run: fn(Context, Any) -> [Effect]
 }

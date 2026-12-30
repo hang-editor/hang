@@ -138,6 +138,9 @@ type Model struct {
 	// clientCommands are the server commands the config carries out, by
 	// name (hang.ClientCommand), before the built-in ones.
 	clientCommands map[string]*config.ClientCommand
+	// pluginCommands are the commands the config adds, by name
+	// (hang.Commands).
+	pluginCommands map[string]*config.PluginCommand
 	// exceptionChoice are the exception filters :debug-exceptions chose,
 	// nil for the debugger\'s defaults.
 	exceptionChoice *[]string
@@ -1134,7 +1137,10 @@ func (m *Model) runCommand(line string) tea.Cmd {
 			m.b.ed.Execute(c, editor.Ctx{Count: 1})
 			return nil
 		}
-		m.fail(fmt.Sprintf("no command %q%s", name, didYouMean(name, commandNames())))
+		if pc, ok := m.pluginCommands[name]; ok {
+			return m.callPluginCommand(pc, args)
+		}
+		m.fail(fmt.Sprintf("no command %q%s", name, didYouMean(name, m.commandNames())))
 	}
 	return nil
 }

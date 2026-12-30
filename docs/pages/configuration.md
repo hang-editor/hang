@@ -111,6 +111,7 @@ A change is one of these:
 | a `hang.server(…)`, `hang.global(…)` or `hang.LanguageServer(…)` | add a language server, or replace one of the same name |
 | `hang.Unserve(server)` | remove a language server; a name hang does not know is an error |
 | `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
+| `hang.Commands([type, …])` | add commands of your own (see [Plugins](/plugins#commands-of-your-own)) |
 | `hang.ClientCommand(command, run)` | carry out a language server's command, such as a lens's, in place of the server |
 | `hang.defaults` | not a change but a list of them: what hang uses without a config |
 | `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |

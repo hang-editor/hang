@@ -72,10 +72,12 @@ type Select struct{ Ranges []text.Range }
 // Notify shows a message.
 type Notify struct{ Message string }
 
-// Run runs a command with its arguments.
+// Run runs a command with its arguments; Plugin, for a command of the
+// config's own, carries it out instead.
 type Run struct {
 	Command string
 	Args    []string
+	Plugin  *Plugin
 }
 
 // Panel shows text in a pane of its own.
@@ -243,6 +245,9 @@ func (h *Host) call(p *Plugin, s Snapshot) ([]Effect, error) {
 		return nil, err
 	}
 	args := []rt.RuntimeValue{ctx}
+	if p.self != nil {
+		args = append(args, p.self)
+	}
 	if s.Answer != nil {
 		var out rt.RuntimeValue
 		var err error
@@ -392,11 +397,16 @@ func convertEffects(m *vm.VM, v rt.RuntimeValue) ([]Effect, error) {
 		case "Notify":
 			out = append(out, Notify{Message: str(e.Lookup("message"))})
 		case "Run":
-			name, args, err := commandOf(m, e.Lookup("command"))
+			cmd := e.Lookup("command")
+			name, args, err := commandOf(m, cmd)
 			if err != nil {
 				return nil, fmt.Errorf("effect %d: %w", i, err)
 			}
-			out = append(out, Run{Command: name, Args: args})
+			p, err := runEffectsOf(m, cmd, name)
+			if err != nil {
+				return nil, fmt.Errorf("effect %d: %w", i, err)
+			}
+			out = append(out, Run{Command: name, Args: args, Plugin: p})
 		case "Spawn", "SpawnInDir":
 			list, ok := e.Lookup("command").(rt.Array)
 			if !ok || len(list) == 0 {

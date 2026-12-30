@@ -40,7 +40,7 @@ func (m *Model) loadConfig() {
 	}()
 
 	m.host.Close()
-	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers, m.debugTests, m.clientCommands = nil, "", nil, nil, nil, nil, nil
+	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers, m.debugTests, m.clientCommands, m.pluginCommands = nil, "", nil, nil, nil, nil, nil, nil
 	m.stopPluginWork()
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
 	m.agents = m.opts.Agents
@@ -83,6 +83,17 @@ func (m *Model) loadConfig() {
 				m.hooks = map[string][]*config.Plugin{}
 			}
 			m.hooks[b.Event] = append(m.hooks[b.Event], b.Plugin)
+			continue
+		}
+		if c := b.PluginCommand; c != nil {
+			if isCommand(c.Name) {
+				errs = append(errs, fmt.Sprintf("commands: hang has a command %q already; name yours another way", c.Name))
+				continue
+			}
+			if m.pluginCommands == nil {
+				m.pluginCommands = map[string]*config.PluginCommand{}
+			}
+			m.pluginCommands[c.Name] = c
 			continue
 		}
 		if c := b.ClientCommand; c != nil {
@@ -180,21 +191,36 @@ func (m *Model) callPluginWith(c editor.CallPlugin, answer any) tea.Cmd {
 	if !ok || m.host == nil {
 		return nil
 	}
+	return m.callHost(p.Name, c.Ctx, answer, func(s config.Snapshot) <-chan config.Result { return m.host.Call(p, s) })
+}
+
+// callPluginCommand runs a command of the config's own as typed after
+// `:`, its arguments filling the command's fields.
+func (m *Model) callPluginCommand(c *config.PluginCommand, args []string) tea.Cmd {
+	if m.host == nil {
+		return nil
+	}
+	return m.callHost(c.Name, editor.Ctx{Count: 1}, nil, func(s config.Snapshot) <-chan config.Result { return m.host.CallCommand(c, args, s) })
+}
+
+// callHost makes a call into the config's Zirric, named name, with the
+// buffer's state, and applies its answer, at once or when it comes.
+func (m *Model) callHost(name string, c editor.Ctx, answer any, call func(config.Snapshot) <-chan config.Result) tea.Cmd {
 	if m.busy != "" {
 		m.fail(fmt.Sprintf("the plugin on %q is still running", m.busy))
 		return nil
 	}
 	snap := config.Snapshot{
 		Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name,
-		Count: c.Ctx.Count, Register: c.Ctx.Register, Path: m.b.path, Answer: answer,
+		Count: c.Count, Register: c.Register, Path: m.b.path, Answer: answer,
 	}
 	b, version, host := m.b, m.b.ed.Version(), m.host
-	ch := host.Call(p, snap)
+	ch := call(snap)
 	select {
 	case r := <-ch:
 		return m.applyPlugin(r)
 	case <-time.After(m.opts.PluginWait):
-		m.busy = p.Name
+		m.busy = name
 		return func() tea.Msg { return pluginDone{result: <-ch, b: b, version: version, host: host} }
 	}
 }
@@ -232,6 +258,14 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 		case config.Notify:
 			m.message, m.isError = eff.Message, false
 		case config.Run:
+			if eff.Plugin != nil { // a command of the config's own
+				cmds = append(cmds, m.callPluginWith(editor.CallPlugin{Plugin: eff.Plugin, Ctx: editor.Ctx{Count: 1}}, nil))
+				break
+			}
+			if pc, ok := m.pluginCommands[eff.Command]; ok {
+				cmds = append(cmds, m.callPluginCommand(pc, eff.Args))
+				break
+			}
 			if cmd, ok := editor.CommandByName(eff.Command); ok && len(eff.Args) == 0 {
 				m.b.ed.Execute(cmd, editor.Ctx{Count: 1})
 				break
