@@ -642,29 +642,15 @@ fn _trimSelections(ctx: Context, args: [Any]) -> [Effect] {
 // The span s covers without the white space around its text, or None
 // when there is only white space.
 fn _trimmed(s: Span, text: String) -> Span? {
-	const lead = _spaceBytes(text.chars())
-	if lead == len(text) {
+	const core = strings.trim(text)
+	if len(core) == 0 {
 		return None()
 	}
-	const from = start(s) + lead
-	const to = end(s) - _spaceBytes(arrays.reverse(text.chars()))
+	// The white space before core is what comes before its first
+	// occurrence, which cannot start inside it.
+	const from = start(s) + len(strings.split(text, core)[0])
+	const to = from + len(core)
 	return Some(if s.head < s.anchor { Span(to, from) } else { Span(from, to) })
-}
-
-// The bytes of the white space chars starts with.
-fn _spaceBytes(chars: [Char]) -> Int {
-	var n = 0
-	var done = false
-	for c <- chars {
-		if !done {
-			if strings.isSpace(c) {
-				n += len(strings.join([c], ""))
-			} else {
-				done = true
-			}
-		}
-	}
-	return n
 }
 
 fn _switchToLowercase(ctx: Context, args: [Any]) -> [Effect] {
