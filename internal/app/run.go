@@ -13,6 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"code.knabel.dev/zirric-lang/hang/internal/shell"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
@@ -80,7 +81,8 @@ func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 		m.focus(focused)
 	}
 
-	cmd := exec.Command("sh", "-c", command)
+	argv := shell.Command(command)
+	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = m.opts.Root
 	if dir != "" {
 		cmd.Dir = dir

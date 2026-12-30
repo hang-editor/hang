@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 
@@ -10,6 +9,7 @@ import (
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
 
+	"code.knabel.dev/zirric-lang/hang/internal/shell"
 	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
@@ -50,13 +50,10 @@ type terminalOutput struct {
 // the user's shell) in a terminal and takes the keys.
 func (m *Model) openTerminal(args []string) tea.Cmd {
 	command := strings.Join(args, " ")
-	argv := []string{"sh", "-c", command}
+	argv := shell.Command(command)
 	if command == "" {
-		shell := os.Getenv("SHELL")
-		if shell == "" {
-			shell = "/bin/sh"
-		}
-		argv, command = []string{shell}, shell
+		sh := shell.Interactive()
+		argv, command = []string{sh}, sh
 	}
 	t, err := runTerminal(argv, command, m.opts.Root, nil, m.terminalSize())
 	if err != nil {

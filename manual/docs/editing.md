@@ -171,7 +171,10 @@ For programs that need a real terminal, such as a shell, `top`, `git add
 -p` or another editor, `:terminal` (or `:term`) opens one in a window
 below and runs your shell in it; `:terminal htop` runs a command
 instead. Colors, the cursor and full-screen programs work, and the
-terminal follows its window's size.
+terminal follows its window's size. On Windows (10, version 1809 or
+later) terminals run on the system's pseudo-console; the shell is
+`%ComSpec%` (usually `cmd.exe`) unless `SHELL` names another, and
+commands run with `cmd /C`, as `:run` and the pipe commands do there.
 
 While a terminal has the keys, every key goes to the program, `ctrl+w`
 and `esc` too. `ctrl+\` gives the keys back to hang: `ctrl+w` moves to

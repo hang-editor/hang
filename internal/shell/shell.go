@@ -5,12 +5,40 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"runtime"
 	"strings"
 )
 
-// Default is the shell commands run in, as Helix's default on Unix.
-var Default = []string{"sh", "-c"}
+// Default is the shell commands run in, as Helix's defaults: sh on
+// Unix, cmd on Windows.
+var Default = func() []string {
+	if runtime.GOOS == "windows" {
+		return []string{"cmd", "/C"}
+	}
+	return []string{"sh", "-c"}
+}()
+
+// Interactive is the shell :terminal opens: $SHELL, else the system's
+// (%ComSpec% on Windows, /bin/sh elsewhere).
+func Interactive() string {
+	if sh := os.Getenv("SHELL"); sh != "" {
+		return sh
+	}
+	if runtime.GOOS == "windows" {
+		if sh := os.Getenv("ComSpec"); sh != "" {
+			return sh
+		}
+		return "cmd.exe"
+	}
+	return "/bin/sh"
+}
+
+// Command is argv running command in the Default shell.
+func Command(command string) []string {
+	return append(append([]string(nil), Default...), command)
+}
 
 // Runner returns a function that runs cmd in argv (e.g. sh -c), feeding
 // it input when there is one, as Helix's shell_impl: a failing command's
