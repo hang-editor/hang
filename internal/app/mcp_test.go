@@ -92,7 +92,7 @@ func TestMCPTools(t *testing.T) {
 	for _, tl := range tools {
 		names = append(names, tl.(map[string]any)["name"].(string))
 	}
-	if strings.Join(names, " ") != "list_buffers read_buffer get_selections get_diagnostics" {
+	if strings.Join(names, " ") != "list_buffers read_buffer get_selections open_file get_diagnostics" {
 		t.Errorf("tools %v", names)
 	}
 
@@ -115,6 +115,21 @@ func TestMCPTools(t *testing.T) {
 	failed := call("tools/call", `{"name":"read_buffer","arguments":{"path":"/no/such/file"}}`)
 	if failed["result"].(map[string]any)["isError"] != true || !strings.Contains(text(failed), "is not open in hang") {
 		t.Errorf("a file not open: %v", failed)
+	}
+
+	// open_file shows a place; ctrl+o goes back.
+	if got := text(call("tools/call", `{"name":"open_file","arguments":{"path":`+fmt.Sprintf("%q", b)+`,"line":2,"column":3}}`)); got != "showing "+b+" at line 2" {
+		t.Errorf("open_file: %q", got)
+	}
+	if line, col := cursorLineCol(m); !strings.HasSuffix(m.b.path, "b.txt") || line != 1 || col != 2 {
+		t.Errorf("after open_file: %s %d:%d", m.b.path, line, col)
+	}
+	d.press("ctrl+o")
+	if !strings.HasSuffix(m.b.path, "a.go") {
+		t.Errorf("ctrl+o went to %s", m.b.path)
+	}
+	if missing := call("tools/call", `{"name":"open_file","arguments":{"path":"/no/such/file"}}`); missing["result"].(map[string]any)["isError"] != true {
+		t.Errorf("a missing file: %v", missing)
 	}
 
 	m.Close()

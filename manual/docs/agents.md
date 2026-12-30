@@ -25,9 +25,11 @@ Other agents take the same command, `hang mcp`, in their MCP settings.
 | `list_buffers` | the files open in hang, which one is shown, and which have unsaved changes |
 | `read_buffer` | a file's text as hang has it, with line numbers; a range of lines if asked |
 | `get_selections` | your selections in the file shown, as line and column ranges with their text |
+| `open_file` | shows you a file at a line, to point at what it is talking about; `ctrl+o` takes you back |
 | `get_diagnostics` | the language servers' errors, warnings and hints, for one file or all |
 
-The agent only reads; it cannot change your files through hang.
+The agent cannot change your files through hang: it reads, and at most
+moves your view with `open_file`, which hang notes on the status line.
 
 ## Which hang it reaches
 

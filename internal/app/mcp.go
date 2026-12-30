@@ -19,6 +19,7 @@ import (
 
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	"code.knabel.dev/zirric-lang/hang/internal/mcp"
+	"code.knabel.dev/zirric-lang/hang/internal/text"
 )
 
 // mcpServer is hang's MCP server: agents connect to its socket (through
@@ -270,6 +271,11 @@ func mcpTools(s *mcpServer) []mcp.Tool {
 			"to_line":   map[string]any{"type": "integer", "description": "The last line to read."},
 		}, mcpReadBuffer),
 		tool("get_selections", "The user's selections in the file shown: each as line:column ranges with the selected text; the first is the primary one.", nil, mcpSelections),
+		tool("open_file", "Show the user a file in hang, at a line: it opens in the focused window, and ctrl+o takes the user back. Use it to point at what you are talking about; it changes no text.", map[string]any{
+			"path":   map[string]any{"type": "string", "description": "The file's path."},
+			"line":   map[string]any{"type": "integer", "description": "The line, from 1."},
+			"column": map[string]any{"type": "integer", "description": "The column, from 1, in characters."},
+		}, mcpOpenFile),
 		tool("get_diagnostics", "The language servers' errors, warnings and hints for an open file, or for every open file when no path is given.", map[string]any{
 			"path": map[string]any{"type": "string", "description": "The file's path; every open file when left out."},
 		}, mcpDiagnostics),
@@ -441,4 +447,41 @@ func mcpLineCol(e *editor.Editor, pos int) (int, int) {
 	t := e.Text()
 	line := t.ByteToLine(pos)
 	return line + 1, len([]rune(t.Slice(t.LineStart(line), pos))) + 1
+}
+
+func mcpOpenFile(m *Model, raw json.RawMessage) (string, error) {
+	args, err := mcp.Args[struct {
+		Path   string `json:"path"`
+		Line   int    `json:"line"`
+		Column int    `json:"column"`
+	}](raw)
+	if err != nil {
+		return "", err
+	}
+	if args.Path == "" {
+		return "", errors.New("open_file needs a path")
+	}
+	if info, err := os.Stat(args.Path); err != nil || info.IsDir() {
+		return "", fmt.Errorf("%s is not a file", args.Path)
+	}
+	b, err := m.openFile(args.Path)
+	if err != nil {
+		return "", err
+	}
+	m.b.ed.PushJump()
+	m.show(b)
+	line := max(args.Line, 1)
+	t := b.ed.Text()
+	l := min(line-1, t.LenLines()-1)
+	// The column in characters, as agents count them.
+	start, end := t.LineStart(l), t.LineEnd(l)
+	pos := start
+	for i, r := 0, []rune(t.Slice(start, end)); i < max(args.Column, 1)-1 && i < len(r); i++ {
+		pos += len(string(r[i]))
+	}
+	b.ed.SetSelection(text.Single(pos, pos).EnsureInvariants(t))
+	b.reveal = true
+	m.scroll()
+	m.message = "an agent showed " + filepath.Base(args.Path) + fmt.Sprintf(":%d; ctrl+o goes back", l+1)
+	return fmt.Sprintf("showing %s at line %d", mcpPath(b.path), l+1), nil
 }
