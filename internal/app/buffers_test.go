@@ -65,7 +65,7 @@ func TestBuffers(t *testing.T) {
 		t.Errorf("a.txt is %q", got)
 	}
 	press(m, ": q enter")
-	if m.quitting || !strings.Contains(m.message, "2 unsaved buffer(s)") {
+	if m.quitting || !strings.Contains(m.message, "2 unsaved buffers") {
 		t.Fatalf("quit with unsaved buffers: %q", m.message)
 	}
 	press(m, ": w a enter")

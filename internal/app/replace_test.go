@@ -51,7 +51,7 @@ func TestReplaceAll(t *testing.T) {
 	if m.picker != nil {
 		t.Fatal("still open")
 	}
-	if m.message != "replaced 3 match(es) in 2 file(s); :wa writes them" {
+	if m.message != "replaced 3 matches in 2 files; :wa writes them" {
 		t.Errorf("message %q", m.message)
 	}
 	if got := txt(a); got != "boo foo bar\nboo\n" {
@@ -83,7 +83,7 @@ func TestReplaceAll(t *testing.T) {
 	d.until("the picker again", func() bool { return m.picker != nil && m.pickerKind == "replace" && m.picker.Len() == 4 })
 	bb.ed.ApplyEdits([]text.Edit{{From: 0, To: 0, Text: "!"}})
 	d.press("enter")
-	if !m.isError || !strings.Contains(m.message, "replaced 3 match(es) in 1 file(s)") || !strings.Contains(m.message, "left alone: "+displayPath(b)) {
+	if !m.isError || !strings.Contains(m.message, "replaced 3 matches in 1 file") || !strings.Contains(m.message, "left alone: "+displayPath(b)) {
 		t.Errorf("stale message %q", m.message)
 	}
 	if got := bb.ed.Text().String(); got != "!x boo\n" {

@@ -1255,7 +1255,7 @@ func (m *Model) checkUnsaved() bool {
 	if len(names) == 0 {
 		return true
 	}
-	m.fail(fmt.Sprintf("%d unsaved buffer(s) remaining: %s (use :q! to discard them)", len(names), strings.Join(names, ", ")))
+	m.fail(fmt.Sprintf("%s remaining: %s (use :q! to discard them)", counted(len(names), "unsaved buffer", "unsaved buffers"), strings.Join(names, ", ")))
 	return false
 }
 

@@ -178,5 +178,5 @@ func (m *Model) reloadCommand(all bool) {
 		}
 		n++
 	}
-	m.message = fmt.Sprintf("reloaded %d buffer(s)", n)
+	m.message = "reloaded " + counted(n, "buffer", "buffers")
 }

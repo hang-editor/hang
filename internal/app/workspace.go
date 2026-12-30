@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -53,7 +54,7 @@ func (m *Model) applyWorkspaceEdit(c *hlsp.Client, we hlsp.WorkspaceEdit) error 
 		b.ed.Commit()
 	}
 	if len(files) > 0 {
-		m.message = fmt.Sprintf("edited %d file(s)", len(files))
+		m.message = "edited " + counted(len(files), "file", "files")
 	}
 	return nil
 }
@@ -506,4 +507,12 @@ func (m *Model) filesChanged(changes ...hlsp.FileChange) {
 		}
 	}
 	m.eachClient(func(c *hlsp.Client) { c.FilesChanged(changes...) })
+}
+
+// counted is n with its noun, as "1 file" or "3 files".
+func counted(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return strconv.Itoa(n) + " " + many
 }

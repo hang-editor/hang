@@ -257,7 +257,7 @@ func (m *Model) applyReplace(items []picker.Item) {
 		n += len(byFile[f])
 		files++
 	}
-	m.message = fmt.Sprintf("replaced %d match(es) in %d file(s); :wa writes them", n, files)
+	m.message = "replaced " + counted(n, "match", "matches") + " in " + counted(files, "file", "files") + "; :wa writes them"
 	if len(stale) > 0 {
 		m.fail(m.message + "; changed since the search, left alone: " + strings.Join(stale, ", "))
 	}

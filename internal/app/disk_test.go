@@ -74,7 +74,7 @@ func TestDiskChanges(t *testing.T) {
 	}
 	// :reload takes the file's text, and u brings the changes back.
 	d.press(": r e l o a d enter")
-	if got := m.b.ed.Text().String(); got != "bee and more\n" || m.message != "reloaded 1 buffer(s)" {
+	if got := m.b.ed.Text().String(); got != "bee and more\n" || m.message != "reloaded 1 buffer" {
 		t.Errorf("after :reload %q, %q", got, m.message)
 	}
 	d.press("u")

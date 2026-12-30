@@ -478,7 +478,7 @@ func (m *Model) closeBuffers(all, force bool) {
 		targets = append(targets, b)
 	}
 	if len(unsaved) > 0 {
-		m.fail(fmt.Sprintf("%d unsaved buffer(s) remaining: %s", len(unsaved), strings.Join(unsaved, ", ")))
+		m.fail(fmt.Sprintf("%s remaining: %s", counted(len(unsaved), "unsaved buffer", "unsaved buffers"), strings.Join(unsaved, ", ")))
 		return
 	}
 	for _, b := range targets {
