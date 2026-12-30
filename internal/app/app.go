@@ -301,6 +301,9 @@ type Options struct {
 	OpenExternal func(uri string) error
 	// RecoveryDir is where copies of unsaved buffers go; "" keeps none.
 	RecoveryDir string
+	// Piped is text piped into hang, shown first in a buffer without a
+	// file; "" for none.
+	Piped string
 	// StateDir is where hang remembers where the cursor was in each file;
 	// "" remembers nothing.
 	StateDir string
@@ -345,10 +348,17 @@ func Open(paths []string, opts Options) (*Model, error) {
 			return nil, err
 		}
 	}
+	first := (*buffer)(nil)
+	if opts.Piped != "" {
+		first = m.addBuffer("", opts.Piped)
+	}
 	if len(m.bufs) == 0 {
 		m.addBuffer("", "")
 	}
-	m.setWindow(m.bufs[0])
+	if first == nil {
+		first = m.bufs[0]
+	}
+	m.setWindow(first)
 	return m, nil
 }
 

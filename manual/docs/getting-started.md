@@ -27,6 +27,7 @@ installed. See [Language servers](/language-servers) for the list.
 ```bash
 hang main.go README.md   # edit files, each in its own buffer
 hang main.go:42:5        # open a file at line 42, column 5
+git diff | hang          # read what is piped in, into a buffer without a file
 hang .                   # work in a folder: the file picker opens on it
 hang                     # an empty scratch buffer
 hang --tutor             # a short course in hang's keys

@@ -131,3 +131,18 @@ func TestLexAtOffsets(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+func TestDiffsWithoutANameAreRecognized(t *testing.T) {
+	for _, s := range []string{
+		"diff --git a/x b/x\n+added\n",
+		"--- a/x\n+++ b/x\n@@ -1 +1 @@\n",
+		"commit 0123456789abcdef0123456789abcdef01234567\nAuthor: someone\n",
+	} {
+		if l := Lexer("", s); l == nil || l.Config().Name != "Diff" {
+			t.Errorf("%q is not seen as a diff", s)
+		}
+	}
+	if l := Lexer("", "package main\n"); l != nil && l.Config().Name == "Diff" {
+		t.Error("Go is no diff")
+	}
+}

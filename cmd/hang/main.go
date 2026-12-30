@@ -4,6 +4,8 @@ package main
 import (
 	"errors"
 	"fmt"
+	"github.com/charmbracelet/x/term"
+	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -26,6 +28,7 @@ func main() {
 const usage = `usage:
   hang [files...]      edit files; file:line or file:line:column opens there
   hang <directory>     work in a directory, starting with its file picker
+  ... | hang [files]   read what is piped in into a buffer without a file
   hang --tutor         learn hang's keys in a short course
   hang config init     create the config in %[1]s
   hang config edit     edit the config project in %[1]s, creating it if needed`
@@ -70,7 +73,11 @@ func run(args []string) error {
 			args = []string{"."}
 		}
 	}
-	m, err := app.Open(args, app.Options{ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
+	piped, err := readPiped()
+	if err != nil {
+		return err
+	}
+	m, err := app.Open(args, app.Options{Piped: piped, ConfigDir: config.Dir(), RecoveryDir: recovery.Dir(), StateDir: stateDir(), Servers: lsp.Defaults(), DiskPoll: time.Second, Theme: os.Getenv("HANG_THEME")})
 	if err != nil {
 		return err
 	}
@@ -111,4 +118,18 @@ func stateDir() string {
 		return filepath.Dir(d)
 	}
 	return ""
+}
+
+// readPiped reads what is piped into hang, as in git diff | hang, or ""
+// when the standard input is a terminal. Bubble Tea then reads the keys
+// from the terminal itself.
+func readPiped() (string, error) {
+	if term.IsTerminal(os.Stdin.Fd()) {
+		return "", nil
+	}
+	data, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		return "", fmt.Errorf("reading what was piped in: %w", err)
+	}
+	return string(data), nil
 }

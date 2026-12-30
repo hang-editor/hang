@@ -6,6 +6,7 @@ package syntax
 import (
 	"embed"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -102,6 +103,9 @@ func Lexer(path, contents string) chroma.Lexer {
 	var l chroma.Lexer
 	if path != "" {
 		l = lexers.Match(filepath.Base(path))
+	}
+	if l == nil && looksLikeDiff(contents) {
+		l = lexers.Get("diff") // Chroma's analysers do not recognize diffs
 	}
 	if l == nil && contents != "" {
 		l = lexers.Analyse(contents)
@@ -218,4 +222,13 @@ func (h Highlights) Replace(from, to int, part Highlights) Highlights {
 	out := make([]Span, 0, len(before)+len(part.Spans)+len(after))
 	out = append(append(append(out, before...), part.Spans...), after...)
 	return Highlights{Version: h.Version, Spans: out}
+}
+
+// diffStart matches the first line of a diff or patch: git diff, diff -u,
+// svn diff, git format-patch and git log -p or git show.
+var diffStart = regexp.MustCompile(`^(diff --git |diff -|--- |Index: |From [0-9a-f]{40} |commit [0-9a-f]{40})`)
+
+// looksLikeDiff reports whether text without a file name is a diff.
+func looksLikeDiff(contents string) bool {
+	return diffStart.MatchString(contents)
 }
