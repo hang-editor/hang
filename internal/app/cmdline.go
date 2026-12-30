@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/hang-editor/hang/internal/cmdargs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -233,4 +234,50 @@ func completeFiles(arg string) []string {
 		out = append(out, dir+n)
 	}
 	return out
+}
+
+// cutName splits a command line into the command's name and the rest.
+func cutName(line string) (name, rest string) {
+	line = strings.TrimLeft(line, " \t")
+	if i := strings.IndexAny(line, " \t"); i >= 0 {
+		return line[:i], strings.TrimLeft(line[i:], " \t")
+	}
+	return line, ""
+}
+
+// variadic are the commands that take any number of paths when typed.
+var variadic = map[string]bool{"o": true, "open": true, "e": true, "edit": true}
+
+// commandArgs reads what follows a typed command's name into its
+// arguments, one per field the command declares: every field but the
+// last is a word, quoted if it has spaces ("a b"), and the last takes
+// the rest of the line as written, a path unquoted. A command with no
+// fields, or several paths, gets every word.
+func (m *Model) commandArgs(name, rest string) []string {
+	if rest == "" {
+		return nil
+	}
+	if canonical, ok := commandAliases[name]; ok {
+		name = canonical
+	}
+	n := len(commandFields()[name])
+	if pc, ok := m.pluginCommands[name]; ok {
+		n = len(pc.Fields)
+	}
+	if n == 0 || variadic[name] {
+		return cmdargs.Split(rest)
+	}
+	args, last := cmdargs.Cut(rest, n-1)
+	if typableCommands[name] == argFile && n == 1 && (last[0] == '"' || last[0] == '\'') {
+		last = cmdargs.Split(last)[0]
+	}
+	return append(args, last)
+}
+
+// argAt is args[i], or "" past its end.
+func argAt(args []string, i int) string {
+	if i < len(args) {
+		return args[i]
+	}
+	return ""
 }

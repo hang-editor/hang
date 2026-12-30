@@ -33,6 +33,13 @@ const maxHistory = 100
 // CommandLine asks the program to run a line typed after ":".
 type CommandLine struct{ Line string }
 
+// RunCommand asks the program to run a command with its arguments, one
+// per field the command declares: what keys bound to a command value do.
+type RunCommand struct {
+	Name string
+	Args []string
+}
+
 // OpenPrompt asks for a line of input. submit runs with it on enter;
 // nothing runs if the prompt is cancelled.
 func (e *Editor) OpenPrompt(label string, submit func(e *Editor, input string)) {

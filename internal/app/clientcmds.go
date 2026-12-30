@@ -385,8 +385,7 @@ type workspaceCommand struct {
 // a picker of the commands the buffer's servers offer
 // (executeCommandProvider); with one, that command runs, without
 // arguments.
-func (m *Model) workspaceCommands(line string) tea.Cmd {
-	name, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+func (m *Model) workspaceCommands(name, rest string) tea.Cmd {
 	var args []json.RawMessage
 	if rest != "" {
 		var err error

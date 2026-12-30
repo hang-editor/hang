@@ -937,6 +937,8 @@ func (m *Model) effects() tea.Cmd {
 		switch eff := eff.(type) {
 		case editor.CommandLine:
 			cmds = append(cmds, m.runCommand(eff.Line))
+		case editor.RunCommand:
+			cmds = append(cmds, m.runArgs(eff.Name, eff.Args))
 		case editor.CallPlugin:
 			cmds = append(cmds, m.callPlugin(eff))
 		case editor.SwitchBuffer:
@@ -990,16 +992,27 @@ func (m *Model) editorMessage() {
 	}
 }
 
-// runCommand runs a typed command line, such as "w" or "q!".
+// runCommand runs a typed command line, such as "w" or "q!", read into
+// the command's arguments (commandArgs).
 func (m *Model) runCommand(line string) tea.Cmd {
-	fields := strings.Fields(line)
-	if len(fields) == 0 {
+	name, rest := cutName(line)
+	if name == "" {
 		return nil
 	}
-	name, args := fields[0], fields[1:]
+	return m.runArgs(name, m.commandArgs(name, rest))
+}
+
+// runArgs runs a command with its arguments, one per field the command
+// declares in hang.commands, "" ones at the end left out: the form every
+// way of running a command comes to, typed, bound to keys or run by the
+// config.
+func (m *Model) runArgs(name string, args []string) tea.Cmd {
+	for len(args) > 0 && args[len(args)-1] == "" {
+		args = args[:len(args)-1]
+	}
 	switch name {
 	case "replace", "replace-all":
-		return m.replaceCommand(name, strings.TrimPrefix(strings.TrimLeft(line, " \t"), name))
+		return m.replaceCommand(name, argAt(args, 0), argAt(args, 1))
 	case "w", "write":
 		b := m.b
 		return m.willCreate(m.newFiles(b, args), func() tea.Cmd {

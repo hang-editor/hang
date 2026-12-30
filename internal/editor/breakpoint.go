@@ -156,9 +156,11 @@ func commandAction(name, line, help string) *Action {
 	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(CommandLine{Line: line}) }}
 }
 
-// LineAction runs a command line as typed after ":", for keys a config
-// binds to a command with arguments.
-func LineAction(name, line, help string) *Action { return commandAction(name, line, help) }
+// CommandAction runs command with its arguments, for keys a config binds
+// to a command value with arguments.
+func CommandAction(name, command string, args []string, help string) *Action {
+	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(RunCommand{Name: command, Args: args}) }}
+}
 
 // promptAction opens the command line with command typed, for the rest.
 func promptAction(name, command, help string) *Action {

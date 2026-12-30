@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/hang-editor/hang/internal/cmdargs"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/ui/picker"
 	"io"
@@ -167,8 +168,7 @@ func bind(modes *[]*editor.Mode, b config.Bind) error {
 		if !isCommand(b.Command) {
 			return fmt.Errorf("%q: there is no command %q%s", b.Keys, b.Command, didYouMean(b.Command, commandNames()))
 		}
-		line := config.CommandLine(b.Command, b.Args)
-		return mode.Keys.Rebind(b.Keys, editor.LineAction("command "+b.Keys, line, ":"+line))
+		return mode.Keys.Rebind(b.Keys, editor.CommandAction("command "+b.Keys, b.Command, b.Args, ":"+cmdargs.Line(b.Command, b.Args, false)))
 	}
 }
 
@@ -278,7 +278,7 @@ func (m *Model) applyPlugin(r config.Result) tea.Cmd {
 			if !m.b.ed.Mode().Insert {
 				m.b.ed.Commit() // the command may show another buffer
 			}
-			cmds = append(cmds, m.runCommand(config.CommandLine(eff.Command, eff.Args)))
+			cmds = append(cmds, m.runArgs(eff.Command, eff.Args))
 			if m.isError {
 				err = errors.New(m.message)
 			}

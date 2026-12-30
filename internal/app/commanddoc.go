@@ -200,6 +200,13 @@ the history. ` + "`space ?`" + ` lists these commands too, after the commands ke
 run (see [Keys](/keys)): choosing one runs it, or starts the command line
 with its name when it takes arguments.
 
+A command's arguments are separated by spaces, and its last argument is
+the rest of the line as written, so ` + "`:run echo \"a  b\"`" + ` runs just that.
+An argument before the last that has spaces is quoted:
+` + "`:replace \"one two\" 1 2`" + ` replaces "one two" with "1 2". So is a path with spaces:
+` + "`:write \"my notes.txt\"`" + `. In ` + "`\"…\"`" + `, ` + "`\\\"`" + ` is a quote and ` + "`\\\\`" + ` a
+backslash; ` + "`'…'`" + ` is taken as written.
+
 Every command a key runs can be typed, too, under the name the
 [Keys](/keys) page gives it: ` + "`:select-all`" + `, ` + "`:goto-last-line`" + `. Where a
 key and a typed command do the same, they share one name, as

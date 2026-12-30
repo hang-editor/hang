@@ -379,7 +379,7 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 			m.answer(int(v))
 		case agentSettingItem:
 			m.closePicker()
-			return m.agentSet(string(v))
+			return m.agentSet(string(v), "")
 		case agentValueItem:
 			m.closePicker()
 			if m.agent != nil && m.agent.sess != nil {

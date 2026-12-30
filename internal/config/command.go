@@ -10,7 +10,7 @@ import (
 )
 
 // commandOf reads a value marked with @hang.Command: the command's name,
-// and its fields in order as the arguments, "" ones left out.
+// and its fields in order as the arguments, "" ones at the end left out.
 func commandOf(m *vm.VM, v rt.RuntimeValue) (string, []string, error) {
 	attr, err := m.ResolveModuleMember("hang", "Command")
 	if err != nil {
@@ -49,16 +49,12 @@ func commandOf(m *vm.VM, v rt.RuntimeValue) (string, []string, error) {
 			}
 			s = t
 		}
-		if s != "" {
-			args = append(args, s)
-		}
+		args = append(args, s)
+	}
+	for len(args) > 0 && args[len(args)-1] == "" {
+		args = args[:len(args)-1]
 	}
 	return name, args, nil
-}
-
-// CommandLine is a command and its arguments as typed after `:`.
-func CommandLine(name string, args []string) string {
-	return strings.TrimSpace(name + " " + strings.Join(args, " "))
 }
 
 // PluginCommand is a command a config or plugin defines, registered with
@@ -133,18 +129,14 @@ func runEffectsOf(m *vm.VM, v rt.RuntimeValue, name string) (*Plugin, error) {
 	return &Plugin{fn: impl.Lookup("run"), Name: name, self: v}, nil
 }
 
-// CallCommand runs a command of the config's own as typed after `:`,
-// with args filling its fields in order, the last taking the rest, on
-// the host's goroutine as Call does.
+// CallCommand runs a command of the config's own with args filling its
+// fields in order ("" for those missing), on the host's goroutine as Call
+// does.
 func (h *Host) CallCommand(c *PluginCommand, args []string, s Snapshot) <-chan Result {
 	values := make([]rt.RuntimeValue, len(c.Fields))
 	for i := range values {
-		switch {
-		case i >= len(args):
-			values[i] = rt.String("")
-		case i == len(values)-1:
-			values[i] = rt.String(strings.Join(args[i:], " "))
-		default:
+		values[i] = rt.String("")
+		if i < len(args) {
 			values[i] = rt.String(args[i])
 		}
 	}

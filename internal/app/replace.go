@@ -45,9 +45,7 @@ type replaceFound struct {
 // buffer) and ":replace-all" (the workspace): the regex is the first word
 // (spaces as \s or \x20), the replacement the rest of the line, with $1
 // or ${name} for groups. Both open the Replace picker.
-func (m *Model) replaceCommand(name, rest string) tea.Cmd {
-	rest = strings.TrimLeft(rest, " \t")
-	pattern, replacement, _ := strings.Cut(rest, " ")
+func (m *Model) replaceCommand(name, pattern, replacement string) tea.Cmd {
 	if pattern == "" {
 		m.fail(":" + name + " takes a regex and a replacement")
 		return nil

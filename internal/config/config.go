@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/hang-editor/hang/internal/cmdargs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -407,7 +408,7 @@ func convertConfig(m *vm.VM, v rt.RuntimeValue, defaults []lsp.ServerConfig, def
 				return nil, fmt.Errorf("bindings[%d] (%q): %w", i, bind.Keys, err)
 			}
 			if p != nil { // a command of the config's own
-				bind.Plugin, bind.Help = p, ":"+CommandLine(name, args)
+				bind.Plugin, bind.Help = p, ":"+cmdargs.Line(name, args, false)
 				break
 			}
 			bind.Command, bind.Args = name, args

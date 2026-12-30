@@ -1143,7 +1143,7 @@ func (m *Model) agentMode(arg string) tea.Cmd {
 		// Some agents, as opencode, offer their modes as a setting.
 		for _, s := range st.sess.Settings() {
 			if s.Category == "mode" {
-				return m.agentSet(strings.TrimSpace(s.ID + " " + arg))
+				return m.agentSet(s.ID, arg)
 			}
 		}
 		m.fail(st.sess.Agent + " offers no modes")
@@ -1388,7 +1388,7 @@ var boolValues = []agent.Value{{ID: "true", Name: "on"}, {ID: "false", Name: "of
 // agentSet is :agent-set [setting [value]]: it changes one of the
 // session's settings, as the model the agent uses; without a value it
 // lists the setting's values, without a setting the settings.
-func (m *Model) agentSet(arg string) tea.Cmd {
+func (m *Model) agentSet(name, want string) tea.Cmd {
 	st := m.agent
 	if st == nil || st.sess == nil || st.starting {
 		m.fail("no agent is running; :agent starts it")
@@ -1399,8 +1399,7 @@ func (m *Model) agentSet(arg string) tea.Cmd {
 		m.fail(st.sess.Agent + " offers no settings")
 		return nil
 	}
-	fields := strings.Fields(arg)
-	if len(fields) == 0 {
+	if name == "" {
 		m.picker, m.pickerKind = picker.New(st.sess.Agent+" settings"), "agent_settings"
 		m.picker.Ordered = true
 		items := make([]picker.Item, len(settings))
@@ -1417,20 +1416,20 @@ func (m *Model) agentSet(arg string) tea.Cmd {
 	var setting *agent.Setting
 	var names []string
 	for i, s := range settings {
-		if strings.EqualFold(s.ID, fields[0]) || strings.EqualFold(s.Name, fields[0]) {
+		if strings.EqualFold(s.ID, name) || strings.EqualFold(s.Name, name) {
 			setting = &settings[i]
 		}
 		names = append(names, s.ID)
 	}
 	if setting == nil {
-		m.fail(fmt.Sprintf("%s has no setting %q%s; it has %s", st.sess.Agent, fields[0], didYouMean(fields[0], names), strings.Join(names, ", ")))
+		m.fail(fmt.Sprintf("%s has no setting %q%s; it has %s", st.sess.Agent, name, didYouMean(name, names), strings.Join(names, ", ")))
 		return nil
 	}
 	values := setting.Values
 	if setting.Bool {
 		values = boolValues
 	}
-	if len(fields) == 1 {
+	if want == "" {
 		m.picker, m.pickerKind = picker.New(setting.Name), "agent_values"
 		m.picker.Ordered = true
 		items := make([]picker.Item, len(values))
@@ -1447,7 +1446,6 @@ func (m *Model) agentSet(arg string) tea.Cmd {
 		m.picker.SetItems(items)
 		return nil
 	}
-	want := strings.Join(fields[1:], " ")
 	var ids []string
 	for _, v := range values {
 		if strings.EqualFold(v.ID, want) || strings.EqualFold(v.Name, want) {

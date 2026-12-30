@@ -22,7 +22,7 @@ the parts you touch.
 | `internal/agent` | Running coding agents over the Agent Client Protocol (ACP); `agenttest` is a fake agent for tests. |
 | `internal/mcp` | A Model Context Protocol server (newline-delimited JSON-RPC), for agents to use hang's tools. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
-| `internal/text`, `diff`, `syntax`, `keys`, `ui/picker`, ... | Building blocks. |
+| `internal/text`, `diff`, `syntax`, `keys`, `cmdargs`, `ui/picker`, ... | Building blocks. |
 | `Cavefile`, `hang.zirr`, `commands/`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, the module `hang`, written by hand, its version in `const version`; `commands/commands.zirr`, the module `hang.commands`, every built-in command as a type, written by `tools/docgen`; `api.go` embeds both). |
 | `docs/` | The docs, a docmd site (`docs/pages/*.md`). |
 | `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the docs have copies of those they use. Filenames in English. |

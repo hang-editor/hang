@@ -26,7 +26,11 @@ Every built-in command is a type in the module `hang.commands`
 (`import hang.commands`), named after it: `buffer-next` is
 `commands.BufferNext()`, `:terminal` is `commands.Terminal(command)`,
 `:write!` is `commands.WriteForce(path)`. Its fields are the command's
-arguments, all strings, and `""` leaves an optional one out. The
+arguments, all strings, and `""` leaves an optional one out. hang runs
+a command value with its fields as they are, so
+`commands.Replace("one two", "1")` replaces "one two": the `:` line is
+only how a command is typed, with quotes where it needs them (see
+[Commands](/commands)). The
 [Keys](/keys) and [Commands](/commands) pages list the commands. A
 misspelled command is an error when the config compiles.
 

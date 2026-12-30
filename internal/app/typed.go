@@ -44,7 +44,7 @@ func (m *Model) ExitCode() int { return m.exitCode }
 // if name is none of them.
 func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 	if canonical, ok := commandAliases[name]; ok {
-		return m.runCommand(strings.Join(append([]string{canonical}, args...), " ")), true
+		return m.runArgs(canonical, args), true
 	}
 	arg := strings.Join(args, " ")
 	switch name {
@@ -267,7 +267,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 	case "agent-selection":
 		return m.agentSelection(arg), true
 	case "agent-set":
-		return m.agentSet(arg), true
+		return m.agentSet(argAt(args, 0), argAt(args, 1)), true
 	case "agent-sessions":
 		return m.agentSessions(), true
 	case "agent-commands":
@@ -294,7 +294,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.logOpen()
 		return nil, true
 	case "lsp-workspace-command":
-		return m.workspaceCommands(arg), true
+		return m.workspaceCommands(argAt(args, 0), argAt(args, 1)), true
 	case "rust-runnables":
 		return m.runnables(), true
 	case "run-shell-command":
@@ -503,10 +503,10 @@ func (m *Model) forcedWrite(name string, args []string) tea.Cmd {
 	switch name {
 	case "write!":
 		mkdirs([]*buffer{m.b})
-		return m.runCommand(strings.Join(append([]string{"write"}, args...), " "))
+		return m.runArgs("write", args)
 	case "write-buffer-close!":
 		mkdirs([]*buffer{m.b})
-		return m.runCommand(strings.Join(append([]string{"write-buffer-close"}, args...), " "))
+		return m.runArgs("write-buffer-close", args)
 	case "write-all!":
 		mkdirs(m.modified())
 		return m.runCommand("write-all")
@@ -818,7 +818,7 @@ func (m *Model) optionCommand(name string, args []string) {
 		}
 		m.message = o.get(m)
 	case "set-option":
-		if err := m.setOption(key, strings.Join(args[1:], " ")); err != nil {
+		if err := m.setOption(key, argAt(args, 1)); err != nil {
 			m.fail(err.Error())
 		}
 	}

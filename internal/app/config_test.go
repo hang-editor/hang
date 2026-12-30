@@ -760,3 +760,57 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("config error %v", m.configErr)
 	}
 }
+
+// A command value runs with its fields as given, spaces and all: no
+// command line is written and read back in between.
+func TestCommandValuesKeepTheirFields(t *testing.T) {
+	m := withPlugins(t, configDir(t, `
+@hang.Command("wrap")
+@hang.RunEffects(fn(ctx, cmd) { hang.replaceEach(ctx, fn(s) { cmd.open + s + cmd.close }) })
+data Wrap {
+	open: String
+	close: String
+}
+
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Commands([Wrap]),
+		hang.Key(hang.normal, "space z", commands.Replace("one two", "1  2")),
+		hang.Binding(hang.normal, "space Z", "Set", fn(ctx) { [hang.Run(commands.SetOption("rulers", "80 100"))] }),
+	])
+}
+`), "one two one\n")
+	if m.isError {
+		t.Fatalf("config: %s", m.message)
+	}
+	d := drive(t, m)
+	d.press("space z")
+	if m.picker == nil || m.picker.Len() != 1 {
+		t.Fatalf("one match of %q: %v %q", "one two", m.picker, m.message)
+	}
+	d.press("enter")
+	if got := m.b.ed.Text().String(); got != "1  2 one\n" {
+		t.Errorf("replaced: %q", got)
+	}
+	d.press("space Z")
+	if got := options["rulers"].get(m); got != "80,100" || m.isError {
+		t.Errorf("rulers %s, %q", got, m.message)
+	}
+	// Typed, a field but the last is quoted when it has spaces; the last
+	// is the rest of the line as written.
+	d.press("g g x : " + keysOfText(`wrap "< " >  >`) + " enter")
+	if got := m.b.ed.Text().String(); got != "< 1  2 one\n>  >" {
+		t.Errorf(":wrap: %q, %q", got, m.message)
+	}
+}
+
+// A typed path with spaces is quoted.
+func TestTypedQuotedPath(t *testing.T) {
+	dir := t.TempDir()
+	m := sized(New("", "text\n", Options{Root: dir}), 80, 12)
+	p := filepath.Join(dir, "my file.txt")
+	press(m, ": "+keysOfText(`write "`+p+`"`)+" enter")
+	if got, err := os.ReadFile(p); err != nil || string(got) != "text\n" {
+		t.Errorf("%q, %v, %q", got, err, m.message)
+	}
+}

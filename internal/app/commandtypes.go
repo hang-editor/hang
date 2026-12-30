@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/hang-editor/hang/internal/editor"
 )
@@ -109,3 +110,17 @@ func CommandTypes() string {
 	}
 	return b.String()
 }
+
+// commandFields are the fields of every typable command, under each of
+// its names.
+var commandFields = sync.OnceValue(func() map[string][]string {
+	out := map[string][]string{}
+	for _, g := range commandDocs {
+		for _, c := range g.commands {
+			for _, n := range c.names {
+				out[n] = fieldsOf(c.args)
+			}
+		}
+	}
+	return out
+})
