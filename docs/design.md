@@ -410,6 +410,8 @@ With Go, both directions are possible:
 
 Both share `jsonrpc`, run on their own goroutines and change text only through `Change`.
 
+> **First part built:** `internal/mcp` serves tools over MCP's stdio framing (one JSON-RPC 2.0 message per line, unlike LSP's and DAP's Content-Length headers, so it does not share `x/exp/jsonrpc2`): `initialize` (answering the client's protocol version when it is one of 2025-06-18, 2025-03-26 and 2024-11-05, else the newest), `ping`, `tools/list` and `tools/call`, calls running concurrently, a failing tool answered with `isError` rather than a protocol error. Not yet: the tools themselves, run on the update loop; the local socket a running hang listens on; `hang mcp`, the stdio command an agent starts, which connects to it.
+
 ## 11. Milestones
 
 | # | Result |
