@@ -48,7 +48,7 @@ func TestAgentPane(t *testing.T) {
 	d.press("% c " + keysOfText("unsaved") + " esc")
 	d.press(": " + keysOfText("agent read "+path) + " enter")
 	d.until("the read", func() bool { return strings.Contains(pane(), "first line: unsaved") })
-	if !strings.Contains(pane(), "⚙ Read "+path) || !strings.Contains(pane(), "✓ Read "+path) {
+	if strings.Contains(pane(), "⚙ Read") || !strings.Contains(pane(), "✓ Read "+path) {
 		t.Errorf("tool call:\n%s", pane())
 	}
 	d.until("the end of the turn", func() bool { return !m.agent.working })
@@ -109,7 +109,10 @@ func TestAgentPane(t *testing.T) {
 
 	// :agent-cancel stops a prompt.
 	d.press(": " + keysOfText("agent slow") + " enter")
-	d.until("work", func() bool { return strings.Contains(pane(), "working") })
+	d.until("the command", func() bool { return strings.Contains(pane(), "⚙ sleep forever") })
+	if strings.Contains(pane(), "⚙ Terminal") {
+		t.Errorf("the tool's first title stayed:\n%s", pane())
+	}
 	// A prompt given meanwhile goes when the agent is done.
 	d.press(": " + keysOfText("agent afterwards") + " enter")
 	if !strings.Contains(m.message, "The prompt goes when") {

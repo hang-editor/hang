@@ -41,6 +41,12 @@ type agentState struct {
 	// "tool" or "", to know when a new paragraph starts.
 	last  string
 	tools map[string]agent.ToolCall
+	// toolLine is where the last tool call's line is, while nothing came
+	// after it, to be rewritten in place as the call goes on.
+	toolLine struct {
+		id       string
+		from, to int
+	}
 	// msgs carries the session's events and the agent's requests for
 	// files and permissions to the update loop; done closes when the
 	// agent is stopped, so nothing waits on msgs any more.
@@ -400,22 +406,26 @@ func (m *Model) agentEvent(st *agentState, e agent.Event) tea.Cmd {
 			e.Status = old.Status
 		}
 		st.tools[e.ID] = e
-		// A line when a tool call starts and when it ends; updates
-		// between (a title made precise, progress) would only repeat it.
+		// A tool call has one line, rewritten while it is the last one:
+		// ⚙ and the title, which agents make precise as the call goes on
+		// (such as the command run), then ✓ or ✗ when it ends.
+		done := e.Status == "completed" || e.Status == "failed"
 		switch {
 		case old.ID == "":
-			m.agentAppend(st, "\n⚙ "+e.Title, "tool")
-		case (e.Status == "completed" || e.Status == "failed") && old.Status != e.Status:
+			m.agentToolLine(st, e.ID, "⚙ "+e.Title)
+		case done && old.Status != e.Status:
 			mark := "✓"
 			if e.Status == "failed" {
 				mark = "✗"
 			}
-			m.agentAppend(st, "\n"+mark+" "+e.Title, "tool")
+			m.agentToolLine(st, e.ID, mark+" "+e.Title)
 			// Agents mostly change files themselves: the buffers catch
 			// up now rather than at the next look at the disk.
 			if e.Kind != "read" && e.Kind != "search" && e.Kind != "think" && e.Kind != "fetch" {
 				return m.checkDisk()
 			}
+		case !done && e.Title != old.Title:
+			m.agentToolLine(st, e.ID, "⚙ "+e.Title)
 		}
 	case agent.Plan:
 		var sb strings.Builder
@@ -903,4 +913,32 @@ func (m *Model) agentSelection(prompt string) tea.Cmd {
 		return cmd
 	}
 	return tea.Batch(cmd, m.agentPrompt(st, prompt))
+}
+
+// agentToolLine shows a tool call's line: in place of its last one when
+// that is still the transcript's end, else after it.
+func (m *Model) agentToolLine(st *agentState, id, line string) {
+	b := st.b
+	end := 0
+	if b != nil && m.bufferIndex(b) >= 0 {
+		end = b.ed.Text().Len()
+		if st.typed != "" {
+			end -= len(st.typed) + len("› ")
+		}
+	}
+	tl := st.toolLine
+	if b != nil && tl.id == id && tl.to == end && st.last == "tool" {
+		writable(b, func() { _ = b.ed.ApplyEdits([]text.Edit{{From: tl.from, To: tl.to, Text: "\n" + line}}) })
+		b.ed.Commit()
+		b.saved = b.ed.Revision()
+		st.toolLine.to = tl.from + len("\n"+line)
+		return
+	}
+	m.agentAppend(st, "\n"+line, "tool")
+	from := st.b.ed.Text().Len()
+	if st.typed != "" {
+		from -= len(st.typed) + len("› ")
+	}
+	from -= len("\n" + line)
+	st.toolLine.id, st.toolLine.from, st.toolLine.to = id, from, from+len("\n"+line)
 }

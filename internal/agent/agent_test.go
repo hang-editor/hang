@@ -166,8 +166,9 @@ func TestSession(t *testing.T) {
 	if err := s.Prompt("again"); err == nil {
 		t.Error("a second prompt while one runs")
 	}
+	// It runs a command, named once it runs.
 	for e := range s.Events() {
-		if txt, ok := e.(agent.Text); ok && txt.Text == "working" {
+		if tc, ok := e.(agent.ToolCall); ok && tc.Title == "sleep forever" && tc.Status == "in_progress" {
 			break
 		}
 	}

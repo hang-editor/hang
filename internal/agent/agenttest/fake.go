@@ -146,6 +146,9 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateAgentMessageText("wrote " + path))
 	case len(fields) == 1 && fields[0] == "slow":
 		say(acp.UpdateAgentMessageText("working"))
+		// A command, named once it runs, as real agents do.
+		say(acp.StartToolCall(tool, "Terminal", acp.WithStartKind(acp.ToolKindExecute), acp.WithStartStatus(acp.ToolCallStatusPending)))
+		say(acp.UpdateToolCall(tool, acp.WithUpdateTitle("sleep forever"), acp.WithUpdateStatus(acp.ToolCallStatusInProgress)))
 		<-ctx.Done()
 		return acp.PromptResponse{StopReason: acp.StopReasonCancelled}, nil
 	default:
