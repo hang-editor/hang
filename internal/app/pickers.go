@@ -231,6 +231,12 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		return nil
 	}
 	switch m.picker.Key(k) {
+	case picker.Expand:
+		if it, ok := m.picker.Selected(); ok {
+			if h, ok := it.Value.(*hierarchyNode); ok {
+				return m.expandHierarchy(h)
+			}
+		}
 	case picker.Stay:
 		return tea.Batch(m.workspaceSymbolQuery(), m.globalSearchQuery())
 	case picker.Close:
@@ -247,6 +253,9 @@ func (m *Model) pickerKey(k string) tea.Cmd {
 		}
 		item, _ := m.picker.Selected()
 		m.closePicker()
+		if h, ok := item.Value.(*hierarchyNode); ok {
+			item.Value = h.loc
+		}
 		switch v := item.Value.(type) {
 		case explorerItem:
 			if v.dir {

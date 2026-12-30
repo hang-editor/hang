@@ -145,3 +145,7 @@ crate's binaries; choosing one runs it the same way.
 | `:supertypes`, `:subtypes` | the type hierarchy |
 | `:lsp-moniker` | the symbol's monikers, its names across projects |
 | `:color-presentation` | other ways to write the color under the cursor |
+
+The call and type hierarchies open as trees: `right` on an entry asks
+the server the same question about it, so you can follow callers of
+callers, or supertypes of supertypes, step by step; `left` closes it.

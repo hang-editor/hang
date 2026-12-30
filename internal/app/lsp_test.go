@@ -18,6 +18,7 @@ import (
 	"code.knabel.dev/zirric-lang/hang/internal/editor"
 	hlsp "code.knabel.dev/zirric-lang/hang/internal/lsp"
 	"code.knabel.dev/zirric-lang/hang/internal/lsp/lsptest"
+	"code.knabel.dev/zirric-lang/hang/internal/ui/picker"
 )
 
 // driver runs commands the way Bubble Tea does, each on its own goroutine,
@@ -1267,6 +1268,14 @@ func TestHierarchy(t *testing.T) {
 	}
 	if got := strings.Join(labels(), " "); got != "main@a.fake:3:3 helper@a.fake:5:3" && got != "helper@a.fake:5:3 main@a.fake:3:3" {
 		t.Errorf("incoming %s", got)
+	}
+	// Opening helper asks for its callers: main, one level deeper.
+	m.picker.SetQuery("")
+	m.picker.Reselect(func(it picker.Item) bool { return strings.HasPrefix(it.Label, "helper") })
+	d.press("right")
+	d.until("helper's callers", func() bool { return m.picker.Len() == 3 })
+	if f := frame(m); !strings.Contains(f, "▾ helper") || !strings.Contains(f, "  ▸ main") {
+		t.Errorf("the tree is not drawn:\n%s", f)
 	}
 	// What main calls, at their names; choosing one jumps there.
 	d.press("esc g g e e")

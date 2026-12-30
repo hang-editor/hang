@@ -63,3 +63,37 @@ func TestTreeOpenReveals(t *testing.T) {
 		t.Errorf("selected %s; shown %v", it.Label, p.Matches())
 	}
 }
+
+func TestTreeLazyChildren(t *testing.T) {
+	type node struct{ name string }
+	a, b := &node{"a"}, &node{"b"}
+	p := New("callers")
+	p.Tree = true
+	p.SetItems([]Item{{Label: "a", Value: a, Lazy: true}, {Label: "b", Value: b, Lazy: true}})
+	if p.Key("right") != Expand {
+		t.Fatal("right on a lazy item does not ask for its children")
+	}
+	child := &node{"a1"}
+	if !p.AddChildren(a, []Item{{Label: "a1", Value: child, Lazy: true}}) {
+		t.Fatal("no parent found")
+	}
+	if got := strings.Join(p.Matches(), " "); got != "a a1 b" {
+		t.Errorf("after adding: %s", got)
+	}
+	if it, _ := p.Selected(); it.Value != a {
+		t.Errorf("selected %v", it.Value)
+	}
+	p.Key("down")
+	if p.Key("right") != Expand {
+		t.Error("a child is lazy too")
+	}
+	// No children: a leaf, and right does nothing more.
+	p.AddChildren(child, nil)
+	if p.Key("right") != Stay {
+		t.Error("a leaf still expands")
+	}
+	view, _ := p.View(30, 8)
+	if v := ansi.Strip(view); !strings.Contains(v, "▾ a") || !strings.Contains(v, "    a1") || !strings.Contains(v, "▸ b") {
+		t.Errorf("view:\n%s", v)
+	}
+}

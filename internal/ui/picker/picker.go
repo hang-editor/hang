@@ -25,6 +25,9 @@ type Item struct {
 	// Depth places the item in a Tree picker: items come in tree order,
 	// each followed by its children one level deeper.
 	Depth int
+	// Lazy marks an item of a Tree picker whose children are not known
+	// yet: opening it returns Expand, and AddChildren brings them.
+	Lazy bool
 }
 
 type match struct {
@@ -208,17 +211,67 @@ func (p *Picker) treeRows() []match {
 
 // hasChildren reports whether item i has children in a Tree picker.
 func (p *Picker) hasChildren(i int) bool {
-	return i+1 < len(p.items) && p.items[i+1].Depth > p.items[i].Depth
+	return p.items[i].Lazy || i+1 < len(p.items) && p.items[i+1].Depth > p.items[i].Depth
+}
+
+// AddChildren puts the children of the item whose Value is parent after
+// it, one level deeper, and opens it; no children leaves it a leaf. The
+// selection stays on the item it was on.
+func (p *Picker) AddChildren(parent any, children []Item) bool {
+	at := -1
+	for i, it := range p.items {
+		if it.Lazy && it.Value == parent {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return false
+	}
+	var selected any
+	if it, ok := p.Selected(); ok {
+		selected = it.Value
+	}
+	p.items[at].Lazy = false
+	for i := range children {
+		children[i].Depth = p.items[at].Depth + 1
+	}
+	insert := func(xs []Item) []Item { return append(xs[:at+1:at+1], append(children, p.items[at+1:]...)...) }
+	p.items = insert(p.items)
+	n := len(children)
+	grow := func(bs []bool, v bool) []bool {
+		out := append([]bool{}, bs[:at+1]...)
+		for range n {
+			out = append(out, v)
+		}
+		return append(out, bs[at+1:]...)
+	}
+	p.open, p.checks = grow(p.open, false), grow(p.checks, true)
+	p.open[at] = n > 0
+	p.chars = make([]util.Chars, len(p.items))
+	for i, it := range p.items {
+		p.chars[i] = util.ToChars([]byte(it.Label))
+	}
+	p.filter()
+	for k, m := range p.matches {
+		if p.items[m.item].Value == selected {
+			p.cursor = k
+		}
+	}
+	return true
 }
 
 // treeKey opens or closes the selected item of a Tree picker, keeping it
-// selected, or with left on a closed one goes to its parent.
-func (p *Picker) treeKey(open bool) {
+// selected, or with left on a closed one goes to its parent. It reports
+// whether a lazy item's children are wanted.
+func (p *Picker) treeKey(open bool) bool {
 	if p.cursor >= len(p.matches) {
-		return
+		return false
 	}
 	i := p.matches[p.cursor].item
 	switch {
+	case open && p.items[i].Lazy:
+		return true // the program brings the children
 	case open && p.hasChildren(i):
 		p.open[i] = true
 	case !open && p.open[i]:
@@ -231,7 +284,7 @@ func (p *Picker) treeKey(open bool) {
 			}
 		}
 	default:
-		return
+		return false
 	}
 	p.matches = p.treeRows()
 	for n, m := range p.matches {
@@ -239,6 +292,7 @@ func (p *Picker) treeKey(open bool) {
 			p.cursor = n
 		}
 	}
+	return false
 }
 
 // Reveal opens the ancestors of item i, by the position it was set at,
@@ -292,6 +346,8 @@ const (
 	Stay Outcome = iota
 	Close
 	Choose
+	// Expand asks for the children of the selected Lazy item.
+	Expand
 )
 
 // Key handles one key press.
@@ -315,7 +371,9 @@ func (p *Picker) Key(k string) Outcome {
 	if p.Tree && len(p.query) == 0 {
 		switch k {
 		case "right":
-			p.treeKey(true)
+			if p.treeKey(true) {
+				return Expand
+			}
 			return Stay
 		case "left":
 			p.treeKey(false)

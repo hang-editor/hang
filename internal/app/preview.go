@@ -43,6 +43,9 @@ type previewCache map[string]*preview
 func (m *Model) previewOf(v any) *preview {
 	line := -1
 	var path string
+	if h, ok := v.(*hierarchyNode); ok {
+		v = h.loc
+	}
 	switch v := v.(type) {
 	case string:
 		path = v

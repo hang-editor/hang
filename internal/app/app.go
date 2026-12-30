@@ -27,6 +27,7 @@ import (
 
 // Model is the whole program state. Only Update changes it.
 type Model struct {
+	hierarchyState
 	job    *runJob // the shell command :run started last
 	output *buffer // the buffer :run writes to
 
@@ -150,6 +151,13 @@ type Model struct {
 }
 
 // buffer is one open file, with what the view remembers of it.
+// hierClient and hierName are the server and command of the open
+// hierarchy tree, to ask about entries as they are opened.
+type hierarchyState struct {
+	hierClient *hlsp.Client
+	hierName   string
+}
+
 type buffer struct {
 	// baseStale says the index changed while the gutter's base loaded.
 	baseStale bool
