@@ -86,7 +86,7 @@ fn testChoose() -> Result {
 
 @tests.Test()
 fn testOn() -> Result {
-	const hook = hang.On(hang.saved, fn(ctx) { [hang.Notify("saved")] })
+	const hook = hang.On(hang.Saved(), fn(ctx) { [hang.Notify("saved")] })
 	return assert.equal([hang.Notify("saved")], hook.run(fakeContext(["", ""])))
 }
 

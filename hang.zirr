@@ -208,11 +208,11 @@ union Bind {
 		mode: String
 		keys: String
 	}
-	// Runs a Zirric function when something happens to a file: an event
-	// such as hang.opened or hang.saved. Its effects apply to that file's
+	// Runs a Zirric function when something happens to a file, as
+	// hang.On(hang.Saved(), run). Its effects apply to that file's
 	// buffer.
 	data On {
-		event: String
+		event: Event
 		run: fn(Context) -> [Effect]
 	}
 	// A debugger: a program speaking the Debug Adapter Protocol, which
@@ -264,10 +264,13 @@ fn debugger(name: String, command: [String], files: [String], launch: Dict) -> B
 	return Debugger(name, command, files, launch, "", false)
 }
 
-// The events hang.On reacts to: a file shown for the first time, and a
-// file written.
-const opened = "open"
-const saved = "save"
+// What hang.On reacts to.
+union Event {
+	// A file shown for the first time.
+	data Opened {}
+	// A file written.
+	data Saved {}
+}
 
 // A language server hang starts for the files it serves, once for each
 // workspace root.

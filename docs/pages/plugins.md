@@ -31,7 +31,7 @@ the result in a pane:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.On(hang.saved, fn(ctx) {
+		hang.On(hang.Saved(), fn(ctx) {
 			[hang.Spawn(["go", "test", "./..."], "", fn(later, out) {
 				const result = if out.code == 0 { "ok" } else { "failed" }
 				return [hang.Panel("tests", out.stdout + out.stderr), hang.Notify("tests " + result)]

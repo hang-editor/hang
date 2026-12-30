@@ -287,10 +287,10 @@ func TestHooks(t *testing.T) {
 
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.On(hang.opened, fn(ctx) { [hang.Notify("opened " + ctx.path)] }),
+		hang.On(hang.Opened(), fn(ctx) { [hang.Notify("opened " + ctx.path)] }),
 		// A save hook that edits and writes again: the write must not
 		// set off the hook once more.
-		hang.On(hang.saved, fn(ctx) {
+		hang.On(hang.Saved(), fn(ctx) {
 			[hang.Edit([hang.Change(0, 0, "!")]), hang.Execute("w"), hang.Notify("saved " + ctx.path)]
 		}),
 	])
@@ -337,7 +337,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [hang.On("closed", fn(ctx) { [] })])
 }
 `), "x")
-	if !m.isError || !strings.Contains(m.message, `there is no event "closed" (open, save)`) {
+	if !m.isError || !strings.Contains(m.message, "Event") {
 		t.Errorf("message %q", m.message)
 	}
 }

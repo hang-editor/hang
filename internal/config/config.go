@@ -15,7 +15,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -93,8 +92,8 @@ type Debugger struct {
 	BuiltProgram  bool
 }
 
-// Events are the names hang.On takes.
-var Events = []string{"open", "save"}
+// Events are the events hang.On takes, by the name of their type.
+var Events = map[string]string{"Opened": "open", "Saved": "save"}
 
 // Plugin is a Zirric function bound to keys.
 type Plugin struct {
@@ -328,9 +327,10 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig, defaultAgents
 	cfg := &Config{}
 	for i, b := range list {
 		if rt.TypeName(b) == "On" {
-			event := str(b.Lookup("event"))
-			if !slices.Contains(Events, event) {
-				return nil, fmt.Errorf("bindings[%d]: there is no event %q (%s)", i, event, strings.Join(Events, ", "))
+			kind := rt.TypeName(b.Lookup("event"))
+			event, ok := Events[kind]
+			if !ok {
+				return nil, fmt.Errorf("bindings[%d]: On needs a hang.Event (hang.Opened() or hang.Saved()), not a %s", i, kind)
 			}
 			cfg.Bindings = append(cfg.Bindings, Bind{Event: event, Plugin: &Plugin{fn: b.Lookup("run"), Name: "on " + event}})
 			continue

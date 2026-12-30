@@ -244,14 +244,14 @@ fn configure(config: hang.Config) -> hang.Config {
 ### Reacting to files
 
 `hang.On(event, run)` runs a function when something happens to a file,
-with the same context and effects as a key's: `hang.opened` when a
-file is shown for the first time, `hang.saved` after it is written. The
+with the same context and effects as a key's: `hang.Opened()` when a
+file is shown for the first time, `hang.Saved()` after it is written. The
 effects apply to that file's buffer:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.On(hang.saved, fn(ctx) { [hang.Execute("run go vet ./...")] }),
+		hang.On(hang.Saved(), fn(ctx) { [hang.Execute("run go vet ./...")] }),
 	])
 }
 ```
