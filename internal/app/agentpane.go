@@ -15,6 +15,7 @@ import (
 
 	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
 	"github.com/hang-editor/hang/internal/ui/picker"
 )
@@ -260,6 +261,10 @@ func (m *Model) startAgent(cfg agent.Config, prompt string) tea.Cmd {
 		}
 	}
 	st.b = m.panelBuffer(strings.Trim(agentTitle, "[]"), before)
+	if st.b.lexer == nil { // agents write Markdown
+		st.b.lexer = syntax.LexerFor("markdown")
+		st.b.lexed = -1
+	}
 	m.agentAppend(st, "Starting "+cfg.Name+"…\n", "")
 	m.message = "Starting " + cfg.Name
 	dir := m.opts.Root
@@ -352,8 +357,17 @@ func (m *Model) agentStartedMsg(msg agentStarted) tea.Cmd {
 	return tea.Batch(cmd, st.listen())
 }
 
-// agentMsg handles the agent's events and requests, then listens on.
+// agentMsg handles the agent's events and requests, then listens on, and
+// highlights what came.
 func (m *Model) agentMsg(msg tea.Msg) tea.Cmd {
+	cmd := m.agentMsgOf(msg)
+	if m.agent == nil {
+		return cmd
+	}
+	return tea.Batch(cmd, m.syncHighlightsOf(m.agent.b))
+}
+
+func (m *Model) agentMsgOf(msg tea.Msg) tea.Cmd {
 	var st *agentState
 	switch msg := msg.(type) {
 	case agentEventMsg:

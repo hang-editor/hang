@@ -61,7 +61,8 @@ runs it in a terminal for you to answer, after which `:agent` starts
 it. `esc` leaves it signed out.
 
 `:agent` opens the agent's pane below the window, starting the agent
-in hang's working folder. `:agent fix the failing test` sends a prompt
+in hang's working folder. The pane is highlighted as Markdown, which
+agents write. `:agent fix the failing test` sends a prompt
 from anywhere; in the pane, `i` and typing writes a prompt at its end,
 after `›`, and `enter` sends it. The reply streams in, with the agent's
 thoughts after `∴`, its plan, and its tool calls, each on a line that

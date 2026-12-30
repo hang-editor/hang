@@ -29,8 +29,11 @@ const (
 // syncHighlights moves the shown buffer's colors along with edits made
 // since they were computed and starts a lexer for its current text, one at
 // a time. Buffers out of sight are lexed when shown.
-func (m *Model) syncHighlights() tea.Cmd {
-	b := m.b
+func (m *Model) syncHighlights() tea.Cmd { return m.syncHighlightsOf(m.b) }
+
+// syncHighlightsOf highlights b, which need not be the buffer shown, as
+// the agent's pane.
+func (m *Model) syncHighlightsOf(b *buffer) tea.Cmd {
 	if b == nil || b.lexer == nil {
 		return nil
 	}

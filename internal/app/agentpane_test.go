@@ -45,6 +45,16 @@ func TestAgentPane(t *testing.T) {
 	if m.b != source {
 		t.Errorf("the focus moved to the pane")
 	}
+	// The pane, not shown in the focused window, is highlighted as
+	// Markdown.
+	d.press(": " + keysOfText("agent some `code`") + " enter")
+	d.until("highlights", func() bool {
+		b := m.agent.b
+		return strings.Contains(pane(), "You said: some `code`") && !m.agent.working && b.lexed == b.ed.Version() && len(b.hl.Spans) > 0
+	})
+	if m.agent.b.lexer.Config().Name != "markdown" {
+		t.Errorf("lexer %s", m.agent.b.lexer.Config().Name)
+	}
 
 	// It reads the open buffer, unsaved changes included.
 	d.press("% c " + keysOfText("unsaved") + " esc")

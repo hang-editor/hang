@@ -620,6 +620,11 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		}
 	case lexed:
 		m.lexedResult(msg)
+		if msg.b != m.b {
+			// A buffer not shown in the focused window, such as the
+			// agent's pane, may have changed while it was lexed.
+			return m.syncHighlightsOf(msg.b)
+		}
 	case filesListed:
 		m.filesListed(msg)
 	case lspStarted:
