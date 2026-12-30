@@ -19,12 +19,18 @@ a pane of their own. It knows these:
 
 `:agent` starts the one the `agent` option names, or else the first one
 installed in this order. `:agent-pick` lists those installed and starts
-the one you pick in place of the one running, and the option keeps
-it; to keep it always, set it in the config:
+the one you pick in place of the one running, and the option keeps it.
+
+The config adds agents, or changes how one starts, by name, and can
+choose one for good:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	return hang.set(config, "agent", "opencode")
+	return hang.apply(config, [
+		hang.Agent("goose", ["goose", "acp"]),
+		hang.Agent("codex", ["codex-acp", "-c", "model=\"o3\""]),
+		hang.Options(["agent": "goose"]),
+	])
 }
 ```
 

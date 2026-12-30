@@ -51,7 +51,7 @@ fn configure(config: hang.Config) -> hang.Config {
 			for true { const busy = 1 }
 			return []
 		}),
-	], config.servers, config.theme, config.options)
+	], config.servers, config.theme, config.options, config.agents)
 }
 `
 

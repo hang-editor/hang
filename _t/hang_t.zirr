@@ -33,14 +33,14 @@ fn testReplaceEach() -> Result {
 
 @tests.Test()
 fn testBind() -> Result {
-	const config = hang.bind(hang.Config([], [], noTheme(), ["scrolloff": 1]), hang.Command("normal", "space w", "move_next_word_start"))
+	const config = hang.bind(hang.Config([], [], noTheme(), ["scrolloff": 1], []), hang.Command("normal", "space w", "move_next_word_start"))
 	return assert.equal(1, len(config.bindings))
 }
 
 @tests.Test()
 fn testDebugger() -> Result {
 	const d = hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"])
-	const config = hang.bind(hang.Config([], [], noTheme(), [:]), d)
+	const config = hang.bind(hang.Config([], [], noTheme(), [:], []), d)
 	return switch config.bindings[0] {
 	case is hang.Debugger:
 		assert.equal("", config.bindings[0].portArg)
@@ -51,7 +51,7 @@ fn testDebugger() -> Result {
 
 @tests.Test()
 fn testDebugTests() -> Result {
-	const config = hang.bind(hang.Config([], [], noTheme(), [:]), hang.DebugTests("dlv", ["mode": "test"]))
+	const config = hang.bind(hang.Config([], [], noTheme(), [:], []), hang.DebugTests("dlv", ["mode": "test"]))
 	return switch config.bindings[0] {
 	case is hang.DebugTests:
 		assert.equal("dlv", config.bindings[0].debugger)
@@ -154,13 +154,13 @@ fn noTheme() -> hang.Theme {
 
 @tests.Test()
 fn testThemeKeepsColors() -> Result {
-	const config = hang.theme(hang.color(hang.Config([], [], noTheme(), ["scrolloff": 1]), "blue", "4"), "ansi")
+	const config = hang.theme(hang.color(hang.Config([], [], noTheme(), ["scrolloff": 1], []), "blue", "4"), "ansi")
 	return assert.equal(["ansi", "4", "#ffffff"], [config.theme.name, config.theme.colors["blue"], config.theme.colors["fg"]])
 }
 
 @tests.Test()
 fn testSet() -> Result {
-	const config = hang.set(hang.Config([], [], noTheme(), ["scrolloff": 1]), "soft-wrap.enable", true)
+	const config = hang.set(hang.Config([], [], noTheme(), ["scrolloff": 1], []), "soft-wrap.enable", true)
 	return assert.equal([true, 1], [config.options["soft-wrap.enable"], config.options["scrolloff"]])
 }
 
@@ -170,38 +170,38 @@ fn server(name: String, command: String) -> hang.LanguageServer {
 
 @tests.Test()
 fn testServeReplacesByName() -> Result {
-	const config = hang.serve(hang.serve(hang.Config([], [server("a", "one")], noTheme(), ["scrolloff": 1]), server("b", "two")), server("a", "three"))
+	const config = hang.serve(hang.serve(hang.Config([], [server("a", "one")], noTheme(), ["scrolloff": 1], []), server("b", "two")), server("a", "three"))
 	return assert.equal(["b", "a"], for s <- config.servers { s.name })
 }
 
 @tests.Test()
 fn testServeKeepsTheNewCommand() -> Result {
-	const config = hang.serve(hang.Config([], [server("a", "one")], noTheme(), ["scrolloff": 1]), server("a", "three"))
+	const config = hang.serve(hang.Config([], [server("a", "one")], noTheme(), ["scrolloff": 1], []), server("a", "three"))
 	return assert.equal(["three"], config.servers[0].command)
 }
 
 @tests.Test()
 fn testUnserve() -> Result {
-	const config = hang.unserve(hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1]), "a")
+	const config = hang.unserve(hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1], []), "a")
 	return assert.equal(["b"], for s <- config.servers { s.name })
 }
 
 @tests.Test()
 fn testModes() -> Result {
-	const config = hang.bind(hang.Config([], [], noTheme(), [:]), hang.Command(hang.select, "x", "extend_line"))
+	const config = hang.bind(hang.Config([], [], noTheme(), [:], []), hang.Command(hang.select, "x", "extend_line"))
 	return assert.equal(["normal", "insert", "select"], [hang.normal, hang.insert, config.bindings[0].mode])
 }
 
 @tests.Test()
 fn testBindAll() -> Result {
-	const start = hang.bind(hang.Config([], [], noTheme(), [:]), hang.Unbind(hang.normal, "w"))
+	const start = hang.bind(hang.Config([], [], noTheme(), [:], []), hang.Unbind(hang.normal, "w"))
 	const config = hang.bindAll(start, [hang.Command(hang.normal, "a", "x"), hang.Command(hang.select, "b", "y")])
 	return assert.equal(["w", "a", "b"], for b <- config.bindings { b.keys })
 }
 
 @tests.Test()
 fn testSetAll() -> Result {
-	const config = hang.setAll(hang.Config([], [], noTheme(), ["scrolloff": 1]), ["scrolloff": 5, "cursor-blink": true])
+	const config = hang.setAll(hang.Config([], [], noTheme(), ["scrolloff": 1], []), ["scrolloff": 5, "cursor-blink": true])
 	return assert.equal([5, true], [config.options["scrolloff"], config.options["cursor-blink"]])
 }
 
@@ -213,14 +213,14 @@ fn testServerDefaults() -> Result {
 
 @tests.Test()
 fn testSettingsMerge() -> Result {
-	const config = hang.settings(hang.Config([], [server("a", "a"), server("b", "b")], noTheme(), [:]), "b", ["c": 2])
+	const config = hang.settings(hang.Config([], [server("a", "a"), server("b", "b")], noTheme(), [:], []), "b", ["c": 2])
 	const b = config.servers[1]
 	return assert.equal([1, 2, 1], [b.settings["a"], b.settings["c"], len(config.servers[0].settings.keys())])
 }
 
 @tests.Test()
 fn testAutoFormat() -> Result {
-	const config = hang.autoFormat(hang.Config([], [server("a", "a")], noTheme(), [:]), "a", true)
+	const config = hang.autoFormat(hang.Config([], [server("a", "a")], noTheme(), [:], []), "a", true)
 	return assert.equal(true, config.servers[0].autoFormat)
 }
 
@@ -245,7 +245,7 @@ fn testPickTakesBranches() -> Result {
 
 @tests.Test()
 fn testApply() -> Result {
-	const start = hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1])
+	const start = hang.Config([], [server("a", "one"), server("b", "two")], noTheme(), ["scrolloff": 1], [hang.Agent("claude", ["claude-agent-acp"]), hang.Agent("codex", ["codex-acp"])])
 	const config = hang.apply(start, [
 		hang.Theme("ansi", ["blue": "4"]),
 		hang.Theme("", ["red": "1"]),
@@ -256,10 +256,12 @@ fn testApply() -> Result {
 		server("c", "three"),
 		hang.Command(hang.normal, "space n", "goto_next_buffer"),
 		hang.Unbind(hang.normal, "w"),
+		hang.Agent("codex", ["codex-acp", "--local"]),
+		hang.Agent("mine", ["my-agent"]),
 	])
 	return assert.equal(
-		["ansi", "4", "1", 5, [80], ["a", "c"], 1, true, ["space n", "w"]],
+		["ansi", "4", "1", 5, [80], ["a", "c"], 1, true, ["space n", "w"], ["claude", "codex", "mine"], "--local"],
 		[config.theme.name, config.theme.colors["blue"], config.theme.colors["red"], config.options["scrolloff"], config.options["rulers"],
-			for s <- config.servers { s.name }, config.servers[0].settings["x"], config.servers[0].autoFormat, for b <- config.bindings { b.keys }],
+			for s <- config.servers { s.name }, config.servers[0].settings["x"], config.servers[0].autoFormat, for b <- config.bindings { b.keys }, for a <- config.agents { a.name }, config.agents[1].command[1]],
 	)
 }

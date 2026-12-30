@@ -2,7 +2,7 @@ mod hang
 
 // The version of this API. hang refuses a config written against another
 // major version, and names the version to put in the Cavefile instead.
-const version = "0.20.0"
+const version = "0.21.0"
 
 // The built-in modes, for bindings and Context.mode. A mode is a string,
 // so plugins can bind keys in modes of their own.
@@ -262,6 +262,15 @@ data LanguageServer {
 	settings: Dict
 }
 
+// A coding agent :agent runs, speaking the Agent Client Protocol.
+data Agent {
+	// The name, for the agent option and :agent-pick. Agents are
+	// replaced by name.
+	name: String
+	// The program and its arguments, such as ["opencode", "acp"].
+	command: [String]
+}
+
 // The colors: a built-in theme ("tokyonight", "tokyonight-day" or
 // "ansi"; "" for the default) and colors of its roles to change, such as
 // ["blue": "#0000ff", "comment": "8"], as hex colors or ANSI numbers. The
@@ -286,6 +295,9 @@ data Config {
 	// "scrolloff": 5]: soft-wrap.enable, cursor-blink, mouse, inline-blame,
 	// lsp.display-inlay-hints, scrolloff, text-width and indent-style.
 	options: Dict
+	// The coding agents :agent can start, the built-in ones first;
+	// :agent starts the agent option's, else the first one installed.
+	agents: [Agent]
 }
 
 // A choice of a list that runs a command line as typed after `:`, as
@@ -302,7 +314,7 @@ fn execute(mode: String, keys: String, line: String) -> Bind {
 
 // Adds a binding to a config.
 fn bind(config: Config, binding: Bind) -> Config {
-	return Config(append(config.bindings, binding), config.servers, config.theme, config.options)
+	return Config(append(config.bindings, binding), config.servers, config.theme, config.options, config.agents)
 }
 
 // Adds bindings to a config, in order: later ones win for the same keys.
@@ -311,12 +323,12 @@ fn bindAll(config: Config, bindings: [Bind]) -> Config {
 	for b <- bindings {
 		all = append(all, b)
 	}
-	return Config(all, config.servers, config.theme, config.options)
+	return Config(all, config.servers, config.theme, config.options, config.agents)
 }
 
 // Starts from a built-in theme, keeping the colors changed so far.
 fn theme(config: Config, name: String) -> Config {
-	return Config(config.bindings, config.servers, Theme(name, config.theme.colors), config.options)
+	return Config(config.bindings, config.servers, Theme(name, config.theme.colors), config.options, config.agents)
 }
 
 // Sets an option, as :set does: a Bool, an Int, a String, or a list of
@@ -324,7 +336,7 @@ fn theme(config: Config, name: String) -> Config {
 fn set(config: Config, name: String, value: Any) -> Config {
 	const options = config.options
 	options[name] = value
-	return Config(config.bindings, config.servers, config.theme, options)
+	return Config(config.bindings, config.servers, config.theme, options, config.agents)
 }
 
 // Sets several options, as ["scrolloff": 5, "soft-wrap.enable": true].
@@ -340,7 +352,7 @@ fn setAll(config: Config, values: Dict) -> Config {
 fn color(config: Config, role: String, value: String) -> Config {
 	const colors = config.theme.colors
 	colors[role] = value
-	return Config(config.bindings, config.servers, Theme(config.theme.name, colors), config.options)
+	return Config(config.bindings, config.servers, Theme(config.theme.name, colors), config.options, config.agents)
 }
 
 // Adds a language server, replacing one of the same name.
@@ -348,7 +360,7 @@ fn serve(config: Config, server: LanguageServer) -> Config {
 	const others = for s <- config.servers {
 		if s.name == server.name { continue } else { s }
 	}
-	return Config(config.bindings, append(others, server), config.theme, config.options)
+	return Config(config.bindings, append(others, server), config.theme, config.options, config.agents)
 }
 
 // A language server with the usual defaults: the folder holding .git is
@@ -414,7 +426,7 @@ fn _change(config: Config, name: String, change: fn(LanguageServer) -> LanguageS
 	const servers = for s <- config.servers {
 		if s.name == name { change(s) } else { s }
 	}
-	return Config(config.bindings, servers, config.theme, config.options)
+	return Config(config.bindings, servers, config.theme, config.options, config.agents)
 }
 
 // Removes the language server of a name. Naming no server is an error,
@@ -424,7 +436,21 @@ fn unserve(config: Config, name: String) -> Config {
 	const others = for s <- config.servers {
 		if s.name == name { continue } else { s }
 	}
-	return Config(config.bindings, others, config.theme, config.options)
+	return Config(config.bindings, others, config.theme, config.options, config.agents)
+}
+
+// Adds a coding agent, replacing one of the same name in its place.
+fn agent(config: Config, a: Agent) -> Config {
+	const named = for o <- config.agents {
+		if o.name == a.name { o } else { continue }
+	}
+	if len(named) == 0 {
+		return Config(config.bindings, config.servers, config.theme, config.options, append(config.agents, a))
+	}
+	const agents = for o <- config.agents {
+		if o.name == a.name { a } else { o }
+	}
+	return Config(config.bindings, config.servers, config.theme, config.options, agents)
 }
 
 // One change to a config, for hang.apply: a binding, hook or debugger
@@ -437,6 +463,8 @@ union Setup {
 	Theme
 	// Adds a language server, replacing one of the same name.
 	LanguageServer
+	// Adds a coding agent, replacing one of the same name.
+	Agent
 	// Merges settings into those of the language server of a name.
 	data Settings {
 		server: String
@@ -483,6 +511,8 @@ fn _apply(config: Config, change: Setup) -> Config {
 		return themed
 	case is LanguageServer:
 		return serve(config, change)
+	case is Agent:
+		return agent(config, change)
 	case is Settings:
 		return settings(config, change.server, change.values)
 	case is AutoFormat:

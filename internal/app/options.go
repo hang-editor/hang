@@ -81,7 +81,7 @@ var options = map[string]option{
 				return nil
 			}
 			var names []string
-			for _, a := range m.opts.Agents {
+			for _, a := range m.agents {
 				if a.Name == v {
 					m.agentName = v
 					return nil

@@ -139,7 +139,7 @@ func (h agentHost) Permission(ctx context.Context, p agent.Permission) (string, 
 // agents are the agents hang knows that are installed.
 func (m *Model) installedAgents() []agent.Config {
 	var out []agent.Config
-	for _, a := range m.opts.Agents {
+	for _, a := range m.agents {
 		if a.Installed() {
 			out = append(out, a)
 		}
@@ -175,7 +175,7 @@ func (m *Model) agentCommand(prompt string) tea.Cmd {
 // first one installed.
 func (m *Model) chosenAgent() (agent.Config, bool) {
 	if m.agentName != "" {
-		for _, a := range m.opts.Agents {
+		for _, a := range m.agents {
 			if a.Name == m.agentName {
 				if !a.Installed() {
 					m.fail(a.Name + " is not installed: " + a.Command[0] + " is missing; :agent-pick picks another")

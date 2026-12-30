@@ -27,6 +27,7 @@ import (
 	"code.knabel.dev/zirric-lang/zirric/pkg/registry/staticmodule"
 	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
 	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/lsp"
 
 	hangapi "github.com/hang-editor/hang"
@@ -100,6 +101,9 @@ type Config struct {
 	Theme Theme
 	// Options are settings by their :set names, as :set takes them.
 	Options map[string]string
+	// Agents are the coding agents :agent can start, the defaults as
+	// changed by configure.
+	Agents []agent.Config
 }
 
 // Theme is a config's hang.Theme.
@@ -115,6 +119,8 @@ type Options struct {
 	RegistryFS billy.Filesystem
 	// Servers are the built-in language servers, passed to configure.
 	Servers []lsp.ServerConfig
+	// Agents are the built-in coding agents, passed to configure.
+	Agents []agent.Config
 }
 
 // Host runs a loaded config's plugins on a goroutine of its own.
@@ -183,7 +189,15 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers, "theme": theme, "options": rt.Dict{}})
+	agents := rt.Array{}
+	for _, a := range opts.Agents {
+		v, err := rt.MakeDataValueNamed(m, "hang", "Agent", map[string]rt.RuntimeValue{"name": rt.String(a.Name), "command": stringArray(a.Command)})
+		if err != nil {
+			return nil, nil, err
+		}
+		agents = append(agents, v)
+	}
+	defaults, err := rt.MakeDataValueNamed(m, "hang", "Config", map[string]rt.RuntimeValue{"bindings": rt.Array{}, "servers": servers, "theme": theme, "options": rt.Dict{}, "agents": agents})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -191,7 +205,7 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
-	cfg, err := convertConfig(result, opts.Servers)
+	cfg, err := convertConfig(result, opts.Servers, opts.Agents)
 	if err != nil {
 		return nil, nil, fmt.Errorf("configure: %w", err)
 	}
@@ -254,7 +268,7 @@ func callSafely(m rt.VMCaller, fn rt.RuntimeValue, args ...rt.RuntimeValue) (res
 	return m.CallFunction(fn, args...)
 }
 
-func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, error) {
+func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig, defaultAgents []agent.Config) (*Config, error) {
 	if rt.TypeName(v) != "Config" {
 		return nil, fmt.Errorf("returned %s, not a hang.Config", rt.TypeName(v))
 	}
@@ -314,6 +328,9 @@ func convertConfig(v rt.RuntimeValue, defaults []lsp.ServerConfig) (*Config, err
 		return nil, err
 	}
 	cfg.Servers = servers
+	if cfg.Agents, err = convertAgents(v.Lookup("agents"), defaultAgents); err != nil {
+		return nil, err
+	}
 	theme := v.Lookup("theme")
 	if rt.TypeName(theme) != "Theme" {
 		return nil, fmt.Errorf("theme is a %s, not a hang.Theme", rt.TypeName(theme))
@@ -413,4 +430,32 @@ func convertDebugger(b rt.RuntimeValue) (*Debugger, error) {
 	built, _ := b.Lookup("builtProgram").(rt.Bool)
 	d.BuiltProgram = bool(built)
 	return d, nil
+}
+
+// convertAgents reads the agents configure returned. Env is kept from the
+// built-in agent of the same name.
+func convertAgents(v rt.RuntimeValue, defaults []agent.Config) ([]agent.Config, error) {
+	list, ok := v.(rt.Array)
+	if !ok {
+		return nil, fmt.Errorf("agents is not a list")
+	}
+	var out []agent.Config
+	for i, a := range list {
+		if rt.TypeName(a) != "Agent" {
+			return nil, fmt.Errorf("agents[%d] is a %s, not a hang.Agent", i, rt.TypeName(a))
+		}
+		cfg := agent.Config{Name: str(a.Lookup("name"))}
+		command, err := stringList(a.Lookup("command"))
+		if err != nil || len(command) == 0 || cfg.Name == "" {
+			return nil, fmt.Errorf("agents[%d] (%s): an agent needs a name and a command, a non-empty list of strings", i, cfg.Name)
+		}
+		cfg.Command = command
+		for _, d := range defaults {
+			if d.Name == cfg.Name {
+				cfg.Env = d.Env
+			}
+		}
+		out = append(out, cfg)
+	}
+	return out, nil
 }

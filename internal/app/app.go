@@ -37,7 +37,10 @@ type Model struct {
 	// is the one :agent starts, "" for the first one installed.
 	agent     *agentState
 	agentName string
-	output    *buffer // the buffer :run writes to
+	// agents are those :agent can start: the built-in ones, as the config
+	// changed them.
+	agents []agent.Config
+	output *buffer // the buffer :run writes to
 
 	// bufs are the open files, in the order they were opened; b is the one
 	// shown. They share registers and macros.

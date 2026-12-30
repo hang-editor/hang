@@ -42,11 +42,13 @@ func (m *Model) loadConfig() {
 	m.host, m.busy, m.configErr, m.hooks, m.configDebuggers, m.debugTests = nil, "", nil, nil, nil, nil
 	m.stopPluginWork()
 	m.serverConfigs = m.opts.Servers // the built-in ones, unless the config changes them
+	m.agents = m.opts.Agents
 	if m.opts.ConfigDir == "" {
 		return
 	}
 	opts := m.opts.Config
 	opts.Servers = m.opts.Servers
+	opts.Agents = m.opts.Agents
 	host, cfg, err := config.Load(m.opts.ConfigDir, opts)
 	if errors.Is(err, config.ErrNoConfig) {
 		return
@@ -59,6 +61,7 @@ func (m *Model) loadConfig() {
 	}
 	m.host = host
 	m.serverConfigs = cfg.Servers
+	m.agents = cfg.Agents
 	var errs []string
 	if err := m.configTheme(cfg.Theme); err != nil {
 		errs = append(errs, err.Error())

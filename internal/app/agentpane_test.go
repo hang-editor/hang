@@ -1,6 +1,11 @@
 package app
 
 import (
+	"fmt"
+	"time"
+
+	"github.com/go-git/go-billy/v5/memfs"
+	"github.com/hang-editor/hang/internal/config"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,4 +185,31 @@ func TestAgentChoice(t *testing.T) {
 	if m.agent.cfg.Name != "fake" || m.agentName != "fake" || !strings.Contains(pane(), "Starting second") || !strings.Contains(pane(), "Stopped.\nStarting fake") {
 		t.Errorf("picked %q, option %q:\n%s", m.agent.cfg.Name, m.agentName, pane())
 	}
+}
+
+func TestConfigAgents(t *testing.T) {
+	fake := agenttest.Config()
+	// The config replaces the built-in fake by name (keeping its
+	// environment, which makes the test binary the fake agent), adds one
+	// and chooses it.
+	dir := configDir(t, fmt.Sprintf(`
+fn configure(config: hang.Config) -> hang.Config {
+	return hang.apply(config, [
+		hang.Agent("fake", [%q, "-test.run=^$", "-test.v=false"]),
+		hang.Agent("mine", ["hang-test-no-such-agent"]),
+		hang.Options(["agent": "fake"]),
+	])
+}
+`, fake.Command[0]))
+	m := sized(New("test.txt", "x", Options{ConfigDir: dir, Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second, Agents: []agent.Config{fake}}), 100, 30)
+	defer m.Close()
+	if m.configErr != nil {
+		t.Fatal(m.configErr)
+	}
+	if len(m.agents) != 2 || m.agents[0].Name != "fake" || m.agents[1].Name != "mine" || m.agentName != "fake" || len(m.agents[0].Command) != 3 {
+		t.Fatalf("agents %+v, chosen %q", m.agents, m.agentName)
+	}
+	d := drive(t, m)
+	d.press(": " + keysOfText("agent hi") + " enter")
+	d.until("the reply", func() bool { return m.agent != nil && strings.Contains(m.agent.b.ed.Text().String(), "You said: hi") })
 }

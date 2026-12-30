@@ -101,6 +101,7 @@ same keys, server or option. A change is one of these:
 | a `hang.server(…)`, `hang.global(…)` or `hang.LanguageServer(…)` | add a language server, or replace one of the same name |
 | `hang.Unserve(server)` | remove a language server; a name hang does not know is an error |
 | `hang.debugger(…)`, `hang.Debugger(…)`, `hang.DebugTests(…)` | add a debugger, or change how one runs tests |
+| `hang.Agent(name, command)` | add a coding agent, or replace one of the same name (see [Agents](/agents)) |
 
 A config is a value of `hang.Config`, and each change has a helper that
 returns a changed copy, for configs that compute their way there:
@@ -116,6 +117,7 @@ returns a changed copy, for configs that compute their way there:
 | `hang.serve(config, server)` | add a language server, or replace one of the same name |
 | `hang.unserve(config, name)` | remove a language server; a name hang does not know is an error |
 | `hang.bind(config, hang.debugger(…))` | add a debugger, or replace one of the same name |
+| `hang.agent(config, agent)` | add a coding agent, or replace one of the same name |
 
 See [Options and themes](/options-and-themes),
 [Key bindings](/bindings) and [Plugins](/plugins).
