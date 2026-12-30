@@ -42,9 +42,9 @@ func (m *Model) syncBlame() tea.Cmd {
 		return nil
 	}
 	b.blaming = true
-	path, src := b.path, b.ed.Text().String()
+	path, src, format := b.path, b.ed.Text().String(), b.format()
 	return func() tea.Msg {
-		lines, err := gitBlame(path, src)
+		lines, err := gitBlame(path, src, format)
 		return blamed{b, v, lines, err}
 	}
 }
@@ -59,32 +59,53 @@ func (m *Model) blamedResult(msg blamed) {
 	b.blame, b.blameVersion = msg.lines, msg.version
 }
 
-// gitBlame runs git blame on path, with src as its contents.
-func gitBlame(path, src string) ([]blameLine, error) {
+// gitBlame runs git blame on path, with the buffer text src as its
+// contents, in the file's format, as git compares them with its copies.
+func gitBlame(path, src string, format fileFormat) ([]blameLine, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err
 	}
+	contents, err := format.file(src)
+	if err != nil {
+		contents = src // not encodable: unsaved, so nobody's anyway
+	}
 	cmd := exec.Command("git", "-C", filepath.Dir(abs), "blame", "--porcelain", "--contents", "-", "--", filepath.Base(abs))
-	cmd.Stdin = strings.NewReader(src)
+	cmd.Stdin = strings.NewReader(contents)
 	out, err := cmd.Output()
 	if err != nil {
 		return nil, err
 	}
-	return parseBlame(string(out)), nil
+	lines := parseBlame(string(out), format.cr)
+	// In UTF-16 the last line feed's zero byte is a line of its own to git.
+	n := strings.Count(src, "\n")
+	if !strings.HasSuffix(src, "\n") {
+		n++
+	}
+	return lines[:min(len(lines), n)], nil
 }
 
 // parseBlame reads git blame --porcelain: a header per line naming its
 // commit, the commit's fields the first time it appears, then the line
-// after a tab.
-func parseBlame(out string) []blameLine {
+// after a tab. In a file whose lines break with lone carriage returns
+// (cr), git's line holds several of the buffer's, which share its blame.
+func parseBlame(out string, cr bool) []blameLine {
 	commits := map[string]*blameLine{}
 	var cur *blameLine
 	var lines []blameLine
 	for _, l := range strings.Split(out, "\n") {
-		if strings.HasPrefix(l, "\t") {
-			if cur != nil {
-				lines = append(lines, *cur)
+		if content, ok := strings.CutPrefix(l, "\t"); ok {
+			n := 1
+			if cr {
+				n = strings.Count(content, "\r")
+				if !strings.HasSuffix(content, "\r") {
+					n++
+				}
+			}
+			for range n {
+				if cur != nil {
+					lines = append(lines, *cur)
+				}
 			}
 			continue
 		}

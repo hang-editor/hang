@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -79,6 +81,34 @@ func TestAgo(t *testing.T) {
 	} {
 		if got := ago(d); got != want {
 			t.Errorf("%v: %q, want %q", d, got, want)
+		}
+	}
+}
+
+// Files in other encodings, or whose lines break with lone carriage
+// returns, are blamed as git holds them, not as uncommitted.
+func TestBlameInFileFormat(t *testing.T) {
+	dir := commitRepo(t)
+	for _, f := range []fileFormat{{encoding: encUTF16LE}, {encoding: encLatin1}, {cr: true}} {
+		src := "eins\nzwei\ndrei\n"
+		data, err := f.file(src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "f.txt"), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		git(t, dir, "add", "f.txt")
+		msg := fmt.Sprintf("in %+v", f)
+		git(t, dir, "commit", "-q", "-m", msg)
+		lines, err := gitBlame(filepath.Join(dir, "f.txt"), src, f)
+		if err != nil || len(lines) != 3 {
+			t.Fatalf("%+v: %d lines, %v", f, len(lines), err)
+		}
+		for i, l := range lines {
+			if strings.Trim(l.hash, "0") == "" || l.summary != msg {
+				t.Errorf("%+v: line %d is %+v", f, i+1, l)
+			}
 		}
 	}
 }

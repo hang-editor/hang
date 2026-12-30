@@ -133,7 +133,9 @@ its changes are staged.
   listed below it as comments. Write the message and `:w` to commit;
   `:buffer-close!` cancels. `:commit <message>` commits at once.
 - The `inline-blame` option shows who last changed the cursor line,
-  when and why (`:toggle inline-blame`).
+  when and why (`:toggle inline-blame`). In a file whose lines break
+  with lone carriage returns (`CR`), git sees one long line, so any
+  unsaved change makes every line "Not committed yet".
 
 ## Running programs
 
