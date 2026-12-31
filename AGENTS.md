@@ -35,9 +35,10 @@ the parts you touch.
 
 ## Build and check
 
-hang depends on a released Zirric (`code.knabel.dev/zirric-lang/zirric` in
-`go.mod`); bump it with
-`go get code.knabel.dev/zirric-lang/zirric@vX.Y.Z`. To try unreleased Zirric changes, add `replace … => ../zirric` locally
+hang depends on Zirric (`code.knabel.dev/zirric-lang/zirric` in
+`go.mod`): a release, or a pushed commit of a branch when the user asks
+for one; bump it with
+`go get code.knabel.dev/zirric-lang/zirric@vX.Y.Z` (or `@<commit>`). To try unpushed Zirric changes, add `replace … => ../zirric` locally
 and don't commit it.
 
 ```bash
