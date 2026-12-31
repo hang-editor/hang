@@ -265,11 +265,32 @@ func severityStyle(s editor.Severity) lipgloss.Style {
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(severityColors[s]))
 }
 
+// diagnosticsBelow are the diagnostics of ds that reach pos or past it,
+// still in order: those a window from pos down may show, found once for
+// each frame rather than looked for among all for each line.
+func diagnosticsBelow(ds []editor.Diagnostic, pos int) []editor.Diagnostic {
+	// Those starting at pos or after are ds from lo on; before them only
+	// the few reaching into pos from above are added.
+	lo := sort.Search(len(ds), func(i int) bool { return ds[i].From >= pos })
+	var above []editor.Diagnostic
+	for _, d := range ds[:lo] {
+		if d.To >= pos {
+			above = append(above, d)
+		}
+	}
+	if above == nil {
+		return ds[lo:]
+	}
+	return append(above, ds[lo:]...)
+}
+
 // diagnosticsIn returns the diagnostics touching [from, to), and the most
 // severe one's severity, 0 if none.
 func diagnosticsIn(ds []editor.Diagnostic, from, to int) ([]editor.Diagnostic, editor.Severity) {
 	var out []editor.Diagnostic
 	worst := editor.Severity(0)
+	// ds are ordered by where they start: none after this one is in reach.
+	ds = ds[:sort.Search(len(ds), func(i int) bool { return ds[i].From > to })]
 	for _, d := range ds {
 		if d.From > to || d.To < from || (d.From == to && d.From != d.To) {
 			continue
@@ -401,6 +422,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 	var cur *tea.Cursor
 
 	marks := changeMarks(win.b.ed.Diff(), win.top, win.top+height)
+	diags := diagnosticsBelow(win.b.ed.Diagnostics(), t.LineStart(min(win.top, t.LenLines()-1)))
 	// g w's labels replace the graphemes they sit on, in the focused window.
 	var labels map[int]string
 	if win == m.win {
@@ -445,6 +467,7 @@ func (m *Model) renderText(win *window) ([]string, *tea.Cursor) {
 			from: skip, until: skip + height - len(lines),
 			relative:    m.lineNumber == "relative" && win == m.win && !win.b.ed.Mode().Insert,
 			cursorLines: cursorLines,
+			diags:       diags,
 		})
 		if cy >= skip && cx >= 0 {
 			if y := len(lines) + cy - skip; y < height {
@@ -484,6 +507,8 @@ type lineContext struct {
 	// from and until are the rows of the line the window shows: rows
 	// before from are left empty, and drawing stops at until (0: all).
 	from, until int
+	// diags are the diagnostics from the window's top line on.
+	diags []editor.Diagnostic
 }
 
 // renderLine draws a line of a window: one row, or with soft wrap one
@@ -504,7 +529,7 @@ func (m *Model) renderLine(win *window, line int, c lineContext) (rows []string,
 	}
 	start, end := t.LineStart(line), t.LineStart(line+1)
 	onCursorLine := c.cursorLines[line]
-	lineDiags, worst := diagnosticsIn(win.b.ed.Diagnostics(), start, max(end-1, start))
+	lineDiags, worst := diagnosticsIn(c.diags, start, max(end-1, start))
 	numWidth := gw - 1
 	if signColumn(win.b) {
 		numWidth--

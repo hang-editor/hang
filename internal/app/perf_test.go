@@ -98,6 +98,34 @@ func BenchmarkDiagnosticsPicker(b *testing.B) {
 	}
 }
 
+// BenchmarkManyDiagnosticsKeys moves and types in a file with 100,000
+// diagnostics (1.2 ms): each frame finds those from the window's top on
+// once, by where they start, rather than looking through all of them
+// for each line shown (4.7 ms).
+func BenchmarkManyDiagnosticsKeys(b *testing.B) {
+	path := filepath.Join(b.TempDir(), "a.txt")
+	if err := os.WriteFile(path, []byte(strings.Repeat("x bad y\n", 100000)), 0o644); err != nil {
+		b.Fatal(err)
+	}
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 120, 40)
+	ds := make([]editor.Diagnostic, 100000)
+	for i := range ds {
+		ds[i] = editor.Diagnostic{From: i*8 + 2, To: i*8 + 5, Severity: editor.SeverityError, Message: "bad"}
+	}
+	m.b.ed.SetDiagnostics(ds)
+	press(m, "5 0 0 0 0 g")
+	keys := []string{"j", "k", "i", "a", "backspace", "esc"}
+	for i := 0; b.Loop(); i++ {
+		m.Update(keyMsg(keys[i%len(keys)]))
+		_ = m.View()
+	}
+}
+
 // BenchmarkKeyToFrameExpand grows and shrinks the selection by the
 // brackets around it (1.6 ms): the scans for each kind of pair jump
 // between its characters in the text as a string, rather than read the
