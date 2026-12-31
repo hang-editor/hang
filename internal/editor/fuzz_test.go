@@ -2,6 +2,7 @@ package editor
 
 import (
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -38,6 +39,22 @@ func FuzzKeys(f *testing.F) {
 		}
 		e := NewHelix(s)
 		e.SetLineEnding("") // as the file's first line break
+		// The text's length picks a soft wrap width, or none (the presses
+		// stay as the corpus recorded them); a second editor takes its
+		// layouts and columns from sources, as the app gives them, and
+		// must stay with the first.
+		wrap := 0
+		if w := len(s) % 5; w > 0 {
+			wrap = 2 + w*3
+		}
+		e.SetSoftWrap(wrap)
+		sourced := NewHelix(s)
+		sourced.SetLineEnding("")
+		sourced.SetSoftWrap(wrap)
+		sourced.SetLayoutSource(func(line, width, tab, untilRow, untilPos int) Layout {
+			return LayoutLinePart(sourced.Text(), line, width, tab, nil, untilRow, untilPos)
+		})
+		sourced.SetColumns(markedColumns{sourced})
 		// A text with CRLF line breaks only keeps them.
 		crlf := strings.Contains(s, "\r\n") && !loneLF(s) && !strings.Contains(strings.ReplaceAll(s, "\r\n", ""), "\r")
 		var pressed []string
@@ -71,14 +88,38 @@ func FuzzKeys(f *testing.F) {
 			pressed = append(pressed, k)
 			e.HandleKey(k)
 			e.TakeEffects()
+			sourced.HandleKey(k)
+			sourced.TakeEffects()
 			if err := checkSelection(e); err != nil {
 				t.Fatalf("after %q on %q: %v", strings.Join(pressed, " "), s, err)
+			}
+			if sourced.Text().String() != e.Text().String() || !reflect.DeepEqual(sourced.Selection(), e.Selection()) {
+				t.Fatalf("after %q on %q, wrap %d: with layout and column sources %v, without %v", strings.Join(pressed, " "), s, wrap, sourced.Selection(), e.Selection())
 			}
 			if crlf && loneLF(e.Text().String()) {
 				t.Fatalf("after %q on %q: a line feed without a carriage return in %q", strings.Join(pressed, " "), s, e.Text().String())
 			}
 		}
 	})
+}
+
+// markedColumns counts columns from marks every few graphemes along the
+// line, as the app's column marks do, for FuzzKeys.
+type markedColumns struct{ e *Editor }
+
+func (c markedColumns) Column(pos int) int {
+	return VisualColumn(c.e.Text(), pos, c.e.TabWidth())
+}
+
+func (c markedColumns) MarkBefore(start, end, col int) ColumnMark {
+	_, marks := VisualColumnMarks(c.e.Text(), ColumnMark{Pos: start}, end, c.e.TabWidth(), 3)
+	best := ColumnMark{Pos: start}
+	for _, m := range marks {
+		if m.Col <= col {
+			best = m
+		}
+	}
+	return best
 }
 
 func loneLF(s string) bool {

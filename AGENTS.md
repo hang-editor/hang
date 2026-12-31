@@ -83,7 +83,9 @@ golden frames and generated pages fail elsewhere, and a test at the root
   `go test ./internal/app -run TestFrames/<name> -update` and look at the
   diff.
 - `FuzzKeys` (`internal/editor/fuzz_test.go`) presses random keys and
-  checks the selections stay valid; after changing commands, run
+  checks the selections stay valid, and that an editor given layout and
+  column sources, as the app gives them, stays with one without (the
+  text's length picks a soft wrap width); after changing commands, run
   `go test ./internal/editor -run '^$' -fuzz FuzzKeys -fuzztime 2m`. A
   failing input it writes to `testdata/fuzz/FuzzKeys` is committed with
   the fix, so plain `go test` keeps checking it. `FuzzChanges`
