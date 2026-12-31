@@ -76,6 +76,11 @@ After a crash, open the file again and use `:recover` or
 `:recover-discard`. Files changed on disk by another program are
 reloaded when the buffer has no unsaved changes.
 
+`:w` writes a new file in place of the old one, so a crash never
+leaves half a file. It refuses a read-only file and a folder that
+doesn't exist; `:w!` writes the file anyway, keeping it read-only, and
+creates the missing folders.
+
 hang also remembers where the cursor was in each file, and its
 breakpoints, for the last 1,000 files, in `positions.json` next to the
 recovery folder: opening a file again puts the cursor back there and

@@ -358,6 +358,8 @@ type buffer struct {
 	// says whether servers were looked for.
 	docs       []*document
 	lspChecked bool
+	// force lets the next write replace a read-only file (:w! and the like).
+	force bool
 
 	// config holds the .editorconfig properties of the file.
 	config editorconfig.Properties
@@ -1264,7 +1266,9 @@ func (m *Model) write(args []string) bool {
 		m.fail(err.Error())
 		return false
 	}
-	if err := writeFile(m.b.path, data); err != nil {
+	force := m.b.force
+	m.b.force = false
+	if err := writeFile(m.b.path, data, force); err != nil {
 		m.fail(err.Error())
 		return false
 	}

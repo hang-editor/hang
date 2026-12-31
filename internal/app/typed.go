@@ -486,8 +486,9 @@ func (m *Model) closeBuffers(all, force bool) {
 	}
 }
 
-// forcedWrite is :w! and the like: missing folders are created, and the
-// quitting ones quit whatever other buffers hold.
+// forcedWrite is :w! and the like: missing folders are created, read-only
+// files are written, and the quitting ones quit whatever other buffers
+// hold.
 func (m *Model) forcedWrite(name string, args []string) tea.Cmd {
 	mkdirs := func(bs []*buffer) {
 		for _, b := range bs {
@@ -498,6 +499,7 @@ func (m *Model) forcedWrite(name string, args []string) tea.Cmd {
 			if path != "" {
 				_ = os.MkdirAll(filepath.Dir(path), 0o755)
 			}
+			b.force = true
 		}
 	}
 	switch name {

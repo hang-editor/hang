@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -33,16 +34,33 @@ func readFile(path, charset string) (string, string, bool, error) {
 // writeFile saves contents safely: it writes a temporary file next to path
 // and renames it over path, so a crash never leaves half a file. An
 // existing file keeps its permissions; a symlink is followed and its target
-// replaced.
-func writeFile(path, contents string) error {
+// replaced. A file hang may not write is refused unless force is set, as
+// the rename would replace it regardless.
+func writeFile(path, contents string, force bool) error {
 	if target, err := filepath.EvalSymlinks(path); err == nil {
 		path = target
 	}
 	mode := fs.FileMode(0o644)
 	if info, err := os.Stat(path); err == nil {
+		if info.IsDir() {
+			return fmt.Errorf("%s is a folder; :w <path> writes to another name", filepath.Base(path))
+		}
 		mode = info.Mode().Perm()
+		if f, err := os.OpenFile(path, os.O_WRONLY, 0); err == nil {
+			f.Close()
+		} else if errors.Is(err, fs.ErrPermission) && !force {
+			return fmt.Errorf("%s is read-only; :w! writes it anyway", filepath.Base(path))
+		}
+	}
+	if dir := filepath.Dir(path); dir != "" {
+		if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("the folder %s does not exist; :w! creates it", dir)
+		}
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".hang-*")
+	if errors.Is(err, fs.ErrPermission) {
+		return fmt.Errorf("hang may not write in the folder %s", filepath.Dir(path))
+	}
 	if err != nil {
 		return err
 	}
