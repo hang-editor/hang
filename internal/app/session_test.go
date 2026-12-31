@@ -1,9 +1,12 @@
 package app
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -92,5 +95,35 @@ func TestSessionRestoresWindows(t *testing.T) {
 	}
 	if len(m.bufs) != 2 {
 		t.Errorf("%d buffers, want 2 (the scratch buffer dropped)", len(m.bufs))
+	}
+}
+
+// State files written at the same time end up whole, one writer's, with
+// no temporary files left.
+func TestWriteStateConcurrently(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "positions.json")
+	var wg sync.WaitGroup
+	for i := range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			data, _ := json.Marshal(map[string]string{"writer": strings.Repeat(strconv.Itoa(i), 20000)})
+			if err := writeState(path, data); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	var got map[string]string
+	data, _ := os.ReadFile(path)
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatalf("the file is broken: %v", err)
+	}
+	if files, _ := os.ReadDir(dir); len(files) != 1 {
+		t.Errorf("%d files left", len(files))
+	}
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0o600 {
+		t.Errorf("mode %v", info.Mode().Perm())
 	}
 }

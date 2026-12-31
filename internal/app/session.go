@@ -154,11 +154,26 @@ func (m *Model) saveSession() error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	return writeState(path, data)
+}
+
+// writeState replaces a state file of hang's (positions, sessions) with
+// data, through a temporary file of its own, so hangs quitting at the
+// same time never rename each other's half-written file into place.
+func writeState(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	defer os.Remove(tmp.Name()) // a no-op once renamed
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 // restoreSession opens the files open when hang last quit in the working

@@ -145,12 +145,11 @@ func (m *Model) savePositions() error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o600); err != nil {
+	if err := writeState(path, data); err != nil {
 		return err
 	}
 	m.positionsChanged = false
-	return os.Rename(tmp, path)
+	return nil
 }
 
 // revealCursor scrolls the window to a restored cursor once it has a size.
