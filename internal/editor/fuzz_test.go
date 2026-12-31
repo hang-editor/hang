@@ -31,11 +31,15 @@ func FuzzKeys(f *testing.F) {
 	f.Add("one two\nthree four\n", []byte("wwdxyp"))
 	f.Add("a\tb\n日本語 é\n\n", []byte{0x10, 0x49, 0x5e, 0x61, 0x62})
 	f.Add("fn main() {\n\tprintln(\"hi\")\n}\n", []byte("mi(%s.c"))
+	f.Add("one\r\ntwo\r\n\r\nthree\r\n", []byte("xjoab\x10Jdp"))
 	f.Fuzz(func(t *testing.T, s string, presses []byte) {
 		if !utf8.ValidString(s) || len(s) > 2000 || len(presses) > 200 {
 			t.Skip()
 		}
 		e := NewHelix(s)
+		e.SetLineEnding("") // as the file's first line break
+		// A text with CRLF line breaks only keeps them.
+		crlf := strings.Contains(s, "\r\n") && !loneLF(s) && !strings.Contains(strings.ReplaceAll(s, "\r\n", ""), "\r")
 		var pressed []string
 		defer func() {
 			if r := recover(); r != nil {
@@ -70,8 +74,15 @@ func FuzzKeys(f *testing.F) {
 			if err := checkSelection(e); err != nil {
 				t.Fatalf("after %q on %q: %v", strings.Join(pressed, " "), s, err)
 			}
+			if crlf && loneLF(e.Text().String()) {
+				t.Fatalf("after %q on %q: a line feed without a carriage return in %q", strings.Join(pressed, " "), s, e.Text().String())
+			}
 		}
 	})
+}
+
+func loneLF(s string) bool {
+	return strings.Count(s, "\n") != strings.Count(s, "\r\n")
 }
 
 func checkSelection(e *Editor) error {
