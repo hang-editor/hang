@@ -215,6 +215,9 @@ func (m *Model) View() tea.View {
 	if c := v.Cursor; c != nil { // a tiny window must not move it off the screen
 		c.X = max(min(c.X, m.width-1), 0)
 		c.Y = max(min(c.Y, m.height-1), 0)
+		if m.width <= 0 || m.height <= 0 {
+			v.Cursor = nil // no screen to put it on
+		}
 	}
 	if v.Cursor != nil {
 		v.Cursor.Blink = m.cursorBlink // steady unless the cursor-blink option says so

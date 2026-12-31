@@ -8,15 +8,15 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// Every view draws in a tiny window, within it, with the cursor on the
-// screen.
+// Every view draws in a tiny window, down to none at all, within it,
+// with the cursor on the screen.
 func TestTinyWindows(t *testing.T) {
 	dir := writeFiles(t, map[string]string{"a.txt": "one two\n\tthree 😀 wide 漢字\n" + strings.Repeat("long ", 50) + "\n", "b.txt": "x\n"})
 	setups := []string{"", "ctrl+w v", "ctrl+w s ctrl+w v", "space f", "space b", ":", "/ o", "space e", "space ?", "ctrl+w v ctrl+w v ctrl+w v ctrl+w v",
 		"space", "space g", "g", ": " + keysOfText("sh echo hello there world") + " enter", ": " + keysOfText(strings.Repeat("x", 100))}
 	for _, s := range setups {
-		for w := 1; w <= 12; w++ {
-			for h := 1; h <= 6; h++ {
+		for w := 0; w <= 12; w++ {
+			for h := 0; h <= 6; h++ {
 				m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
 				if err != nil {
 					t.Fatal(err)
@@ -32,7 +32,8 @@ func TestTinyWindows(t *testing.T) {
 						t.Fatalf("%q at %dx%d: cursor at %d,%d", s, w, h, c.X, c.Y)
 					}
 					lines := strings.Split(v.Content, "\n")
-					if len(lines) > h {
+					if len(lines) > h && v.Content != "" { // "" is no lines, not one
+
 						t.Fatalf("%q at %dx%d: %d lines", s, w, h, len(lines))
 					}
 					for i, l := range lines {
