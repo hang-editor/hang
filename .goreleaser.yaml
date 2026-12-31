@@ -1,12 +1,15 @@
 # Releases hang for macOS, Linux, Windows and FreeBSD. hang is pure Go, so
 # every build is a cross-compile with nothing else needed. Its version is
-# the tag's, which hang --version reads from hang.zirr.
+# the tag's, which hang --version reads from hang.zirr. Besides the
+# archives: Debian, Alpine and Arch packages, published to the Forgejo
+# package registry, and a cask in the Homebrew tap.
 version: 2
 
 project_name: hang
 
 builds:
-  - main: ./cmd/hang
+  - id: hang
+    main: ./cmd/hang
     binary: hang
     env:
       - CGO_ENABLED=0
@@ -33,16 +36,101 @@ archives:
 checksum:
   name_template: checksums.txt
 
+# The release notes are the version's entry in docs/pages/changelog.md,
+# which the release workflow passes with --release-notes.
 changelog:
-  use: git
-  sort: asc
-  filters:
-    exclude:
-      - "^Merge "
+  disable: true
 
-release:
-  github:
-    owner: hang-editor
-    name: hang
-  footer: |
-    The docs: https://hang-editor.github.io/hang/
+nfpms:
+  - id: linuxpkgs
+    ids: [hang]
+    package_name: hang
+    formats: [deb, apk, archlinux]
+    vendor: hang-editor
+    homepage: https://hang-editor.github.io/hang/
+    maintainer: Valentin Knabel
+    description: Modal editor for the terminal
+    license: MPL-2.0
+    section: editors
+
+# Linux packages go to the Forgejo package registry, which GitHub has no
+# counterpart for; without FORGEJO_TOKEN they are only attached to the
+# release. The workflow sets every FORGEJO_* variable used here: a
+# missing one is a template error, where an empty one takes the default.
+publishers:
+  - name: forgejo-arch
+    ids: [linuxpkgs]
+    disable: '{{ not (isEnvSet "FORGEJO_TOKEN") }}'
+    cmd: >-
+      sh -euc '
+      case "{{ .ArtifactName }}" in
+        *.pkg.tar.zst)
+          curl --fail-with-body -sS -X PUT "{{ or .Env.FORGEJO_BASE_URL "https://code.knabel.dev" }}/api/packages/{{ or .Env.FORGEJO_OWNER "hang-editor" }}/arch/{{ or .Env.FORGEJO_ARCH_REPO "extras" }}" \
+            --user "{{ .Env.FORGEJO_USER }}:{{ .Env.FORGEJO_TOKEN }}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary "@{{ abs .ArtifactPath }}"
+          ;;
+      esac
+      '
+
+  - name: forgejo-alpine
+    ids: [linuxpkgs]
+    disable: '{{ not (isEnvSet "FORGEJO_TOKEN") }}'
+    cmd: >-
+      sh -euc '
+      case "{{ .ArtifactName }}" in
+        *.apk)
+          curl --fail-with-body -sS -X PUT "{{ or .Env.FORGEJO_BASE_URL "https://code.knabel.dev" }}/api/packages/{{ or .Env.FORGEJO_OWNER "hang-editor" }}/alpine/{{ or .Env.FORGEJO_ALPINE_BRANCH "v3.23" }}/{{ or .Env.FORGEJO_ALPINE_REPO "main" }}" \
+            --user "{{ .Env.FORGEJO_USER }}:{{ .Env.FORGEJO_TOKEN }}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary "@{{ abs .ArtifactPath }}"
+          ;;
+      esac
+      '
+
+  - name: forgejo-debian
+    ids: [linuxpkgs]
+    disable: '{{ not (isEnvSet "FORGEJO_TOKEN") }}'
+    cmd: >-
+      sh -euc '
+      case "{{ .ArtifactName }}" in
+        *.deb)
+          curl --fail-with-body -sS -X PUT "{{ or .Env.FORGEJO_BASE_URL "https://code.knabel.dev" }}/api/packages/{{ or .Env.FORGEJO_OWNER "hang-editor" }}/debian/pool/{{ or .Env.FORGEJO_DEBIAN_DIST "trixie" }}/{{ or .Env.FORGEJO_DEBIAN_COMPONENT "main" }}/upload" \
+            --user "{{ .Env.FORGEJO_USER }}:{{ .Env.FORGEJO_TOKEN }}" \
+            -H "Content-Type: application/octet-stream" \
+            --upload-file "{{ abs .ArtifactPath }}"
+          ;;
+      esac
+      '
+
+# The cask in hang-editor/homebrew-tap, for macOS and Linux. The workflow
+# token cannot push to another repository: without HOMEBREW_TAP_TOKEN the
+# cask is not uploaded.
+homebrew_casks:
+  - name: hang
+    description: Modal editor for the terminal
+    homepage: https://hang-editor.github.io/hang/
+    license: MPL-2.0
+    skip_upload: '{{ not (isEnvSet "HOMEBREW_TAP_TOKEN") }}'
+    directory: Casks
+    repository:
+      owner: hang-editor
+      name: homebrew-tap
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    commit_author:
+      name: code-butler
+      email: code-butler@knabel.dev
+    # hang is not signed, and macOS refuses to start a quarantined
+    # download. GoReleaser calls post.install deprecated, but its
+    # replacement, install_steps, writes this Ruby into a postflight_steps
+    # block, which Homebrew 7 keeps for declarative steps; a postflight
+    # block, which this writes, still runs.
+    hooks:
+      post:
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/hang"]
+          end
+    caveats: |
+      Run `hang --tutor` to learn the keys.

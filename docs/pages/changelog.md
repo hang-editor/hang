@@ -76,6 +76,8 @@ What the next version, 0.23.0, brings so far.
 - `:replace` replaces in the selections.
 - Shell commands (`|`, `alt+|`, `!`, `alt+!`, `$` and `:sh`) run in the
   background: hang keeps working, and `esc` stops them.
+- hang comes as packages for Homebrew, Debian, Alpine and Arch; see
+  [Getting started](/getting-started#install-hang).
 
 ### Fixed
 

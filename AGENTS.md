@@ -29,7 +29,7 @@ the parts you touch.
 | `tools/docgen` | Writes the docs' keys and commands pages, the built-in server table on its language servers page, and `commands/commands.zirr`. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
 | `.github/workflows/` | CI on every push and pull request (`ci.yml`), the docs on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
-| `.goreleaser.yaml` | How a release is built: macOS, Linux, Windows and FreeBSD archives and checksums. |
+| `.goreleaser.yaml` | How a release is built: macOS, Linux, Windows and FreeBSD archives and checksums; Debian, Alpine and Arch packages, published to the Forgejo package registry (`hang-editor` on code.knabel.dev); the cask in `hang-editor/homebrew-tap`. `release.yml` needs the secrets `HOMEBREW_TAP_TOKEN`, `FORGEJO_USER` and `FORGEJO_TOKEN`; without them those steps are skipped. |
 | `demo/` | The VHS recording of the docs' and README's GIF (`demo.tape`) and the project it edits. |
 | `ZIRRIC_BUGS.md`, `ZIRRIC_FEATURES.md` | Verified Zirric bugs; Zirric features hang could use: language server features `zirric lsp` lacks, and language features built-in commands need to move into Zirric. |
 

@@ -47,9 +47,18 @@ Protocol out of the box, and its configuration and plugins are one
 
 ## Install
 
-Download hang for macOS, Linux, Windows or FreeBSD from the
-[releases](https://github.com/hang-editor/hang/releases) and put `hang`
-on your `PATH`. Or build it with Go 1.27 or newer:
+With Homebrew, on macOS or Linux:
+
+```bash
+brew tap hang-editor/tap
+brew install hang
+```
+
+Debian, Alpine and Arch packages come from a package repository; the
+docs' [Getting started](https://hang-editor.github.io/hang/getting-started)
+says how to add it. Or download hang for macOS, Linux, Windows or
+FreeBSD from the [releases](https://github.com/hang-editor/hang/releases)
+and put `hang` on your `PATH`, or build it with Go 1.27 or newer:
 
 ```bash
 go install github.com/hang-editor/hang/cmd/hang@latest

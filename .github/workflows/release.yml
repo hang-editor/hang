@@ -1,6 +1,8 @@
-# Publishes a release for each version tag (v0.19.0, ...) with GoReleaser.
-# A tag is hang's version and the hang API's at once, so it must match
-# hang.zirr's const version.
+# Publishes a release for each version tag (v0.19.0, ...) with GoReleaser:
+# archives, Debian, Alpine and Arch packages (also published to the
+# Forgejo package registry) and the Homebrew cask. A tag is hang's version
+# and the hang API's at once, so it must match hang.zirr's const version;
+# its release notes are the version's entry in docs/pages/changelog.md.
 name: Release
 
 on:
@@ -13,6 +15,17 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # Where the Linux packages go. Every FORGEJO_* variable
+      # .goreleaser.yaml uses must be set: a missing one is a template
+      # error, where an empty one takes the default.
+      FORGEJO_BASE_URL: https://code.knabel.dev
+      FORGEJO_OWNER: hang-editor
+      FORGEJO_ARCH_REPO: extras
+      FORGEJO_ALPINE_BRANCH: v3.23
+      FORGEJO_ALPINE_REPO: main
+      FORGEJO_DEBIAN_DIST: trixie
+      FORGEJO_DEBIAN_COMPONENT: main
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,12 +40,26 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME, but hang.zirr declares $want"
             exit 1
           fi
+      - name: The release notes are the changelog's entry
+        run: |
+          awk -v v="## ${GITHUB_REF_NAME#v}" '$0 == v { found = 1; next } found && /^## / { exit } found' docs/pages/changelog.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::docs/pages/changelog.md has no entry for ${GITHUB_REF_NAME#v}"
+            exit 1
+          fi
       - name: Test
         run: go test -timeout 900s ./...
       - uses: goreleaser/goreleaser-action@v6
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean
+          # One at a time: the Debian registry loses uploads that race.
+          args: release --clean --parallelism 1 --release-notes ${{ runner.temp }}/notes.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The workflow token cannot push to the tap; without this token
+          # the cask is not uploaded.
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          # Without them the packages are only attached to the release.
+          FORGEJO_USER: ${{ secrets.FORGEJO_USER }}
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}

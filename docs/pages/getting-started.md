@@ -7,9 +7,62 @@ description: "Build hang, open files and folders, and find your way around."
 
 ## Install hang
 
-Download hang for macOS, Linux, Windows or FreeBSD from the
-[releases](https://github.com/hang-editor/hang/releases) and put `hang`
-on your `PATH`. Or build it with Go 1.27 or newer:
+Every [release](https://github.com/hang-editor/hang/releases) has hang
+for macOS, Linux, Windows and FreeBSD: download it and put `hang` on
+your `PATH`. The package managers below install it and keep it up to
+date (from 0.23.0 on). `hang --version` says which version you have.
+
+### Homebrew, on macOS and Linux
+
+```bash
+brew tap hang-editor/tap
+brew install hang
+```
+
+### Debian and Ubuntu
+
+```bash
+sudo curl https://code.knabel.dev/api/packages/hang-editor/debian/repository.key \
+  -o /etc/apt/keyrings/hang-editor.asc
+echo "deb [signed-by=/etc/apt/keyrings/hang-editor.asc] https://code.knabel.dev/api/packages/hang-editor/debian trixie main" \
+  | sudo tee /etc/apt/sources.list.d/hang-editor.list
+sudo apt update
+sudo apt install hang
+```
+
+### Alpine
+
+```bash
+echo 'https://code.knabel.dev/api/packages/hang-editor/alpine/v3.23/main' \
+  | sudo tee -a /etc/apk/repositories
+sudo curl -JO https://code.knabel.dev/api/packages/hang-editor/alpine/key
+sudo mv key /etc/apk/keys/hang-editor.rsa.pub
+sudo apk add hang
+```
+
+### Arch
+
+Add the repository's signing key:
+
+```bash
+curl -o hang-editor.gpg https://code.knabel.dev/api/packages/hang-editor/arch/repository.key
+sudo pacman-key --add hang-editor.gpg
+sudo pacman-key --lsign-key 'hang-editor@noreply.code.knabel.dev'
+```
+
+Then the repository, at the end of `/etc/pacman.conf`:
+
+```toml
+[hang-editor.code.knabel.dev]
+SigLevel = Required
+Server = https://code.knabel.dev/api/packages/hang-editor/arch/extras/$arch
+```
+
+And install it with `sudo pacman -Sy hang`.
+
+### With Go
+
+Go 1.27 or newer builds hang from source:
 
 ```bash
 go install github.com/hang-editor/hang/cmd/hang@latest
@@ -17,7 +70,6 @@ go install github.com/hang-editor/hang/cmd/hang@latest
 
 From a checkout, `go build -o ~/.local/bin/hang ./cmd/hang` does the
 same.
-`hang --version` says which version you have.
 
 ::: callout tip
 The language servers hang knows are started only when they are
