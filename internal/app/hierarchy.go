@@ -143,6 +143,7 @@ func hierarchyStep(ctx context.Context, c *hlsp.Client, name string, item hlsp.H
 
 func (m *Model) hierarchyItems(msg lspHierarchy) []picker.Item {
 	items := make([]picker.Item, len(msg.entries))
+	displayPath := displayPaths()
 	for i, e := range msg.entries {
 		l := e.loc
 		label := fmt.Sprintf("%s  %s:%d:%d", e.label, displayPath(hlsp.Path(l.URI)), l.Range.Start.Line+1, l.Range.Start.Character+1)

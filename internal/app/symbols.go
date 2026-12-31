@@ -95,6 +95,7 @@ func (m *Model) lspSymbols(msg lspSymbols) {
 	}
 	items := make([]picker.Item, 0, len(msg.symbols))
 	rows := make([][]string, 0, len(msg.symbols))
+	displayPath := displayPaths()
 	for _, s := range msg.symbols {
 		row := []string{s.Name, hlsp.KindName(s.Kind), s.Container}
 		if msg.kind == "workspace_symbols" {
@@ -159,13 +160,15 @@ var severityNames = map[editor.Severity]string{
 // buffer and of files that are not open.
 func (m *Model) diagnosticItems(workspace bool) []picker.Item {
 	var items []picker.Item
+	displayPath := displayPaths()
 	add := func(b *buffer) {
 		t := b.ed.Text()
+		shown, uri := displayPath(b.path), hlsp.URI(b.path)
 		for _, d := range b.ed.Diagnostics() {
 			line := t.ByteToLine(d.From)
 			col := d.From - t.LineStart(line)
-			label := fmt.Sprintf("%s:%d:%d  %s  %s", displayPath(b.path), line+1, col+1, severityNames[d.Severity], oneLine(d.Message))
-			loc := hlsp.Location{URI: hlsp.URI(b.path), Range: hlsp.Range(t, d.From, d.To, lsp.UTF8)}
+			label := fmt.Sprintf("%s:%d:%d  %s  %s", shown, line+1, col+1, severityNames[d.Severity], oneLine(d.Message))
+			loc := hlsp.Location{URI: uri, Range: hlsp.Range(t, d.From, d.To, lsp.UTF8)}
 			items = append(items, picker.Item{Label: label, Value: locationItem{loc, lsp.UTF8}})
 		}
 	}

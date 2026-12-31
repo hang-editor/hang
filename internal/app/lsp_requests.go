@@ -142,13 +142,26 @@ func (m *Model) locationLabel(l hlsp.Location, cache map[string][]string) (strin
 
 // displayPath shows a path relative to the working directory when inside
 // it.
-func displayPath(path string) string {
-	if wd, err := os.Getwd(); err == nil {
-		if rel, err := filepath.Rel(wd, path); err == nil && !strings.HasPrefix(rel, "..") {
-			return rel
+func displayPath(path string) string { return displayPaths()(path) }
+
+// displayPaths is displayPath for a list of paths: it asks for the
+// working folder once, which costs two file system calls, not once for
+// each of thousands of diagnostics or symbols.
+func displayPaths() func(path string) string {
+	wd, err := os.Getwd()
+	var last, shown string // lists tend to name one file many times
+	return func(path string) string {
+		if path == last && path != "" {
+			return shown
 		}
+		last, shown = path, path
+		if err == nil {
+			if rel, err := filepath.Rel(wd, path); err == nil && !strings.HasPrefix(rel, "..") {
+				shown = rel
+			}
+		}
+		return shown
 	}
-	return path
 }
 
 func (m *Model) bufferOf(path string) *buffer {

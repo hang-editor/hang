@@ -86,6 +86,7 @@ func (m *Model) debugFramesShown(msg debugFrames) {
 		m.message = "the stack is empty"
 	default:
 		items := make([]picker.Item, len(msg.frames))
+		displayPath := displayPaths()
 		for i, f := range msg.frames {
 			where := "no source"
 			if f.Source != nil && f.Source.Path != "" {
@@ -447,6 +448,7 @@ func (m *Model) debugBreakpointsPicker() {
 			continue
 		}
 		t := b.ed.Text()
+		displayPath := displayPaths()
 		for _, bp := range b.ed.BreakpointList() {
 			text := strings.TrimSpace(strings.TrimRight(t.Slice(t.LineStart(bp.Line), t.LineEnd(bp.Line)), "\r\n"))
 			label := fmt.Sprintf("%s:%d  %s", displayPath(b.path), bp.Line+1, text)

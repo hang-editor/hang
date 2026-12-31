@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"github.com/hang-editor/hang/internal/editor"
 	"os"
 	"path/filepath"
 	"strings"
@@ -70,6 +71,31 @@ func BenchmarkManyCursorsMove(b *testing.B) {
 // each (70 ms).
 func BenchmarkManyCursorsType(b *testing.B) {
 	benchKeysAfter(b, "% s "+keysOfText("comment")+" enter i", "a", "backspace")
+}
+
+// BenchmarkDiagnosticsPicker lists 20,000 diagnostics, as a linter on
+// generated code reports (22 ms): the working folder is asked for once,
+// not for each (78 ms).
+func BenchmarkDiagnosticsPicker(b *testing.B) {
+	path := filepath.Join(b.TempDir(), "a.txt")
+	if err := os.WriteFile(path, []byte(strings.Repeat("x bad y\n", 20000)), 0o644); err != nil {
+		b.Fatal(err)
+	}
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer m.Close()
+	ds := make([]editor.Diagnostic, 20000)
+	for i := range ds {
+		ds[i] = editor.Diagnostic{From: i*8 + 2, To: i*8 + 5, Severity: editor.SeverityError, Message: "bad"}
+	}
+	m.b.ed.SetDiagnostics(ds)
+	for b.Loop() {
+		if len(m.diagnosticItems(false)) != 20000 {
+			b.Fatal("not every diagnostic is listed")
+		}
+	}
 }
 
 // BenchmarkKeyToFrameExpand grows and shrinks the selection by the
