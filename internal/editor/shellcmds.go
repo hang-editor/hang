@@ -111,6 +111,8 @@ func (e *Editor) runShell(cmd string, b shellBehavior) {
 			if !strings.HasSuffix(in, "\n") && strings.HasSuffix(out, "\n") {
 				out = strings.TrimSuffix(strings.TrimSuffix(out, "\n"), "\r")
 			}
+			// Programs write line feeds; the buffer's line break goes in.
+			out = e.WithLineEnding(out)
 			if !pipe {
 				shared = &out
 			}
