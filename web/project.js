@@ -38,7 +38,7 @@ fn hello(name: String) -> String {
 	return "Hello, " + name + "!"
 }
 `,
-		"_t/greeting_t.zirr": `mod playground._t.greeting_t
+		"_t/greeting_t.zirr": `mod playground._t
 
 import tests
 import tests.assert
