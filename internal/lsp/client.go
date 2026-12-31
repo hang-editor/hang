@@ -17,6 +17,8 @@ import (
 
 	"golang.org/x/exp/jsonrpc2"
 	"typefox.dev/lsp"
+
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // Events a client delivers, in the order the server sent them.
@@ -344,14 +346,19 @@ func (c *Client) DidOpen(uri, languageID string, version int32, text string) {
 		TextDocument: lsp.TextDocumentItem{URI: lsp.DocumentURI(uri), LanguageID: lsp.LanguageKind(languageID), Version: version, Text: text}})
 }
 
-// DidChange sends changes, or the whole text when the server wants it or
-// changes is nil.
-func (c *Client) DidChange(uri string, version int32, changes []lsp.TextDocumentContentChangeEvent, text string) {
+// MaxIncremental is the most changes DidChange sends one by one.
+const MaxIncremental = 1000
+
+// DidChange sends changes, or the whole text when the server wants it,
+// changes is nil, or there are more than MaxIncremental of them: a server
+// applies each change to its copy of the text, which for an edit at many
+// cursors would take it far longer than reading the text anew.
+func (c *Client) DidChange(uri string, version int32, changes []lsp.TextDocumentContentChangeEvent, text text.Rope) {
 	if c.Sync == lsp.None {
 		return
 	}
-	if c.Sync == lsp.Full || changes == nil {
-		changes = []lsp.TextDocumentContentChangeEvent{{Text: text}}
+	if c.Sync == lsp.Full || changes == nil || len(changes) > MaxIncremental {
+		changes = []lsp.TextDocumentContentChangeEvent{{Text: text.String()}}
 	}
 	c.notify("textDocument/didChange", &lsp.DidChangeTextDocumentParams{
 		TextDocument:   lsp.VersionedTextDocumentIdentifier{TextDocumentIdentifier: lsp.TextDocumentIdentifier{URI: lsp.DocumentURI(uri)}, Version: version},

@@ -71,6 +71,8 @@ func (stdio) Close() error                                     { return nil }
 
 type fake struct {
 	mu sync.Mutex
+	// lastChanges counts the changes of the last didChange.
+	lastChanges int
 	// runSingle: "fn x" lines get rust-analyzer's run lens, which only
 	// clients that run it themselves get.
 	runSingle bool
@@ -201,6 +203,7 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		var p lsp.DidChangeTextDocumentParams
 		json.Unmarshal(req.Params, &p)
 		uri := string(p.TextDocument.URI)
+		f.lastChanges = len(p.ContentChanges)
 		for _, c := range p.ContentChanges {
 			if c.Range == nil {
 				f.docs[uri] = c.Text
@@ -622,6 +625,8 @@ func (f *fake) handle(ctx context.Context, req *jsonrpc2.Request) (any, error) {
 		return l, nil
 	case "fake/fileOps":
 		return f.fileOps, nil
+	case "fake/changes": // how many changes the last didChange had
+		return f.lastChanges, nil
 	case "fake/saves":
 		return f.saves, nil
 	case "textDocument/didSave":

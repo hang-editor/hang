@@ -224,7 +224,7 @@ func (m *Model) syncDocuments() {
 				changes = hlsp.ContentChanges(last.text, cs, d.srv.client.Encoding)
 			}
 			d.version++
-			d.srv.client.DidChange(d.uri, d.version, changes, now.String())
+			d.srv.client.DidChange(d.uri, d.version, changes, now)
 			d.sent = append(d.sent, sentText{d.version, v, now})
 			if len(d.sent) > maxSent {
 				d.sent = d.sent[len(d.sent)-maxSent:]

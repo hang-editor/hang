@@ -72,7 +72,7 @@ func TestClient(t *testing.T) {
 			// An edit before the diagnostic: the server's copy follows.
 			cs := text.NewChangeSet(old.Len(), []text.Edit{{From: 0, To: 2, Text: "ü😀"}, {From: 11, To: 11, Text: "bad "}})
 			now := cs.Apply(old)
-			c.DidChange(uri, 2, hlsp.ContentChanges(old, cs, c.Encoding), now.String())
+			c.DidChange(uri, 2, hlsp.ContentChanges(old, cs, c.Encoding), now)
 			var mirror string
 			if err := c.Call(ctx, "fake/text", uri, &mirror); err != nil || mirror != now.String() {
 				t.Fatalf("server copy %q (%v), want %q", mirror, err, now.String())
@@ -184,5 +184,43 @@ func TestRequests(t *testing.T) {
 	}
 	if _, err := c.Locations(ctx, hlsp.TypeDefinition, a, at); err != hlsp.ErrUnsupported {
 		t.Errorf("unsupported: %v", err)
+	}
+}
+
+// An edit at many places goes to the server as the whole text, which it
+// reads faster than it applies thousands of changes; a few go one by one.
+func TestDidChangeManyEdits(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	startCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	c, err := hlsp.Start(startCtx, lsptest.Config(".txt"), dir, make(chan any, 64))
+	cancel()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(ctx)
+	uri := hlsp.URI(filepath.Join(dir, "a.txt"))
+	old := text.NewRope(strings.Repeat("ab\n", 3000))
+	c.DidOpen(uri, "fake", 1, old.String())
+	for i, n := range []int{3, hlsp.MaxIncremental + 1} {
+		var edits []text.Edit
+		for k := range n {
+			edits = append(edits, text.Edit{From: k * 3, To: k*3 + 1, Text: "x"})
+		}
+		cs := text.NewChangeSet(old.Len(), edits)
+		now := cs.Apply(old)
+		c.DidChange(uri, int32(2+i), hlsp.ContentChanges(old, cs, c.Encoding), now)
+		var mirror string
+		var count int
+		if err := c.Call(ctx, "fake/text", uri, &mirror); err != nil || mirror != now.String() {
+			t.Fatalf("%d edits: the server's copy differs (%v)", n, err)
+		}
+		if err := c.Call(ctx, "fake/changes", nil, &count); err != nil {
+			t.Fatal(err)
+		}
+		if want := map[bool]int{true: n, false: 1}[n <= hlsp.MaxIncremental]; count != want {
+			t.Errorf("%d edits went as %d changes, want %d", n, count, want)
+		}
+		old = now
 	}
 }

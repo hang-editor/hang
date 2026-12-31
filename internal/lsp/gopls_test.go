@@ -11,6 +11,7 @@ import (
 	"typefox.dev/lsp"
 
 	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // TestGopls runs against a real gopls when HANG_TEST_GOPLS is set.
@@ -61,7 +62,7 @@ func TestGopls(t *testing.T) {
 				// After an edit the tokens come as a delta; they must equal a
 				// full answer for the same text.
 				src2 := src + "\nfunc H() { G(1) }\n"
-				c.DidChange(hlsp.URI(path), 2, []lsp.TextDocumentContentChangeEvent{{Text: src2}}, src2)
+				c.DidChange(hlsp.URI(path), 2, []lsp.TextDocumentContentChangeEvent{{Text: src2}}, text.NewRope(src2))
 				delta, err := c.SemanticTokens(ctx, hlsp.URI(path))
 				c.DidClose(hlsp.URI(path))
 				c.DidOpen(hlsp.URI(path), "go", 3, src2)
@@ -69,7 +70,7 @@ func TestGopls(t *testing.T) {
 				if err != nil || err2 != nil || len(delta) <= len(tokens) || fmt.Sprint(delta) != fmt.Sprint(full) {
 					t.Errorf("delta tokens %d %v, full %d %v", len(delta), err, len(full), err2)
 				}
-				c.DidChange(hlsp.URI(path), 4, []lsp.TextDocumentContentChangeEvent{{Text: src}}, src)
+				c.DidChange(hlsp.URI(path), 4, []lsp.TextDocumentContentChangeEvent{{Text: src}}, text.NewRope(src))
 				hints, err := c.InlayHints(ctx, hlsp.URI(path), lsp.Range{End: lsp.Position{Line: 5}})
 				if err != nil {
 					t.Fatal(err)
