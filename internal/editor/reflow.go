@@ -225,22 +225,41 @@ func optimalFit(words []twWord, lineWidths []int) [][]twWord {
 		return [][]twWord{nil}
 	}
 	widths := make([]float64, n+1)
+	space := 0.0 // the widest whitespace after a word
 	for i, w := range words {
-		widths[i+1] = widths[i] + float64(w.width) + float64(displayWidth(w.whitespace))
+		ws := float64(displayWidth(w.whitespace))
+		widths[i+1] = widths[i] + float64(w.width) + ws
+		space = math.Max(space, ws)
 	}
 	defaultWidth := float64(lineWidths[len(lineWidths)-1])
+	widest := 1.0 // the largest target, to stop looking back
+	for _, w := range lineWidths {
+		widest = math.Max(widest, float64(w))
+	}
 	cost := make([]float64, n+1)
 	prev := make([]int, n+1)
 	lineNo := make([]int, n+1)
 	for j := 1; j <= n; j++ {
 		cost[j] = math.Inf(1)
-		for i := 0; i < j; i++ {
+		trailing := float64(displayWidth(words[j-1].whitespace))
+		// Lines starting further back are wider. A line costs at least
+		// nlinePenalty*(its width+space)/(widest+space), overflowing or
+		// not, so cost[i] is at least least(i). Once a line from i
+		// overflows by more than the best cost so far allows on top of
+		// least(i), starting it earlier only costs more, its overflow
+		// growing faster than least shrinks. So the search looks back
+		// over the words of about a line, not over the paragraph.
+		least := func(i int) float64 { return nlinePenalty * widths[i] / (widest + space) }
+		for i := j - 1; i >= 0; i-- {
+			width := widths[j] - widths[i] - trailing
+			if width > widest && least(i)+nlinePenalty+(width-widest)*overflowPenalty > cost[j] {
+				break
+			}
 			lw := defaultWidth
 			if lineNo[i] < len(lineWidths) {
 				lw = float64(lineWidths[lineNo[i]])
 			}
 			target := math.Max(lw, 1)
-			width := widths[j] - widths[i] - float64(displayWidth(words[j-1].whitespace))
 			c := cost[i] + nlinePenalty
 			switch {
 			case width > target:
@@ -251,7 +270,7 @@ func optimalFit(words []twWord, lineWidths []int) [][]twWord {
 			case i+1 == j && width < target/shortLastLineFraction:
 				c += shortLastLinePenalty
 			}
-			if c < cost[j] {
+			if c <= cost[j] { // the earliest start wins a tie
 				cost[j], prev[j] = c, i
 			}
 		}
