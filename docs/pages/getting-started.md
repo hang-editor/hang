@@ -77,9 +77,12 @@ After a crash, open the file again and use `:recover` or
 reloaded when the buffer has no unsaved changes.
 
 `:w` writes a new file in place of the old one, so a crash never
-leaves half a file. It refuses a read-only file and a folder that
-doesn't exist; `:w!` writes the file anyway, keeping it read-only, and
-creates the missing folders.
+leaves half a file. It refuses to replace what it would lose: a file
+another program changed since hang read it (`:reload` takes that
+version), another file that exists (`:w other.txt`), and a read-only
+file. It also stops at a folder that doesn't exist. `:w!` writes
+anyway, keeping a read-only file read-only, and creates the missing
+folders.
 
 hang also remembers where the cursor was in each file, and its
 breakpoints, for the last 1,000 files, in `positions.json` next to the

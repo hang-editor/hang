@@ -36,15 +36,15 @@ key and a typed command do the same, they share one name, as
 | Command | Also | What it does |
 |---|---|---|
 | `:write [path]` | `:w` | Write the buffer, to path if given (the buffer is then named after it). |
-| `:write! [path]` | `:w!` | Write, creating missing folders and replacing read-only files. |
+| `:write! [path]` | `:w!` | Write, replacing a file changed elsewhere, existing or read-only, and creating missing folders. |
 | `:write-buffer-close [path]` | `:wbc` | Write the buffer, then close it. |
-| `:write-buffer-close! [path]` | `:wbc!` | Write the buffer, creating missing folders and replacing read-only files, then close it. |
+| `:write-buffer-close! [path]` | `:wbc!` | Write the buffer, replacing a file changed elsewhere, existing or read-only, and creating missing folders, then close it. |
 | `:write-quit [path]` | `:wq` `:x` | Write the buffer, then close the window. |
-| `:write-quit! [path]` | `:wq!` `:x!` | Write, creating missing folders and replacing read-only files, then close the window, even with other buffers unsaved. |
+| `:write-quit! [path]` | `:wq!` `:x!` | Write, replacing a file changed elsewhere, existing or read-only, and creating missing folders, then close the window, even with other buffers unsaved. |
 | `:write-all` | `:wa` | Write every modified buffer. |
-| `:write-all!` | `:wa!` | Write every modified buffer, creating missing folders and replacing read-only files. |
+| `:write-all!` | `:wa!` | Write every modified buffer, replacing a file changed elsewhere, existing or read-only, and creating missing folders. |
 | `:write-quit-all` | `:wqa` `:xa` | Write every modified buffer, then quit. |
-| `:write-quit-all!` | `:wqa!` `:xa!` | Write every modified buffer, creating missing folders and replacing read-only files, then quit. |
+| `:write-quit-all!` | `:wqa!` `:xa!` | Write every modified buffer, replacing a file changed elsewhere, existing or read-only, and creating missing folders, then quit. |
 | `:update` | `:u` | Write the buffer only if it has unsaved changes. |
 | `:open path` | `:o` `:edit` `:e` | Open a file (a folder opens the file picker on it). |
 | `:read path` | `:r` | Insert a file's contents at the selections. |

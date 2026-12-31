@@ -123,6 +123,9 @@ func commitErr(out []byte, err error) error {
 }
 
 func (m *Model) committedResult(msg committed) {
+	if msg.b != nil { // git rewrites the message file, even when it fails
+		msg.b.stamp = stampOf(msg.b.path)
+	}
 	if msg.err != nil {
 		m.fail(msg.err.Error())
 		return

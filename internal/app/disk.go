@@ -95,7 +95,8 @@ func (m *Model) diskChecked(msg diskChecked) {
 			m.filesChanged(hlsp.FileChange{Path: b.path, Type: lsp.Created})
 		}
 		if b.ed.Modified(b.saved) {
-			notes = append(notes, name+" changed on disk; :reload discards your changes")
+			b.changedElsewhere = true
+			notes = append(notes, name+" changed on disk; :reload discards your changes, :w! keeps them")
 			continue
 		}
 		if err := m.reload(b); err != nil {
@@ -122,7 +123,7 @@ func (m *Model) reload(b *buffer) error {
 	if !exists {
 		return fmt.Errorf("%s does not exist", filepath.Base(b.path))
 	}
-	b.stamp = stampOf(b.path)
+	b.stamp, b.changedElsewhere = stampOf(b.path), false
 	b.encoding = enc
 	contents, b.cr = fromCR(contents, b.config["end_of_line"])
 	b.ed.Commit()

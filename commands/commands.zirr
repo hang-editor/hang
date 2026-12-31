@@ -11,7 +11,7 @@ data Write {
 	path: String
 }
 
-// Write, creating missing folders and replacing read-only files.
+// Write, replacing a file changed elsewhere, existing or read-only, and creating missing folders.
 @hang.Command("write!")
 data WriteForce {
 	path: String
@@ -23,7 +23,7 @@ data WriteBufferClose {
 	path: String
 }
 
-// Write the buffer, creating missing folders and replacing read-only files, then close it.
+// Write the buffer, replacing a file changed elsewhere, existing or read-only, and creating missing folders, then close it.
 @hang.Command("write-buffer-close!")
 data WriteBufferCloseForce {
 	path: String
@@ -35,7 +35,7 @@ data WriteQuit {
 	path: String
 }
 
-// Write, creating missing folders and replacing read-only files, then close the window, even with other buffers unsaved.
+// Write, replacing a file changed elsewhere, existing or read-only, and creating missing folders, then close the window, even with other buffers unsaved.
 @hang.Command("write-quit!")
 data WriteQuitForce {
 	path: String
@@ -45,7 +45,7 @@ data WriteQuitForce {
 @hang.Command("write-all")
 data WriteAll {}
 
-// Write every modified buffer, creating missing folders and replacing read-only files.
+// Write every modified buffer, replacing a file changed elsewhere, existing or read-only, and creating missing folders.
 @hang.Command("write-all!")
 data WriteAllForce {}
 
@@ -53,7 +53,7 @@ data WriteAllForce {}
 @hang.Command("write-quit-all")
 data WriteQuitAll {}
 
-// Write every modified buffer, creating missing folders and replacing read-only files, then quit.
+// Write every modified buffer, replacing a file changed elsewhere, existing or read-only, and creating missing folders, then quit.
 @hang.Command("write-quit-all!")
 data WriteQuitAllForce {}
 

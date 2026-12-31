@@ -1111,7 +1111,7 @@ func TestWatchedFiles(t *testing.T) {
 	}
 	write := func(name string) {
 		t.Helper()
-		d.press(": w space " + strings.Join(strings.Split(filepath.Join(dir, name), ""), " ") + " enter")
+		d.press(": w ! space " + strings.Join(strings.Split(filepath.Join(dir, name), ""), " ") + " enter")
 		d.until("written "+name, func() bool { return strings.HasPrefix(m.message, fmt.Sprintf("%q written", filepath.Base(name))) })
 		m.message = ""
 	}

@@ -72,6 +72,11 @@ func TestDiskChanges(t *testing.T) {
 	if got := m.b.ed.Text().String(); got != "xbee\n" {
 		t.Errorf("kept %q", got)
 	}
+	// :w does not replace the file's new text; :w! would.
+	d.press(": w enter")
+	if data, _ := os.ReadFile(b); string(data) != "bee and more\n" || !m.isError || !strings.Contains(m.message, "changed on disk") {
+		t.Errorf(":w wrote %q, message %q", data, m.message)
+	}
 	// :reload takes the file's text, and u brings the changes back.
 	d.press(": r e l o a d enter")
 	if got := m.b.ed.Text().String(); got != "bee and more\n" || m.message != "reloaded 1 buffer" {

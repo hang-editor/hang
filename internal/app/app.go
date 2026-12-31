@@ -299,6 +299,9 @@ type buffer struct {
 	saved int // the editor revision last written to path
 	// stamp is what the file looked like when last read or written.
 	stamp stamp
+	// changedElsewhere is set when the file changed on disk while the
+	// buffer had changes of its own; a write or :reload clears it.
+	changedElsewhere bool
 
 	// Highlighting: hl moves with every edit; lexed is the version last
 	// lexed, and lexing is true while a lexer runs.
@@ -1251,7 +1254,20 @@ func (m *Model) runCommandWith(c editor.RunCommand) tea.Cmd {
 }
 
 func (m *Model) write(args []string) bool {
-	if len(args) > 0 && args[0] != m.b.path {
+	force := m.b.force
+	m.b.force = false
+	renamed := len(args) > 0 && args[0] != m.b.path
+	if renamed && !force && fileExists(args[0]) && !samePath(args[0], m.b.path) {
+		m.fail(fmt.Sprintf("%s exists; :w! %s replaces it", filepath.Base(args[0]), args[0]))
+		return false
+	}
+	if !renamed && !force && fileExists(m.b.path) {
+		if now := stampOf(m.b.path); m.b.changedElsewhere || m.b.stamp.exists && now != m.b.stamp {
+			m.fail(filepath.Base(m.b.path) + " changed on disk since hang read it; :w! replaces it, :reload takes its version")
+			return false
+		}
+	}
+	if renamed {
 		m.dropRecovery(m.b) // the copy is named after the old path
 		m.b.path = args[0]
 		m.b.ed.Path = m.b.path
@@ -1276,8 +1292,6 @@ func (m *Model) write(args []string) bool {
 		m.fail(err.Error())
 		return false
 	}
-	force := m.b.force
-	m.b.force = false
 	if err := writeFile(m.b.path, data, force); err != nil {
 		m.fail(err.Error())
 		return false
@@ -1290,7 +1304,7 @@ func (m *Model) write(args []string) bool {
 		m.filesChanged(hlsp.FileChange{Path: m.b.path, Type: lsp.Changed})
 	}
 	m.b.saved = m.b.ed.Revision()
-	m.b.stamp = stampOf(m.b.path)
+	m.b.stamp, m.b.changedElsewhere = stampOf(m.b.path), false
 	if m.tree != nil { // the file's git mark may change
 		m.tree.build()
 	}

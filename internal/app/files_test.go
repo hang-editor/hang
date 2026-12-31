@@ -93,3 +93,45 @@ func TestInvalidUTF8(t *testing.T) {
 		t.Fatalf("saved %q", data)
 	}
 }
+
+// :w does not replace a file another program changed since hang read it,
+// nor another existing file it is given; :w! does.
+func TestWriteKeepsOthersChanges(t *testing.T) {
+	dir := t.TempDir()
+	a, other := filepath.Join(dir, "a.txt"), filepath.Join(dir, "other.txt")
+	os.WriteFile(a, []byte("one\n"), 0o644)
+	os.WriteFile(other, []byte("keep\n"), 0o644)
+	m, err := Open([]string{a}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	os.WriteFile(a, []byte("changed elsewhere, and longer\n"), 0o644)
+	d.press("i X esc : w enter")
+	if data, _ := os.ReadFile(a); string(data) != "changed elsewhere, and longer\n" || !m.isError || !strings.Contains(m.message, ":w! replaces it, :reload takes its version") {
+		t.Fatalf(":w wrote %q, message %q", data, m.message)
+	}
+	d.press(": w ! enter")
+	if data, _ := os.ReadFile(a); string(data) != "Xone\n" || m.isError {
+		t.Fatalf(":w! wrote %q, message %q", data, m.message)
+	}
+	d.press("i Y esc : w enter") // hang's own write is no change from elsewhere
+	if data, _ := os.ReadFile(a); string(data) != "XYone\n" || m.isError {
+		t.Fatalf("then :w wrote %q, message %q", data, m.message)
+	}
+	d.press(": w space")
+	d.press(keysOfText(other))
+	d.press("enter")
+	if data, _ := os.ReadFile(other); string(data) != "keep\n" || !m.isError || !strings.Contains(m.message, "other.txt exists") {
+		t.Fatalf(":w other wrote %q, message %q", data, m.message)
+	}
+	if m.b.path != a {
+		t.Fatalf("a refused write renamed the buffer to %q", m.b.path)
+	}
+	d.press(": w ! space")
+	d.press(keysOfText(other))
+	d.press("enter")
+	if data, _ := os.ReadFile(other); string(data) != "XYone\n" || m.isError {
+		t.Fatalf(":w! other wrote %q, message %q", data, m.message)
+	}
+}
