@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"github.com/hang-editor/hang/internal/text"
 	"image/color"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -216,20 +217,10 @@ func (p *Picker) filter() {
 		return
 	}
 	query := string(p.query)
-	slab := util.MakeSlab(100*1024, 2048)
-	try := func(i int) {
-		if m, ok := p.matchItem(i, p.terms, slab); ok {
-			p.matches = append(p.matches, m)
-		}
-	}
 	if p.narrowed != nil && strings.TrimSpace(p.narrowedBy) != "" && strings.HasPrefix(query, p.narrowedBy) {
-		for _, i := range p.narrowed {
-			try(i)
-		}
+		p.matches = p.matchAll(len(p.narrowed), func(k int) int { return p.narrowed[k] }, p.matches)
 	} else {
-		for i := range p.items {
-			try(i)
-		}
+		p.matches = p.matchAll(len(p.items), func(k int) int { return k }, p.matches)
 	}
 	p.narrowed, p.narrowedBy = p.narrowed[:0], query
 	for _, m := range p.matches { // still in the items' order
@@ -391,6 +382,45 @@ func pattern(query string) (caseSensitive bool, pat []rune) {
 		}
 	}
 	return caseSensitive, pat
+}
+
+// parallelFrom is how many candidates make matching worth spreading over
+// the processors.
+const parallelFrom = 20_000
+
+// matchAll appends the matches among n candidates, the item of the k-th
+// being item(k), to out, in the candidates' order. Many candidates are
+// matched in chunks on all processors, each with a slab of its own.
+func (p *Picker) matchAll(n int, item func(k int) int, out []match) []match {
+	workers := min(runtime.GOMAXPROCS(0), n/parallelFrom*2)
+	if workers <= 1 {
+		slab := util.MakeSlab(100*1024, 2048)
+		for k := range n {
+			if m, ok := p.matchItem(item(k), p.terms, slab); ok {
+				out = append(out, m)
+			}
+		}
+		return out
+	}
+	parts := make([][]match, workers)
+	var wg sync.WaitGroup
+	for w := range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			slab := util.MakeSlab(100*1024, 2048)
+			for k := w * n / workers; k < (w+1)*n/workers; k++ {
+				if m, ok := p.matchItem(item(k), p.terms, slab); ok {
+					parts[w] = append(parts[w], m)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	for _, part := range parts {
+		out = append(out, part...)
+	}
+	return out
 }
 
 // matchItem matches every space-separated term of the query, in any order.

@@ -39,9 +39,10 @@ func BenchmarkScorer(b *testing.B) {
 
 // BenchmarkPickerType types "mod file" a key at a time in a picker of
 // 200,000 files, as in a large project's file picker; one op is all 8
-// keys (280 ms, 35 ms a key). Each key matches among what the last
-// matched, without the highlights only shown rows need, and sorts
-// without reflection; matching every item in full took 820 ms.
+// keys (140 ms on 8 processors, 17 ms a key; 280 ms on one). Each key
+// matches among what the last matched, in chunks on all processors,
+// without the highlights only shown rows need, and sorts without
+// reflection; matching every item in full took 820 ms.
 func BenchmarkPickerType(b *testing.B) {
 	items := make([]Item, 200000)
 	for i := range items {
@@ -86,5 +87,36 @@ func TestNarrowingKeepsMatches(t *testing.T) {
 	p.SetQuery("Mode 10")
 	if got := p.Matches(); !slices.Contains(got, "Docs/Model_1000.go") {
 		t.Errorf("a new item is not matched: %v", got)
+	}
+}
+
+// Matching many items on several processors finds what matching them
+// one by one finds, in the same order.
+func TestParallelMatching(t *testing.T) {
+	items := make([]Item, 5*parallelFrom)
+	for i := range items {
+		items[i] = Item{Label: fmt.Sprintf("src/module%d/sub%d/file%d.go", i%300, i%17, i)}
+	}
+	p := New("Files")
+	p.SetItems(items)
+	for _, q := range []string{"mod", "mod 7", "file99", "sub1 X", "zzz"} {
+		p.SetQuery(q)
+		ts := terms(q)
+		var want []string
+		for i := range items {
+			if _, ok := p.matchItem(i, ts, nil); ok {
+				want = append(want, items[i].Label)
+			}
+		}
+		got := slices.Clone(p.Matches())
+		slices.Sort(got)
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: %d matches, want %d", q, len(got), len(want))
+		}
+		// Kept in the items' order, which ties in rank keep.
+		if !slices.IsSorted(p.narrowed) {
+			t.Errorf("%q: the matches are out of the items' order", q)
+		}
 	}
 }
