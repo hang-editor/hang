@@ -6,6 +6,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/hang-editor/hang/internal/text"
 )
 
 func TestShellCommands(t *testing.T) {
@@ -147,5 +150,49 @@ func TestBusyBufferRefuses(t *testing.T) {
 	d.press(": w enter")
 	if !strings.Contains(m.message, "changed on disk") {
 		t.Errorf("writing over the change on disk: %q", m.message)
+	}
+}
+
+// Commands that leave the text as it is (alt+|, $) do not lock it, and
+// their end does not unlock the text for one that does; closing a
+// buffer stops what runs for it.
+func TestShellLocks(t *testing.T) {
+	releases := map[string]chan struct{}{"pipe": make(chan struct{}), "to": make(chan struct{})}
+	stopped := make(chan string, 4)
+	fake := func(ctx context.Context, cmd string, input *string) (string, error) {
+		select {
+		case <-releases[cmd]:
+			return "OUT", nil
+		case <-ctx.Done():
+			stopped <- cmd
+			return "", ctx.Err()
+		}
+	}
+	m := sized(New("a.txt", "foo bar\n", Options{Shell: fake}), 60, 12)
+	defer m.Close()
+	d := drive(t, m)
+	b := m.b
+	b.ed.ReadOnly = true // as the output pane
+	d.press("alt+| t o enter")
+	writable(b, func() {
+		if err := b.ed.ApplyEdits([]text.Edit{{From: 0, To: 0, Text: "more "}}); err != nil {
+			t.Errorf("writing into a read-only pane while alt+| runs: %v", err)
+		}
+	})
+	b.ed.ReadOnly = false
+	d.press("w | p i p e enter")
+	close(releases["to"])
+	d.until("alt+| ended", func() bool { return len(m.shells) == 1 })
+	if b.ed.Busy() != "pipe" {
+		t.Errorf("after alt+| ended, the pipe's lock is %q", b.ed.Busy())
+	}
+	cmdline(m, "buffer-close!")
+	select {
+	case cmd := <-stopped:
+		if cmd != "pipe" {
+			t.Errorf("closing stopped %q", cmd)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("closing the buffer did not stop its command")
 	}
 }

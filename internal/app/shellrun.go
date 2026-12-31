@@ -14,6 +14,7 @@ import (
 // (b nil).
 type shellRunning struct {
 	b       *buffer
+	locks   bool // b refuses changes until it ends
 	cmd     string
 	cancel  context.CancelFunc
 	stopped bool
@@ -32,7 +33,7 @@ type shellDone struct {
 // editor refuses changes meanwhile; esc stops it.
 func (m *Model) startShell(b *buffer, r editor.ShellRun) tea.Cmd {
 	ctx, cancel := context.WithCancel(context.Background())
-	run := &shellRunning{b: b, cmd: r.Cmd, cancel: cancel}
+	run := &shellRunning{b: b, locks: r.Locks, cmd: r.Cmd, cancel: cancel}
 	m.shells = append(m.shells, run)
 	m.message = "Running " + r.Cmd + " (esc stops it)"
 	shell := m.shared.Shell
@@ -71,10 +72,10 @@ func (m *Model) startSh(command string) tea.Cmd {
 func (m *Model) shellEnded(msg shellDone) {
 	run := msg.run
 	m.shells = deleteShell(m.shells, run)
+	if run.locks {
+		run.b.ed.SetBusy("")
+	}
 	if run.stopped {
-		if run.b != nil {
-			run.b.ed.SetBusy("")
-		}
 		m.message, m.isError = "Stopped "+run.cmd, false
 		return
 	}
@@ -88,7 +89,6 @@ func (m *Model) shellEnded(msg shellDone) {
 		return
 	}
 	ed := run.b.ed
-	ed.SetBusy("")
 	ed.Message, ed.IsError = "", false
 	msg.finish(msg.outs, msg.errs)
 	if run.b == m.b {
@@ -111,6 +111,16 @@ func (m *Model) stopShell() bool {
 		}
 	}
 	return false
+}
+
+// stopShellsOf stops the shell commands running for b, which closes.
+func (m *Model) stopShellsOf(b *buffer) {
+	for _, run := range m.shells {
+		if run.b == b {
+			run.stopped = true
+			run.cancel()
+		}
+	}
 }
 
 func deleteShell(runs []*shellRunning, run *shellRunning) []*shellRunning {

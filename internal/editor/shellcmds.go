@@ -15,13 +15,16 @@ type ShellFunc func(ctx context.Context, cmd string, input *string) (string, err
 // once for each of Inputs (nil: nothing on stdin), one after another,
 // stopping at a failing run when StopAtError. When all have ended the
 // program calls Finish with the runs' outputs and errors, in order (the
-// runs not made have neither), then lifts Busy. While it runs the
-// editor refuses changes to the text, saying so (SetBusy).
+// runs not made have neither), then lifts Busy. While a command whose
+// output goes into the text runs, the editor refuses changes to the
+// text, saying so (SetBusy).
 type ShellRun struct {
 	Cmd         string
 	Inputs      []*string
 	StopAtError bool
-	Finish      func(outs []string, errs []error)
+	// Locks tells that the editor refuses changes until Busy is lifted.
+	Locks  bool
+	Finish func(outs []string, errs []error)
 }
 
 // SetBusy has the editor refuse changes to its text, telling why, while
@@ -33,10 +36,14 @@ func (e *Editor) Busy() string { return e.busy }
 
 // shellJob runs cmd for inputs and finishes with what they printed: at
 // once, or as a ShellRun the program runs in the background.
-func (e *Editor) shellJob(cmd string, inputs []*string, stopAtError bool, finish func(outs []string, errs []error)) {
+// With lock the text may not change until it has finished (the output
+// goes into it); the commands that leave the text as it is do not lock.
+func (e *Editor) shellJob(cmd string, inputs []*string, stopAtError, lock bool, finish func(outs []string, errs []error)) {
 	if e.shared.ShellInBackground {
-		e.busy = cmd
-		e.Emit(ShellRun{Cmd: cmd, Inputs: inputs, StopAtError: stopAtError, Finish: finish})
+		if lock {
+			e.busy = cmd
+		}
+		e.Emit(ShellRun{Cmd: cmd, Inputs: inputs, StopAtError: stopAtError, Locks: lock, Finish: finish})
 		return
 	}
 	run := e.shell()
@@ -77,17 +84,13 @@ var (
 			if input == "" {
 				return
 			}
-			if e.busy != "" {
-				e.refused() // one command at a time
-				return
-			}
 			t, sel, version := e.text, e.sel, e.version
 			var inputs []*string
 			for _, r := range sel.Ranges {
 				frag := r.Fragment(t)
 				inputs = append(inputs, &frag)
 			}
-			e.shellJob(input, inputs, false, func(_ []string, errs []error) {
+			e.shellJob(input, inputs, false, false, func(_ []string, errs []error) {
 				if e.version != version {
 					e.Fail("The text changed while " + input + " ran: nothing was kept")
 					return
@@ -143,7 +146,7 @@ func shellPrompt(label string, b shellBehavior) func(e *Editor, c Ctx) {
 // runShell is Helix's shell: piping commands run once per selection,
 // the others once for all.
 func (e *Editor) runShell(cmd string, b shellBehavior) {
-	if (b != shellIgnore || e.busy != "") && e.refused() {
+	if b != shellIgnore && e.refused() {
 		return
 	}
 	pipe := b == shellReplace || b == shellIgnore
@@ -156,7 +159,7 @@ func (e *Editor) runShell(cmd string, b shellBehavior) {
 			inputs = append(inputs, &in)
 		}
 	}
-	e.shellJob(cmd, inputs, true, func(outs []string, errs []error) {
+	e.shellJob(cmd, inputs, true, b != shellIgnore, func(outs []string, errs []error) {
 		for _, err := range errs {
 			if err != nil {
 				e.Fail(err.Error())
