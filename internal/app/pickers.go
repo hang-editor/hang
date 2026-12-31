@@ -430,12 +430,14 @@ func listFiles(root string) ([]string, error) {
 	if dir == "" {
 		dir = "."
 	}
-	cmd := exec.Command("git", "ls-files", "--cached", "--others", "--exclude-standard")
+	// -z gives names as they are; without it git quotes names with
+	// accents, spaces or quotes, as "caf\303\251.txt".
+	cmd := exec.Command("git", "ls-files", "--cached", "--others", "--exclude-standard", "-z")
 	cmd.Dir = dir
 	if out, err := cmd.Output(); err == nil {
-		files := strings.Split(strings.TrimRight(string(out), "\n"), "\n")
-		if len(files) == 1 && files[0] == "" {
-			files = nil
+		var files []string
+		if s := strings.TrimSuffix(string(out), "\x00"); s != "" {
+			files = strings.Split(s, "\x00")
 		}
 		if len(files) > maxFiles {
 			files = files[:maxFiles]

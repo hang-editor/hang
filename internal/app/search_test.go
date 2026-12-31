@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -167,5 +168,28 @@ func TestStageFileNamedLikeAPattern(t *testing.T) {
 	out, _ := exec.Command("git", "-C", dir, "diff", "--cached", "--name-only").Output()
 	if got := strings.TrimSpace(string(out)); got != "a*.txt" {
 		t.Errorf("staged %q", got)
+	}
+}
+
+// The file picker lists names with accents, spaces and quotes as they
+// are, and opens them.
+func TestFilePickerUnusualNames(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	dir := writeFiles(t, map[string]string{"café.txt": "c\n", "two words.txt": "t\n", `quo"te.txt`: "q\n"})
+	cmd := exec.Command("git", "-C", dir, "init", "-q")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	exec.Command("git", "-C", dir, "add", "café.txt").Run() // tracked, the others untracked
+	files, err := listFiles(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slices.Sort(files)
+	if got := strings.Join(files, "|"); got != `café.txt|quo"te.txt|two words.txt` {
+		t.Errorf("listed %q", got)
 	}
 }
