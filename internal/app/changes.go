@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -134,4 +135,11 @@ func changeMarks(hunks []diff.Hunk, from, to int) map[int]diff.Kind {
 		}
 	}
 	return marks
+}
+
+// literalPaths has git take the paths of cmd as file names, not as
+// patterns: a file named *.txt stands for itself, not for every text
+// file.
+func literalPaths(cmd *exec.Cmd) {
+	cmd.Env = append(os.Environ(), "GIT_LITERAL_PATHSPECS=1")
 }

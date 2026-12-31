@@ -137,3 +137,35 @@ func TestChangedFilePreviewShowsTheDiff(t *testing.T) {
 		t.Errorf("a deleted file shows what went: %+v", p)
 	}
 }
+
+// A file whose name looks like a pattern stages alone.
+func TestStageFileNamedLikeAPattern(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	dir := writeFiles(t, map[string]string{"kept.txt": "k\n"})
+	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("%v %s", err, out)
+	}
+	os.WriteFile(filepath.Join(dir, "a*.txt"), []byte("star\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, "ab.txt"), []byte("other\n"), 0o644)
+	m, err := Open([]string{filepath.Join(dir, "kept.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press("space g")
+	d.until("listed", func() bool { return m.picker != nil && !m.picker.Loading })
+	m.picker.SetQuery("a*")
+	if it, _ := m.picker.Selected(); filepath.Base(it.Value.(changedItem).path) != "a*.txt" {
+		t.Fatalf("selected %v", it.Value)
+	}
+	d.press("alt+s")
+	d.until("staged", func() bool { return m.message == "Staged a*.txt" })
+	out, _ := exec.Command("git", "-C", dir, "diff", "--cached", "--name-only").Output()
+	if got := strings.TrimSpace(string(out)); got != "a*.txt" {
+		t.Errorf("staged %q", got)
+	}
+}

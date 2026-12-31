@@ -82,6 +82,7 @@ func (m *Model) toggleStaged() tea.Cmd {
 			args, verb = []string{"restore", "--staged", "--", name}, "Unstaged "
 		}
 		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		literalPaths(cmd)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			msg := strings.TrimSpace(string(out))
 			if msg == "" {

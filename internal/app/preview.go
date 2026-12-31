@@ -320,7 +320,9 @@ func (m *Model) diffPreview(path string) *preview {
 		m.previews = previewCache{}
 	}
 	var p *preview
-	out, err := exec.Command("git", "-C", filepath.Dir(path), "diff", "--no-color", "--no-ext-diff", "HEAD", "--", filepath.Base(path)).Output()
+	cmd := exec.Command("git", "-C", filepath.Dir(path), "diff", "--no-color", "--no-ext-diff", "HEAD", "--", filepath.Base(path))
+	literalPaths(cmd)
+	out, err := cmd.Output()
 	if err == nil && len(out) > 0 {
 		var lines []string
 		header := true
