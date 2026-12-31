@@ -162,11 +162,9 @@ func (m *Model) scrollBy(n int, cursor bool) {
 		ranges := make([]text.Range, len(sel.Ranges))
 		for i, r := range sel.Ranges {
 			if wrap := m.wrapWidth(w); wrap > 0 {
+				layout := m.editorLayouts(ed)
 				ranges[i], _ = editor.MoveVisuallyWith(t, r, abs(n), n > 0, extend, -1, func(line, untilRow, untilPos int) editor.Layout {
-					if untilRow < 0 && untilPos < 0 {
-						return m.plainLayout(w, line, wrap)
-					}
-					return editor.LayoutLinePart(t, line, wrap, ed.TabWidth(), nil, untilRow, untilPos)
+					return layout(line, wrap, ed.TabWidth(), untilRow, untilPos)
 				})
 			} else {
 				ranges[i], _ = editor.MoveVertically(t, r, abs(n), n > 0, extend, -1, ed.TabWidth())
@@ -414,17 +412,6 @@ func (m *Model) layoutFromLast(w *window, key layoutKey, virt []editor.Virtual, 
 		m.lastLayouts = map[lastKey]lastLayout{}
 	}
 	m.lastLayouts[lk] = lastLayout{key, l, virt}
-	return l
-}
-
-// plainLayout lays out a line of w's text alone, without hints.
-func (m *Model) plainLayout(w *window, line, wrap int) editor.Layout {
-	key := layoutKey{ed: w.b.ed, version: w.b.ed.Version(), line: line, wrap: wrap, tab: w.b.ed.TabWidth()}
-	if l, ok := m.layouts[key]; ok {
-		return l
-	}
-	l := editor.LayoutLine(w.b.ed.Text(), line, wrap, key.tab)
-	m.keepLayout(key, l)
 	return l
 }
 

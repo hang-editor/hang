@@ -248,3 +248,24 @@ func BenchmarkTypeAtEndOfLongLine(b *testing.B) {
 		})
 	}
 }
+
+// Moving about near the end of a 5 MB line, soft-wrapped: j, k and
+// ctrl+d use the layouts drawing kept, and the column is counted from
+// close by.
+func BenchmarkMoveAtEndOfLongLine(b *testing.B) {
+	line := strings.Repeat("var a=function(b){return b+1};", 5_000_000/31)
+	for _, keys := range []string{"k j", "ctrl+u ctrl+d", "b w"} {
+		b.Run(strings.ReplaceAll(keys, " ", "_"), func(b *testing.B) {
+			m := sized(New("min.js", line+"\n", Options{}), 120, 40)
+			press(m, "g l k k")
+			_ = m.View()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				for _, k := range strings.Fields(keys) {
+					press(m, k)
+					_ = m.View()
+				}
+			}
+		})
+	}
+}
