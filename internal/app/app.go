@@ -438,6 +438,7 @@ type Options struct {
 // opens empty and is created on the first save.
 func Open(paths []string, opts Options) (*Model, error) {
 	m := newModel(opts)
+	var failed []string // why files could not be opened: the others are
 	for _, p := range paths {
 		// A directory opens the file picker on it; the first one counts.
 		if info, err := os.Stat(p); err == nil && info.IsDir() {
@@ -450,7 +451,8 @@ func Open(paths []string, opts Options) (*Model, error) {
 		if g := lineSuffix.FindStringSubmatch(p); g != nil && !fileExists(p) && fileExists(g[1]) {
 			b, err := m.openFile(g[1])
 			if err != nil {
-				return nil, err
+				failed = append(failed, err.Error())
+				continue
 			}
 			line, _ := strconv.Atoi(g[2])
 			col, _ := strconv.Atoi(g[3])
@@ -458,7 +460,7 @@ func Open(paths []string, opts Options) (*Model, error) {
 			continue
 		}
 		if _, err := m.openFile(p); err != nil {
-			return nil, err
+			failed = append(failed, err.Error())
 		}
 	}
 	first := (*buffer)(nil)
@@ -472,6 +474,9 @@ func Open(paths []string, opts Options) (*Model, error) {
 		first = m.bufs[0]
 	}
 	m.setWindow(first)
+	if len(failed) > 0 {
+		m.fail(strings.Join(failed, "; "))
+	}
 	if opts.Restore {
 		if err := m.restoreSession(); err != nil {
 			m.fail(err.Error())

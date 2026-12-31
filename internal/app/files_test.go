@@ -247,3 +247,24 @@ func TestWorkspaceEditRenamesOverOpenFile(t *testing.T) {
 		t.Errorf("buffers %q", shown)
 	}
 }
+
+func TestOpenUnreadableFile(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs Unix permissions that apply")
+	}
+	dir := writeFiles(t, map[string]string{"a.txt": "a\n", "secret.txt": "s\n"})
+	secret := filepath.Join(dir, "secret.txt")
+	if err := os.Chmod(secret, 0); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Open([]string{secret, filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatalf("hang does not start: %v", err)
+	}
+	if len(m.bufs) != 1 || filepath.Base(m.b.path) != "a.txt" {
+		t.Errorf("shown %q of %d buffers", m.b.path, len(m.bufs))
+	}
+	if !m.isError || !strings.Contains(m.message, "secret.txt: permission denied") {
+		t.Errorf("message %q", m.message)
+	}
+}
