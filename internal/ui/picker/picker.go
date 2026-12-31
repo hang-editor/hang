@@ -4,10 +4,11 @@
 package picker
 
 import (
+	"cmp"
 	"fmt"
 	"github.com/hang-editor/hang/internal/text"
 	"image/color"
-	"sort"
+	"slices"
 	"strings"
 	"sync"
 	"unicode"
@@ -33,13 +34,19 @@ type Item struct {
 }
 
 type match struct {
-	item      int
-	score     int
-	positions []int // rune indices into the label
+	item  int
+	score int
 }
 
 // Picker is the state of an open picker.
 type Picker struct {
+	terms []term // the query's, as the matches were filtered by
+	// narrowed are the items the query narrowedBy matched, in their
+	// order: a query that only adds to it matches among them alone, as
+	// a longer fuzzy query matches no more than a shorter one does.
+	// nil when the items changed since.
+	narrowed   []int
+	narrowedBy string
 	// pageRows is how many items the last View showed, for ctrl+u and ctrl+d.
 	pageRows int
 	Title    string
@@ -102,6 +109,7 @@ func (p *Picker) SetItems(items []Item) {
 		p.chars[i] = util.ToChars([]byte(it.Label))
 	}
 	p.Loading = false
+	p.narrowed = nil
 	p.filter()
 }
 
@@ -202,26 +210,42 @@ func (p *Picker) filter() {
 		}
 		return
 	}
-	pattern := strings.Fields(string(p.query))
-	if p.Tree && len(pattern) == 0 {
+	p.terms = terms(string(p.query))
+	if p.Tree && len(p.terms) == 0 {
 		p.matches = p.treeRows()
 		return
 	}
-	for i := range p.items {
-		m, ok := p.matchItem(i, pattern)
-		if ok {
+	query := string(p.query)
+	slab := util.MakeSlab(100*1024, 2048)
+	try := func(i int) {
+		if m, ok := p.matchItem(i, p.terms, slab); ok {
 			p.matches = append(p.matches, m)
 		}
 	}
-	sort.SliceStable(p.matches, func(a, b int) bool {
-		ma, mb := p.matches[a], p.matches[b]
+	if p.narrowed != nil && strings.TrimSpace(p.narrowedBy) != "" && strings.HasPrefix(query, p.narrowedBy) {
+		for _, i := range p.narrowed {
+			try(i)
+		}
+	} else {
+		for i := range p.items {
+			try(i)
+		}
+	}
+	p.narrowed, p.narrowedBy = p.narrowed[:0], query
+	for _, m := range p.matches { // still in the items' order
+		p.narrowed = append(p.narrowed, m.item)
+	}
+	if p.narrowed == nil {
+		p.narrowed = []int{}
+	}
+	slices.SortStableFunc(p.matches, func(ma, mb match) int {
 		if ma.score != mb.score {
-			return ma.score > mb.score
+			return cmp.Compare(mb.score, ma.score)
 		}
 		if p.Ordered {
-			return ma.item < mb.item
+			return cmp.Compare(ma.item, mb.item)
 		}
-		return len(p.items[ma.item].Label) < len(p.items[mb.item].Label)
+		return cmp.Compare(len(p.items[ma.item].Label), len(p.items[mb.item].Label))
 	})
 }
 
@@ -286,6 +310,7 @@ func (p *Picker) AddChildren(parent any, children []Item) bool {
 	for i, it := range p.items {
 		p.chars[i] = util.ToChars([]byte(it.Label))
 	}
+	p.narrowed = nil
 	p.filter()
 	for k, m := range p.matches {
 		if p.items[m.item].Value == selected {
@@ -370,20 +395,45 @@ func pattern(query string) (caseSensitive bool, pat []rune) {
 
 // matchItem matches every space-separated term of the query, in any order.
 // Terms are case-insensitive unless they have an upper-case letter.
-func (p *Picker) matchItem(i int, terms []string) (match, bool) {
+// Only the score is worked out here; the matched runes, which only the
+// rows drawn need, are found by positions.
+func (p *Picker) matchItem(i int, terms []term, slab *util.Slab) (match, bool) {
 	m := match{item: i}
-	for _, term := range terms {
-		caseSensitive, pat := pattern(term)
-		res, pos := algo.FuzzyMatchV2(caseSensitive, true, true, &p.chars[i], pat, true, nil)
+	for _, t := range terms {
+		res, _ := algo.FuzzyMatchV2(t.caseSensitive, true, true, &p.chars[i], t.pat, false, slab)
 		if res.Start < 0 {
 			return m, false
 		}
 		m.score += res.Score
-		if pos != nil {
-			m.positions = append(m.positions, *pos...)
-		}
 	}
 	return m, true
+}
+
+// positions are the runes of item i the query matched, to highlight.
+func (p *Picker) positions(i int) []int {
+	var out []int
+	for _, t := range p.terms {
+		res, pos := algo.FuzzyMatchV2(t.caseSensitive, true, true, &p.chars[i], t.pat, true, nil)
+		if res.Start >= 0 && pos != nil {
+			out = append(out, *pos...)
+		}
+	}
+	return out
+}
+
+// term is one space-separated term of the query, ready to match.
+type term struct {
+	caseSensitive bool
+	pat           []rune
+}
+
+func terms(query string) []term {
+	var out []term
+	for _, f := range strings.Fields(query) {
+		cs, pat := pattern(f)
+		out = append(out, term{cs, pat})
+	}
+	return out
 }
 
 // Outcome says what a key did to the picker.
@@ -555,7 +605,7 @@ func (p *Picker) View(width, height int) (string, int) {
 // row draws one label, cut to width, with its matched runes highlighted.
 func (p *Picker) row(m match, width int, selected bool) string {
 	matched := map[int]bool{}
-	for _, pos := range m.positions {
+	for _, pos := range p.positions(m.item) {
 		matched[pos] = true
 	}
 	plain, hi := lipgloss.NewStyle(), styleMatch
