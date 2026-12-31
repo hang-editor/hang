@@ -35,6 +35,12 @@ type completion struct {
 	incomplete bool
 	// resolved marks the items the server filled in, by index.
 	resolved map[int]bool
+	// narrowed are the items narrowedBy matched, in their order, while
+	// there were narrowedOf items: what adds to it matches among them
+	// alone, as a longer fuzzy query matches no more than a shorter one.
+	narrowed   []int
+	narrowedBy string
+	narrowedOf int
 }
 
 // compSource is a server's answer an item of the menu came from: its
@@ -207,14 +213,27 @@ func (m *Model) refilter() {
 	type ranked struct{ i, score int }
 	var rs []ranked
 	score := picker.Scorer(typed)
-	for i, it := range c.items {
-		f := it.FilterText
+	try := func(i int) {
+		f := c.items[i].FilterText
 		if f == "" {
-			f = it.Label
+			f = c.items[i].Label
 		}
 		if score, ok := score(f); ok {
 			rs = append(rs, ranked{i, score})
 		}
+	}
+	if c.narrowedBy != "" && c.narrowedOf == len(c.items) && strings.HasPrefix(typed, c.narrowedBy) {
+		for _, i := range c.narrowed {
+			try(i)
+		}
+	} else {
+		for i := range c.items {
+			try(i)
+		}
+	}
+	c.narrowed, c.narrowedBy, c.narrowedOf = c.narrowed[:0], typed, len(c.items)
+	for _, r := range rs { // still in the items' order
+		c.narrowed = append(c.narrowed, r.i)
 	}
 	sort.SliceStable(rs, func(a, b int) bool {
 		if rs[a].score != rs[b].score {

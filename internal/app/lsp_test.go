@@ -9,6 +9,7 @@ import (
 	"github.com/hang-editor/hang/internal/syntax"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -2044,5 +2045,42 @@ func TestActionsWithLenses(t *testing.T) {
 	d.until("the actions", func() bool { return m.picker != nil })
 	if got := m.picker.Matches(); len(got) == 0 || !strings.Contains(got[0], "Upper-case intro") {
 		t.Errorf("actions %q", got)
+	}
+}
+
+// Typing on with the menu open shows what filtering all the items again
+// shows: narrowing among the last matches loses none.
+func TestCompletionNarrowing(t *testing.T) {
+	var words []string
+	for i := 0; i < 300; i++ {
+		words = append(words, fmt.Sprintf("%s%d", []string{"alpha", "alpine", "albedo", "aLps", "bale"}[i%5], i))
+	}
+	dir := writeFiles(t, map[string]string{"a.fake": strings.Join(words, " ") + "\n\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.fake")}, Options{Servers: []hlsp.ServerConfig{lsptest.Config(".fake")}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 60, 16)
+	d.until("the document open", func() bool { return len(m.bufs[0].docs) == 1 && m.bufs[0].docs[0].open })
+	d.press("j i a l")
+	d.until("the menu", func() bool { return m.comp != nil })
+	sizes := map[int]bool{}
+	for _, k := range strings.Fields("p i backspace backspace b e 1 backspace d o 2") {
+		d.press(k)
+		if m.comp == nil {
+			t.Fatalf("after %q the menu closed", k)
+		}
+		got := slices.Clone(m.comp.shown)
+		m.comp.narrowedBy = "" // filter all the items again
+		m.refilter()
+		if !slices.Equal(got, m.comp.shown) {
+			t.Fatalf("after %q: %d shown, all filtered again %d", k, len(got), len(m.comp.shown))
+		}
+		sizes[len(got)] = true
+	}
+	if len(sizes) < 4 {
+		t.Errorf("the keys hardly change what is shown: %v", sizes)
 	}
 }
