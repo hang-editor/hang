@@ -1,13 +1,13 @@
 # Zirric bugs found while building hang
 
 Each entry was reproduced with a minimal project, and checked again on
-2026-12-31 with the Zirric hang uses, `4d30d97` of the branch
-`hang-bugs`; the entries it fixed are gone.
+2026-12-31 with Zirric v0.3.0, the one hang uses; the entries it fixed
+are gone.
 
 ## Two sibling blocks cannot declare the same local name
 
 **Found:** 2026-12-30, while writing `trim-selections` in `hang.zirr`,
-with Zirric v0.2.2; still there at `4d30d97` (`hang-bugs`).
+with Zirric v0.2.2; still there in v0.3.0.
 
 ```zirric
 import fmt

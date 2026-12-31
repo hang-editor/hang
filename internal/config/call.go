@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	rt "github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/vm"
 
 	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"

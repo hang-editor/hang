@@ -26,12 +26,12 @@ import (
 // driver runs commands the way Bubble Tea does, each on its own goroutine,
 // and feeds their messages to Update on the test's goroutine.
 type driver struct {
-	t    *testing.T
+	t    testing.TB
 	m    *Model
 	msgs chan tea.Msg
 }
 
-func drive(t *testing.T, m *Model) *driver {
+func drive(t testing.TB, m *Model) *driver {
 	return &driver{t: t, m: m, msgs: make(chan tea.Msg, 256)}
 }
 

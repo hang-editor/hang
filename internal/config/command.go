@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/ast"
-	rt "code.knabel.dev/zirric-lang/zirric/pkg/runtime"
-	"code.knabel.dev/zirric-lang/zirric/pkg/vm"
+	"github.com/zirric-lang/zirric/pkg/ast"
+	rt "github.com/zirric-lang/zirric/pkg/runtime"
+	"github.com/zirric-lang/zirric/pkg/vm"
 )
 
 // commandOf reads a value marked with @hang.Command: the command's name,

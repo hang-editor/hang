@@ -7,11 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-billy/v5/memfs"
 
 	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // largeGo is a Go file of n lines.
@@ -281,5 +283,29 @@ func BenchmarkTypeNearEndOfLongLine(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		_, _ = m.Update(keyMsg("x"))
 		_ = m.View()
+	}
+}
+
+// BenchmarkSwitchCaseInZirric measures ~ on a selection of about a
+// megabyte: a built-in command written in Zirric (hang.zirr), looping
+// over the selection's characters.
+func BenchmarkSwitchCaseInZirric(b *testing.B) {
+	big := strings.Repeat("Hello, World! Grüße. ", 50_000)
+	for i := 0; i < b.N; i++ {
+		b.StopTimer()
+		m, err := Open(nil, Options{ConfigDir: b.TempDir(), Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Minute})
+		if err != nil {
+			b.Fatal(err)
+		}
+		writable(m.b, func() { _ = m.b.ed.ApplyEdits([]text.Edit{{Text: big}}) })
+		d := drive(b, m)
+		d.press("%")
+		b.StartTimer()
+		d.press("~")
+		b.StopTimer()
+		if got := m.b.ed.Text().String(); !strings.HasPrefix(got, "hELLO, wORLD! gRÜSSE.") && !strings.HasPrefix(got, "hELLO, wORLD! gRÜßE.") {
+			b.Fatalf("~: %.40q, %s", got, m.message)
+		}
+		m.Close()
 	}
 }

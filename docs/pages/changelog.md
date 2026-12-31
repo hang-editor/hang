@@ -36,6 +36,13 @@ What the next version, 0.23.0, brings so far.
   Rust and Zirric debug lenses work in every config.
 - **Prompt labels** are plain lowercase names, as
   `@hang.Prompt("go to line")`; hang adds the `: `.
+- **Zirric 0.3.0.** hang runs configs with it. A `(` or `[` at the start
+  of a line now begins a new expression: a call or an index broken
+  across lines moves its `(` or `[` up to the line before. A function
+  declared inside another is visible only there. Zirric moved to
+  [GitHub](https://github.com/zirric-lang/zirric); a standard library
+  module named in full is now `github.com.zirric_lang.zirric.strings`
+  (`import strings` is unaffected).
 - **`:runnables` is `:rust-runnables`.**
 - **`:prompt` replaces five commands.** `run-prompt`, `terminal-prompt`,
   `shell-prompt`, `agent-prompt` and `agent-prompt-selection` are gone;
@@ -92,8 +99,9 @@ What the next version, 0.23.0, brings so far.
 
 ### Faster
 
-- hang starts with a config in about 40 ms, down from 140, on a newer
-  Zirric.
+- hang starts with a config in about 40 ms, down from 140, and built-in
+  commands written in Zirric run about twice as fast: `~` on a million
+  characters takes 160 ms. Both come with Zirric 0.3.0.
 - Large files and projects: going to the next and previous match,
   growing the selection by brackets, many cursors, pickers of hundreds
   of thousands of files, long completion and diagnostic lists, and

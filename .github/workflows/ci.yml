@@ -11,9 +11,6 @@ on:
 permissions:
   contents: read
 
-env:
-  ZIRRIC_VERSION: v0.2.0
-
 jobs:
   test:
     name: Test (${{ matrix.os }})
@@ -39,7 +36,8 @@ jobs:
           git diff --exit-code
       - name: Zirric tests of the hang API
         run: |
-          go install code.knabel.dev/zirric-lang/zirric/cmd/zirric@${ZIRRIC_VERSION}
+          # The Zirric go.mod requires, which configs run with.
+          go install github.com/zirric-lang/zirric/cmd/zirric@$(go list -m -f '{{.Version}}' github.com/zirric-lang/zirric)
           zirric test
 
   cross:

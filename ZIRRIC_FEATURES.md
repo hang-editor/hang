@@ -8,7 +8,7 @@ Go into Zirric (`hang.builtinCommands` in `hang.zirr`).
 
 hang speaks most of the Language Server Protocol. This lists what it
 could show for Zirric files if `zirric lsp` offered it, most useful
-first. Checked 2026-12-30 against Zirric v0.2.2, by asking `zirric lsp`
+first. Checked 2026-12-31 against Zirric v0.3.0, by asking `zirric lsp`
 for its capabilities on `initialize`. Verified bugs are in
 [ZIRRIC_BUGS.md](ZIRRIC_BUGS.md).
 
@@ -42,12 +42,12 @@ other languages that have no clear meaning for Zirric.
 
 ## Language and standard library features
 
-Checked 2026-12-30 against Zirric v0.2.2, by running the snippets with
-`zirric run`.
+Checked 2026-12-31 against Zirric v0.3.0, by running the snippets with
+`zirric run` and reading its `strings` and `arrays` modules.
 
 | Feature | What hang would move to Zirric |
 |---|---|
 | Comparing strings with a function, as `strings.compare(a, b) -> Int` (`<` and `>` stay undefined for `String` and `Char` on purpose), or the code point of a `Char` (`Char(codePoint)` builds one; nothing gives it back) | `:sort`, which orders the selections' texts, optionally ignoring case. |
 | The display width of a string, in terminal cells, as `strings.width(s)` (wide East Asian characters and emoji take two, combining marks none) | `:reflow`, which wraps at a width in cells, and `&` (align selections), which pads to a screen column. |
-| Faster loops over a string's characters: `for c <- s.chars()` with a comparison and a `strings.toLower` per character runs at about 1.4 µs per character (150 ms for 110,000), so `~` on a selection of megabytes takes seconds; converting whole strings and indexing the character arrays saves only 10% | `~` (switch case) on whole large files, as fast as the Go version was; other per-character transforms. |
+| Faster loops over a string's characters: `~` on a selection of a million characters takes 160 ms, about 0.15 µs per character, with a comparison and a `strings.toLower` per character (340 ms before v0.3.0, which made loops about three times as fast; `BenchmarkSwitchCaseInZirric`) | `~` (switch case) on whole large files without a noticeable pause; other per-character transforms. |
 | General sorting helpers: a list sorted by a comparison function, as `arrays.sortBy(list, compare)`, stable | `:sort` without a hand-written merge sort; also `:sort` by a key. |

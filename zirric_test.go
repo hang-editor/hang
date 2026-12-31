@@ -7,9 +7,9 @@ import (
 	"os/exec"
 	"testing"
 
-	"code.knabel.dev/zirric-lang/zirric/pkg/orchestra"
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/osfs"
+	"github.com/zirric-lang/zirric/pkg/orchestra"
 )
 
 // runZirricTests is set in the subprocess TestZirricTests starts.

@@ -6,7 +6,6 @@ require (
 	charm.land/bubbletea/v2 v2.4.2
 	charm.land/cvt v1.1.0
 	charm.land/lipgloss/v2 v2.1.2
-	code.knabel.dev/zirric-lang/zirric v0.2.3-0.20261231081521-4d30d9778fb0
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f
 	github.com/charmbracelet/x/ansi v0.12.1
@@ -16,6 +15,7 @@ require (
 	github.com/go-git/go-billy/v5 v5.9.1
 	github.com/junegunn/fzf v0.77.0
 	github.com/rivo/uniseg v0.4.7
+	github.com/zirric-lang/zirric v0.3.0
 	golang.org/x/exp/jsonrpc2 v0.0.0-20260212183809-81e46e3db34a
 	golang.org/x/sys v0.47.0
 	golang.org/x/text v0.39.0
