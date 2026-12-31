@@ -3,6 +3,8 @@ package app
 import (
 	"charm.land/lipgloss/v2"
 	"fmt"
+	"slices"
+	"sort"
 	"strings"
 
 	"github.com/hang-editor/hang/internal/editor"
@@ -497,26 +499,41 @@ func (m *Model) scrollFolded(w *window, line, h, mg int) {
 	}
 }
 
+// columnMarkEvery is about how far apart visualColumn keeps marks in a
+// long line.
+const columnMarkEvery = 64 << 10
+
 // visualColumn is editor.VisualColumn of pos in b's text, counted from
-// where the last one was when the text before that is unchanged: typing
-// at the end of a very long line then does not count the whole line on
-// every key.
+// the closest mark before it kept from earlier counts while the text
+// before the mark is unchanged: typing at the end of a very long line,
+// or moving back in it, then does not count the whole line on every key.
+
 func (b *buffer) visualColumn(pos int) int {
 	t, tab := b.ed.Text(), b.ed.TabWidth()
 	start := t.LineStart(t.ByteToLine(pos))
-	from := editor.ColumnMark{Pos: start}
-	if c := b.colMark; c.ok && c.tab == tab && c.mark.Pos >= start && c.mark.Pos <= pos {
-		reuse := c.version == b.ed.Version()
-		if !reuse {
-			if first, ok := b.ed.FirstChangeSince(c.version); ok {
-				reuse = first < 0 || first > c.mark.Pos
-			}
-		}
-		if reuse {
-			from = c.mark
+	c := &b.colMarks
+	if !c.ok || c.tab != tab {
+		c.marks = nil
+	} else if c.version != b.ed.Version() {
+		// a mark stays right while the text up to its grapheme's first
+		// character is unchanged
+		if first, ok := b.ed.FirstChangeSince(c.version); !ok {
+			c.marks = nil
+		} else if first >= 0 {
+			c.marks = c.marks[:sort.Search(len(c.marks), func(i int) bool { return c.marks[i].Pos >= first })]
 		}
 	}
-	col, mark := editor.VisualColumnFrom(t, from, pos, tab)
-	b.colMark.version, b.colMark.tab, b.colMark.ok, b.colMark.mark = b.ed.Version(), tab, true, mark
+	i := sort.Search(len(c.marks), func(i int) bool { return c.marks[i].Pos > pos })
+	from := editor.ColumnMark{Pos: start}
+	if i > 0 && c.marks[i-1].Pos >= start {
+		from = c.marks[i-1]
+	}
+	col, found := editor.VisualColumnMarks(t, from, pos, tab, columnMarkEvery)
+	if len(c.marks)+len(found) > 4096 {
+		c.marks = found
+	} else if len(found) > 0 {
+		c.marks = slices.Concat(c.marks[:i], found, c.marks[i:])
+	}
+	c.version, c.tab, c.ok = b.ed.Version(), tab, true
 	return col
 }

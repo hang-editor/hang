@@ -279,6 +279,33 @@ func VisualColumnFrom(t text.Rope, from ColumnMark, pos, tab int) (int, ColumnMa
 	return col, last
 }
 
+// VisualColumnMarks is VisualColumnFrom, and also returns marks to count
+// from next time: one about every every bytes from from on, then the
+// start of the grapheme before pos, in order. With them a column further
+// back in a very long line is counted from close by.
+func VisualColumnMarks(t text.Rope, from ColumnMark, pos, tab, every int) (int, []ColumnMark) {
+	col, last := from.Col, from
+	var marks []ColumnMark
+	s := t.Slice(from.Pos, pos)
+	state, next := -1, from.Pos+every
+	for p := from.Pos; len(s) > 0; {
+		var cluster string
+		var width int
+		cluster, s, width, state = uniseg.FirstGraphemeClusterInString(s, state)
+		last = ColumnMark{p, col}
+		if p >= next && len(s) > 0 {
+			marks = append(marks, last)
+			next = p + every
+		}
+		col += clusterWidth(cluster, width, col, tab)
+		p += len(cluster)
+	}
+	if last != from {
+		marks = append(marks, last)
+	}
+	return col, marks
+}
+
 func clusterWidth(cluster string, width, col, tab int) int {
 	if cluster == "\t" {
 		return TabStop(col, tab)

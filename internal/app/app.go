@@ -259,12 +259,12 @@ type hierarchyState struct {
 }
 
 type buffer struct {
-	// colMark is where the last visual column was counted from next
-	// time (visualColumn).
-	colMark struct {
+	// colMarks are where visual columns are counted from next time
+	// (visualColumn), sorted, for the text of version.
+	colMarks struct {
 		version, tab int
 		ok           bool
-		mark         editor.ColumnMark
+		marks        []editor.ColumnMark
 	}
 	// panel marks a plugin's hang.Panel buffer, found by its title.
 	panel bool

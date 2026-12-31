@@ -206,7 +206,7 @@ func TestTypingInLongLineDrawsAsAfresh(t *testing.T) {
 			t.Helper()
 			got := frame(m)
 			m.layouts, m.lastLayouts = nil, nil
-			m.win.b.colMark.ok = false
+			m.win.b.colMarks.ok = false
 			if want := frame(m); got != want {
 				t.Fatalf("wrap %v, %s:\n%s\nlaid out afresh:\n%s", wrap, step, got, want)
 			}
