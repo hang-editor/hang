@@ -1167,13 +1167,23 @@ func (m *Model) runCommandWith(c editor.RunCommand) tea.Cmd {
 			m.fail("which file? use :open <path>")
 			return nil
 		}
+		var dir string
 		for _, p := range args {
+			if info, err := os.Stat(p); err == nil && info.IsDir() {
+				if dir == "" { // the first folder opens the file picker on it
+					dir, _ = filepath.Abs(p)
+				}
+				continue
+			}
 			b, err := m.openFile(p)
 			if err != nil {
 				m.fail(err.Error())
 				return nil
 			}
 			m.show(b)
+		}
+		if dir != "" {
+			return m.filePicker(dir)
 		}
 	case "bn", "buffer-next":
 		m.switchBuffer(1)

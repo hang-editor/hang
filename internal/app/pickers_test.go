@@ -67,3 +67,25 @@ func TestGotoDirectory(t *testing.T) {
 		t.Errorf("opened %q", m.b.path)
 	}
 }
+
+// :o on a folder opens the file picker on it, as its help says.
+func TestOpenCommandDirectory(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "alpha\n", "sub/b.txt": "beta\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	sized(m, 60, 12)
+	d.press(": o space")
+	d.press(keysOfText(filepath.Join(dir, "sub")))
+	d.press("enter")
+	if m.picker == nil || m.pickerKind != "files" || m.isError {
+		t.Fatalf("no file picker: %q", m.message)
+	}
+	d.until("the folder's files", func() bool { return strings.Contains(strings.Join(m.picker.Matches(), "\n"), "b.txt") })
+	d.press("enter")
+	if m.b.path != filepath.Join(dir, "sub", "b.txt") {
+		t.Errorf("opened %q", m.b.path)
+	}
+}
