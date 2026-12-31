@@ -77,6 +77,44 @@ func nextMatch(re *regexp.Regexp, s string, from, start int) []int {
 	}
 }
 
+// prevMatch is the last match of re in s, the text of t, that ends at
+// start or before, or nil. It looks in windows reaching further back
+// each time, each from the start of a line, where ^ and \b see what
+// they would in the whole text, and reads each only until a match
+// starts after start.
+func prevMatch(re *regexp.Regexp, t text.Rope, s string, start int) []int {
+	for w := 4096; ; w *= 8 {
+		from := 0
+		if start > w {
+			from = t.LineStart(t.ByteToLine(start - w))
+		}
+		var found []int
+		for n := 8; ; n *= 8 {
+			ms := re.FindAllStringIndex(s[from:], n)
+			done := len(ms) < n
+			found = nil
+			for _, m := range ms {
+				if m[0]+from > start {
+					done = true
+					break
+				}
+				if m[1]+from <= start {
+					found = m
+				}
+			}
+			if done {
+				break
+			}
+		}
+		if found != nil {
+			return []int{found[0] + from, found[1] + from}
+		}
+		if from == 0 {
+			return nil
+		}
+	}
+}
+
 func (e *Editor) search(re *regexp.Regexp, forward, extend bool) {
 	t := e.text
 	primary := e.sel.PrimaryRange()
@@ -91,15 +129,10 @@ func (e *Editor) search(re *regexp.Regexp, forward, extend bool) {
 			}
 		}
 	} else {
-		matches := re.FindAllStringIndex(s, -1)
 		start := text.EnsureGraphemeBoundaryPrev(t, primary.From())
-		for _, m := range matches {
-			if m[1] <= start {
-				found = m
-			}
-		}
+		found = prevMatch(re, t, s, start)
 		if found == nil {
-			for _, m := range matches {
+			for _, m := range re.FindAllStringIndex(s, -1) {
 				if m[0] >= start {
 					found = m
 				}
