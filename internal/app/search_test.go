@@ -228,3 +228,26 @@ func TestChangedFilesCopy(t *testing.T) {
 		t.Errorf("listed %q", got)
 	}
 }
+
+// A file's preview shows its text at once and is highlighted in the
+// background, so moving through a picker never waits for highlighting.
+func TestPreviewHighlightsInTheBackground(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.go": "package a\n\nfunc A() {}\n", "b.txt": "b\n"})
+	m, err := Open([]string{filepath.Join(dir, "b.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 120, 24)
+	d := drive(t, m)
+	d.press("space f")
+	d.until("listed", func() bool { return m.picker != nil && !m.picker.Loading && m.picker.Len() == 2 })
+	m.picker.SetQuery("a.go")
+	_, cmd := m.Update(nil)
+	_ = m.View()
+	p := m.previews[filepath.Join(dir, "a.go")]
+	if p == nil || !strings.Contains(p.text.String(), "func A") || p.hl != nil {
+		t.Fatalf("before highlighting: %+v", p)
+	}
+	d.run(cmd)
+	d.until("highlighted", func() bool { return p.hl != nil })
+}

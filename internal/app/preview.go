@@ -36,6 +36,11 @@ type preview struct {
 	lines []string
 	// diff colors lines by their first character, as a diff's.
 	diff bool
+	// lexPath names the file whose text still is to be highlighted, in
+	// the background (syncPreviewLex); of is the cached preview this one
+	// copies.
+	lexPath string
+	of      *preview
 }
 
 // previewCache keeps files read for previews by path; pickers drop it.
@@ -121,7 +126,7 @@ func (m *Model) previewOf(v any) *preview {
 	p := m.filePreview(path)
 	if p.note == "" && p.lines == nil {
 		cp := *p
-		cp.line = line
+		cp.line, cp.of = line, p
 		return &cp
 	}
 	return p
@@ -193,13 +198,53 @@ func (m *Model) filePreview(path string) *preview {
 			}
 		}
 		p.text = text.NewRope(s)
-		if l := syntax.Lexer(path, s); l != nil {
-			if h, err := syntax.Lex(l, s, 0); err == nil {
-				p.hl = h.Spans
-			}
-		}
+		p.lexPath = path // highlighting a large file takes a while
 	}
 	return p
+}
+
+// syncPreviewLex highlights the text of the preview the picker shows in
+// the background, one preview at a time: moving quickly through the
+// files of a picker neither waits for highlighting nor starts it for
+// every file passed.
+func (m *Model) syncPreviewLex() tea.Cmd {
+	if m.picker == nil || m.previewLexing {
+		return nil
+	}
+	it, ok := m.picker.Selected()
+	if !ok {
+		return nil
+	}
+	p := m.previewOf(it.Value)
+	if p != nil && p.of != nil {
+		p = p.of
+	}
+	if p == nil || p.lexPath == "" {
+		return nil
+	}
+	path, s := p.lexPath, p.text.String()
+	p.lexPath = "" // asked for once
+	m.previewLexing = true
+	return func() tea.Msg {
+		var spans []syntax.Span
+		if l := syntax.Lexer(path, s); l != nil {
+			if h, err := syntax.Lex(l, s, 0); err == nil {
+				spans = h.Spans
+			}
+		}
+		return previewLexed{p, spans}
+	}
+}
+
+// previewLexed is a preview's highlighting.
+type previewLexed struct {
+	p     *preview
+	spans []syntax.Span
+}
+
+func (m *Model) previewLexedDone(msg previewLexed) {
+	msg.p.hl = msg.spans
+	m.previewLexing = false
 }
 
 // renderPreview draws a preview as a box of the given outer size, its
