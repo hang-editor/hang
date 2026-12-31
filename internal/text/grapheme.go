@@ -18,9 +18,21 @@ func NextGraphemeBoundary(r Rope, pos int) int {
 	if pos >= r.Len() {
 		return r.Len()
 	}
+	if pos+1 == r.Len() || asciiPair(r.Slice(pos, pos+2)) {
+		if c := r.Slice(pos, pos+1); c[0] < utf8.RuneSelf {
+			return pos + 1
+		}
+	}
 	window := r.Slice(pos, pos+graphemeWindow)
 	cluster, _, _, _ := uniseg.FirstGraphemeClusterInString(window, -1)
 	return pos + len(cluster)
+}
+
+// asciiPair reports whether two bytes are two ASCII characters with a
+// grapheme boundary between them, as all but CR LF have: the common case
+// the boundary functions answer without asking uniseg.
+func asciiPair(b string) bool {
+	return len(b) == 2 && b[0] < utf8.RuneSelf && b[1] < utf8.RuneSelf && (b[0] != '\r' || b[1] != '\n')
 }
 
 // PrevGraphemeBoundary returns the start of the grapheme cluster ending at
@@ -28,6 +40,9 @@ func NextGraphemeBoundary(r Rope, pos int) int {
 func PrevGraphemeBoundary(r Rope, pos int) int {
 	if pos <= 0 {
 		return 0
+	}
+	if pos == 1 || asciiPair(r.Slice(pos-2, pos)) {
+		return pos - 1
 	}
 	start := pos - graphemeWindow
 	if start < 0 {
@@ -73,6 +88,9 @@ func NthPrevGraphemeBoundary(r Rope, pos, n int) int {
 // IsGraphemeBoundary reports whether pos starts a grapheme cluster.
 func IsGraphemeBoundary(r Rope, pos int) bool {
 	if pos <= 0 || pos >= r.Len() {
+		return true
+	}
+	if asciiPair(r.Slice(pos-1, pos+1)) {
 		return true
 	}
 	return NextGraphemeBoundary(r, PrevGraphemeBoundary(r, pos)) == pos

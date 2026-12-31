@@ -58,6 +58,13 @@ func BenchmarkKeyToFrameWord(b *testing.B)  { benchKeys(b, "w", "b") }
 func BenchmarkKeyToFramePage(b *testing.B)  { benchKeys(b, "ctrl+d", "ctrl+u") }
 func BenchmarkKeyToFrameSplit(b *testing.B) { benchKeys(b, "x", ";") }
 
+// BenchmarkManyCursorsMove moves 25,000 cursors, one on each "comment"
+// in the file (10 ms): a grapheme boundary between ASCII characters is
+// known without segmenting the line around it (87 ms).
+func BenchmarkManyCursorsMove(b *testing.B) {
+	benchKeysAfter(b, "% s "+keysOfText("comment")+" enter", "l", "h")
+}
+
 // BenchmarkKeyToFrameExpand grows and shrinks the selection by the
 // brackets around it (1.6 ms): the scans for each kind of pair jump
 // between its characters in the text as a string, rather than read the
