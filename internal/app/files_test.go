@@ -70,3 +70,26 @@ func TestWriteFailureMessages(t *testing.T) {
 		}
 	}
 }
+
+// Bytes that are not UTF-8 show as �, one cell each, and are saved as
+// they were.
+func TestInvalidUTF8(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "bad.txt")
+	if err := os.WriteFile(path, []byte("a\xffb\xc3c\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m = sized(m, 40, 4)
+	if f := frame(m); !strings.Contains(f, "�b�c") {
+		t.Fatalf("frame:\n%s", f)
+	}
+	d := drive(t, m)
+	d.press("i X esc : w enter")
+	if data, _ := os.ReadFile(path); string(data) != "Xa\xffb\xc3c\n" {
+		t.Fatalf("saved %q", data)
+	}
+}

@@ -1,11 +1,16 @@
 package text
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
 
 // VisibleControls replaces control characters with pictures of them, as
 // ␛ for escape: written as they are, a file's or a server's text could
 // move the cursor, clear the screen or set the clipboard. C1 controls,
-// which some terminals obey too, become �. Line breaks and tabs stay.
+// which some terminals obey too, become �, as do bytes that are not UTF-8,
+// which a terminal would show as nothing or as anything. Line breaks and
+// tabs stay.
 func VisibleControls(s string) string {
 	if !HasControls(s) {
 		return s
@@ -30,7 +35,7 @@ func VisibleControls(s string) string {
 }
 
 // HasControls reports whether s has a control character other than a
-// line break or a tab.
+// line break or a tab, or is not valid UTF-8.
 func HasControls(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
@@ -42,5 +47,5 @@ func HasControls(s string) bool {
 			return true
 		}
 	}
-	return false
+	return !utf8.ValidString(s)
 }
