@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -43,6 +44,9 @@ func (m *Model) checkRecovery(b *buffer) {
 	}
 	e, ok, err := recovery.Find(dir, b.path)
 	switch {
+	case errors.Is(err, recovery.ErrDamaged):
+		b.damaged = true
+		m.fail(fmt.Sprintf("the recovery copy of %s is damaged and cannot be restored: :recover-discard deletes it", b.name()))
 	case err != nil:
 		m.fail("recovery: " + err.Error())
 	case !ok:
@@ -137,6 +141,10 @@ func (m *Model) isOpen(b *buffer) bool {
 // change that undo takes back.
 func (m *Model) recover() {
 	b := m.b
+	if b.damaged {
+		m.fail(fmt.Sprintf("the recovery copy of %s is damaged and cannot be restored: :recover-discard deletes it", b.name()))
+		return
+	}
 	if b.offer == nil {
 		m.fail("nothing to recover for " + b.name())
 		return
@@ -157,11 +165,11 @@ func (m *Model) recover() {
 
 func (m *Model) discardRecovery() {
 	b := m.b
-	if b.offer == nil {
+	if b.offer == nil && !b.damaged {
 		m.fail("nothing to discard for " + b.name())
 		return
 	}
-	if b.offer.Live() {
+	if b.offer != nil && b.offer.Live() {
 		m.fail(fmt.Sprintf("process %d is still editing %s", b.offer.PID, b.name()))
 		return
 	}
@@ -169,6 +177,6 @@ func (m *Model) discardRecovery() {
 		m.fail(err.Error())
 		return
 	}
-	b.offer = nil
+	b.offer, b.damaged = nil, false
 	m.message = "recovery copy deleted"
 }

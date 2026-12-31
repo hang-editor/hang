@@ -105,3 +105,36 @@ func TestNoRecoveryWithoutDir(t *testing.T) {
 		t.Error("no ticks without a recovery folder")
 	}
 }
+
+// A recovery copy that cannot be read back is named, and
+// :recover-discard deletes it.
+func TestDamagedRecovery(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n"})
+	rdir := t.TempDir()
+	p := filepath.Join(dir, "a.txt")
+	if err := recovery.Write(rdir, p, "x"); err != nil {
+		t.Fatal(err)
+	}
+	files, _ := os.ReadDir(rdir)
+	os.WriteFile(filepath.Join(rdir, files[0].Name()), []byte("{cut sh"), 0o600)
+	m, err := Open([]string{p}, Options{RecoveryDir: rdir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	if !m.isError || !strings.Contains(m.message, "a.txt is damaged and cannot be restored: :recover-discard deletes it") {
+		t.Fatalf("message %q", m.message)
+	}
+	d.press(": " + keysOfText("recover") + " enter")
+	if !m.isError || !strings.Contains(m.message, "damaged") {
+		t.Errorf(":recover: %q", m.message)
+	}
+	d.press(": " + keysOfText("recover-discard") + " enter")
+	if m.isError || m.message != "recovery copy deleted" {
+		t.Errorf(":recover-discard: %q", m.message)
+	}
+	if files, _ := os.ReadDir(rdir); len(files) != 0 {
+		t.Errorf("left %d files", len(files))
+	}
+}

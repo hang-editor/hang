@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -102,13 +103,17 @@ func Find(dir, path string) (Entry, bool, error) {
 	}
 	var e Entry
 	if err := json.Unmarshal(data, &e); err != nil {
-		return Entry{}, false, err
+		return Entry{}, false, fmt.Errorf("%w: %s: %v", ErrDamaged, name, err)
 	}
 	if e.Path != abs {
 		return Entry{}, false, nil // a hash collision, however unlikely
 	}
 	return e, true, nil
 }
+
+// ErrDamaged is Find's error for a copy that cannot be read back, as one
+// cut short by a full disk.
+var ErrDamaged = errors.New("damaged")
 
 // Remove deletes the recovery copy of path; a missing one is no error.
 func Remove(dir, path string) error {

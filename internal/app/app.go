@@ -355,6 +355,7 @@ type buffer struct {
 	recovered  int
 	onDisk     bool
 	offer      *recovery.Entry
+	damaged    bool // the copy left for the file cannot be read back
 	recoverErr error
 
 	// docs are the buffer as its language servers know it; lspChecked
