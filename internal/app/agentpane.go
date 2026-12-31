@@ -17,6 +17,8 @@ import (
 
 	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/diff"
+	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/editorconfig"
 	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
 	"github.com/hang-editor/hang/internal/ui/picker"
@@ -649,6 +651,7 @@ func (m *Model) agentWriteFile(path, s string) error {
 	if !filepath.IsAbs(path) {
 		return fmt.Errorf("the path %s is not absolute", path)
 	}
+	s = toLineBreak(s, m.lineBreakOf(path))
 	if b := m.bufferOf(path); b != nil {
 		// Only what differs is replaced, so the cursor, folds and marks
 		// elsewhere in the buffer stay where they are.
@@ -679,6 +682,37 @@ func (m *Model) agentWriteFile(path, s string) error {
 		b.stamp, b.changedElsewhere = stampOf(path), false
 	}
 	return nil
+}
+
+// lineBreakOf is the line break text written to path gets: its buffer's,
+// else the one .editorconfig sets, else the file's first one; "\n" for
+// a new file.
+func (m *Model) lineBreakOf(path string) string {
+	if b := m.bufferOf(path); b != nil {
+		return b.ed.LineEnding()
+	}
+	if p, err := editorconfig.For(path); err == nil {
+		if nl := lineEnding(p); nl != "" {
+			return nl
+		}
+	}
+	if old, _, err := m.fileText(path); err == nil {
+		return editor.DetectLineEnding(text.NewRope(old))
+	}
+	return "\n"
+}
+
+// toLineBreak gives all of s's line breaks nl's, "\n" or "\r\n": text an
+// agent writes keeps the file's line breaks, not a mix.
+func toLineBreak(s, nl string) string {
+	if !strings.Contains(s, "\n") {
+		return s
+	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	if nl == "\r\n" {
+		s = strings.ReplaceAll(s, "\n", "\r\n")
+	}
+	return s
 }
 
 // agentInputKey types a key of insert mode in the agent's pane into the

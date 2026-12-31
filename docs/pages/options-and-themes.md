@@ -96,7 +96,9 @@ also recognises in a file that has no line feed at all. `:line-ending`
 shows them, and `:line-ending crlf` changes them; the status line names
 them. New lines get the file's line break; in a file with `crlf` ones, so do
 pasted text, a shell command's output, and the edits and completions
-of language servers.
+of language servers. What a coding agent writes to a file gets the
+file's line breaks either way: the open buffer's, else the ones
+`end_of_line` sets, else those the file has.
 
 ## Encodings
 
