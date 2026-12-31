@@ -19,6 +19,11 @@ import (
 // exist yet: opening a new file is allowed, it is created on the first
 // save.
 func readFile(path, charset string) (string, string, bool, error) {
+	// A pipe would wait for a writer, a device such as /dev/zero never
+	// end: hang edits files.
+	if info, err := os.Stat(path); err == nil && !info.Mode().IsRegular() && !info.IsDir() {
+		return "", "", false, fmt.Errorf("%s is not a file but a pipe or device; hang edits files", displayPath(path))
+	}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		_, enc := decode(nil, charset)

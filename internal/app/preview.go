@@ -167,6 +167,8 @@ func (m *Model) filePreview(path string) *preview {
 		if len(p.lines) == 0 {
 			p.note = "empty folder"
 		}
+	case !info.Mode().IsRegular():
+		p.note = "a pipe or device" // which reading would wait on or never end
 	default:
 		f, err := os.Open(path)
 		if err != nil {
