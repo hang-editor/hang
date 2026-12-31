@@ -41,10 +41,20 @@ func Main() {
 	if os.Getenv(envVar) == "" {
 		return
 	}
-	f := &fake{}
-	f.conn = acp.NewAgentSideConnection(f, os.Stdout, os.Stdin)
-	<-f.conn.Done()
+	f := &fake{ready: make(chan struct{})}
+	conn := acp.NewAgentSideConnection(f, os.Stdout, os.Stdin)
+	f.conn = conn
+	// The connection reads requests as soon as it exists, so a handler
+	// waits for f.conn to be set before it uses it.
+	close(f.ready)
+	<-conn.Done()
 	os.Exit(0)
+}
+
+// client is the connection to hang, once Main has set it.
+func (f *fake) client() *acp.AgentSideConnection {
+	<-f.ready
+	return f.conn
 }
 
 type fake struct {
@@ -54,6 +64,7 @@ type fake struct {
 	mode     string
 	signedIn bool
 	conn     *acp.AgentSideConnection
+	ready    chan struct{} // closed once conn is set
 	n        int
 }
 
@@ -100,7 +111,7 @@ func (f *fake) NewSession(ctx context.Context, p acp.NewSessionRequest) (acp.New
 	// Its slash commands, soon after, as real agents send them.
 	go func() {
 		time.Sleep(10 * time.Millisecond)
-		_ = f.conn.SessionUpdate(context.Background(), acp.SessionNotification{SessionId: "s1", Update: acp.SessionUpdate{AvailableCommandsUpdate: &acp.SessionAvailableCommandsUpdate{
+		_ = f.client().SessionUpdate(context.Background(), acp.SessionNotification{SessionId: "s1", Update: acp.SessionUpdate{AvailableCommandsUpdate: &acp.SessionAvailableCommandsUpdate{
 			SessionUpdate: "available_commands_update",
 			AvailableCommands: []acp.AvailableCommand{
 				{Name: "review", Description: "Review the changes"},
@@ -128,7 +139,7 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		}
 	}
 	say := func(u acp.SessionUpdate) {
-		_ = f.conn.SessionUpdate(ctx, acp.SessionNotification{SessionId: p.SessionId, Update: u})
+		_ = f.client().SessionUpdate(ctx, acp.SessionNotification{SessionId: p.SessionId, Update: u})
 	}
 	fields := strings.Fields(text.String())
 	f.n++
@@ -147,7 +158,7 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		str := func(s string) *string { return &s }
 		opt := func(v, d string) acp.EnumOption { return acp.EnumOption{Const: v, Title: v, Description: str(d)} }
 		other := acp.ElicitationPropertySchema{String: &acp.ElicitationPropertySchemaString{Type: "string", Title: str("Other")}}
-		res, err := f.conn.CreateElicitation(ctx, acp.CreateElicitationRequest{Form: &acp.CreateElicitationForm{
+		res, err := f.client().CreateElicitation(ctx, acp.CreateElicitationRequest{Form: &acp.CreateElicitationForm{
 			Mode: "form", Message: "Please answer the following questions.",
 			Session: &acp.ElicitationSessionScope{SessionId: p.SessionId},
 			RequestedSchema: acp.ElicitationSchema{Type: "object", Properties: map[string]acp.ElicitationPropertySchema{
@@ -211,7 +222,7 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		say(acp.UpdateAgentMessageText("edited " + path))
 	case len(fields) >= 2 && fields[0] == "read":
 		say(acp.StartReadToolCall(tool, "Read "+fields[1], fields[1]))
-		r, err := f.conn.ReadTextFile(ctx, acp.ReadTextFileRequest{SessionId: p.SessionId, Path: fields[1]})
+		r, err := f.client().ReadTextFile(ctx, acp.ReadTextFileRequest{SessionId: p.SessionId, Path: fields[1]})
 		if err != nil {
 			say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusFailed)))
 			say(acp.UpdateAgentMessageText("could not read: " + err.Error()))
@@ -224,7 +235,7 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		path, content := fields[1], strings.Join(fields[2:], " ")+"\n"
 		say(acp.StartEditToolCall(tool, "Write "+path, path, content,
 			acp.WithStartContent([]acp.ToolCallContent{acp.ToolDiffContent(path, content)})))
-		perm, err := f.conn.RequestPermission(ctx, acp.RequestPermissionRequest{
+		perm, err := f.client().RequestPermission(ctx, acp.RequestPermissionRequest{
 			SessionId: p.SessionId,
 			ToolCall:  acp.ToolCallUpdate{ToolCallId: tool, Title: acp.PatchSet("Write " + path)},
 			Options: []acp.PermissionOption{
@@ -237,7 +248,7 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 			say(acp.UpdateAgentMessageText("not allowed"))
 			break
 		}
-		if _, err := f.conn.WriteTextFile(ctx, acp.WriteTextFileRequest{SessionId: p.SessionId, Path: path, Content: content}); err != nil {
+		if _, err := f.client().WriteTextFile(ctx, acp.WriteTextFileRequest{SessionId: p.SessionId, Path: path, Content: content}); err != nil {
 			say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusFailed)))
 			say(acp.UpdateAgentMessageText("write refused: " + err.Error()))
 			break
@@ -307,7 +318,7 @@ func (f *fake) LoadSession(ctx context.Context, p acp.LoadSessionRequest) (acp.L
 		return acp.LoadSessionResponse{}, acp.NewInvalidParams(map[string]any{"sessionId": p.SessionId})
 	}
 	say := func(u acp.SessionUpdate) {
-		_ = f.conn.SessionUpdate(ctx, acp.SessionNotification{SessionId: p.SessionId, Update: u})
+		_ = f.client().SessionUpdate(ctx, acp.SessionNotification{SessionId: p.SessionId, Update: u})
 	}
 	say(acp.UpdateUserMessageText("why does the parser fail?"))
 	say(acp.UpdateAgentMessageText("It skips the last token."))
