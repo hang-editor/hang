@@ -14,6 +14,8 @@ trap 'rm -rf "$tmp"' EXIT
 # fzf's util package starts processes in ways js/wasm lacks: build with a
 # copy whose util_unix.go stays out of js builds, replaced by
 # web/fzf_util_js.go.
+# The sources of the two modules are copied from, which a fresh checkout has yet to download.
+go mod download github.com/junegunn/fzf github.com/zirric-lang/zirric
 fzf=$(go list -m -f '{{.Dir}}' github.com/junegunn/fzf)
 cp -R "$fzf" "$tmp/fzf"
 chmod -R u+w "$tmp/fzf"
@@ -28,8 +30,10 @@ GOOS=js GOARCH=wasm go build -modfile="$tmp/go.mod" -trimpath -ldflags "-s -w" -
 # Zirric's own command for the browser, from the Zirric go.mod names.
 zirric=$(go list -m -f '{{.Dir}}' github.com/zirric-lang/zirric)
 (cd "$zirric" && GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o "$out/zirric.wasm" ./cmd/zirric-wasm)
-cp "$zirric/cmd/zirric-wasm/web/memfs.js" "$zirric/cmd/zirric-wasm/web/zirric-worker.js" "$out/"
+cp -f "$zirric/cmd/zirric-wasm/web/memfs.js" "$zirric/cmd/zirric-wasm/web/zirric-worker.js" "$out/"
 
-cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
+cp -f "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
 cp web/index.html web/hang-worker.js web/project.js "$out/"
+# What came from the module cache is read-only, which the next build would fail to overwrite.
+chmod u+w "$out"/*
 ls -l "$out"
