@@ -1,0 +1,3 @@
+go test fuzz v1
+string("0")
+[]byte("\xa5\xa5.\U000e1861\xa1\xa1\xa1\xa1\xa1N")

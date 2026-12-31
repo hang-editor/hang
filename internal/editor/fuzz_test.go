@@ -51,8 +51,18 @@ func FuzzKeys(f *testing.F) {
 				if digits++; digits > 2 {
 					continue
 				}
+			} else if k == "." && digits > 0 {
+				// A repeat with a count multiplies an insert's lines
+				// count-fold that many times over.
+				continue
 			} else {
 				digits = 0
+			}
+			// Nor does the text grow without end: a repeat (.) of an
+			// insert with a count opens that many lines at every cursor,
+			// multiplying both.
+			if e.Text().Len() > 100_000 || len(e.Selection().Ranges) > 1000 {
+				break
 			}
 			pressed = append(pressed, k)
 			e.HandleKey(k)
