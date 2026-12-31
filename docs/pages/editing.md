@@ -84,7 +84,9 @@ before). Typing the closer steps over it, and `backspace` between an
 empty pair deletes both. `:toggle auto-pairs` turns this off.
 
 `"` and a letter choose a register for the next yank, paste or macro.
-`space y` and `space p` use the system clipboard.
+`space y` and `space p` use the system clipboard, through the system's
+clipboard tool; one that takes longer than 3 seconds is stopped, and
+hang says so.
 
 ## Folding
 
