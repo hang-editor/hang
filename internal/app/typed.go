@@ -329,12 +329,12 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			m.fail(fmt.Sprintf(":read: %s is not a file", path))
 			return nil, true
 		}
-		data, err := os.ReadFile(path)
+		contents, _, err := m.fileText(path)
 		if err != nil {
-			m.fail("error reading file: " + err.Error())
+			m.fail(":read: " + err.Error())
 			return nil, true
 		}
-		m.b.ed.InsertAtHeads(string(data))
+		m.b.ed.InsertAtHeads(contents)
 	case "clear-register":
 		if arg == "" {
 			m.b.ed.ClearRegisters()

@@ -222,6 +222,12 @@ func (m *Model) textOf(path string) (string, fileFormat, error) {
 	if b := m.bufferOf(path); b != nil {
 		return b.ed.Text().String(), b.format(), nil
 	}
+	return m.fileText(path)
+}
+
+// fileText is the text of the file at path, read as opening it would,
+// and its format, whether or not a buffer holds it.
+func (m *Model) fileText(path string) (string, fileFormat, error) {
 	ec := m.editorConfig(path)
 	contents, enc, exists, err := readFile(path, ec["charset"])
 	if err != nil {

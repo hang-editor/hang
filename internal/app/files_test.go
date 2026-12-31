@@ -169,3 +169,27 @@ func TestAgentWriteKeepsEncoding(t *testing.T) {
 		}
 	}
 }
+
+// :read inserts a file's text decoded, as opening it would show it, and
+// what is on disk even when the file is open with changes.
+func TestReadDecodes(t *testing.T) {
+	dir := t.TempDir()
+	a, u16 := filepath.Join(dir, "a.txt"), filepath.Join(dir, "u16.txt")
+	os.WriteFile(a, []byte("\n"), 0o644)
+	os.WriteFile(u16, []byte("\xff\xfeh\x00i\x00\n\x00"), 0o644)
+	m, err := Open([]string{u16, a}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.press("g n") // a.txt
+	d.press(": " + keysOfText("read "+u16) + " enter")
+	if got := m.b.ed.Text().String(); got != "\nhi\n" {
+		t.Errorf("after :read %q", got)
+	}
+	d.press("g p i X esc g n") // u16.txt changed, not saved
+	d.press(": " + keysOfText("read "+u16) + " enter")
+	if got := m.b.ed.Text().String(); strings.Contains(got, "X") || strings.Count(got, "hi") != 2 {
+		t.Errorf("after reading the changed file %q", got)
+	}
+}

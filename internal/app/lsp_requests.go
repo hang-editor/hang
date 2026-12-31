@@ -129,8 +129,8 @@ func (m *Model) locationLabel(l hlsp.Location, cache map[string][]string) (strin
 	if !ok {
 		if b := m.bufferOf(path); b != nil {
 			lines = strings.Split(b.ed.Text().String(), "\n")
-		} else if data, err := os.ReadFile(path); err == nil {
-			lines = strings.Split(string(data), "\n")
+		} else if text, _, err := m.fileText(path); err == nil {
+			lines = strings.Split(text, "\n")
 		}
 		cache[path] = lines
 	}
