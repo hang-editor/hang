@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/rivo/uniseg"
@@ -300,7 +301,7 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 	row, vcol, indent := 0, 0, -1
 	rowStart := 0 // the column the row's text starts after a wrap
 	if from != nil {
-		out.Glyphs = from.glyphs // prev's array: what followed is overwritten
+		out.Glyphs = slices.Grow(from.glyphs, capacity) // prev's array: what followed is overwritten
 		out.Indicators = append([]int(nil), from.indicators...)
 		row, vcol, indent = from.row, from.col, from.indent
 		if row > 0 {

@@ -62,3 +62,34 @@ func TestLayoutSource(t *testing.T) {
 		}
 	}
 }
+
+// A partial layout extended to more rows of the same text is the layout
+// made afresh.
+func TestExtendPartLayout(t *testing.T) {
+	r := rand.New(rand.NewSource(2))
+	words := []string{"a", "bb", "ccc ", " ", "\t", "日本", "e\u0301", "longerword ", "x"}
+	for range 3000 {
+		var sb strings.Builder
+		for range r.Intn(120) {
+			sb.WriteString(words[r.Intn(len(words))])
+		}
+		tx := text.NewRope(sb.String() + "\nnext\n")
+		width, tab := 1+r.Intn(12), 1+r.Intn(4)
+		first := LayoutLinePart(tx, 0, width, tab, nil, r.Intn(4), -1)
+		row, pos := -1, -1
+		if r.Intn(2) == 0 {
+			row = r.Intn(20)
+		} else {
+			pos = r.Intn(tx.LineStart(1))
+		}
+		got := LayoutLineFrom(first, nil, tx.Len(), tx, 0, width, tab, nil, row, pos, -1)
+		want := LayoutLinePart(tx, 0, width, tab, nil, row, pos)
+		if !got.Covers(row, pos) {
+			t.Fatalf("%q width %d: extended to row %d pos %d, it does not cover them", tx.String(), width, row, pos)
+		}
+		n := min(len(got.Glyphs), len(want.Glyphs))
+		if !reflect.DeepEqual(got.Glyphs[:n], want.Glyphs[:n]) || !reflect.DeepEqual(got.Indicators[:min(len(got.Indicators), len(want.Indicators))], want.Indicators[:min(len(got.Indicators), len(want.Indicators))]) {
+			t.Fatalf("%q width %d tab %d, row %d pos %d:\n%v\nwant\n%v", tx.String(), width, tab, row, pos, rowsOf(got), rowsOf(want))
+		}
+	}
+}

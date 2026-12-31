@@ -269,3 +269,17 @@ func BenchmarkMoveAtEndOfLongLine(b *testing.B) {
 		})
 	}
 }
+
+// Typing half a page before the end of a 5 MB line, soft-wrapped: the
+// rows below the cursor are laid out on from those above it.
+func BenchmarkTypeNearEndOfLongLine(b *testing.B) {
+	line := strings.Repeat("var a=function(b){return b+1};", 5_000_000/31)
+	m := sized(New("min.js", line+"\n", Options{}), 120, 40)
+	press(m, "g l ctrl+u i")
+	_ = m.View()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		_, _ = m.Update(keyMsg("x"))
+		_ = m.View()
+	}
+}

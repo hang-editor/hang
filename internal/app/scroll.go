@@ -397,7 +397,11 @@ func (m *Model) layoutFromLast(w *window, key layoutKey, virt []editor.Virtual, 
 	lk := lastKey{key.ed, key.line, key.wrap, key.tab}
 	var prev *lastLayout
 	changed := -1
-	if p, ok := m.lastLayouts[lk]; ok && p.key.version != key.version {
+	if p, ok := m.lastLayouts[lk]; ok && p.key.version == key.version && p.l.Partial {
+		// more rows of the same text than laid out: go on from them
+		prev, changed = &p, w.b.ed.Text().Len()
+		delete(m.layouts, p.key)
+	} else if ok && p.key.version != key.version {
 		if first, ok := key.ed.FirstChangeSince(p.key.version); ok {
 			changed = first
 			if changed > w.b.ed.Text().LineStart(key.line) {
