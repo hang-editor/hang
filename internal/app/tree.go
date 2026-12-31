@@ -38,6 +38,47 @@ type fileTree struct {
 	// status is git's view of changed paths: 'M' modified, 'A' added or
 	// untracked, 'D' deleted, and '•' for a folder holding changes.
 	status map[string]rune
+	// ignored is what git ignores below root. Both are read when the
+	// tree is first built; after that, gitStale asks syncTreeGit to read
+	// them again in the background, which git in a large repository may
+	// take seconds for, and gitLoading is set while it does.
+	ignored                       map[string]bool
+	gitRead, gitStale, gitLoading bool
+}
+
+// gitChanged rebuilds the tree, and has its git marks read again: a file
+// was written, staged, created, renamed or deleted.
+func (t *fileTree) gitChanged() {
+	t.gitStale = true
+	t.build()
+}
+
+// treeGit is what git reported for a tree's root.
+type treeGit struct {
+	root    string
+	ignored map[string]bool
+	status  map[string]rune
+}
+
+// syncTreeGit reads the tree's git marks again when they are stale, in
+// the background.
+func (m *Model) syncTreeGit() tea.Cmd {
+	t := m.tree
+	if t == nil || !t.gitStale || t.gitLoading {
+		return nil
+	}
+	t.gitStale, t.gitLoading = false, true
+	root := t.root
+	return func() tea.Msg { return treeGit{root, gitIgnored(root), gitStatus(root)} }
+}
+
+// treeGitRead takes what git reported, if the tree still shows its root.
+func (m *Model) treeGitRead(msg treeGit) {
+	if m.tree == nil || m.tree.root != msg.root {
+		return
+	}
+	m.tree.ignored, m.tree.status, m.tree.gitLoading = msg.ignored, msg.status, false
+	m.tree.build()
 }
 
 // treeInput is the tree's last row while it asks for a name (a new entry,
@@ -111,11 +152,13 @@ func (m *Model) toggleTree() {
 // them, without .git.
 func (t *fileTree) build() {
 	t.rows = t.rows[:0]
+	if !t.gitRead { // the first time, before showing the tree
+		t.ignored, t.status, t.gitRead = gitIgnored(t.root), gitStatus(t.root), true
+	}
 	var ignored map[string]bool
 	if !t.showIgnored {
-		ignored = gitIgnored(t.root)
+		ignored = t.ignored
 	}
-	t.status = gitStatus(t.root)
 	var walk func(dir string, depth int)
 	walk = func(dir string, depth int) {
 		entries, err := readDir(dir)
@@ -423,7 +466,7 @@ func (t *fileTree) selectPath(path string) {
 	for dir := filepath.Dir(path); len(dir) > len(t.root); dir = filepath.Dir(dir) {
 		t.open[dir] = true
 	}
-	t.build()
+	t.gitChanged() // a new or renamed entry
 	for i, r := range t.rows {
 		if r.path == path {
 			t.cursor = i
@@ -526,7 +569,7 @@ func (m *Model) treeDelete(row treeRow) tea.Cmd {
 			}
 		}
 		if m.tree != nil {
-			m.tree.build()
+			m.tree.gitChanged()
 		}
 		m.message = "deleted " + displayPath(row.path)
 		return nil

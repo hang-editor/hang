@@ -134,7 +134,7 @@ func stageLines(path, after string, lines [][2]int, unstage bool, format fileFor
 // index changed.
 func (m *Model) reloadBases() {
 	if m.tree != nil { // its git marks too
-		m.tree.build()
+		m.tree.gitChanged()
 	}
 	for _, b := range m.bufs {
 		if b.baseState == baseLoading {

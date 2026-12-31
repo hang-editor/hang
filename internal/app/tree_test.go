@@ -253,11 +253,11 @@ func TestFileTreeGitStatus(t *testing.T) {
 	if r := row("new.go"); !strings.HasSuffix(r, " A") {
 		t.Errorf("new.go: %q\n%s", r, frame(m))
 	}
-	// Writing kept.txt changed marks it at once.
-	press(m, "esc i x esc : w enter")
-	if r := row("kept.txt"); !strings.HasSuffix(r, " M") {
-		t.Errorf("after writing, kept.txt: %q", r)
-	}
+	// Writing kept.txt changed marks it, once git has been asked again
+	// in the background.
+	d := drive(t, m)
+	d.press("esc i x esc : w enter")
+	d.until("kept.txt marked changed", func() bool { return strings.HasSuffix(row("kept.txt"), " M") })
 }
 
 func TestFileTreeBelowTheBufferline(t *testing.T) {

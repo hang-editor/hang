@@ -631,7 +631,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers(), m.syncBreakpoints())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers(), m.syncBreakpoints(), m.syncTreeGit())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -649,6 +649,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.pluginDone(msg)
 	case answered:
 		return m.answeredPlugin(msg)
+	case treeGit:
+		m.treeGitRead(msg)
 	case keyTimedOut:
 		if msg.seq == m.keySeq && msg.b == m.b { // no key since
 			m.b.ed.FlushPending()
@@ -1312,7 +1314,7 @@ func (m *Model) write(args []string) bool {
 	m.b.saved = m.b.ed.Revision()
 	m.b.stamp, m.b.changedElsewhere = stampOf(m.b.path), false
 	if m.tree != nil { // the file's git mark may change
-		m.tree.build()
+		m.tree.gitChanged()
 	}
 	m.dropRecovery(m.b)
 	m.didSave(m.b)
