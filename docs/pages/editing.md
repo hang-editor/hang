@@ -184,6 +184,13 @@ to its standard output goes in (its errors only when it writes nothing
 else), and a command that fails leaves the text as it was and shows
 its error.
 
+These commands, their keys (`|`, `alt+|`, `!`, `alt+!`, `$`) and `:sh`
+run in the background too. The status line says the command is
+running; you can move about and look at other buffers meanwhile, while
+the buffer it runs for waits for its output and refuses changes until
+then. `esc` in normal mode stops it, along with what it started, and
+leaves the text as it was.
+
 ## Terminals
 
 For programs that need a real terminal, such as a shell, `top`, `git add

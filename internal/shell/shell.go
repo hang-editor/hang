@@ -3,12 +3,14 @@ package shell
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"runtime"
 	"strings"
+	"time"
 )
 
 // Default is the shell commands run in, as Helix's defaults: sh on
@@ -44,19 +46,27 @@ func Command(command string) []string {
 // it input when there is one. Its output is what the command wrote to
 // stdout, or to stderr when it wrote nothing else; a failing command is
 // an error with what it wrote to stderr, so a complaint such as "command
-// not found" never replaces the text it was given.
-func Runner(argv []string) func(cmd string, input *string) (string, error) {
-	return func(cmd string, input *string) (string, error) {
+// not found" never replaces the text it was given. Cancelling ctx stops
+// the command and what it started.
+func Runner(argv []string) func(ctx context.Context, cmd string, input *string) (string, error) {
+	return func(ctx context.Context, cmd string, input *string) (string, error) {
 		if len(argv) == 0 {
 			return "", errors.New("No shell set")
 		}
-		c := exec.Command(argv[0], append(append([]string(nil), argv[1:]...), cmd)...)
+		c := exec.CommandContext(ctx, argv[0], append(append([]string(nil), argv[1:]...), cmd)...)
+		inGroup(c)
+		// A process that left the group and keeps the output open must
+		// not keep the command running once it has ended.
+		c.WaitDelay = 2 * time.Second
 		var stdout, stderr bytes.Buffer
 		c.Stdout, c.Stderr = &stdout, &stderr
 		if input != nil {
 			c.Stdin = strings.NewReader(*input)
 		}
 		err := c.Run()
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
 		var exit *exec.ExitError
 		if err != nil && !errors.As(err, &exit) {
 			return "", err

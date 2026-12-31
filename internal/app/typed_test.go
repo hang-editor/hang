@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -110,7 +111,7 @@ func keysOfText(s string) string {
 func cmdline(m *Model, line string) { press(m, ": "+keysOfText(line)+" enter") }
 
 func TestTypedCommandsPart2(t *testing.T) {
-	m := sized(New("a.txt", "c\nb\na\n", Options{Shell: func(cmd string, in *string) (string, error) {
+	m := sized(New("a.txt", "c\nb\na\n", Options{Shell: func(_ context.Context, cmd string, in *string) (string, error) {
 		if in != nil {
 			return strings.ToUpper(*in), nil
 		}
@@ -131,11 +132,14 @@ func TestTypedCommandsPart2(t *testing.T) {
 	if !m.isError {
 		t.Error("sort with one selection should fail")
 	}
-	cmdline(m, "| up")
+	d := drive(t, m)
+	d.press(": " + keysOfText("| up") + " enter")
+	d.until("the pipe's output", func() bool { return len(m.shells) == 0 })
 	if txt() != "C\nb\na\n" {
 		t.Errorf("pipe: %q", txt())
 	}
-	cmdline(m, "sh ls")
+	d.press(": " + keysOfText("sh ls") + " enter")
+	d.until(":sh's output", func() bool { return len(m.shells) == 0 })
 	if m.hover != "out of ls" || m.message != "Command run" {
 		t.Errorf("sh: %q %q", m.hover, m.message)
 	}

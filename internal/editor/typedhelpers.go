@@ -58,9 +58,6 @@ func (e *Editor) RunShell(cmd, kind string) {
 	e.runShell(cmd, b)
 }
 
-// Shell runs a command in the shell without input, for :sh.
-func (e *Editor) Shell(cmd string) (string, error) { return e.shell()(cmd, nil) }
-
 // ClearRegisters empties every register; ClearRegister one, reporting
 // whether it held anything.
 func (e *Editor) ClearRegisters() { e.shared.registers = map[string][]string{} }

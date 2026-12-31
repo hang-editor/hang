@@ -1,14 +1,56 @@
 package editor
 
 import (
+	"context"
 	"strings"
 
 	"github.com/hang-editor/hang/internal/text"
 )
 
 // ShellFunc runs cmd in the shell, with input on stdin when it is not
-// nil, and returns what it printed.
-type ShellFunc func(cmd string, input *string) (string, error)
+// nil, and returns what it printed; cancelling ctx stops it.
+type ShellFunc func(ctx context.Context, cmd string, input *string) (string, error)
+
+// ShellRun asks the program to run a shell command in the background,
+// once for each of Inputs (nil: nothing on stdin), one after another,
+// stopping at a failing run when StopAtError. When all have ended the
+// program calls Finish with the runs' outputs and errors, in order (the
+// runs not made have neither), then lifts Busy. While it runs the
+// editor refuses changes to the text, saying so (SetBusy).
+type ShellRun struct {
+	Cmd         string
+	Inputs      []*string
+	StopAtError bool
+	Finish      func(outs []string, errs []error)
+}
+
+// SetBusy has the editor refuse changes to its text, telling why, while
+// what is non-empty: a shell command running for its selections.
+func (e *Editor) SetBusy(what string) { e.busy = what }
+
+// Busy is what keeps the text from changing, empty when nothing does.
+func (e *Editor) Busy() string { return e.busy }
+
+// shellJob runs cmd for inputs and finishes with what they printed: at
+// once, or as a ShellRun the program runs in the background.
+func (e *Editor) shellJob(cmd string, inputs []*string, stopAtError bool, finish func(outs []string, errs []error)) {
+	if e.shared.ShellInBackground {
+		e.busy = cmd
+		e.Emit(ShellRun{Cmd: cmd, Inputs: inputs, StopAtError: stopAtError, Finish: finish})
+		return
+	}
+	run := e.shell()
+	var outs []string
+	var errs []error
+	for _, in := range inputs {
+		out, err := run(context.Background(), cmd, in)
+		outs, errs = append(outs, out), append(errs, err)
+		if err != nil && stopAtError {
+			break
+		}
+	}
+	finish(outs, errs)
+}
 
 type shellBehavior uint8
 
@@ -19,7 +61,8 @@ const (
 	shellAppend
 )
 
-// The shell commands, as Helix's: they run synchronously.
+// The shell commands: they run at once, or in the background when the
+// program runs ShellRun effects (Shared.ShellInBackground).
 var (
 	ShellPipe = &Action{Name: "shell-pipe", Help: "Pipe selections through shell command",
 		Run: shellPrompt("pipe:", shellReplace)}
@@ -34,27 +77,41 @@ var (
 			if input == "" {
 				return
 			}
-			run := e.shell()
-			var ranges []text.Range
-			index := -1
-			for i, r := range e.sel.Ranges {
-				frag := r.Fragment(e.text)
-				if _, err := run(input, &frag); err != nil {
-					continue
-				}
-				ranges = append(ranges, r)
-				if i >= e.sel.Primary && index < 0 {
-					index = len(ranges) - 1
-				}
-			}
-			if len(ranges) == 0 {
-				e.Fail("No selections remaining")
+			if e.busy != "" {
+				e.refused() // one command at a time
 				return
 			}
-			if index < 0 {
-				index = len(ranges) - 1
+			t, sel, version := e.text, e.sel, e.version
+			var inputs []*string
+			for _, r := range sel.Ranges {
+				frag := r.Fragment(t)
+				inputs = append(inputs, &frag)
 			}
-			e.SetSelection(text.Selection{Ranges: ranges, Primary: index})
+			e.shellJob(input, inputs, false, func(_ []string, errs []error) {
+				if e.version != version {
+					e.Fail("The text changed while " + input + " ran: nothing was kept")
+					return
+				}
+				var ranges []text.Range
+				index := -1
+				for i, r := range sel.Ranges {
+					if errs[i] != nil {
+						continue
+					}
+					ranges = append(ranges, r)
+					if i >= sel.Primary && index < 0 {
+						index = len(ranges) - 1
+					}
+				}
+				if len(ranges) == 0 {
+					e.Fail("No selections remaining")
+					return
+				}
+				if index < 0 {
+					index = len(ranges) - 1
+				}
+				e.SetSelection(text.Selection{Ranges: ranges, Primary: index})
+			})
 		})
 	}}
 )
@@ -64,7 +121,7 @@ func (e *Editor) shell() ShellFunc {
 	if e.shared.Shell != nil {
 		return e.shared.Shell
 	}
-	return func(string, *string) (string, error) { return "", errNoShell }
+	return func(context.Context, string, *string) (string, error) { return "", errNoShell }
 }
 
 type shellError string
@@ -86,58 +143,65 @@ func shellPrompt(label string, b shellBehavior) func(e *Editor, c Ctx) {
 // runShell is Helix's shell: piping commands run once per selection,
 // the others once for all.
 func (e *Editor) runShell(cmd string, b shellBehavior) {
+	if (b != shellIgnore || e.busy != "") && e.refused() {
+		return
+	}
 	pipe := b == shellReplace || b == shellIgnore
-	run := e.shell()
-	t := e.text
-	var edits []text.Edit
-	var ranges []text.Range
-	var shared *string
-	offset := 0
-	for _, r := range e.sel.Ranges {
-		var output string
-		if shared != nil {
-			output = *shared
-		} else {
+	t, sel, version := e.text, e.sel, e.version
+	inputs := []*string{nil}
+	if pipe {
+		inputs = nil
+		for _, r := range sel.Ranges {
 			in := r.Fragment(t)
-			var input *string
-			if pipe {
-				input = &in
-			}
-			out, err := run(cmd, input)
+			inputs = append(inputs, &in)
+		}
+	}
+	e.shellJob(cmd, inputs, true, func(outs []string, errs []error) {
+		for _, err := range errs {
 			if err != nil {
 				e.Fail(err.Error())
 				return
+			}
+		}
+		if b == shellIgnore {
+			return
+		}
+		if e.version != version {
+			e.Fail("The text changed while " + cmd + " ran: its output was not put in")
+			return
+		}
+		var edits []text.Edit
+		var ranges []text.Range
+		offset := 0
+		for i, r := range sel.Ranges {
+			out := outs[0]
+			in := sel.Ranges[0].Fragment(t)
+			if pipe {
+				out, in = outs[i], *inputs[i]
 			}
 			if !strings.HasSuffix(in, "\n") && strings.HasSuffix(out, "\n") {
 				out = strings.TrimSuffix(strings.TrimSuffix(out, "\n"), "\r")
 			}
 			// Programs write line feeds; the buffer's line break goes in.
 			out = e.WithLineEnding(out)
-			if !pipe {
-				shared = &out
+			from, to, deleted := r.From(), r.From(), 0
+			switch b {
+			case shellReplace:
+				from, to, deleted = r.From(), r.To(), r.To()-r.From()
+			case shellAppend:
+				from, to = r.To(), r.To()
 			}
-			output = out
+			anchor := to + offset - deleted
+			nr := text.Range{Anchor: anchor, Head: anchor + len(out)}
+			if r.Head < r.Anchor {
+				nr = nr.Flip()
+			}
+			ranges = append(ranges, nr)
+			offset += len(out) - deleted
+			edits = append(edits, text.Edit{From: from, To: to, Text: out})
 		}
-		from, to, deleted := r.From(), r.From(), 0
-		switch b {
-		case shellReplace:
-			from, to, deleted = r.From(), r.To(), r.To()-r.From()
-		case shellAppend:
-			from, to = r.To(), r.To()
-		}
-		anchor := to + offset - deleted
-		nr := text.Range{Anchor: anchor, Head: anchor + len(output)}
-		if r.Head < r.Anchor {
-			nr = nr.Flip()
-		}
-		ranges = append(ranges, nr)
-		offset += len(output) - deleted
-		edits = append(edits, text.Edit{From: from, To: to, Text: output})
-	}
-	if b == shellIgnore {
-		return
-	}
-	sel := text.Selection{Ranges: ranges, Primary: e.sel.Primary}
-	e.Apply(text.NewChangeSet(t.Len(), edits), &sel)
-	e.Commit()
+		nsel := text.Selection{Ranges: ranges, Primary: sel.Primary}
+		e.Apply(text.NewChangeSet(t.Len(), edits), &nsel)
+		e.Commit()
+	})
 }

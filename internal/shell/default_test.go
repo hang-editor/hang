@@ -1,9 +1,11 @@
 package shell
 
 import (
+	"context"
 	"runtime"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestShellChoice(t *testing.T) {
@@ -36,7 +38,7 @@ func TestRunner(t *testing.T) {
 		{"echo nope >&2; exit 2", "", "Shell command failed: nope"},
 		{"exit 3", "", "Shell command failed: status 3"},
 	} {
-		out, err := run(c.cmd, &in)
+		out, err := run(context.Background(), c.cmd, &in)
 		got := ""
 		if err != nil {
 			got = err.Error()
@@ -44,5 +46,32 @@ func TestRunner(t *testing.T) {
 		if out != c.out || got != c.err {
 			t.Errorf("%q: %q, %q; want %q, %q", c.cmd, out, got, c.out, c.err)
 		}
+	}
+}
+
+// Cancelling a command stops it and what it started, at once.
+func TestCancelStopsTheCommand(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("sh")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	start := time.Now()
+	go func() {
+		_, err := Runner(Default)(ctx, "sleep 30 | cat; sleep 30", nil)
+		done <- err
+	}()
+	time.Sleep(200 * time.Millisecond)
+	cancel()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("a cancelled command reported no error")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the cancelled command still runs")
+	}
+	if took := time.Since(start); took > 5*time.Second {
+		t.Errorf("stopping took %v", took)
 	}
 }

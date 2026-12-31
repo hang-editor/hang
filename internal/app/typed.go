@@ -256,6 +256,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		}
 		m.b.ed.RunShell(arg, name)
 		m.editorMessage()
+		return m.effects(), true
 	case "run":
 		return m.runShell(arg), true
 	case "run-stop":
@@ -304,13 +305,7 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			m.fail(":sh needs a shell command")
 			return nil, true
 		}
-		out, err := m.b.ed.Shell(arg)
-		if err != nil {
-			m.fail(err.Error())
-			return nil, true
-		}
-		m.hover = strings.TrimRight(out, "\n") // shown in a popup, as Helix
-		m.message = "Command run"
+		return m.startSh(arg), true
 	case "read":
 		if arg == "" {
 			m.fail(":read needs a file")

@@ -43,6 +43,9 @@ type Shared struct {
 	Clipboard Clipboard
 	// Shell runs the shell commands; without one they fail.
 	Shell ShellFunc
+	// ShellInBackground has the shell commands emitted as ShellRun
+	// effects, for the program to run, instead of run at once.
+	ShellInBackground bool
 	// Complete lists completions for a prompt's input: the rune offset
 	// they replace from and the candidates. nil completes nothing.
 	Complete func(label, input string) (start int, items []string)

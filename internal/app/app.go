@@ -40,6 +40,9 @@ type Model struct {
 	replayErr string
 	hierarchyState
 	job *runJob // the shell command :run started last
+	// shells are the shell commands running in the background for
+	// buffers' selections and :sh.
+	shells []*shellRunning
 	// agent is the coding agent :agent started, if it runs; agentName
 	// is the one :agent starts, "" for the first one installed.
 	agent     *agentState
@@ -507,6 +510,7 @@ func newModel(opts Options) *Model {
 	if shared.Shell == nil {
 		shared.Shell = shell.Runner(shell.Default)
 	}
+	shared.ShellInBackground = true
 	if shared.Clipboard == nil {
 		shared.Clipboard = systemClipboard()
 	}
@@ -761,6 +765,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		m.lspRunnables(msg)
 	case runOutput:
 		return m.runOutput(msg)
+	case shellDone:
+		m.shellEnded(msg)
 	case agentStarted:
 		return m.agentStartedMsg(msg)
 	case agentEventMsg, agentRead, agentWrite, agentPermission, agentForm, agentQuestion:
@@ -949,6 +955,9 @@ func (m *Model) handleKey(k string) tea.Cmd {
 		m.scroll()
 		return nil
 	}
+	if _, _, prompt := m.b.ed.Prompt(); k == "esc" && !prompt && m.b.ed.Mode().Name == "normal" && len(m.b.ed.PendingKeys()) == 0 && m.stopShell() {
+		return nil
+	}
 	if m.agent != nil && m.b == m.agent.b && m.b.ed.Mode().Insert && m.agentInputKey(k) {
 		m.scroll()
 		return nil
@@ -1010,6 +1019,8 @@ func (m *Model) effects() tea.Cmd {
 			cmds = append(cmds, tea.Suspend)
 		case editor.Scroll:
 			m.scrollView(eff.Name, eff.Count)
+		case editor.ShellRun:
+			cmds = append(cmds, m.startShell(m.b, eff))
 		case editor.LSPRequest:
 			switch eff.Name {
 			case "completion":

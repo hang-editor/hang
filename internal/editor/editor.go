@@ -97,7 +97,10 @@ type Editor struct {
 	// layoutSource gives the visual line motions their layouts.
 	layoutSource LayoutSource
 	// columns counts columns for the vertical motions.
-	columns    Columns
+	columns Columns
+	// busy is the shell command running for the selections, during which
+	// the text may not change.
+	busy       string
 	jumpLabels []JumpLabel
 	// lastMotion repeats the last repeatable motion (alt+.).
 	lastMotion func(e *Editor)
@@ -163,10 +166,13 @@ type Editor struct {
 
 // refused tells whether the text may not change, saying so.
 func (e *Editor) refused() bool {
-	if e.ReadOnly {
+	switch {
+	case e.ReadOnly:
 		e.Message, e.IsError = "The buffer is read-only", true
+	case e.busy != "":
+		e.Message, e.IsError = e.busy+" is still running: esc stops it", true
 	}
-	return e.ReadOnly
+	return e.ReadOnly || e.busy != ""
 }
 
 // New returns an editor holding s, with the cursor on its first grapheme.

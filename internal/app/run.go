@@ -312,6 +312,10 @@ func (m *Model) Close() {
 	_ = m.savePositions() // nothing to tell anyone about at exit
 	_ = m.saveSession()
 	m.stopJob(false)
+	for _, run := range m.shells {
+		run.stopped = true
+		run.cancel()
+	}
 	m.stopAgent(false)
 	m.stopPluginWork()
 	m.closeDebug()
