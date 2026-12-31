@@ -1,6 +1,11 @@
 package editor
 
-import "strings"
+import (
+	"errors"
+	"fmt"
+	"regexp/syntax"
+	"strings"
+)
 
 // Unicode versions of the Perl classes, which Go's regexp matches in
 // ASCII only: \w on "été" would find "t". As sets, to go inside a
@@ -69,4 +74,14 @@ func UnicodePattern(p string) string {
 		}
 	}
 	return b.String()
+}
+
+// RegexError says why pattern, as the user typed it, is not a regex,
+// without the flags and rewrites hang compiled it with.
+func RegexError(pattern string, err error) string {
+	var se *syntax.Error
+	if errors.As(err, &se) {
+		return fmt.Sprintf("invalid regex %q: %s", pattern, se.Code)
+	}
+	return fmt.Sprintf("invalid regex %q", pattern)
 }

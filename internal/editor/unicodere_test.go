@@ -74,3 +74,14 @@ func TestDecomposedWord(t *testing.T) {
 		t.Errorf("w w: %q", got)
 	}
 }
+
+// A bad regex is named as typed, without the flags hang adds.
+func TestRegexError(t *testing.T) {
+	e := NewHelix("one two\n")
+	for _, k := range []string{"/", "(", "enter"} {
+		e.HandleKey(k)
+	}
+	if want := `invalid regex "(": missing closing )`; e.Message != want || !e.IsError {
+		t.Errorf("message %q, want %q", e.Message, want)
+	}
+}

@@ -268,7 +268,7 @@ func TestSearchPrompt(t *testing.T) {
 		t.Errorf("selection %+v message %q", r, m.message)
 	}
 	press(m, "/ ( enter")
-	if !m.isError || !strings.Contains(m.message, "Invalid regex") {
+	if !m.isError || !strings.Contains(m.message, "invalid regex") {
 		t.Errorf("message %q", m.message)
 	}
 	press(m, "% s o n e enter")

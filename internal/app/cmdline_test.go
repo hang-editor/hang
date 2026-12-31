@@ -257,3 +257,25 @@ func TestCommandLineLeadingSpace(t *testing.T) {
 	}
 }
 
+// Commands given a bad argument say what they take.
+func TestCommandArgumentMessages(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n"})
+	for in, want := range map[string]string{
+		":indent-style q": `indent style "q" is neither tabs nor a number of spaces from 1 to 16`,
+		":read nope.txt":  "nope.txt does not exist",
+		":read .":         "is not a file",
+		":replace ( x":    `invalid regex "(": missing closing )`,
+	} {
+		m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		sized(m, 60, 10)
+		d := drive(t, m)
+		d.press(keysOfText(in))
+		d.press("enter")
+		if !m.isError || !strings.Contains(m.message, want) {
+			t.Errorf("%s: message %q, want %q", in, m.message, want)
+		}
+	}
+}

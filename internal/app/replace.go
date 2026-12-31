@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -27,7 +28,7 @@ func searchRegexp(pattern string) (*regexp.Regexp, error) {
 	}
 	re, err := regexp.Compile(flags + editor.UnicodePattern(pattern))
 	if err != nil {
-		return nil, fmt.Errorf("invalid regex: %v", err)
+		return nil, errors.New(editor.RegexError(pattern, err))
 	}
 	return re, nil
 }

@@ -3,7 +3,9 @@ package app
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -316,8 +318,15 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		}
 		path := m.resolvePath(m.b, arg)
 		info, err := os.Stat(path)
-		if err != nil || !info.Mode().IsRegular() {
-			m.fail(fmt.Sprintf("path is not a file: %q", path))
+		switch {
+		case errors.Is(err, fs.ErrNotExist):
+			m.fail(fmt.Sprintf(":read: %s does not exist", path))
+			return nil, true
+		case err != nil:
+			m.fail(":read: " + err.Error())
+			return nil, true
+		case !info.Mode().IsRegular():
+			m.fail(fmt.Sprintf(":read: %s is not a file", path))
 			return nil, true
 		}
 		data, err := os.ReadFile(path)
@@ -705,7 +714,7 @@ func (m *Model) setIndentStyle(arg string) error {
 	}
 	n, err := strconv.Atoi(arg)
 	if err != nil || n < 1 || n > 16 {
-		return fmt.Errorf("invalid indent style")
+		return fmt.Errorf("indent style %q is neither tabs nor a number of spaces from 1 to 16", arg)
 	}
 	m.b.ed.SetIndent(strings.Repeat(" ", n))
 	return nil

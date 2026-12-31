@@ -125,7 +125,7 @@ func (e *Editor) searchFromRegister(c Ctx, forward, extend bool) {
 	}
 	re, err := compileSearch(values[0])
 	if err != nil {
-		e.Fail("Invalid regex: " + values[0])
+		e.Fail(RegexError(values[0], err))
 		return
 	}
 	for i := 0; i < c.Count; i++ {
@@ -142,7 +142,7 @@ func searchPrompt(label string, forward bool) func(e *Editor, c Ctx) {
 			}
 			re, err := compileSearch(input)
 			if err != nil {
-				e.Fail("Invalid regex: " + err.Error())
+				e.Fail(RegexError(input, err))
 				return
 			}
 			reg := c.Register
@@ -164,7 +164,7 @@ func regexPrompt(label string, f func(e *Editor, re *regexp.Regexp)) func(e *Edi
 			}
 			re, err := compileSearch(input)
 			if err != nil {
-				e.Fail("Invalid regex: " + err.Error())
+				e.Fail(RegexError(input, err))
 				return
 			}
 			// As in Helix, the pattern becomes the search pattern too, so n
