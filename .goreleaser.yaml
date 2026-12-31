@@ -122,15 +122,12 @@ homebrew_casks:
       name: code-butler
       email: code-butler@knabel.dev
     # hang is not signed, and macOS refuses to start a quarantined
-    # download. GoReleaser calls post.install deprecated, but its
-    # replacement, install_steps, writes this Ruby into a postflight_steps
-    # block, which Homebrew 7 keeps for declarative steps; a postflight
-    # block, which this writes, still runs.
+    # download. Homebrew's declarative install steps, not Ruby.
     hooks:
       post:
-        install: |
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/hang"]
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/hang"]
           end
     caveats: |
       Run `hang --tutor` to learn the keys.
