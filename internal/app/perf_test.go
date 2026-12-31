@@ -25,7 +25,10 @@ func largeGo(n int) string {
 
 // benchKeys measures the design's quality target: a key press to the
 // frame written, in a 100,000-line file (under 8 ms).
-func benchKeys(b *testing.B, keys ...string) {
+func benchKeys(b *testing.B, keys ...string) { benchKeysAfter(b, "", keys...) }
+
+// benchKeysAfter is benchKeys after pressing setup in the middle.
+func benchKeysAfter(b *testing.B, setup string, keys ...string) {
 	dir := b.TempDir()
 	path := filepath.Join(dir, "big.go")
 	if err := os.WriteFile(path, []byte(largeGo(100_000)), 0o644); err != nil {
@@ -38,6 +41,9 @@ func benchKeys(b *testing.B, keys ...string) {
 	defer m.Close()
 	sized(m, 120, 40)
 	press(m, "5 0 0 0 0 g g") // the middle
+	if setup != "" {
+		press(m, setup)
+	}
 	_ = m.View()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -51,6 +57,12 @@ func BenchmarkKeyToFrameType(b *testing.B)  { benchKeys(b, "i", "x", "esc", "u")
 func BenchmarkKeyToFrameWord(b *testing.B)  { benchKeys(b, "w", "b") }
 func BenchmarkKeyToFramePage(b *testing.B)  { benchKeys(b, "ctrl+d", "ctrl+u") }
 func BenchmarkKeyToFrameSplit(b *testing.B) { benchKeys(b, "x", ";") }
+
+// BenchmarkKeyToFrameSearch goes to the next match: found from the
+// cursor on (0.4 ms), not among all matches in the file (30 ms).
+func BenchmarkKeyToFrameSearch(b *testing.B) {
+	benchKeysAfter(b, "/ "+keysOfText("comment")+" enter", "n")
+}
 
 // BenchmarkLongLineType types at the start of one 2 MB line, as in
 // minified JavaScript: only the rows shown are laid out again (about

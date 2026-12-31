@@ -58,25 +58,40 @@ func HasUpper(pattern string) bool {
 
 // search selects the next match of re after (or before) the primary
 // selection, wrapping around the document.
+// nextMatch is the first match of re in s that starts at start or after,
+// or nil. It reads from from, the start of start's line, where ^ and \b
+// see what they would in the whole text, and only as far as it must:
+// the matches in batches growing eightfold, not all of a large file.
+func nextMatch(re *regexp.Regexp, s string, from, start int) []int {
+	sub := s[from:]
+	for n := 8; ; n *= 8 {
+		ms := re.FindAllStringIndex(sub, n)
+		for _, m := range ms {
+			if m[0]+from >= start {
+				return []int{m[0] + from, m[1] + from}
+			}
+		}
+		if len(ms) < n {
+			return nil
+		}
+	}
+}
+
 func (e *Editor) search(re *regexp.Regexp, forward, extend bool) {
 	t := e.text
 	primary := e.sel.PrimaryRange()
 	s := t.String()
-	matches := re.FindAllStringIndex(s, -1)
 	var found []int
 	if forward {
 		start := text.EnsureGraphemeBoundaryNext(t, primary.To())
-		for _, m := range matches {
-			if m[0] >= start {
-				found = m
-				break
+		found = nextMatch(re, s, t.LineStart(t.ByteToLine(start)), start)
+		if found == nil {
+			if found = re.FindStringIndex(s); found != nil {
+				e.Message = "Wrapped around document"
 			}
 		}
-		if found == nil && len(matches) > 0 {
-			found = matches[0]
-			e.Message = "Wrapped around document"
-		}
 	} else {
+		matches := re.FindAllStringIndex(s, -1)
 		start := text.EnsureGraphemeBoundaryPrev(t, primary.From())
 		for _, m := range matches {
 			if m[1] <= start {
