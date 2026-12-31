@@ -167,7 +167,7 @@ func (m *Model) scrollBy(n int, cursor bool) {
 					return layout(line, wrap, ed.TabWidth(), untilRow, untilPos)
 				})
 			} else {
-				ranges[i], _ = editor.MoveVertically(t, r, abs(n), n > 0, extend, -1, ed.TabWidth())
+				ranges[i], _ = editor.MoveVerticallyWith(t, r, abs(n), n > 0, extend, -1, ed.TabWidth(), bufferColumns{w.b})
 			}
 		}
 		ed.SetSelection(text.Selection{Ranges: ranges, Primary: sel.Primary}.EnsureInvariants(t))
@@ -502,18 +502,8 @@ const columnMarkEvery = 64 << 10
 func (b *buffer) visualColumn(pos int) int {
 	t, tab := b.ed.Text(), b.ed.TabWidth()
 	start := t.LineStart(t.ByteToLine(pos))
+	b.columnMarks()
 	c := &b.colMarks
-	if !c.ok || c.tab != tab {
-		c.marks = nil
-	} else if c.version != b.ed.Version() {
-		// a mark stays right while the text up to its grapheme's first
-		// character is unchanged
-		if first, ok := b.ed.FirstChangeSince(c.version); !ok {
-			c.marks = nil
-		} else if first >= 0 {
-			c.marks = c.marks[:sort.Search(len(c.marks), func(i int) bool { return c.marks[i].Pos >= first })]
-		}
-	}
 	i := sort.Search(len(c.marks), func(i int) bool { return c.marks[i].Pos > pos })
 	from := editor.ColumnMark{Pos: start}
 	if i > 0 && c.marks[i-1].Pos >= start {
@@ -525,6 +515,41 @@ func (b *buffer) visualColumn(pos int) int {
 	} else if len(found) > 0 {
 		c.marks = slices.Concat(c.marks[:i], found, c.marks[i:])
 	}
-	c.version, c.tab, c.ok = b.ed.Version(), tab, true
 	return col
+}
+
+// columnMarks are b's column marks that are right for its text now.
+func (b *buffer) columnMarks() []editor.ColumnMark {
+	c, tab := &b.colMarks, b.ed.TabWidth()
+	if !c.ok || c.tab != tab {
+		c.marks = nil
+	} else if c.version != b.ed.Version() {
+		// a mark stays right while the text up to its grapheme's first
+		// character is unchanged
+		if first, ok := b.ed.FirstChangeSince(c.version); !ok {
+			c.marks = nil
+		} else if first >= 0 {
+			c.marks = c.marks[:sort.Search(len(c.marks), func(i int) bool { return c.marks[i].Pos >= first })]
+		}
+	}
+	c.version, c.tab, c.ok = b.ed.Version(), tab, true
+	return c.marks
+}
+
+// bufferColumns counts the columns of a buffer's text from its column
+// marks, for the vertical motions (editor.Columns).
+type bufferColumns struct{ b *buffer }
+
+func (c bufferColumns) Column(pos int) int { return c.b.visualColumn(pos) }
+
+func (c bufferColumns) MarkBefore(start, end, col int) editor.ColumnMark {
+	marks := c.b.columnMarks()
+	i := sort.Search(len(marks), func(i int) bool { return marks[i].Pos >= start })
+	j := sort.Search(len(marks), func(j int) bool { return marks[j].Pos > end })
+	// within a line the marks' columns grow with their positions
+	k := i + sort.Search(max(j-i, 0), func(k int) bool { return marks[i+k].Col > col })
+	if k > i {
+		return marks[k-1]
+	}
+	return editor.ColumnMark{Pos: start}
 }

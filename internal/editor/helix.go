@@ -18,11 +18,11 @@ var (
 	}}
 	MoveLineDown = &Motion{Name: "move-line-down", Help: "Move down", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
-			return MoveVertically(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth)
+			return MoveVerticallyWith(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth, in.Columns)
 		}}
 	MoveLineUp = &Motion{Name: "move-line-up", Help: "Move up", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
-			return MoveVertically(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth)
+			return MoveVerticallyWith(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth, in.Columns)
 		}}
 
 	MoveNextWordStart     = wordMotion("move-next-word-start", "Move to start of next word", NextWordStart, false)

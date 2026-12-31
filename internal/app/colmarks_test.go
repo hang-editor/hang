@@ -43,3 +43,43 @@ func TestColumnMarks(t *testing.T) {
 		}
 	}
 }
+
+// Moving up and down with the columns counted from the buffer's marks
+// lands where counting from the lines' starts lands.
+func TestVerticalMovesWithColumnMarks(t *testing.T) {
+	r := rand.New(rand.NewSource(3))
+	parts := []string{"a", "bc ", "\t", "世", "e\u0301", "🇩🇪", " "}
+	long := func(n int) string {
+		var sb strings.Builder
+		for sb.Len() < n {
+			sb.WriteString(parts[r.Intn(len(parts))])
+		}
+		return sb.String()
+	}
+	src := "short\n" + long(200_000) + "\n\tx\n" + long(150_000) + "\n世界\n" + long(300_000) + "\n"
+	m := New("a.txt", src, Options{})
+	b := m.b
+	cols := bufferColumns{b}
+	for i := range 600 {
+		tx := b.ed.Text()
+		switch i % 9 {
+		case 4:
+			at := text.EnsureGraphemeBoundaryPrev(tx, r.Intn(tx.Len()))
+			b.ed.Apply(text.NewChangeSet(tx.Len(), []text.Edit{{From: at, To: at, Text: parts[r.Intn(len(parts))]}}), nil)
+			tx = b.ed.Text()
+		case 7:
+			b.visualColumn(text.EnsureGraphemeBoundaryPrev(tx, r.Intn(tx.Len()+1)))
+		}
+		pos := text.EnsureGraphemeBoundaryPrev(tx, r.Intn(tx.Len()+1))
+		rg := text.Range{Anchor: pos, Head: pos}
+		count, down, goal := 1+r.Intn(3), r.Intn(2) == 0, -1
+		if r.Intn(3) == 0 {
+			goal = r.Intn(250_000)
+		}
+		got, gotCol := editor.MoveVerticallyWith(tx, rg, count, down, false, goal, b.ed.TabWidth(), cols)
+		want, wantCol := editor.MoveVertically(tx, rg, count, down, false, goal, b.ed.TabWidth())
+		if got != want || gotCol != wantCol {
+			t.Fatalf("step %d, from %d, %d %v goal %d: %v col %d, want %v col %d", i, pos, count, down, goal, got, gotCol, want, wantCol)
+		}
+	}
+}

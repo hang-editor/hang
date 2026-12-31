@@ -958,6 +958,7 @@ func (m *Model) handleKey(k string) tea.Cmd {
 	m.b.ed.SetViewport(win.top, win.top+m.textHeight()-1)
 	m.b.ed.SetSoftWrap(m.wrapWidth(win))
 	m.b.ed.SetLayoutSource(m.editorLayouts(m.b.ed))
+	m.b.ed.SetColumns(bufferColumns{m.b})
 	m.b.ed.HandleKey(k)
 	if edited.ed.Version() != before && win.modified[0] != edited {
 		win.modified = [2]*buffer{edited, win.modified[0]}

@@ -316,8 +316,14 @@ func clusterWidth(cluster string, width, col, tab int) int {
 // atVisualColumn returns the position in [start, end] whose grapheme covers
 // column col, or end if the line is shorter.
 func atVisualColumn(t text.Rope, start, end, col, tab int) int {
-	s := t.Slice(start, end)
-	pos, c := start, 0
+	return atVisualColumnFrom(t, ColumnMark{Pos: start}, end, col, tab)
+}
+
+// atVisualColumnFrom is atVisualColumn counting from a mark in the line
+// at or left of col.
+func atVisualColumnFrom(t text.Rope, from ColumnMark, end, col, tab int) int {
+	s := t.Slice(from.Pos, end)
+	pos, c := from.Pos, from.Col
 	state := -1
 	for len(s) > 0 {
 		var cluster string
@@ -337,11 +343,32 @@ func atVisualColumn(t text.Rope, start, end, col, tab int) int {
 // goal column. goal is the column to aim for, or -1 to use the current one;
 // the column used is returned for the next vertical move.
 func MoveVertically(t text.Rope, r text.Range, count int, down, extend bool, goal, tab int) (text.Range, int) {
+	return MoveVerticallyWith(t, r, count, down, extend, goal, tab, nil)
+}
+
+// Columns counts the visual columns of a text from marks kept along its
+// lines, so that a column far into a very long line is not counted from
+// the line's start.
+type Columns interface {
+	// Column is the visual column of pos in its line.
+	Column(pos int) int
+	// MarkBefore is the last mark in [start, end], a line's part, at or
+	// left of column col; {start, 0} when there is none.
+	MarkBefore(start, end, col int) ColumnMark
+}
+
+// MoveVerticallyWith is MoveVertically with the columns counted by cols,
+// or from the lines' starts when it is nil.
+func MoveVerticallyWith(t text.Rope, r text.Range, count int, down, extend bool, goal, tab int, cols Columns) (text.Range, int) {
 	pos := r.Cursor(t)
 	line := t.ByteToLine(pos)
-	col := VisualColumn(t, pos, tab)
-	if goal >= 0 {
-		col = goal
+	col := goal
+	if goal < 0 {
+		if cols != nil {
+			col = cols.Column(pos)
+		} else {
+			col = VisualColumn(t, pos, tab)
+		}
 	}
 	target := line - count
 	if down {
@@ -355,7 +382,11 @@ func MoveVertically(t text.Rope, r text.Range, count int, down, extend bool, goa
 		// The cursor may rest on the line break, but not beyond it.
 		end = text.PrevGraphemeBoundary(t, t.LineStart(target+1))
 	}
-	newPos := atVisualColumn(t, start, end, col, tab)
+	from := ColumnMark{Pos: start}
+	if cols != nil {
+		from = cols.MarkBefore(start, end, col)
+	}
+	newPos := atVisualColumnFrom(t, from, end, col, tab)
 	if extend && t.LineStart(target) == t.Len() {
 		return r, col
 	}

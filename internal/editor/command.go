@@ -31,6 +31,9 @@ type MotionInput struct {
 	// Layout lays out a line of Text at WrapWidth, as LayoutLinePart; nil
 	// lays it out anew.
 	Layout func(line, untilRow, untilPos int) Layout
+	// Columns counts the visual columns of Text; nil counts them from the
+	// lines' starts.
+	Columns Columns
 }
 
 // Motion proposes a new range for each selection. Modes decide what to do
@@ -100,7 +103,7 @@ func (e *Editor) applyMotionAs(m *Motion, c Ctx, behavior MotionBehavior) {
 	spans := make([]text.Range, 0, len(e.sel.Ranges))
 	ranges := make([]text.Range, len(e.sel.Ranges))
 	for i, r := range e.sel.Ranges {
-		in := MotionInput{Text: e.text, Range: r, Ctx: c, Extend: behavior == Extend, Goal: goals[i], TabWidth: e.TabWidth(), WrapWidth: e.wrapWidth, Layout: e.layoutFor()}
+		in := MotionInput{Text: e.text, Range: r, Ctx: c, Extend: behavior == Extend, Goal: goals[i], TabWidth: e.TabWidth(), WrapWidth: e.wrapWidth, Layout: e.layoutFor(), Columns: e.columns}
 		var proposed text.Range
 		ok := true
 		if m.Vertical {

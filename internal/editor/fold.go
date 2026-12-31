@@ -311,7 +311,7 @@ func (e *Editor) verticalMove(m *Motion, in MotionInput) (text.Range, int) {
 			if target < 0 || target >= t.LenLines() {
 				break // a fold at the end: nothing to move to
 			}
-			nr, ng = MoveVertically(t, r, abs(target-from), down, in.Extend, goal, in.TabWidth)
+			nr, ng = MoveVerticallyWith(t, r, abs(target-from), down, in.Extend, goal, in.TabWidth, in.Columns)
 		}
 		if nr == r {
 			break

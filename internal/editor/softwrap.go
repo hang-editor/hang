@@ -504,6 +504,9 @@ func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, g
 var (
 	MoveVisualLineDown = &Motion{Name: "move-visual-line-down", Help: "Move down", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
+			if in.WrapWidth <= 0 {
+				return MoveVerticallyWith(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth, in.Columns)
+			}
 			if in.Layout != nil {
 				return MoveVisuallyWith(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.Layout)
 			}
@@ -511,6 +514,9 @@ var (
 		}}
 	MoveVisualLineUp = &Motion{Name: "move-visual-line-up", Help: "Move up", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
+			if in.WrapWidth <= 0 {
+				return MoveVerticallyWith(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth, in.Columns)
+			}
 			if in.Layout != nil {
 				return MoveVisuallyWith(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.Layout)
 			}
@@ -525,6 +531,10 @@ func (e *Editor) SetSoftWrap(width int) { e.wrapWidth = width }
 // LayoutSource lays out a line of the editor's current text, as
 // LayoutLinePart without virtual text, perhaps remembering layouts.
 type LayoutSource func(line, width, tab, untilRow, untilPos int) Layout
+
+// SetColumns has the vertical motions count columns with c; nil counts
+// them from the lines' starts.
+func (e *Editor) SetColumns(c Columns) { e.columns = c }
 
 // SetLayoutSource has the visual line motions take their layouts from
 // f, so that a very long line drawn already is not laid out again for

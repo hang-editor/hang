@@ -96,7 +96,9 @@ type Editor struct {
 	wrapWidth int // soft wrap width for the visual line motions, 0 without
 	// layoutSource gives the visual line motions their layouts.
 	layoutSource LayoutSource
-	jumpLabels   []JumpLabel
+	// columns counts columns for the vertical motions.
+	columns    Columns
+	jumpLabels []JumpLabel
 	// lastMotion repeats the last repeatable motion (alt+.).
 	lastMotion func(e *Editor)
 	// comments are the language's comment tokens.
