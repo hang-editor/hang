@@ -6,6 +6,10 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"typefox.dev/lsp"
+
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 )
 
 // :w refuses a read-only file, which the rename would replace anyway, and
@@ -191,5 +195,33 @@ func TestReadDecodes(t *testing.T) {
 	d.press(": " + keysOfText("read "+u16) + " enter")
 	if got := m.b.ed.Text().String(); strings.Contains(got, "X") || strings.Count(got, "hi") != 2 {
 		t.Errorf("after reading the changed file %q", got)
+	}
+}
+
+func TestWorkspaceEditOverwritesOpenFile(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "old\n"})
+	path := filepath.Join(dir, "a.txt")
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uri := hlsp.URI(path)
+	err = m.applyWorkspaceEdit(&hlsp.Client{}, hlsp.WorkspaceEdit{Changes: []hlsp.DocumentChange{
+		{Kind: "create", URI: uri, Overwrite: true},
+		{URI: uri, Edits: []lsp.TextEdit{{NewText: "new\n"}}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := m.b.ed.Text().String(); got != "new\n" {
+		t.Errorf("text %q", got)
+	}
+	press(m, ": w enter")
+	if m.isError {
+		t.Errorf("saving: %s", m.message)
+	}
+	press(m, "u")
+	if got := m.b.ed.Text().String(); got != "old\n" {
+		t.Errorf("the edit is one undo step, got %q", got)
 	}
 }

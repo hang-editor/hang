@@ -37,7 +37,16 @@ func (m *Model) applyWorkspaceEdit(c *hlsp.Client, we hlsp.WorkspaceEdit) error 
 				files[b] = true
 			}
 		case "create":
+			existed := fileExists(path)
 			if err = createFile(path, ch); err == nil {
+				if b := m.bufferOf(path); b != nil && existed && ch.Overwrite {
+					// The file starts empty, and so does its buffer: the
+					// edits that follow write it.
+					b.ed.Commit()
+					err = b.ed.ApplyEdits([]text.Edit{{From: 0, To: b.ed.Text().Len()}})
+					b.stamp, b.changedElsewhere = stampOf(path), false
+					files[b] = true
+				}
 				m.eachClient(func(c *hlsp.Client) { c.DidCreate(path) })
 				m.filesChanged(hlsp.FileChange{Path: path, Type: lsp.Created})
 			}
