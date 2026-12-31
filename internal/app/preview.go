@@ -203,10 +203,7 @@ func (m *Model) filePreview(path string) *preview {
 func (m *Model) renderPreview(p *preview, width, height int) string {
 	inner, rows := max(width-4, 1), max(height-3, 1) // border, padding, title
 	var out []string
-	title := p.title
-	if lipgloss.Width(title) > inner {
-		title = "…" + string([]rune(title)[len([]rune(title))-inner+1:])
-	}
+	title := cutStart(p.title, inner)
 	out = append(out, styleGutter.Render(title))
 	switch {
 	case p.note != "":

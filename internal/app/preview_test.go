@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestPickerPreview(t *testing.T) {
@@ -163,5 +165,22 @@ func TestPreviewDecodes(t *testing.T) {
 	pv := m.previewOf(p)
 	if pv.note != "" || pv.text.String() != "hi\n" {
 		t.Errorf("note %q, text %q", pv.note, pv.text.String())
+	}
+}
+
+func TestPreviewWideTitle(t *testing.T) {
+	m, err := Open(nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	title := strings.Repeat("文書", 10) + ".txt" // 44 columns, 24 letters
+	box := m.renderPreview(&preview{title: title, note: "empty"}, 34, 6)
+	for _, line := range strings.Split(box, "\n") {
+		if w := ansi.StringWidth(line); w != 34 {
+			t.Errorf("line %q is %d columns", line, w)
+		}
+	}
+	if !strings.Contains(box, "書.txt") {
+		t.Errorf("the end of the title shows:\n%s", box)
 	}
 }

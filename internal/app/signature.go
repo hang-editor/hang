@@ -4,7 +4,6 @@ import (
 	"context"
 	"github.com/hang-editor/hang/internal/text"
 	"strings"
-	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -107,7 +106,7 @@ func (m *Model) signatureLayer(cur *tea.Cursor) *lipgloss.Layer {
 	}
 	box := renderHover(body, min(m.width-2, 80), 8)
 	bw, bh := lipgloss.Width(box), lipgloss.Height(box)
-	x := max(min(cur.X-utf8.RuneCountInString(s.Label[:s.ParamFrom])-2, m.width-bw), 0)
+	x := max(min(cur.X-lipgloss.Width(s.Label[:s.ParamFrom])-2, m.width-bw), 0)
 	y := cur.Y - bh
 	if y < 0 {
 		y = cur.Y + 1
