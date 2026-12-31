@@ -2,6 +2,7 @@ package editor
 
 import (
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/hang-editor/hang/internal/text"
 )
@@ -301,9 +302,12 @@ func paragraphObject(t text.Rope, r text.Range, around bool, count int) text.Ran
 }
 
 // findNthOpen is Helix's find_nth_open_pair.
-func findNthOpen(t text.Rope, open, close rune, pos, n int) (int, bool) {
+func findNthOpen(t runes, open, close rune, pos, n int) (int, bool) {
 	if pos >= t.Len() {
 		return 0, false
+	}
+	if s, ok := t.(textString); ok && asciiPair(open, close) {
+		return findNthOpenString(string(s), byte(open), byte(close), pos, n)
 	}
 	c, _ := t.RuneAt(pos)
 	if c == open {
@@ -331,11 +335,14 @@ func findNthOpen(t text.Rope, open, close rune, pos, n int) (int, bool) {
 }
 
 // findNthClose is Helix's find_nth_close_pair.
-func findNthClose(t text.Rope, open, close rune, pos, n int) (int, bool) {
+func findNthClose(t runes, open, close rune, pos, n int) (int, bool) {
 	if pos >= t.Len() {
 		return 0, false
 	}
 	c, size := t.RuneAt(pos)
+	if s, ok := t.(textString); ok && asciiPair(open, close) {
+		return findNthCloseString(string(s), byte(open), byte(close), pos, size, n)
+	}
 	if c == close {
 		return pos, true
 	}
@@ -365,9 +372,43 @@ func findNthClose(t text.Rope, open, close rune, pos, n int) (int, bool) {
 	return pos, true
 }
 
+// runes is text read a character at a time: a text.Rope, or a string
+// (textString) where a scan reads much of a large text.
+type runes interface {
+	Len() int
+	RuneAt(pos int) (rune, int)
+	RuneBefore(pos int) (rune, int)
+}
+
+// textString is a text as a string, read as a text.Rope is: walking the
+// rope's tree for every character costs a scan of a large file 50 ms.
+type textString string
+
+func (s textString) Len() int { return len(s) }
+
+func (s textString) RuneAt(pos int) (rune, int) {
+	if pos < 0 || pos >= len(s) {
+		return utf8.RuneError, 0
+	}
+	return utf8.DecodeRuneInString(string(s[pos:]))
+}
+
+func (s textString) RuneBefore(pos int) (rune, int) {
+	if pos <= 0 || pos > len(s) {
+		return utf8.RuneError, 0
+	}
+	return utf8.DecodeLastRuneInString(string(s[:pos]))
+}
+
 // pairPositions is Helix's find_nth_pairs_pos: where the nth pair of ch
 // around the cursor opens and closes.
 func pairPositions(t text.Rope, ch rune, r text.Range, n int) (int, int, bool) {
+	return pairPositionsIn(t, t, ch, r, n)
+}
+
+// pairPositionsIn is pairPositions reading the characters from src, the
+// text of t.
+func pairPositionsIn(t text.Rope, src runes, ch rune, r text.Range, n int) (int, int, bool) {
 	if t.LenChars() < 2 || r.To() >= t.Len() {
 		return 0, 0, false
 	}
@@ -376,23 +417,26 @@ func pairPositions(t text.Rope, ch rune, r text.Range, n int) (int, int, bool) {
 	var from, to int
 	var ok1, ok2 bool
 	if open == close {
-		if c, _ := t.RuneAt(pos); c == open {
+		if c, _ := src.RuneAt(pos); c == open {
 			return 0, 0, false // which side would be ambiguous
 		}
-		from, ok1 = findNthPrevRune(t, open, pos, n)
-		to, ok2 = findNthNextRune(t, close, pos, n)
+		from, ok1 = findNthPrevRune(src, open, pos, n)
+		to, ok2 = findNthNextRune(src, close, pos, n)
 	} else {
-		from, ok1 = findNthOpen(t, open, close, pos, n)
-		to, ok2 = findNthClose(t, open, close, pos, n)
+		from, ok1 = findNthOpen(src, open, close, pos, n)
+		to, ok2 = findNthClose(src, open, close, pos, n)
 	}
 	return from, to, ok1 && ok2
 }
 
 // findNthNextRune is Helix's search::find_nth_next: the nth ch at or
 // after pos.
-func findNthNextRune(t text.Rope, ch rune, pos, n int) (int, bool) {
+func findNthNextRune(t runes, ch rune, pos, n int) (int, bool) {
 	if pos >= t.Len() || n == 0 {
 		return 0, false
+	}
+	if s, ok := t.(textString); ok && ch < 0x80 {
+		return findNthNextByte(string(s), byte(ch), pos, n)
 	}
 	for i := 0; i < n; i++ {
 		for {
@@ -411,9 +455,12 @@ func findNthNextRune(t text.Rope, ch rune, pos, n int) (int, bool) {
 }
 
 // findNthPrevRune is Helix's search::find_nth_prev: the nth ch before pos.
-func findNthPrevRune(t text.Rope, ch rune, pos, n int) (int, bool) {
+func findNthPrevRune(t runes, ch rune, pos, n int) (int, bool) {
 	if pos == 0 || n == 0 {
 		return 0, false
+	}
+	if s, ok := t.(textString); ok && ch < 0x80 {
+		return findNthPrevByte(string(s), byte(ch), pos, n)
 	}
 	for i := 0; i < n; i++ {
 		for {

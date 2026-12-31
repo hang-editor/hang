@@ -58,6 +58,12 @@ func BenchmarkKeyToFrameWord(b *testing.B)  { benchKeys(b, "w", "b") }
 func BenchmarkKeyToFramePage(b *testing.B)  { benchKeys(b, "ctrl+d", "ctrl+u") }
 func BenchmarkKeyToFrameSplit(b *testing.B) { benchKeys(b, "x", ";") }
 
+// BenchmarkKeyToFrameExpand grows and shrinks the selection by the
+// brackets around it (1.6 ms): the scans for each kind of pair jump
+// between its characters in the text as a string, rather than read the
+// rope a character at a time (57 ms).
+func BenchmarkKeyToFrameExpand(b *testing.B) { benchKeysAfter(b, "w", "alt+o", "alt+i") }
+
 // BenchmarkKeyToFrameSearch goes to the next match: found from the
 // cursor on (0.4 ms), not among all matches in the file (30 ms).
 func BenchmarkKeyToFrameSearch(b *testing.B) {

@@ -80,9 +80,10 @@ func expandRange(t text.Rope, r text.Range) text.Range {
 			best = text.Range{Anchor: f, Head: e}
 		}
 	}
+	src := textString(t.String()) // the scans may read the whole text
 	for _, ch := range "([{<\"'`" {
 		for n := 1; n <= 16; n++ {
-			o, c, ok := pairPositions(t, ch, r, n)
+			o, c, ok := pairPositionsIn(t, src, ch, r, n)
 			if !ok {
 				break
 			}
