@@ -193,3 +193,33 @@ func TestFilePickerUnusualNames(t *testing.T) {
 		t.Errorf("listed %q", got)
 	}
 }
+
+// A copied file, which git reports with its source, is one entry.
+func TestChangedFilesCopy(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("no git")
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	dir := writeFiles(t, map[string]string{"source.txt": strings.Repeat("some text\n", 20)})
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@example.invalid"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	git("config", "status.renames", "copies")
+	git("add", ".")
+	git("commit", "-q", "-m", "init")
+	os.WriteFile(filepath.Join(dir, "copy.txt"), []byte(strings.Repeat("some text\n", 20)), 0o644)
+	os.WriteFile(filepath.Join(dir, "source.txt"), []byte(strings.Repeat("some text\n", 19)+"changed\n"), 0o644)
+	git("add", ".")
+	list := changedFiles(dir).(changedList)
+	var got []string
+	for _, it := range list.items {
+		got = append(got, strings.Join(strings.Fields(it.Label), " "))
+	}
+	if strings.Join(got, "|") != "copied staged copy.txt|modified staged source.txt" {
+		t.Errorf("listed %q", got)
+	}
+}

@@ -574,7 +574,7 @@ func gitStatus(root string) map[string]rune {
 			continue
 		}
 		x, y := e[0], e[1]
-		if x == 'R' || x == 'C' {
+		if x == 'R' || x == 'C' || y == 'R' || y == 'C' {
 			i++ // the old name follows
 		}
 		kind := 'M'

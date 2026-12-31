@@ -184,8 +184,11 @@ func changedFiles(root string) tea.Msg {
 		switch {
 		case x == 'U' || y == 'U' || x == 'A' && y == 'A' || x == 'D' && y == 'D':
 			kind = "conflict"
-		case x == 'R' || y == 'R':
+		case x == 'R' || y == 'R' || x == 'C' || y == 'C':
 			kind = "renamed"
+			if x == 'C' || y == 'C' {
+				kind = "copied"
+			}
 			i++ // the old name follows
 		case x == '?' || x == 'A':
 			kind = "added"
