@@ -160,8 +160,11 @@ func (m *Model) scrollBy(n int, cursor bool) {
 		ranges := make([]text.Range, len(sel.Ranges))
 		for i, r := range sel.Ranges {
 			if wrap := m.wrapWidth(w); wrap > 0 {
-				ranges[i], _ = editor.MoveVisuallyWith(t, r, abs(n), n > 0, extend, -1, func(line int) editor.Layout {
-					return m.plainLayout(w, line, wrap)
+				ranges[i], _ = editor.MoveVisuallyWith(t, r, abs(n), n > 0, extend, -1, func(line, untilRow, untilPos int) editor.Layout {
+					if untilRow < 0 && untilPos < 0 {
+						return m.plainLayout(w, line, wrap)
+					}
+					return editor.LayoutLinePart(t, line, wrap, ed.TabWidth(), nil, untilRow, untilPos)
 				})
 			} else {
 				ranges[i], _ = editor.MoveVertically(t, r, abs(n), n > 0, extend, -1, ed.TabWidth())

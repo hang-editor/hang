@@ -442,18 +442,26 @@ func MoveVisually(t text.Rope, r text.Range, count int, down, extend bool, goal,
 	if width <= 0 {
 		return MoveVertically(t, r, count, down, extend, goal, tab)
 	}
-	return MoveVisuallyWith(t, r, count, down, extend, goal, func(line int) Layout { return LayoutLine(t, line, width, tab) })
+	return MoveVisuallyWith(t, r, count, down, extend, goal, func(line, untilRow, untilPos int) Layout {
+		return LayoutLinePart(t, line, width, tab, nil, untilRow, untilPos)
+	})
 }
 
 // MoveVisuallyWith is MoveVisually with the layouts of lines given by
-// layout, which may remember them.
-func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, goal int, layout func(line int) Layout) (text.Range, int) {
+// layout, which may remember them, and lays out only the rows of a line
+// up to untilRow and the grapheme at untilPos (LayoutLinePart; both
+// negative for the whole line). A move in a very long line lays out the
+// rows up to where it goes, not the whole line.
+func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, goal int, layout func(line, untilRow, untilPos int) Layout) (text.Range, int) {
 	pos := r.Cursor(t)
 	line := t.ByteToLine(pos)
-	l := layout(line)
+	l := layout(line, -1, pos)
 	row, col := l.visualRowCol(pos)
 	if goal >= 0 {
 		col = goal
+	}
+	if down && l.Partial {
+		l = layout(line, row+count, pos)
 	}
 	for ; count > 0; count-- {
 		if down {
@@ -461,7 +469,7 @@ func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, g
 				row++
 			} else if line+1 < t.LenLines() {
 				line++
-				l, row = layout(line), 0
+				l, row = layout(line, count-1, -1), 0
 			} else {
 				break
 			}
@@ -470,7 +478,7 @@ func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, g
 				row--
 			} else if line > 0 {
 				line--
-				l = layout(line)
+				l = layout(line, -1, -1) // its last row
 				row = l.Rows() - 1
 			} else {
 				break
