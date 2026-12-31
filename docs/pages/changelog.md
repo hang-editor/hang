@@ -15,6 +15,9 @@ needs are listed first.
 
 ### Added
 
+- hang runs in the browser: [Try it in the browser](/try) edits a
+  small Zirric project with Zirric's language server and debugger
+  beside it, without installing anything.
 - The docs have an API reference: a page for each of the modules
   `hang` and `hang.commands`, with every declaration and its
   documentation.

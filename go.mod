@@ -16,7 +16,7 @@ require (
 	github.com/go-git/go-billy/v5 v5.9.1
 	github.com/junegunn/fzf v0.77.0
 	github.com/rivo/uniseg v0.4.7
-	github.com/zirric-lang/zirric v0.3.1-0.20261231161245-877fa14dffcf
+	github.com/zirric-lang/zirric v0.3.1-0.20261231162024-3793fa4ec366
 	golang.org/x/exp/jsonrpc2 v0.0.0-20260212183809-81e46e3db34a
 	golang.org/x/sys v0.47.0
 	golang.org/x/text v0.39.0
