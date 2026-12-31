@@ -47,9 +47,9 @@ choose one for good:
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
-		hang.Agent("goose", ["goose", "acp"]),
-		hang.Agent("codex", ["codex-acp", "-c", "model=\"o3\""]),
-		hang.Options(["agent": "goose"]),
+		// opencode from where you built it
+		hang.Agent("opencode", ["/opt/opencode/bin/opencode", "acp"]),
+		hang.Options(["agent": "opencode"]),
 	])
 }
 ```
@@ -83,28 +83,26 @@ selected, each selection with its file and lines, or with the whole
 file when nothing is selected; as you have it in hang, unsaved changes
 included. Without a prompt, the next one you give takes them along.
 
-Agents may offer modes, ways of working: Claude Code asks before every
-change in Manual, plans without changing files in Plan, and decides on
-permissions itself in Auto. The pane says the mode the agent starts in;
+Agents may offer modes, ways of working: opencode builds in Build, and
+in Plan explores and plans without editing your project's files. The pane says the mode the agent starts in;
 `:agent-mode plan` changes it, `:agent-mode` alone (or `space i m`)
 lists them to pick one, and the pane notes when the agent changes it
 by itself.
 
-Agents offer slash commands, such as Claude Code's `/compact` or
-`/code-review`: a prompt that starts with one runs it. `:agent /`
+Agents offer slash commands, such as opencode's `/compact`, which
+compacts the conversation: a prompt that starts with one runs it. `:agent /`
 completes them with `tab`, and `:agent-commands` (`space i /`) lists them
 with what they do; picking one starts an `:agent` prompt with it, for
 you to add the rest.
 
 When the agent is done, the status line says how much of its context
 the conversation uses and what it cost so far, when the agent tells:
-`claude is done (2% of its context, $0.10 so far)`. What the agent
+`opencode is done (2% of its context, $0.10 so far)`. What the agent
 notes about itself, such as a setting it turned off, shows in the pane
 as a `!` line.
 
-Agents have settings for the session, such as Claude Code's model,
-effort and fast mode, or opencode's model: `:agent-set model sonnet`
-changes one (`tab` completes settings and values), `:agent-set model`
+Agents have settings for the session, such as opencode's model:
+`:agent-set model ollama/qwen3-coder` changes one (`tab` completes settings and values), `:agent-set model`
 lists the values to pick one, and `:agent-set` alone (`space i ,`) lists
 the settings. An agent that offers its modes as a setting, as opencode
 does, gets them from `:agent-mode` too.
@@ -112,7 +110,7 @@ does, gets them from `:agent-mode` too.
 A conversation goes on after hang quits: `:agent-sessions` (`space i h`)
 lists the agent's earlier sessions in this folder, the newest first,
 and picking one continues it in the pane, the agent telling its
-conversation again. Claude Code and opencode keep them.
+conversation again. opencode, for one, keeps them.
 
 The agent's keys are under `space i`: `space i i` writes a prompt,
 `space i s` one that takes the selections along, `space i o` shows the
@@ -129,8 +127,7 @@ with the change beside it as a diff (or the command it would run);
 `esc` answers nothing, which the agent takes as no. Which tools need
 asking is the agent's own setting.
 
-When the agent asks you a question, as Claude Code does when it wants
-you to choose, hang asks each question in a picker of its choices, with
+When the agent asks you a question, to have you choose, hang asks each question in a picker of its choices, with
 what a choice means beside it. "Other…" lets you type your own answer
 instead; for a question that takes several answers, `tab` checks them
 and `enter` answers. A question to answer in words takes what you type,
@@ -149,10 +146,10 @@ what you selected, and the language servers' errors and warnings.
 
 An agent you start with `:agent` gets hang as an MCP server by itself,
 reading the hang that started it. An agent started elsewhere needs to
-be told to start `hang mcp` as an MCP server. For Claude Code:
+be told to start `hang mcp` as an MCP server. For opencode:
 
 ```sh
-claude mcp add hang -- hang mcp
+opencode mcp add hang -- hang mcp
 ```
 
 Other agents take the same command, `hang mcp`, in their MCP settings.

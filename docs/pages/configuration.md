@@ -56,8 +56,8 @@ install them.
 hang config health go
 ```
 
-lists only what serves one language, by its id (`go`, `python`), an
-extension (`.py`) or a file name (`Cavefile`), with each server's
+lists only what serves one language, by its id (`go`, `zirric`), an
+extension (`.zirr`) or a file name (`Cavefile`), with each server's
 command, root markers and whether it formats on write. Servers for every
 file, such as Copilot, count unless they leave the language out. It
 uses your config and the overrides below, so `hang --unserve copilot
@@ -156,9 +156,9 @@ reported as a mistake in the config is, with a suggestion.
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.Settings("gopls", ["staticcheck": true]),
-		hang.AutoFormat("rust-analyzer", false),
-		hang.server("lua-language-server", ["lua-language-server"], [".lua": "lua"]),
-		hang.Unserve("clangd"),
+		hang.AutoFormat("zirric", false),
+		hang.server("golangci-lint", ["golangci-lint-langserver"], [".go": "go"]),
+		hang.Unserve("rust-analyzer"),
 	])
 }
 ```
@@ -172,12 +172,12 @@ settings. For other root markers, build the whole server:
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [
 		hang.LanguageServer(
-			"lua-language-server",      // name
-			["lua-language-server"],    // command
-			[".lua": "lua"],            // files and their language ids
-			[".luarc.json", ".git"],    // root markers
-			true,                       // format before writing
-			["Lua.hint.enable": true],  // settings
+			"golangci-lint",                  // name
+			["golangci-lint-langserver"],     // command
+			[".go": "go"],                    // files and their language ids
+			[".golangci.yml", "go.mod", ".git"], // root markers
+			false,                            // format before writing
+			["command": ["golangci-lint", "run", "--output.json.path=stdout", "--show-stats=false"]], // settings
 		),
 	])
 }

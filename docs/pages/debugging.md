@@ -136,10 +136,10 @@ replaces a built-in one.
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
 	return hang.apply(config, [hang.debugger(
-		"debugpy",                                // name
-		["python3", "-m", "debugpy.adapter"],     // command
-		[".py"],                                  // the files it debugs
-		["program": "{file}", "console": "internalConsole"], // launch arguments
+		"zirric",                         // replaces the built-in one
+		["zirric", "dap"],                // command
+		[".zirr"],                        // the files it debugs
+		["program": "{file}", "stopOnEntry": true], // launch arguments
 	)])
 }
 ```
@@ -167,15 +167,13 @@ fn configure(config: hang.Config) -> hang.Config {
 
 `:debug-test` (`space G T`) debugs one test with the launch arguments
 `hang.DebugTests` gives a debugger, `{test}` being the test's name. The
-built-in Delve has them; for others, add them:
+built-in Delve, debugpy and `zirric dap` have them; to change them, or
+for a debugger you add, give them:
 
 ```zirric
 fn configure(config: hang.Config) -> hang.Config {
-	const pytest = ["module": "pytest", "args": ["{file}", "-k", "{test}"]]
-	return hang.apply(config, [
-		hang.debugger("debugpy", ["python3", "-m", "debugpy.adapter"], [".py"], ["program": "{file}"]),
-		hang.DebugTests("debugpy", pytest),
-	])
+	const verbose = ["mode": "test", "program": "{dir}", "args": ["-test.run", "^{test}$", "-test.v"]]
+	return hang.apply(config, [hang.DebugTests("dlv", verbose)])
 }
 ```
 
