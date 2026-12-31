@@ -11,6 +11,13 @@ it with `@cave.Version("vX.Y.Z")` in its `Cavefile`, and
 version may change keys, commands and the API; the changes a config
 needs are listed first.
 
+## Unreleased
+
+### Fixed
+
+- What an agent said just before its program ended shows in its pane,
+  before the message that it stopped; it was sometimes lost.
+
 ## 0.23.0
 
 Released 2026-12-31.

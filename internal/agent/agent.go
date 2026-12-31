@@ -22,6 +22,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	acp "github.com/coder/acp-go-sdk"
@@ -232,9 +233,15 @@ type Session struct {
 	// says how.
 	exited  chan struct{}
 	exitErr error
-	id      acp.SessionId
-	events  chan Event
-	stderr  *tail
+	// inbound is the context the connection hands notification handlers,
+	// which it cancels once it has handled all it received; heard is
+	// closed when it is known.
+	inbound   atomic.Value
+	heard     chan struct{}
+	heardOnce sync.Once
+	id        acp.SessionId
+	events    chan Event
+	stderr    *tail
 
 	mu     sync.Mutex
 	cancel context.CancelFunc // the running prompt's, or nil
@@ -551,7 +558,7 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{Agent: cfg.Name, cmd: cmd, events: make(chan Event, 256), stderr: &tail{}, mcp: cfg.MCP, exited: make(chan struct{})}
+	s := &Session{Agent: cfg.Name, cmd: cmd, events: make(chan Event, 256), stderr: &tail{}, mcp: cfg.MCP, exited: make(chan struct{}), heard: make(chan struct{})}
 	cmd.Stderr = s.stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -680,6 +687,37 @@ func (s *Session) SignIn(ctx context.Context, id string) error {
 	return nil
 }
 
+// settle waits, once the connection closed, until the notifications
+// received before have been handled: the connection fails the requests
+// waiting for answers first and handles those notifications after, so
+// what an agent said just before its process ended would otherwise
+// arrive after the end of the turn. It waits a second at most.
+func (s *Session) settle() {
+	select {
+	case <-s.conn.Done():
+	default:
+		return // a failed answer, the connection still open
+	}
+	timeout := time.After(time.Second)
+	select {
+	case <-s.heard:
+	case <-time.After(100 * time.Millisecond):
+		return // no notification arrived at all
+	}
+	select {
+	case <-s.inbound.Load().(context.Context).Done():
+	case <-timeout:
+	}
+}
+
+// heardFrom keeps the context of a notification handler, for settle.
+func (s *Session) heardFrom(ctx context.Context) {
+	s.heardOnce.Do(func() {
+		s.inbound.Store(ctx)
+		close(s.heard)
+	})
+}
+
 // Version is the client version hang gives agents; the app sets it.
 var Version = "dev"
 
@@ -731,6 +769,7 @@ func (s *Session) Prompt(text string, files ...Resource) error {
 		s.mu.Unlock()
 		cancel()
 		if err != nil {
+			s.settle()
 			err = s.failed("prompt", err)
 			if s.Ended() {
 				err = errors.New(err.Error() + "; the next prompt starts it again")
@@ -878,6 +917,7 @@ func (c *client) RequestPermission(ctx context.Context, p acp.RequestPermissionR
 }
 
 func (c *client) SessionUpdate(ctx context.Context, n acp.SessionNotification) error {
+	c.s.heardFrom(ctx)
 	u := n.Update
 	switch {
 	case u.AgentMessageChunk != nil:

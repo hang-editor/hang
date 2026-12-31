@@ -336,3 +336,24 @@ func TestNaturalOrder(t *testing.T) {
 		t.Errorf("order %s", got)
 	}
 }
+
+// An agent whose process ends in the middle of a turn: what it said
+// before arrives before the turn's end, though the connection fails the
+// prompt as soon as it closes and handles the notifications it read
+// after that.
+func TestCrashKeepsLastWords(t *testing.T) {
+	for i := 0; i < 20; i++ {
+		s, err := agent.Start(context.Background(), agenttest.Config(), t.TempDir(), &host{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		events, done := prompt(t, s, "die")
+		s.Close()
+		if done.Err == nil {
+			t.Fatalf("done %+v", done)
+		}
+		if got := messages(events); got != "about to go" {
+			t.Fatalf("run %d: before the end of the turn, %q", i, got)
+		}
+	}
+}
