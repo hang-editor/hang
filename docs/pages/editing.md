@@ -188,8 +188,11 @@ These commands, their keys (`|`, `alt+|`, `!`, `alt+!`, `$`) and `:sh`
 run in the background too. The status line says the command is
 running; you can move about and look at other buffers meanwhile, while
 the buffer it runs for waits for its output and refuses changes until
-then, writing and reloading it included. `esc` in normal mode stops it, along with what it started, and
-leaves the text as it was.
+then, writing and reloading it included. A replace across files
+leaves such a buffer alone and says so, and a language server's edit
+that touches it, such as a rename, is refused before it changes any
+file. `esc` in normal mode stops the command, along with what it
+started, and leaves the text as it was.
 
 ## Terminals
 

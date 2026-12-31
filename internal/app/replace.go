@@ -293,7 +293,7 @@ func (m *Model) applyReplace(items []picker.Item) {
 		byFile[r.file] = append(byFile[r.file], text.Edit{From: r.from, To: r.to, Text: r.text})
 	}
 	n, files := 0, 0
-	var stale []string
+	var stale, busy []string
 	for _, f := range order {
 		b := f.b
 		if b == nil || !slices.Contains(m.bufs, b) { // closed meanwhile
@@ -314,6 +314,10 @@ func (m *Model) applyReplace(items []picker.Item) {
 			stale = append(stale, displayPath(f.path))
 			continue
 		}
+		if b.ed.Busy() != "" {
+			busy = append(busy, displayPath(f.path)+" ("+b.ed.Busy()+" is running there)")
+			continue
+		}
 		b.ed.Commit()
 		if err := b.ed.ApplyEdits(byFile[f]); err != nil {
 			m.fail(displayPath(f.path) + ": " + err.Error())
@@ -325,7 +329,13 @@ func (m *Model) applyReplace(items []picker.Item) {
 	}
 	m.message = "replaced " + counted(n, "match", "matches") + " in " + counted(files, "file", "files") + "; :wa writes them"
 	if len(stale) > 0 {
-		m.fail(m.message + "; changed since the search, left alone: " + strings.Join(stale, ", "))
+		m.message += "; changed since the search, left alone: " + strings.Join(stale, ", ")
+	}
+	if len(busy) > 0 {
+		m.message += "; left alone: " + strings.Join(busy, ", ")
+	}
+	if len(stale)+len(busy) > 0 {
+		m.fail(m.message)
 	}
 	m.scroll()
 }

@@ -21,8 +21,15 @@ import (
 
 // applyWorkspaceEdit makes a server's changes: text edits go into buffers,
 // opening files that are not open yet (save them with :wa), and file
-// operations happen on disk. It stops at the first change that fails.
+// operations happen on disk. It stops at the first change that fails;
+// a buffer a shell command keeps from changing refuses the whole edit
+// before anything changed, so that a rename is not made in only some files.
 func (m *Model) applyWorkspaceEdit(c *hlsp.Client, we hlsp.WorkspaceEdit) error {
+	for _, ch := range we.Changes {
+		if b := m.bufferOf(hlsp.Path(ch.URI)); b != nil && ch.Kind != "rename" && ch.Kind != "delete" && b.ed.Busy() != "" {
+			return fmt.Errorf("nothing edited: %s is still running in %s (esc there stops it)", b.ed.Busy(), filepath.Base(b.path))
+		}
+	}
 	files := map[*buffer]bool{}
 	for _, ch := range we.Changes {
 		path := hlsp.Path(ch.URI)

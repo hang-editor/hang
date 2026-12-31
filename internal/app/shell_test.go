@@ -4,11 +4,14 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/text"
+	"typefox.dev/lsp"
 )
 
 func TestShellCommands(t *testing.T) {
@@ -194,5 +197,45 @@ func TestShellLocks(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("closing the buffer did not stop its command")
+	}
+}
+
+// A buffer a shell command keeps from changing is left alone by edits
+// across files: a project replace skips it and says so, a server's
+// workspace edit (a rename) is refused before it changed any file.
+func TestEditsAcrossFilesSkipBusyBuffers(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "foo\n", "b.txt": "foo\n"})
+	a, b := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
+	m, err := Open([]string{a, b}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := drive(t, m)
+	d.run(m.Init())
+	sized(m, 100, 16)
+	txt := func(path string) string { return m.bufferOf(path).ed.Text().String() }
+	m.bufferOf(a).ed.SetBusy("sleep")
+
+	d.press(": " + keysOfText("replace-all foo bar") + " enter")
+	d.until("the Replace picker", func() bool { return m.picker != nil && m.pickerKind == "replace" })
+	d.press("enter")
+	if txt(a) != "foo\n" || txt(b) != "bar\n" {
+		t.Errorf("after replacing, a.txt %q, b.txt %q", txt(a), txt(b))
+	}
+	if !m.isError || !strings.Contains(m.message, "a.txt (sleep is running there)") {
+		t.Errorf("message %q", m.message)
+	}
+
+	m.bufferOf(a).ed.SetBusy("")
+	m.bufferOf(b).ed.SetBusy("sleep")
+	err = m.applyWorkspaceEdit(&hlsp.Client{}, hlsp.WorkspaceEdit{Changes: []hlsp.DocumentChange{
+		{URI: hlsp.URI(a), Edits: []lsp.TextEdit{{NewText: "x"}}},
+		{URI: hlsp.URI(b), Edits: []lsp.TextEdit{{NewText: "x"}}},
+	}})
+	if err == nil || !strings.Contains(err.Error(), "nothing edited: sleep is still running in b.txt") {
+		t.Errorf("workspace edit: %v", err)
+	}
+	if txt(a) != "foo\n" || txt(b) != "bar\n" {
+		t.Errorf("after the refused workspace edit, a.txt %q, b.txt %q", txt(a), txt(b))
 	}
 }
