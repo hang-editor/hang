@@ -213,3 +213,23 @@ func (f fileFormat) file(s string) (string, error) {
 	data, err := encode(s, f.encoding)
 	return string(data), err
 }
+
+// textOf is path's text and format: an open buffer's, unsaved changes
+// included, else the file's, read as opening it would. A missing file is
+// an error wrapping fs.ErrNotExist, with UTF-8 and line feeds as its
+// format.
+func (m *Model) textOf(path string) (string, fileFormat, error) {
+	if b := m.bufferOf(path); b != nil {
+		return b.ed.Text().String(), b.format(), nil
+	}
+	ec := m.editorConfig(path)
+	contents, enc, exists, err := readFile(path, ec["charset"])
+	if err != nil {
+		return "", fileFormat{}, err
+	}
+	if !exists {
+		return "", fileFormat{encoding: enc}, fmt.Errorf("%s: %w", path, fs.ErrNotExist)
+	}
+	contents, cr := fromCR(contents, ec["end_of_line"])
+	return contents, fileFormat{enc, cr}, nil
+}

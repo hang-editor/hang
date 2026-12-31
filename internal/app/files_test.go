@@ -135,3 +135,37 @@ func TestWriteKeepsOthersChanges(t *testing.T) {
 		t.Fatalf(":w! other wrote %q, message %q", data, m.message)
 	}
 }
+
+// An agent's write keeps the file's encoding, whether or not it is open,
+// and the agent reads its text decoded.
+func TestAgentWriteKeepsEncoding(t *testing.T) {
+	dir := t.TempDir()
+	for _, c := range []struct{ name, before, after string }{
+		{"u16.txt", "\xff\xfeh\x00i\x00\n\x00", "\xff\xfeh\x00o\x00\n\x00"},
+		{"bom.txt", "\xef\xbb\xbfhi\n", "\xef\xbb\xbfho\n"},
+	} {
+		for _, open := range []bool{true, false} {
+			p := filepath.Join(dir, c.name)
+			if err := os.WriteFile(p, []byte(c.before), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var files []string
+			if open {
+				files = []string{p}
+			}
+			m, err := Open(files, Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, err := m.agentReadFile(p, 0, 0); got != "hi\n" || err != nil {
+				t.Errorf("%s open=%v: read %q %v", c.name, open, got, err)
+			}
+			if err := m.agentWriteFile(p, "ho\n"); err != nil {
+				t.Fatal(err)
+			}
+			if data, _ := os.ReadFile(p); string(data) != c.after {
+				t.Errorf("%s open=%v: wrote %q, want %q", c.name, open, data, c.after)
+			}
+		}
+	}
+}

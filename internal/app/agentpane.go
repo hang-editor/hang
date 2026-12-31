@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -621,15 +622,9 @@ func (m *Model) agentReadFile(path string, line, limit int) (string, error) {
 	if !filepath.IsAbs(path) {
 		return "", fmt.Errorf("the path %s is not absolute", path)
 	}
-	var s string
-	if b := m.bufferOf(path); b != nil {
-		s = b.ed.Text().String()
-	} else {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return "", err
-		}
-		s = string(data)
+	s, _, err := m.textOf(path)
+	if err != nil {
+		return "", err
 	}
 	if line > 1 || limit > 0 {
 		lines := strings.SplitAfter(s, "\n")
@@ -656,15 +651,23 @@ func (m *Model) agentWriteFile(path, s string) error {
 		}
 		b.ed.Commit()
 	}
+	_, format, err := m.textOf(path) // the file keeps its encoding and line breaks
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	data, err := format.file(s)
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
+	if err := writeFile(path, data, false); err != nil {
 		return err
 	}
 	if b := m.bufferOf(path); b != nil {
 		b.saved = b.ed.Revision()
-		b.stamp = stampOf(path)
+		b.stamp, b.changedElsewhere = stampOf(path), false
 	}
 	return nil
 }
