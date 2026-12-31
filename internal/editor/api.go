@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 
@@ -147,6 +148,9 @@ func (e *Editor) ApplyEdits(edits []text.Edit) error {
 		if i > 0 && ed.From < edits[i-1].To {
 			return fmt.Errorf("edits overlap at %d", ed.From)
 		}
+	}
+	if len(edits) > 0 && e.refused() {
+		return errors.New(e.Message) // read-only, or a shell command running
 	}
 	e.Apply(text.NewChangeSet(n, edits), nil)
 	return nil

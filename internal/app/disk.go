@@ -124,17 +124,20 @@ func (m *Model) reload(b *buffer) error {
 	if !exists {
 		return fmt.Errorf("%s does not exist", filepath.Base(b.path))
 	}
-	b.stamp, b.changedElsewhere = stampOf(b.path), false
-	b.encoding = enc
-	contents, b.cr = fromCR(contents, b.config["end_of_line"])
+	stamp := stampOf(b.path)
+	contents, cr := fromCR(contents, b.config["end_of_line"])
 	b.ed.Commit()
 	old := b.ed.Text().String()
 	if old != contents {
+		// refused while a shell command runs: the file stays changed
+		// elsewhere, to be reloaded later
 		if err := b.ed.ApplyEdits(lineEdits(old, contents)); err != nil {
 			return err
 		}
 		b.ed.Commit()
 	}
+	b.stamp, b.changedElsewhere = stamp, false
+	b.encoding, b.cr = enc, cr
 	b.saved = b.ed.Revision()
 	m.dropRecovery(b)
 	b.baseState = baseUnknown

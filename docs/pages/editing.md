@@ -188,7 +188,7 @@ These commands, their keys (`|`, `alt+|`, `!`, `alt+!`, `$`) and `:sh`
 run in the background too. The status line says the command is
 running; you can move about and look at other buffers meanwhile, while
 the buffer it runs for waits for its output and refuses changes until
-then. `esc` in normal mode stops it, along with what it started, and
+then, writing and reloading it included. `esc` in normal mode stops it, along with what it started, and
 leaves the text as it was.
 
 ## Terminals

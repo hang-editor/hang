@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
@@ -98,5 +99,53 @@ func TestShellInBackground(t *testing.T) {
 	d.until("the output", func() bool { return len(m.shells) == 0 })
 	if got := a.ed.Text().String(); got != "OUTbar\n" {
 		t.Errorf("the output reached %q", got)
+	}
+}
+
+// While a shell command runs for a buffer, what would change its text
+// says it cannot, rather than seeming done: writing, reloading, an
+// agent's write.
+func TestBusyBufferRefuses(t *testing.T) {
+	release := make(chan struct{})
+	fake := func(ctx context.Context, cmd string, input *string) (string, error) {
+		select {
+		case <-release:
+			return "OUT", nil
+		case <-ctx.Done():
+			return "", ctx.Err()
+		}
+	}
+	dir := writeFiles(t, map[string]string{"a.txt": "foo bar  \n", ".editorconfig": "[*]\ntrim_trailing_whitespace = true\n"})
+	path := dir + "/a.txt"
+	m, err := Open([]string{path}, Options{Shell: fake})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 60, 12)
+	d := drive(t, m)
+	d.press("w | s l o w enter")
+	d.press(": w enter")
+	if !m.isError || !strings.Contains(m.message, "Not written") {
+		t.Errorf(":w while it runs: %q", m.message)
+	}
+	if err := os.WriteFile(path, []byte("changed on disk\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	d.press(": " + keysOfText("reload") + " enter")
+	if !m.isError || m.b.ed.Text().String() != "foo bar  \n" {
+		t.Errorf(":reload while it runs: %q, %q", m.message, m.b.ed.Text().String())
+	}
+	if err := m.agentWriteFile(path, "agent\n"); err == nil {
+		t.Error("an agent's write went through while the command ran")
+	}
+	if data, _ := os.ReadFile(path); string(data) != "changed on disk\n" {
+		t.Errorf("the file holds %q", data)
+	}
+	close(release)
+	d.until("the output", func() bool { return len(m.shells) == 0 })
+	d.press(": w enter")
+	if !strings.Contains(m.message, "changed on disk") {
+		t.Errorf("writing over the change on disk: %q", m.message)
 	}
 }

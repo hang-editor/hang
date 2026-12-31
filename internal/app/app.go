@@ -1283,6 +1283,11 @@ func (m *Model) runCommandWith(c editor.RunCommand) tea.Cmd {
 }
 
 func (m *Model) write(args []string) bool {
+	if busy := m.b.ed.Busy(); busy != "" {
+		// its output is still to go in, and the fixes saving makes cannot
+		m.fail("Not written: " + busy + " is still running (esc stops it)")
+		return false
+	}
 	force := m.b.force
 	m.b.force = false
 	renamed := len(args) > 0 && args[0] != m.b.path
