@@ -179,7 +179,7 @@ func (m *Model) View() tea.View {
 		}
 		content = lipgloss.NewCompositor(lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)).Render()
 	} else if sub := m.b.ed.PendingSubmap(); sub != nil {
-		popup := renderPopup(sub, m.height-2)
+		popup := renderPopup(sub, m.width, m.height-2)
 		x := max(m.width-lipgloss.Width(popup), 0)
 		y := max(m.height-2-lipgloss.Height(popup), 0)
 		content = lipgloss.NewCompositor(
@@ -191,7 +191,7 @@ func (m *Model) View() tea.View {
 		}
 	}
 
-	v := tea.NewView(safeScreen(content))
+	v := tea.NewView(safeScreen(cropScreen(content, m.width, m.height)))
 	v.AltScreen = true
 	if m.mouseOn {
 		v.MouseMode = tea.MouseModeCellMotion
@@ -854,7 +854,7 @@ func (m *Model) renderBottom() string {
 // renderPopup lists the keys of an open submap with their help texts.
 // It is at most maxHeight rows tall; keys that do not fit are cut, and a
 // last row says so.
-func renderPopup(sub *keys.Keymap, maxHeight int) string {
+func renderPopup(sub *keys.Keymap, maxWidth, maxHeight int) string {
 	entries := sub.Entries()
 	more := 0
 	if fit := max(maxHeight-3, 1); len(entries) > fit { // border and title
@@ -865,13 +865,14 @@ func renderPopup(sub *keys.Keymap, maxHeight int) string {
 	for _, e := range entries {
 		keyWidth = max(keyWidth, uniseg.StringWidth(e.Key))
 	}
+	inner := maxWidth - stylePopup.GetHorizontalFrameSize() // what the border and padding leave
 	var b strings.Builder
-	b.WriteString(stylePopupTitle.Render(sub.Name))
+	b.WriteString(stylePopupTitle.Render(truncate(sub.Name, max(inner, 1))))
 	for _, e := range entries {
 		b.WriteString("\n")
 		b.WriteString(stylePopupKey.Render(fmt.Sprintf("%-*s", keyWidth, e.Key)))
 		b.WriteString("  ")
-		b.WriteString(helpOf(e.Binding))
+		b.WriteString(truncate(helpOf(e.Binding), max(inner-keyWidth-2, 1)))
 	}
 	if more > 0 {
 		b.WriteString(fmt.Sprintf("\n… %d more", more))

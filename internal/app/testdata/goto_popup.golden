@@ -1,10 +1,10 @@
-╭─────────────────────────────────────────╮
-│ Goto                                    │
-│ g  Goto line number <n> else file start │
-│ e  Goto last line                       │
-│ h  Goto line start                      │
-│ l  Goto line end                        │
-│ … 22 more                               │
-╰─────────────────────────────────────────╯
+╭──────────────────────────────────────╮
+│ Goto                                 │
+│ g  Goto line number <n> else file s… │
+│ e  Goto last line                    │
+│ h  Goto line start                   │
+│ l  Goto line end                     │
+│ … 22 more                            │
+╰──────────────────────────────────────╯
  NOR  main.go                    g  1:1
 

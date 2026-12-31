@@ -4,8 +4,35 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/hang-editor/hang/internal/text"
 )
+
+// cropScreen cuts s to width columns and height rows. Overlays and the
+// fixed rows below the windows can be larger than a tiny terminal, and a
+// terminal wraps or scrolls what does not fit.
+func cropScreen(s string, width, height int) string {
+	if width <= 0 || height <= 0 {
+		return ""
+	}
+	lines := strings.Split(s, "\n")
+	cut := len(lines) > height
+	if cut {
+		lines = lines[:height]
+	}
+	for i, l := range lines {
+		if lipgloss.Width(l) > width {
+			lines[i] = ansi.Truncate(l, width, "")
+			cut = true
+		}
+	}
+	if !cut {
+		return s
+	}
+	return strings.Join(lines, "\n")
+}
 
 // safeScreen is the last guard between the screen and the terminal: it
 // keeps colors and styles (SGR, ESC [ … m) and hyperlinks (OSC 8), the

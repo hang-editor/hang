@@ -4,12 +4,16 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"charm.land/lipgloss/v2"
 )
 
-// Every view draws in a tiny window, with the cursor on the screen.
+// Every view draws in a tiny window, within it, with the cursor on the
+// screen.
 func TestTinyWindows(t *testing.T) {
 	dir := writeFiles(t, map[string]string{"a.txt": "one two\n\tthree 😀 wide 漢字\n" + strings.Repeat("long ", 50) + "\n", "b.txt": "x\n"})
-	setups := []string{"", "ctrl+w v", "ctrl+w s ctrl+w v", "space f", "space b", ":", "/ o", "space e", "space ?", "ctrl+w v ctrl+w v ctrl+w v ctrl+w v"}
+	setups := []string{"", "ctrl+w v", "ctrl+w s ctrl+w v", "space f", "space b", ":", "/ o", "space e", "space ?", "ctrl+w v ctrl+w v ctrl+w v ctrl+w v",
+		"space", "space g", "g", ": " + keysOfText("sh echo hello there world") + " enter", ": " + keysOfText(strings.Repeat("x", 100))}
 	for _, s := range setups {
 		for w := 1; w <= 12; w++ {
 			for h := 1; h <= 6; h++ {
@@ -23,8 +27,18 @@ func TestTinyWindows(t *testing.T) {
 				sized(m, w, h)
 				for _, keys := range []string{"", "j j l l w"} {
 					d.press(keys)
-					if c := m.View().Cursor; c != nil && (c.X < 0 || c.X >= w || c.Y < 0 || c.Y >= h) {
+					v := m.View()
+					if c := v.Cursor; c != nil && (c.X < 0 || c.X >= w || c.Y < 0 || c.Y >= h) {
 						t.Fatalf("%q at %dx%d: cursor at %d,%d", s, w, h, c.X, c.Y)
+					}
+					lines := strings.Split(v.Content, "\n")
+					if len(lines) > h {
+						t.Fatalf("%q at %dx%d: %d lines", s, w, h, len(lines))
+					}
+					for i, l := range lines {
+						if lw := lipgloss.Width(l); lw > w {
+							t.Fatalf("%q at %dx%d: line %d is %d wide", s, w, h, i, lw)
+						}
 					}
 					_ = frame(m)
 				}
