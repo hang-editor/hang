@@ -45,6 +45,26 @@ func (e *Editor) ChangesSince(version int) (text.ChangeSet, bool) {
 	return cs, true
 }
 
+// FirstChangeSince is where the text first changed since version, the
+// same before and after the changes, -1 when nothing changed; false when
+// the version is too old. Text before it is as it was. Composing the
+// changes is not needed for this: the earliest first change of any of
+// them is it, or lies before it when a later change undoes an earlier
+// one.
+func (e *Editor) FirstChangeSince(version int) (int, bool) {
+	n := e.version - version
+	if n < 0 || n > len(e.log) {
+		return 0, false
+	}
+	first := -1
+	for _, c := range e.log[len(e.log)-n:] {
+		if f := c.FirstChange(); f >= 0 && (first < 0 || f < first) {
+			first = f
+		}
+	}
+	return first, true
+}
+
 // Modes returns the modes by name.
 func (e *Editor) Modes() map[string]*Mode { return e.modes }
 

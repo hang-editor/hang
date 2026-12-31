@@ -395,8 +395,8 @@ func (m *Model) layoutFromLast(w *window, key layoutKey, virt []editor.Virtual, 
 	var prev *lastLayout
 	changed := -1
 	if p, ok := m.lastLayouts[lk]; ok && p.key.version != key.version {
-		if cs, ok := key.ed.ChangesSince(p.key.version); ok {
-			changed = cs.FirstChange()
+		if first, ok := key.ed.FirstChangeSince(p.key.version); ok {
+			changed = first
 			if changed > w.b.ed.Text().LineStart(key.line) {
 				prev = &p
 				// The new layout writes over the old one's glyphs.
@@ -490,8 +490,7 @@ func (b *buffer) visualColumn(pos int) int {
 	if c := b.colMark; c.ok && c.tab == tab && c.mark.Pos >= start && c.mark.Pos <= pos {
 		reuse := c.version == b.ed.Version()
 		if !reuse {
-			if cs, ok := b.ed.ChangesSince(c.version); ok {
-				first := cs.FirstChange()
+			if first, ok := b.ed.FirstChangeSince(c.version); ok {
 				reuse = first < 0 || first > c.mark.Pos
 			}
 		}
