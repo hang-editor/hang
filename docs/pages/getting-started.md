@@ -84,7 +84,7 @@ another program changed since hang read it (`:reload` takes that
 version), another file that exists (`:w other.txt`), and a read-only
 file. It also stops at a folder that doesn't exist. `:w!` writes
 anyway, keeping a read-only file read-only, and creates the missing
-folders.
+folders. Neither writes to a named pipe or a device.
 
 hang also remembers where the cursor was in each file, and its
 breakpoints, for the last 1,000 files, in `positions.json` next to the

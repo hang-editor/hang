@@ -64,6 +64,11 @@ func writeFile(path, contents string, force bool) (werr error) {
 		if info.IsDir() {
 			return fmt.Errorf("%s is a folder; :w <path> writes to another name", filepath.Base(path))
 		}
+		if !info.Mode().IsRegular() {
+			// Opening a pipe to write waits for a reader; replacing it
+			// would break whoever uses it.
+			return fmt.Errorf("%s is not a file but a pipe or device; :w <path> writes to another name", displayPath(path))
+		}
 		mode = info.Mode().Perm()
 		f, err := os.OpenFile(path, os.O_WRONLY, 0)
 		if err == nil {
