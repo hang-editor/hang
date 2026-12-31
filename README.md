@@ -67,7 +67,8 @@ opens your config.
 The docs are at
 [hang-editor.github.io/hang](https://hang-editor.github.io/hang/), built
 from [`docs/`](docs/pages/index.md), a [docmd](https://docmd.io) site:
-`cd docs && npx @docmd/core dev`. The design notes are in
+`cd docs && npx @docmd/core dev`. What each version changed is in the
+[changelog](docs/pages/changelog.md). The design notes are in
 [`DESIGN.md`](DESIGN.md).
 
 The demo above is recorded with [VHS](https://github.com/charmbracelet/vhs)

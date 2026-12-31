@@ -46,8 +46,10 @@ Protocol out of the box, and its configuration and plugins are one
   pickers and panes, and bring modes of their own.
 
 ::: callout info "Early days"
-hang is young: its keys, commands and config API may still change from
-one version to the next.
+These docs describe hang 0.22.0 and what has changed since; the
+[changelog](/changelog) lists what each version changed. hang is young:
+its keys, commands and config API may still change from one version to
+the next.
 :::
 
 ## Where to go next

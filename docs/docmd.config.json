@@ -77,6 +77,11 @@
           "path": "/plugins"
         }
       ]
+    },
+    {
+      "title": "Changelog",
+      "path": "/changelog",
+      "icon": "history"
     }
   ]
 }

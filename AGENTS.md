@@ -109,7 +109,9 @@ golden frames and generated pages fail elsewhere, and a test at the root
 - A new built-in language server (`lsp.Defaults()`): `go run ./tools/docgen`
   rewrites the table between the marker lines in
   `docs/pages/language-servers.md`; a test fails when it is stale.
-- User-visible behaviour: the docs page it belongs to.
+- User-visible behaviour: the docs page it belongs to, and a line under
+  "Unreleased" in `docs/pages/changelog.md` (a change a config needs
+  under "Changes your config needs").
 - A changed default key the tutor teaches: `internal/app/tutor.txt`;
   `TestTutorExercises` does its exercises with the keys it gives.
 - Design decisions: `DESIGN.md`.
@@ -139,8 +141,10 @@ golden frames and generated pages fail elsewhere, and a test at the root
 A tag `vX.Y.Z` is hang's version and the hang API's at once: configs pin
 the API with `@cave.Version("vX.Y.Z")`, and `hang --version` prints
 `hang.zirr`'s `const version`. To release, bump that version (the minor
-for API additions, else the patch), commit, and tag the commit with the
-same version; `release.yml` refuses a tag that differs, then GoReleaser
+for API additions, else the patch), rename the changelog's
+"Unreleased" to the version with its date, and say the version on the
+docs' home page (`TestDocsNameTheVersion` checks both), commit, and tag
+the commit with the same version; `release.yml` refuses a tag that differs, then GoReleaser
 publishes the release. Tag and push only when the user says to.
 `goreleaser release --snapshot --clean` builds a release locally into
 `dist/` (ignored).
