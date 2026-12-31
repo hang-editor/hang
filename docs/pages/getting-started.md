@@ -10,7 +10,7 @@ description: "Build hang, open files and folders, and find your way around."
 Every [release](https://github.com/hang-editor/hang/releases) has hang
 for macOS, Linux, Windows and FreeBSD: download it and put `hang` on
 your `PATH`. The package managers below install it and keep it up to
-date (from 0.23.0 on). `hang --version` says which version you have.
+date. `hang --version` says which version you have.
 
 ### Homebrew, on macOS and Linux
 
