@@ -11,9 +11,9 @@ it with `@cave.Version("vX.Y.Z")` in its `Cavefile`, and
 version may change keys, commands and the API; the changes a config
 needs are listed first.
 
-## Unreleased
+## 0.23.0
 
-What the next version, 0.23.0, brings so far.
+Released 2026-12-31.
 
 ### Changes your config needs
 
