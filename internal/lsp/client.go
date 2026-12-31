@@ -18,6 +18,7 @@ import (
 	"golang.org/x/exp/jsonrpc2"
 	"typefox.dev/lsp"
 
+	"github.com/hang-editor/hang/internal/proc"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -126,15 +127,8 @@ func Start(ctx context.Context, cfg ServerConfig, root string, events chan<- any
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), cfg.Env...)
 	cmd.Stderr = c.stderr
-	stdin, err := cmd.StdinPipe()
+	stdin, stdout, err := proc.Start(cmd, true)
 	if err != nil {
-		return nil, err
-	}
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
-	}
-	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
 	c.cmd = cmd
@@ -142,12 +136,12 @@ func Start(ctx context.Context, cfg ServerConfig, root string, events chan<- any
 	// The connection lives on after ctx, which only bounds starting.
 	conn, err := jsonrpc2.Dial(context.WithoutCancel(ctx), dialer{rwc}, jsonrpc2.ConnectionOptions{Handler: c.handler()})
 	if err != nil {
-		cmd.Process.Kill()
+		proc.Kill(cmd)
 		return nil, err
 	}
 	c.conn = conn
 	go func() {
-		err := cmd.Wait()
+		err := proc.Wait(cmd)
 		close(c.done)
 		conn.Close()
 		if err != nil && c.stderr.Len() > 0 {
@@ -432,8 +426,8 @@ func (c *Client) Close(ctx context.Context) {
 }
 
 func (c *Client) kill() {
-	if c.cmd != nil && c.cmd.Process != nil {
-		c.cmd.Process.Kill()
+	if c.cmd != nil {
+		proc.Kill(c.cmd)
 	}
 }
 

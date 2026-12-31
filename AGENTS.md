@@ -21,6 +21,8 @@ the parts you touch.
 | `internal/dap` | The debug adapter client; `daptest` is a fake adapter for tests. |
 | `internal/agent` | Running coding agents over the Agent Client Protocol (ACP); `agenttest` is a fake agent for tests. |
 | `internal/mcp` | A Model Context Protocol server (newline-delimited JSON-RPC), for agents to use hang's tools. |
+| `internal/proc` | Starting the language servers and debug adapters: os/exec, or in the browser the page's workers. |
+| `cmd/hang-wasm`, `web/` | hang in the browser: `web/build.sh` builds `hang.wasm` (`cmd/hang-wasm`, run in a web worker by `web/hang-worker.js`, its screen drawn by xterm.js in `web/index.html`) and Zirric's `zirric.wasm`, which runs `zirric lsp`, `zirric dap` and `zirric run` in workers of their own; the project's files live in memory (Zirric's `memfs.js`). Git, terminals, shell commands and agents are not available there. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `cmdargs`, `ui/picker`, ... | Building blocks. |
 | `Cavefile`, `hang.zirr`, `commands/`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, the module `hang`, written by hand, its version in `const version`; `commands/commands.zirr`, the module `hang.commands`, every built-in command as a type, written by `tools/docgen`; `api.go` embeds both). |

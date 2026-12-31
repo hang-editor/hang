@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/hang-editor/hang/internal/proc"
 )
 
 // Config says how to start a debug adapter.
@@ -136,28 +138,24 @@ func Start(cfg Config) (*Client, error) {
 	ownGroup(cmd) // so ending it ends what it started: Delve's debugserver and program
 	stderr := &tailBuffer{}
 	cmd.Stderr = stderr
-	var in io.WriteCloser
-	var out io.Reader
-	if port == 0 {
-		var err error
-		if in, err = cmd.StdinPipe(); err != nil {
-			return nil, err
-		}
-		if out, err = cmd.StdoutPipe(); err != nil {
-			return nil, err
-		}
-	} else {
+	if port != 0 {
 		cmd.Stdout = stderr
 	}
-	if err := cmd.Start(); err != nil {
+	var in io.WriteCloser
+	var out io.Reader
+	stdin, stdout, err := proc.Start(cmd, port == 0)
+	if err != nil {
 		return nil, fmt.Errorf("starting debug adapter %s: %w", cfg.Name, err)
+	}
+	if port == 0 {
+		in, out = stdin, stdout
 	}
 	c := &Client{cfg: cfg, cmd: cmd, pend: map[int]chan *Message{}, events: make(chan Event, 64), done: make(chan struct{}), stderr: stderr}
 	if port != 0 {
 		conn, err := dialRetrying(fmt.Sprintf("127.0.0.1:%d", port), 10*time.Second, c)
 		if err != nil {
 			killGroup(cmd)
-			_ = cmd.Wait()
+			_ = proc.Wait(cmd)
 			return nil, fmt.Errorf("connecting to debug adapter %s: %w%s", cfg.Name, err, stderr.note())
 		}
 		in, out = conn, conn
@@ -173,7 +171,7 @@ func Start(cfg Config) (*Client, error) {
 func dialRetrying(addr string, within time.Duration, c *Client) (net.Conn, error) {
 	exited := make(chan struct{})
 	go func() {
-		c.exitErr = c.cmd.Wait()
+		c.exitErr = proc.Wait(c.cmd)
 		close(exited)
 	}()
 	deadline := time.Now().Add(within)
@@ -241,10 +239,10 @@ func (c *Client) Done() <-chan struct{} { return c.done }
 // Pid is the adapter's process id, or 0 for a child session that only
 // connects to its parent's adapter.
 func (c *Client) Pid() int {
-	if c.cmd == nil || c.cmd.Process == nil {
+	if c.cmd == nil {
 		return 0
 	}
-	return c.cmd.Process.Pid
+	return proc.Pid(c.cmd)
 }
 
 func (c *Client) read(r *bufio.Reader) {
@@ -260,7 +258,7 @@ func (c *Client) read(r *bufio.Reader) {
 				<-c.waited
 			}
 		} else {
-			c.exitErr = c.cmd.Wait()
+			c.exitErr = proc.Wait(c.cmd)
 		}
 		if c.cmd != nil {
 			killGroup(c.cmd) // what it started and left behind
@@ -416,7 +414,7 @@ func (c *Client) Close() {
 	// What it started, before it exits and they lose their parent.
 	var started []int
 	if c.cmd != nil && c.cmd.Process != nil {
-		started = descendants(c.cmd.Process.Pid)
+		started = descendants(proc.Pid(c.cmd))
 	}
 	_ = c.w.Close()
 	if c.cmd == nil { // a child's connection: the adapter goes on

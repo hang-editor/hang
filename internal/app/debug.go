@@ -20,6 +20,7 @@ import (
 	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/dap"
 	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/proc"
 )
 
 // Debugger is a debug adapter and how to launch a program with it.
@@ -50,11 +51,11 @@ type Debugger struct {
 // installed returns d with the command that is installed, its own or
 // its fallback, or false.
 func (d Debugger) installed() (Debugger, bool) {
-	if _, err := exec.LookPath(d.Command[0]); err == nil {
+	if _, err := proc.LookPath(d.Command[0]); err == nil {
 		return d, true
 	}
 	if len(d.Fallback) > 0 {
-		if _, err := exec.LookPath(d.Fallback[0]); err == nil {
+		if _, err := proc.LookPath(d.Fallback[0]); err == nil {
 			d.Command = d.Fallback
 			return d, true
 		}

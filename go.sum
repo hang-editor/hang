@@ -133,8 +133,8 @@ github.com/xanzy/ssh-agent v0.3.3 h1:+/15pJfg/RsTxqYcX6fHqOXZwwMP+2VyYWJeWM2qQFM
 github.com/xanzy/ssh-agent v0.3.3/go.mod h1:6dzNDKs0J9rVPHPhaGCukekBHKqfl+L3KghI1Bc68Uw=
 github.com/xo/terminfo v1.0.0 h1:2ZpYzqWzyyytjk3TP6aJVDhkMAkc99/1xKQdA3TDTBY=
 github.com/xo/terminfo v1.0.0/go.mod h1:RbqR21r5mrJuqunuUZ/Dhy/avygyECGrLceyNeo4LiM=
-github.com/zirric-lang/zirric v0.3.0 h1:ixI1FxqIaT9ZxeHiK1CYERZXC8QrAihF85unpQpvez0=
-github.com/zirric-lang/zirric v0.3.0/go.mod h1:qqOTCcC+rezE9gP+xyMdUGp1UvpY8K/gjJ0rII4jRqI=
+github.com/zirric-lang/zirric v0.3.1-0.20261231161245-877fa14dffcf h1:yc01IeJYHyvn5sNQiywlG4T5rkGaYJlLw6xPDjpzJyc=
+github.com/zirric-lang/zirric v0.3.1-0.20261231161245-877fa14dffcf/go.mod h1:qqOTCcC+rezE9gP+xyMdUGp1UvpY8K/gjJ0rII4jRqI=
 golang.org/x/crypto v0.0.0-20220622213112-05595931fe9d/go.mod h1:IxCIyHEi3zRg3s0A5j5BB6A9Jmi73HwBIUl50j+osU4=
 golang.org/x/crypto v0.53.0 h1:QZ4Muo8THX6CizN2vPPd5fBGHyogrdK9fG4wLPFUsto=
 golang.org/x/crypto v0.53.0/go.mod h1:DNLU434OwVakk9PzuwV8w62mAJpRJL3vsgcfp4Qnsio=
