@@ -116,8 +116,13 @@ func (m *Model) renameFile(from, to string, ch hlsp.DocumentChange) error {
 		return err
 	}
 	info, _ := os.Stat(from)
+	replaced := m.bufferOf(to)
 	if err := os.Rename(from, to); err != nil {
 		return err
+	}
+	if replaced != nil && replaced != m.bufferOf(from) {
+		// The file it showed is gone, as a deleted one's.
+		m.on(replaced, func() { m.closeBuffer(true) })
 	}
 	dir := info != nil && info.IsDir()
 	m.eachClient(func(c *hlsp.Client) { c.DidRename(from, to, dir) })

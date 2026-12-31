@@ -225,3 +225,25 @@ func TestWorkspaceEditOverwritesOpenFile(t *testing.T) {
 		t.Errorf("the edit is one undo step, got %q", got)
 	}
 }
+
+func TestWorkspaceEditRenamesOverOpenFile(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "a\n", "b.txt": "b\n"})
+	a, b := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
+	m, err := Open([]string{a, b}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = m.applyWorkspaceEdit(&hlsp.Client{}, hlsp.WorkspaceEdit{Changes: []hlsp.DocumentChange{
+		{Kind: "rename", URI: hlsp.URI(a), NewURI: hlsp.URI(b), Overwrite: true},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var shown []string
+	for _, x := range m.bufs {
+		shown = append(shown, filepath.Base(x.path)+"="+x.ed.Text().String())
+	}
+	if len(shown) != 1 || shown[0] != "b.txt=a\n" {
+		t.Errorf("buffers %q", shown)
+	}
+}
