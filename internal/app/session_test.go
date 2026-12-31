@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -11,7 +12,7 @@ import (
 )
 
 func TestSessionRestore(t *testing.T) {
-	dir := writeFiles(t, map[string]string{"a.txt": "one\n", "b.txt": "two\nlines\n", "c.txt": "three\n"})
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n", "b.txt": "two\nlines\n", "c.txt": "three\n", "d.txt": "four\n"})
 	t.Chdir(dir)
 	state := t.TempDir()
 
@@ -24,7 +25,7 @@ func TestSessionRestore(t *testing.T) {
 		t.Errorf("without a session: %q", m.message)
 	}
 
-	m, err = Open([]string{"a.txt", "b.txt", "c.txt"}, Options{StateDir: state})
+	m, err = Open([]string{"a.txt", "b.txt", "c.txt", "d.txt"}, Options{StateDir: state})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,8 +33,17 @@ func TestSessionRestore(t *testing.T) {
 	press(m, "j") // b.txt, on its second line
 	m.Close()
 
-	// c.txt goes away before the next start.
+	// c.txt goes away before the next start, and d.txt may no longer be
+	// read: the others open all the same.
 	if err := os.Remove(filepath.Join(dir, "c.txt")); err != nil {
+		t.Fatal(err)
+	}
+	unreadable := runtime.GOOS != "windows" && os.Geteuid() != 0
+	if unreadable {
+		if err := os.Chmod(filepath.Join(dir, "d.txt"), 0); err != nil {
+			t.Fatal(err)
+		}
+	} else if err := os.Remove(filepath.Join(dir, "d.txt")); err != nil {
 		t.Fatal(err)
 	}
 	m, err = Open(nil, Options{StateDir: state, Restore: true})
@@ -46,6 +56,9 @@ func TestSessionRestore(t *testing.T) {
 	}
 	if strings.Join(names, " ") != "a.txt b.txt" {
 		t.Errorf("buffers %v, want a.txt b.txt (no scratch, no deleted file)", names)
+	}
+	if !m.isError || !strings.Contains(m.message, "the session is restored, but c.txt is gone") || unreadable && !strings.Contains(m.message, "d.txt") {
+		t.Errorf("message %q", m.message)
 	}
 	if filepath.Base(m.b.path) != "b.txt" {
 		t.Errorf("shown %q, want b.txt", m.b.path)

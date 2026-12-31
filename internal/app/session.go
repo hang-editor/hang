@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -193,13 +194,16 @@ func (m *Model) restoreSession() error {
 		return fmt.Errorf("no session saved for %s; one is saved when hang quits", wd)
 	}
 	var shown *buffer
+	var gone []string // the files that are gone or cannot be opened
 	for i, f := range s.Files {
 		if !fileExists(f) {
+			gone = append(gone, displayPath(f)+" is gone")
 			continue
 		}
 		b, err := m.openFile(f)
 		if err != nil {
-			return err
+			gone = append(gone, err.Error())
+			continue
 		}
 		if i == s.Current || shown == nil {
 			shown = b
@@ -210,8 +214,11 @@ func (m *Model) restoreSession() error {
 	}
 	if s.Layout != nil {
 		m.restoreLayout(s, shown)
-		return nil
+	} else {
+		m.show(shown) // which drops the empty scratch buffer hang started with
 	}
-	m.show(shown) // which drops the empty scratch buffer hang started with
+	if len(gone) > 0 {
+		return fmt.Errorf("the session is restored, but %s", strings.Join(gone, "; "))
+	}
 	return nil
 }

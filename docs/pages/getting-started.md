@@ -90,4 +90,6 @@ recovery folder: opening a file again puts the cursor back there and
 sets the breakpoints again. When hang quits, it notes the
 files open in the working directory (in `sessions.json`, beside it);
 `hang --restore`, or `:session-restore` while working, opens them again,
-each where it was, in the windows and splits you had.
+each where it was, in the windows and splits you had. A file deleted
+since, or one hang may no longer read, is left out and named in the
+message.
