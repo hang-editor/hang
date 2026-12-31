@@ -82,7 +82,7 @@ the `:` line gives is kept. Built-in commands use them too (see
 | Attribute | The field gets |
 |---|---|
 | `@hang.NextKey()` | the text of the next key pressed |
-| `@hang.Prompt(label)` | a line typed in the status line after `label` |
+| `@hang.Prompt(label)` | a line typed in the status line after `label` (lowercase, as `"go to line"`), which hang follows with `: ` |
 | `@hang.Count()` | the count typed with the keys, an `Int`, 1 for none |
 | `@hang.Register()` | the register chosen with `"`, `""` for none |
 | `@hang.Selection()` | the text of the primary selection |

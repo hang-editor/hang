@@ -830,7 +830,7 @@ func TestFilledCommandFields(t *testing.T) {
 data Pair {
 	@hang.NextKey()
 	key: String
-	@hang.Prompt("Label: ")
+	@hang.Prompt("label")
 	label: String
 	@hang.Count()
 	n: Int
@@ -851,7 +851,7 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	d := drive(t, m)
 	d.press("w 3 space z *")
-	if label, _, open := m.b.ed.Prompt(); !open || label != "Label: " {
+	if label, _, open := m.b.ed.Prompt(); !open || label != "label" {
 		t.Fatalf("no prompt: %q, %q, text %q", label, m.message, m.b.ed.Text().String())
 	}
 	d.press(keysOfText("L") + " enter")
@@ -919,11 +919,11 @@ fn configure(config: hang.Config) -> hang.Config {
 	}
 	// Arguments not given are asked for: the regex, then the text.
 	d.press("space Q")
-	if label, _, open := m.b.ed.Prompt(); !open || label != "Replace: " {
-		t.Fatalf("prompt %q", label)
+	if label, _, open := m.b.ed.Prompt(); !open || label != "replace" || m.promptLine() != "replace: " {
+		t.Fatalf("prompt %q, shown as %q", label, m.promptLine())
 	}
 	d.press(keysOfText("o\\d") + " enter")
-	if label, _, open := m.b.ed.Prompt(); !open || label != "With: " {
+	if label, _, open := m.b.ed.Prompt(); !open || label != "with" {
 		t.Fatalf("prompt %q", label)
 	}
 	d.press(keysOfText("_") + " enter")
@@ -935,7 +935,7 @@ fn configure(config: hang.Config) -> hang.Config {
 		t.Errorf("replaced: %q", got)
 	}
 	d.press(": " + keysOfText("goto") + " enter")
-	if label, _, open := m.b.ed.Prompt(); !open || label != "Go to line: " {
+	if label, _, open := m.b.ed.Prompt(); !open || label != "go to line" {
 		t.Errorf(":goto prompt %q", label)
 	}
 }

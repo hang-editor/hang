@@ -72,15 +72,15 @@ const (
 // program runs ShellRun effects (Shared.ShellInBackground).
 var (
 	ShellPipe = &Action{Name: "shell-pipe", Help: "Pipe selections through shell command",
-		Run: shellPrompt("pipe:", shellReplace)}
+		Run: shellPrompt("pipe", shellReplace)}
 	ShellPipeTo = &Action{Name: "shell-pipe-to", Help: "Pipe selections into shell command ignoring output",
-		Run: shellPrompt("pipe-to:", shellIgnore)}
+		Run: shellPrompt("pipe-to", shellIgnore)}
 	ShellInsertOutput = &Action{Name: "shell-insert-output", Help: "Insert shell command output before selections",
-		Run: shellPrompt("insert-output:", shellInsert)}
+		Run: shellPrompt("insert-output", shellInsert)}
 	ShellAppendOutput = &Action{Name: "shell-append-output", Help: "Append shell command output after selections",
-		Run: shellPrompt("append-output:", shellAppend)}
+		Run: shellPrompt("append-output", shellAppend)}
 	ShellKeepPipe = &Action{Name: "shell-keep-pipe", Help: "Filter selections with shell predicate", Run: func(e *Editor, c Ctx) {
-		e.OpenPrompt("keep-pipe:", func(e *Editor, input string) {
+		e.OpenPrompt("keep-pipe", func(e *Editor, input string) {
 			if input == "" {
 				return
 			}

@@ -76,8 +76,8 @@ var (
 	}}
 	AddNewlineAbove  = &Action{Name: "add-newline-above", Help: "Add newline above", Run: func(e *Editor, c Ctx) { e.addNewline(c, true) }}
 	AddNewlineBelow  = &Action{Name: "add-newline-below", Help: "Add newline below", Run: func(e *Editor, c Ctx) { e.addNewline(c, false) }}
-	KeepSelections   = &Action{Name: "keep-selections", Help: "Keep selections matching regex", Run: regexPrompt("keep:", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, false) })}
-	RemoveSelections = &Action{Name: "remove-selections", Help: "Remove selections matching regex", Run: regexPrompt("remove:", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, true) })}
+	KeepSelections   = &Action{Name: "keep-selections", Help: "Keep selections matching regex", Run: regexPrompt("keep", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, false) })}
+	RemoveSelections = &Action{Name: "remove-selections", Help: "Remove selections matching regex", Run: regexPrompt("remove", func(e *Editor, re *regexp.Regexp) { e.keepMatches(re, true) })}
 )
 
 // deleteInsert deletes what f gives for each range, as Helix's

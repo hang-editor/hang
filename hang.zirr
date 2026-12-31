@@ -846,7 +846,8 @@ attr Selection {}
 // cancels the command.
 attr NextKey {}
 
-// A line typed in the status line after label; esc cancels the command.
+// A line typed in the status line after label, lowercase as hang's own
+// ("go to line"), which hang follows with ": "; esc cancels the command.
 attr Prompt {
 	label: String
 }

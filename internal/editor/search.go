@@ -355,8 +355,8 @@ func searchSelection(wordBounds bool) func(e *Editor, c Ctx) {
 
 // Search commands.
 var (
-	Search                    = &Action{Name: "search", Help: "Search for regex pattern", Run: searchPrompt("search:", true)}
-	RSearch                   = &Action{Name: "rsearch", Help: "Reverse search for regex pattern", Run: searchPrompt("reverse-search:", false)}
+	Search                    = &Action{Name: "search", Help: "Search for regex pattern", Run: searchPrompt("search", true)}
+	RSearch                   = &Action{Name: "rsearch", Help: "Reverse search for regex pattern", Run: searchPrompt("reverse-search", false)}
 	SearchNext                = &Action{Name: "search-next", Help: "Select next search match", Run: func(e *Editor, c Ctx) { e.searchFromRegister(c, true, false) }}
 	SearchPrev                = &Action{Name: "search-prev", Help: "Select previous search match", Run: func(e *Editor, c Ctx) { e.searchFromRegister(c, false, false) }}
 	ExtendSearchNext          = &Action{Name: "extend-search-next", Help: "Add next search match to selection", Run: func(e *Editor, c Ctx) { e.searchFromRegister(c, true, true) }}
@@ -364,12 +364,12 @@ var (
 	SearchSelection           = &Action{Name: "search-selection", Help: "Use current selection as search pattern", Run: searchSelection(false)}
 	SearchSelectionWordBounds = &Action{Name: "search-selection-detect-word-boundaries", Help: "Use current selection as the search pattern, automatically wrapping with `\\b` on word boundaries", Run: searchSelection(true)}
 
-	SelectRegex = &Action{Name: "select-regex", Help: "Select all regex matches inside selections", Run: regexPrompt("select:", func(e *Editor, re *regexp.Regexp) {
+	SelectRegex = &Action{Name: "select-regex", Help: "Select all regex matches inside selections", Run: regexPrompt("select", func(e *Editor, re *regexp.Regexp) {
 		if sel, ok := selectOnMatches(e.text, e.sel, re); ok {
 			e.SetSelection(sel)
 		}
 	})}
-	SplitSelection = &Action{Name: "split-selection", Help: "Split selections on regex matches", Run: regexPrompt("split:", func(e *Editor, re *regexp.Regexp) {
+	SplitSelection = &Action{Name: "split-selection", Help: "Split selections on regex matches", Run: regexPrompt("split", func(e *Editor, re *regexp.Regexp) {
 		e.SetSelection(splitOnMatches(e.text, e.sel, re))
 	})}
 	SplitSelectionOnNewline = &Action{Name: "split-selection-on-newline", Help: "Split selection on newlines", Run: func(e *Editor, c Ctx) {

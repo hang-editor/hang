@@ -928,7 +928,7 @@ func (m *Model) promptLine() string {
 		return ""
 	}
 	if label != ":" {
-		label += " "
+		label += ": "
 	}
 	return label + input
 }
@@ -965,7 +965,7 @@ func hintStyle(h hint) *lipgloss.Style {
 func (m *Model) promptCursorX() int {
 	label, input, _ := m.b.ed.Prompt()
 	if label != ":" {
-		label += " "
+		label += ": "
 	}
 	rs := []rune(input)
 	return uniseg.StringWidth(label + string(rs[:min(m.b.ed.PromptCursor(), len(rs))]))

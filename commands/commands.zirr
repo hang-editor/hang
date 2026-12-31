@@ -70,7 +70,7 @@ data Open {
 // Insert a file's contents at the selections.
 @hang.Command("read")
 data Read {
-	@hang.Prompt("Insert file: ")
+	@hang.Prompt("insert file")
 	path: String
 }
 
@@ -85,7 +85,7 @@ data ReloadAll {}
 // Rename the buffer's file; language servers update what refers to it.
 @hang.Command("move")
 data Move {
-	@hang.Prompt("Move to: ")
+	@hang.Prompt("move to")
 	path: String
 }
 
@@ -202,18 +202,18 @@ data BufferCloseAllForce {}
 // Replace matches in the selections, or the buffer when they are cursors, choosing them in a picker.
 @hang.Command("replace")
 data Replace {
-	@hang.Prompt("Replace: ")
+	@hang.Prompt("replace")
 	regex: String
-	@hang.Prompt("With: ")
+	@hang.Prompt("with")
 	text: String
 }
 
 // Replace matches in every workspace file, choosing them in a picker.
 @hang.Command("replace-all")
 data ReplaceAll {
-	@hang.Prompt("Replace everywhere: ")
+	@hang.Prompt("replace everywhere")
 	regex: String
-	@hang.Prompt("With: ")
+	@hang.Prompt("with")
 	text: String
 }
 
@@ -230,7 +230,7 @@ data Reflow {
 // Go to a line.
 @hang.Command("goto")
 data Goto {
-	@hang.Prompt("Go to line: ")
+	@hang.Prompt("go to line")
 	line: String
 }
 

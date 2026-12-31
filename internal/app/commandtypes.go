@@ -46,11 +46,11 @@ func editorFields(name string, c any) []string {
 // promptLabels are the typed commands whose arguments hang asks for in
 // the status line when they are not given, the label of each.
 var promptLabels = map[string][]string{
-	"replace":     {"Replace: ", "With: "},
-	"replace-all": {"Replace everywhere: ", "With: "},
-	"goto":        {"Go to line: "},
-	"read":        {"Insert file: "},
-	"move":        {"Move to: "},
+	"replace":     {"replace", "with"},
+	"replace-all": {"replace everywhere", "with"},
+	"goto":        {"go to line"},
+	"read":        {"insert file"},
+	"move":        {"move to"},
 }
 
 // commandType is a command as hang.commands declares it.
