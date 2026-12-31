@@ -177,7 +177,10 @@ shows in the output. Until `:run-eof`, a command that reads all its
 input, such as `cat` or `sort`, keeps waiting for more. The output is a normal
 buffer: search it, copy from it, or `:w` it to a file. For a command
 whose output should replace or go next to the selections, see `:pipe`
-and `:insert-output` in [Commands](/commands).
+and `:insert-output` in [Commands](/commands): what the command writes
+to its standard output goes in (its errors only when it writes nothing
+else), and a command that fails leaves the text as it was and shows
+its error.
 
 ## Terminals
 

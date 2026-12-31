@@ -41,9 +41,10 @@ func Command(command string) []string {
 }
 
 // Runner returns a function that runs cmd in argv (e.g. sh -c), feeding
-// it input when there is one, as Helix's shell_impl: a failing command's
-// stderr, or a succeeding one's when it wrote any, is the output; a
-// failure without stderr is an error.
+// it input when there is one. Its output is what the command wrote to
+// stdout, or to stderr when it wrote nothing else; a failing command is
+// an error with what it wrote to stderr, so a complaint such as "command
+// not found" never replaces the text it was given.
 func Runner(argv []string) func(cmd string, input *string) (string, error) {
 	return func(cmd string, input *string) (string, error) {
 		if len(argv) == 0 {
@@ -61,12 +62,12 @@ func Runner(argv []string) func(cmd string, input *string) (string, error) {
 			return "", err
 		}
 		if err != nil {
-			if stderr.Len() == 0 {
-				return "", fmt.Errorf("Shell command failed: status %d", exit.ExitCode())
+			if msg := strings.TrimSpace(stderr.String()); msg != "" {
+				return "", fmt.Errorf("Shell command failed: %s", msg)
 			}
-			return stderr.String(), nil
+			return "", fmt.Errorf("Shell command failed: status %d", exit.ExitCode())
 		}
-		if stderr.Len() > 0 {
+		if stdout.Len() == 0 {
 			return stderr.String(), nil
 		}
 		return stdout.String(), nil
