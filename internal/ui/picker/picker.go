@@ -607,15 +607,23 @@ func (p *Picker) row(m match, width int, selected bool) string {
 // Score matches query against s as the picker matches one term: fuzzy,
 // case-insensitive unless query has an upper-case letter. An empty query
 // matches everything with score 0.
-func Score(query, s string) (int, bool) {
+func Score(query, s string) (int, bool) { return Scorer(query)(s) }
+
+// Scorer is Score for one query and many strings: the query is read
+// once, and the matcher reuses its memory, which in a list of 50,000
+// completions is most of the work.
+func Scorer(query string) func(s string) (int, bool) {
 	initAlgo.Do(func() { algo.Init("default") })
 	if query == "" {
-		return 0, true
+		return func(string) (int, bool) { return 0, true }
 	}
 	caseSensitive, pat := pattern(query)
-	chars := util.ToChars([]byte(s))
-	res, _ := algo.FuzzyMatchV2(caseSensitive, true, true, &chars, pat, false, nil)
-	return res.Score, res.Start >= 0
+	slab := util.MakeSlab(100*1024, 2048)
+	return func(s string) (int, bool) {
+		chars := util.ToChars([]byte(s))
+		res, _ := algo.FuzzyMatchV2(caseSensitive, true, true, &chars, pat, false, slab)
+		return res.Score, res.Start >= 0
+	}
 }
 
 // pageSize is how far ctrl+u and ctrl+d move: the rows shown, or 10

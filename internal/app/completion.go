@@ -206,12 +206,13 @@ func (m *Model) refilter() {
 	typed := t.Slice(c.start, cur)
 	type ranked struct{ i, score int }
 	var rs []ranked
+	score := picker.Scorer(typed)
 	for i, it := range c.items {
 		f := it.FilterText
 		if f == "" {
 			f = it.Label
 		}
-		if score, ok := picker.Score(typed, f); ok {
+		if score, ok := score(f); ok {
 			rs = append(rs, ranked{i, score})
 		}
 	}
