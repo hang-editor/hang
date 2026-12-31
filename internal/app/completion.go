@@ -374,6 +374,9 @@ func (m *Model) accept(it hlsp.CompletionItem, src *compSource) {
 		insert, stops = hlsp.SnippetStops(it.Insert)
 		selTo = len(insert)
 	}
+	if crlf := ed.WithLineEnding(insert); crlf != insert {
+		insert, selTo, stops = crlf, len(crlf), crlfStops(insert, stops)
+	}
 	typed := t.Slice(from, cur)
 	edits := []text.Edit{{From: from, To: to, Text: insert}}
 	for i, r := range ed.Selection().Ranges {
@@ -386,7 +389,7 @@ func (m *Model) accept(it hlsp.CompletionItem, src *compSource) {
 		}
 	}
 	for _, a := range it.Additional {
-		edits = append(edits, text.Edit{From: at(a.Range.Start, text.Before), To: at(a.Range.End, text.After), Text: a.NewText})
+		edits = append(edits, text.Edit{From: at(a.Range.Start, text.Before), To: at(a.Range.End, text.After), Text: ed.WithLineEnding(a.NewText)})
 	}
 	sort.SliceStable(edits, func(a, b int) bool { return edits[a].From < edits[b].From })
 	kept := edits[:0]
@@ -420,6 +423,22 @@ func (m *Model) accept(it hlsp.CompletionItem, src *compSource) {
 	if stops != nil {
 		m.startSnippet(c.b, from+shift, stops)
 	}
+}
+
+// crlfStops moves the snippet stops in s to where they are once each
+// lone line feed is a CRLF.
+func crlfStops(s string, stops [][]hlsp.Span) [][]hlsp.Span {
+	at := func(off int) int {
+		pre := s[:min(off, len(s))]
+		return off + strings.Count(pre, "\n") - strings.Count(pre, "\r\n")
+	}
+	out := make([][]hlsp.Span, len(stops))
+	for i, spans := range stops {
+		for _, sp := range spans {
+			out[i] = append(out[i], hlsp.Span{From: at(sp.From), To: at(sp.To)})
+		}
+	}
+	return out
 }
 
 // resolveSelected asks the server for the rest of the selected item, once.
@@ -471,7 +490,7 @@ func (m *Model) lspItem(msg lspItem) {
 		if from > to || to > t.Len() || len(edits) > 0 && from < edits[len(edits)-1].To {
 			return // the text changed under the edits
 		}
-		edits = append(edits, text.Edit{From: from, To: to, Text: a.NewText})
+		edits = append(edits, text.Edit{From: from, To: to, Text: ed.WithLineEnding(a.NewText)})
 	}
 	if err := ed.ApplyEdits(edits); err != nil {
 		m.fail("completion: " + err.Error())

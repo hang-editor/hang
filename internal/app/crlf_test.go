@@ -1,0 +1,46 @@
+package app
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/hang-editor/hang/internal/editor"
+	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"typefox.dev/lsp"
+)
+
+// A language server's edits to a file with CRLF line breaks get CRLF line
+// breaks too, whichever the server sent.
+func TestServerEditsKeepCRLF(t *testing.T) {
+	ed := editor.NewHelix("a\r\nb\r\n")
+	ed.SetLineEnding("")
+	edits := []lsp.TextEdit{
+		{Range: lsp.Range{Start: lsp.Position{Line: 1}, End: lsp.Position{Line: 1}}, NewText: "x\ny\r\n"},
+	}
+	if err := applyTextEdits(ed, edits, lsp.UTF16); err != nil {
+		t.Fatal(err)
+	}
+	if got := ed.Text().String(); got != "a\r\nx\r\ny\r\nb\r\n" {
+		t.Errorf("got %q", got)
+	}
+	// A file with line feeds keeps what the server sent.
+	ed = editor.NewHelix("a\nb\n")
+	ed.SetLineEnding("")
+	if err := applyTextEdits(ed, edits, lsp.UTF16); err != nil {
+		t.Fatal(err)
+	}
+	if got := ed.Text().String(); got != "a\nx\ny\r\nb\n" {
+		t.Errorf("line feeds: %q", got)
+	}
+}
+
+// A snippet's stops move with the line breaks its text gains.
+func TestCRLFStops(t *testing.T) {
+	s := "if x {\n\t$\n}\r\n$"
+	// The stops: "x" at 3, the empty one inside the braces, and the end.
+	stops := [][]hlsp.Span{{{From: 3, To: 4}}, {{From: 8, To: 8}}, {{From: len(s), To: len(s)}}}
+	got := fmt.Sprint(crlfStops(s, stops))
+	if want := fmt.Sprint([][]hlsp.Span{{{From: 3, To: 4}}, {{From: 9, To: 9}}, {{From: len(s) + 2, To: len(s) + 2}}}); got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}

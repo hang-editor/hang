@@ -114,6 +114,16 @@ func (e *Editor) LineEnding() string {
 	return e.lineEnding
 }
 
+// WithLineEnding gives the line breaks of s, text from elsewhere about to
+// be inserted, the buffer's line break, so a file with CRLF line breaks
+// does not get mixed ones.
+func (e *Editor) WithLineEnding(s string) string {
+	if e.LineEnding() != "\r\n" || !strings.Contains(s, "\n") {
+		return s
+	}
+	return strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\n", "\r\n")
+}
+
 // DetectLineEnding is the text's first line break, "\n" without one.
 func DetectLineEnding(t text.Rope) string {
 	if t.LenLines() > 1 {

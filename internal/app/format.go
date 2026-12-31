@@ -98,7 +98,7 @@ func applyTextEdits(ed *editor.Editor, edits []lsp.TextEdit, enc lsp.PositionEnc
 	out := make([]text.Edit, 0, len(edits))
 	for _, e := range edits {
 		from, to := hlsp.Offset(t, e.Range.Start, enc), hlsp.Offset(t, e.Range.End, enc)
-		out = append(out, text.Edit{From: from, To: max(from, to), Text: e.NewText})
+		out = append(out, text.Edit{From: from, To: max(from, to), Text: ed.WithLineEnding(e.NewText)})
 	}
 	sort.SliceStable(out, func(a, b int) bool { return out[a].From < out[b].From })
 	kept := out[:0]
