@@ -1,7 +1,6 @@
 mod hang
 
 import arrays
-import fmt
 import json
 import math
 import strings
@@ -727,7 +726,7 @@ fn _rustDebugSingle(ctx: Context, args: [Any]) -> [Effect] {
 		}
 		if len(programs) > 1 {
 			const names = for p <- programs { _baseName(p) }
-			return [Notify("cargo built " + fmt.sprint(len(programs)) + " programs (" + strings.join(names, ", ") + "); debug one with :debug-start path/to/program")]
+			return [Notify("cargo built " + _decimal(len(programs)) + " programs (" + strings.join(names, ", ") + "); debug one with :debug-start path/to/program")]
 		}
 		var launch = ["program": programs[0], "args": executableArgs]
 		if dir != "" {
@@ -738,6 +737,19 @@ fn _rustDebugSingle(ctx: Context, args: [Any]) -> [Effect] {
 		}
 		return [Debug("", launch)]
 	})]
+}
+
+// n in decimal digits. (fmt.sprint does it too, but importing fmt makes
+// loading every config markedly slower.)
+fn _decimal(n: Int) -> String {
+	if n < 0 {
+		return "-" + _decimal(0 - n)
+	}
+	const digit = strings.from(strings.charAt("0123456789", n % 10))
+	if n < 10 {
+		return digit
+	}
+	return _decimal(n / 10) + digit
 }
 
 // The programs cargo built, from its JSON messages.
