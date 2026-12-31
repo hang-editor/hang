@@ -130,7 +130,8 @@ func (m *Model) View() tea.View {
 			pv = m.renderPreview(p, m.width-4-bw, lipgloss.Height(box))
 			total += lipgloss.Width(pv)
 		}
-		x, y := (m.width-total)/2, (m.height-1-lipgloss.Height(box))/2
+		// A box wider or taller than the window starts at its edge.
+		x, y := max((m.width-total)/2, 0), max((m.height-1-lipgloss.Height(box))/2, 0)
 		layers := []*lipgloss.Layer{lipgloss.NewLayer(base), lipgloss.NewLayer(box).X(x).Y(y).Z(1)}
 		if p != nil {
 			layers = append(layers, lipgloss.NewLayer(pv).X(x+bw).Y(y).Z(1))
@@ -210,6 +211,10 @@ func (m *Model) View() tea.View {
 		case editor.Underline:
 			v.Cursor.Shape = tea.CursorUnderline
 		}
+	}
+	if c := v.Cursor; c != nil { // a tiny window must not move it off the screen
+		c.X = max(min(c.X, m.width-1), 0)
+		c.Y = max(min(c.Y, m.height-1), 0)
 	}
 	if v.Cursor != nil {
 		v.Cursor.Blink = m.cursorBlink // steady unless the cursor-blink option says so
