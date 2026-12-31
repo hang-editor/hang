@@ -351,7 +351,7 @@ const (
 
 // pasteFrom inserts a register's values after, before or at every range.
 func (e *Editor) pasteFrom(reg string, where pasteWhere, count int) {
-	values := e.Register(reg)
+	values := e.pasted(reg)
 	if len(values) == 0 {
 		return
 	}

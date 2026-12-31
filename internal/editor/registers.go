@@ -195,9 +195,23 @@ var (
 	}}
 )
 
+// pasted is what pasting a register inserts: its values, with this
+// buffer's line break, as the clipboard and other buffers may have others.
+func (e *Editor) pasted(reg string) []string {
+	values := e.Register(reg)
+	if e.LineEnding() != "\r\n" {
+		return values
+	}
+	out := make([]string, len(values))
+	for i, v := range values {
+		out[i] = e.WithLineEnding(v)
+	}
+	return out
+}
+
 // replaceWith replaces every selection with a register's values.
 func (e *Editor) replaceWith(reg string, count int) {
-	values := e.Register(reg)
+	values := e.pasted(reg)
 	if len(values) == 0 {
 		return
 	}

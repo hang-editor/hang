@@ -859,7 +859,7 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		} else if m.agent != nil && m.b == m.agent.b && m.b.ed.Mode().Insert {
 			m.agentType(m.agent, m.agent.typed+strings.ReplaceAll(msg.Content, "\n", " "))
 		} else if m.b.ed.Mode().Insert {
-			m.b.ed.InsertText(msg.Content)
+			m.b.ed.InsertText(m.b.ed.WithLineEnding(msg.Content))
 			if m.comp != nil {
 				m.refilter()
 			}
