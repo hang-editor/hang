@@ -65,6 +65,13 @@ func BenchmarkManyCursorsMove(b *testing.B) {
 	benchKeysAfter(b, "% s "+keysOfText("comment")+" enter", "l", "h")
 }
 
+// BenchmarkManyCursorsType types and deletes at 25,000 cursors (15 ms):
+// the edits are applied in one pass over the text, not one rope edit
+// each (70 ms).
+func BenchmarkManyCursorsType(b *testing.B) {
+	benchKeysAfter(b, "% s "+keysOfText("comment")+" enter i", "a", "backspace")
+}
+
 // BenchmarkKeyToFrameExpand grows and shrinks the selection by the
 // brackets around it (1.6 ms): the scans for each kind of pair jump
 // between its characters in the text as a string, rather than read the

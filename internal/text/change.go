@@ -1,6 +1,9 @@
 package text
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Edit replaces the bytes [From, To) of a text with Text.
 type Edit struct {
@@ -130,6 +133,15 @@ func (c ChangeSet) Apply(t Rope) Rope {
 	if t.Len() != c.lenBefore {
 		panic(fmt.Sprintf("text: changes for %d bytes applied to %d", c.lenBefore, t.Len()))
 	}
+	edits := 0
+	for _, o := range c.ops {
+		if o.kind != retain {
+			edits++
+		}
+	}
+	if edits > manyEdits {
+		return c.rebuild(t)
+	}
 	pos := 0
 	for _, o := range c.ops {
 		switch o.kind {
@@ -143,6 +155,32 @@ func (c ChangeSet) Apply(t Rope) Rope {
 		}
 	}
 	return t
+}
+
+// manyEdits is how many edits a change set makes before Apply builds the
+// new text in one pass rather than editing the rope once for each: with
+// thousands of cursors, each edit re-measuring its part of the rope
+// cost more than reading the whole text once.
+const manyEdits = 256
+
+// rebuild is Apply as one pass over the text.
+func (c ChangeSet) rebuild(t Rope) Rope {
+	var sb strings.Builder
+	sb.Grow(t.Len())
+	pos := 0
+	for _, o := range c.ops {
+		switch o.kind {
+		case retain:
+			sb.WriteString(t.Slice(pos, pos+o.n))
+			pos += o.n
+		case del:
+			pos += o.n
+		case insert:
+			sb.WriteString(o.s)
+		}
+	}
+	sb.WriteString(t.Slice(pos, t.Len()))
+	return NewRope(sb.String())
 }
 
 // Invert returns the changes that undo c. original is the text c applies to.

@@ -2,7 +2,9 @@ package text
 
 import (
 	"math/rand"
+	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func randomEdits(rng *rand.Rand, doc string) []Edit {
@@ -165,5 +167,38 @@ func TestGraphemeBoundaries(t *testing.T) {
 		if p := PrevGraphemeBoundary(r, want[i]); p != want[i-1] {
 			t.Errorf("PrevGraphemeBoundary(%d) = %d, want %d", want[i], p, want[i-1])
 		}
+	}
+}
+
+// A change set with many edits, applied in one pass, gives what applying
+// its edits to the string one by one gives.
+func TestApplyManyEdits(t *testing.T) {
+	r := rand.New(rand.NewSource(5))
+	s := strings.Repeat("line with é and 漢字\n", 400)
+	var c ChangeSet
+	var want strings.Builder
+	pos := 0
+	for pos < len(s) {
+		n := min(r.Intn(20), len(s)-pos)
+		c.retain(n)
+		want.WriteString(s[pos : pos+n])
+		pos += n
+		switch r.Intn(3) {
+		case 0:
+			c.insert("ins")
+			want.WriteString("ins")
+		case 1:
+			if d := min(r.Intn(3), len(s)-pos); d > 0 {
+				c.delete(d)
+				pos += d
+			}
+		}
+	}
+	got := c.Apply(NewRope(s))
+	if got.String() != want.String() {
+		t.Fatalf("got %d bytes, want %d", got.Len(), want.Len())
+	}
+	if got.LenLines() != strings.Count(want.String(), "\n")+1 || got.LenChars() != utf8.RuneCountInString(want.String()) {
+		t.Errorf("measured %d lines, %d chars", got.LenLines(), got.LenChars())
 	}
 }
