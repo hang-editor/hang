@@ -216,3 +216,40 @@ one declared later in the `if`. Locals of a function seem to share one
 scope however they are nested. (Declaring `s` in an outer block and
 again in an inner one gives the same error; that may be intended, as
 shadowing.)
+
+## Compiling takes time exponential in how deeply expressions nest
+
+**Found:** 2026-12-31, while looking into why starting hang with a
+config slowed from 68 ms to about 140 ms. Zirric v0.2.2.
+
+A file with one nested expression, `n` levels of `[…][0]`:
+
+```zirric
+const x = [[[[[[[[[[1][0]][0]][0]][0]][0]][0]][0]][0]][0]][0]
+```
+
+`zirric run` takes:
+
+| depth | time |
+|---|---|
+| 8 | 0.07 s |
+| 9 | 0.16 s |
+| 10 | 0.53 s |
+| 11 | 1.97 s |
+| 12 | 7.8 s |
+| 14 | 124 s |
+
+**Expected:** time roughly in proportion to the size of the code.
+
+**Actual:** each level takes about four times as long as the one
+before. The cause looks to be `walkNode` in
+`pkg/analyzer/static_refs.go` (used by `validateStaticRefs`): it calls
+itself on every node `EnumerateChildNodes` gives, but
+`EnumerateChildNodes` already gives all descendants, not only the
+children (`ExprFunc.EnumerateChildNodes` calls `action(node)` and then
+`node.EnumerateChildNodes(action)`). So a node at depth d is visited
+about 2^d times. Walking each node's direct children only, or visiting
+the enumerated descendants without recursing, would make it linear.
+Real configs nest less deeply than the example, but functions with
+`if` inside `for` inside a call add up: most of hang's config loading
+time is spent in this walk.
