@@ -9,12 +9,14 @@ import (
 	"sort"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/rivo/uniseg"
 
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
+	"github.com/hang-editor/hang/internal/ui/picker"
 )
 
 // minPreviewWidth is the screen width from which pickers show a preview
@@ -311,13 +313,59 @@ func cutWidth(s string, width int) string {
 // changes alike, without git's file header; nil when git shows none (a
 // file it does not track). Read once per picker.
 func (m *Model) diffPreview(path string) *preview {
-	key := "diff:" + path
-	if p, ok := m.previews[key]; ok {
+	if p, ok := m.previews["diff:"+path]; ok {
 		return p
+	}
+	return diffPending(path) // syncDiffPreview reads it
+}
+
+func diffPending(path string) *preview {
+	return &preview{title: displayPath(path) + " (changes)", note: "reading the changes", line: -1}
+}
+
+// syncDiffPreview has git report the changes of the changed file the
+// picker selects, in the background: drawing the picker never waits for
+// git, which in a large repository may take a while.
+func (m *Model) syncDiffPreview() tea.Cmd {
+	if m.picker == nil {
+		return nil
+	}
+	if m.previewsOf != m.picker {
+		m.previews, m.previewsOf = nil, m.picker
+	}
+	it, ok := m.picker.Selected()
+	if !ok {
+		return nil
+	}
+	v, ok := it.Value.(changedItem)
+	key := "diff:" + v.path
+	if _, read := m.previews[key]; !ok || read {
+		return nil
 	}
 	if m.previews == nil {
 		m.previews = previewCache{}
 	}
+	m.previews[key] = diffPending(v.path) // asked for once
+	pk, path := m.picker, v.path
+	return func() tea.Msg { return diffRead{pk, key, readDiff(path)} }
+}
+
+// diffRead is git's report of a file's changes, for the picker pk.
+type diffRead struct {
+	pk  *picker.Picker
+	key string
+	p   *preview
+}
+
+func (m *Model) diffReadDone(msg diffRead) {
+	if msg.pk == m.previewsOf && m.previews != nil {
+		m.previews[msg.key] = msg.p
+	}
+}
+
+// readDiff is the preview of path's changes since the last commit, nil
+// when git reports none.
+func readDiff(path string) *preview {
 	var p *preview
 	cmd := exec.Command("git", "-C", filepath.Dir(path), "diff", "--no-color", "--no-ext-diff", "HEAD", "--", filepath.Base(path))
 	literalPaths(cmd)
@@ -337,6 +385,5 @@ func (m *Model) diffPreview(path string) *preview {
 			p = &preview{title: displayPath(path) + " (changes)", lines: lines, line: -1, diff: true}
 		}
 	}
-	m.previews[key] = p
 	return p
 }

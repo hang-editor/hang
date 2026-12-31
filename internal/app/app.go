@@ -631,7 +631,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.syncTree()
 	m.syncDocuments()
 	m.syncFocus()
-	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers(), m.syncBreakpoints(), m.syncTreeGit())
+	return m, tea.Batch(cmd, m.syncHighlights(), m.syncSemantic(), m.syncHints(), m.syncOutline(), m.syncLenses(), m.syncFolds(), m.syncColors(), m.syncPull(), m.syncDiff(), m.syncBlame(), m.attachServers(), m.syncBreakpoints(), m.syncTreeGit(), m.syncDiffPreview())
 }
 
 func (m *Model) update(msg tea.Msg) tea.Cmd {
@@ -651,6 +651,8 @@ func (m *Model) update(msg tea.Msg) tea.Cmd {
 		return m.answeredPlugin(msg)
 	case treeGit:
 		m.treeGitRead(msg)
+	case diffRead:
+		m.diffReadDone(msg)
 	case keyTimedOut:
 		if msg.seq == m.keySeq && msg.b == m.b { // no key since
 			m.b.ed.FlushPending()

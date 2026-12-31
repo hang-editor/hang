@@ -119,9 +119,14 @@ func TestChangedFilePreviewShowsTheDiff(t *testing.T) {
 	sized(m, 120, 24)
 	d.press("space g")
 	d.until("listed", func() bool { return m.picker != nil && !m.picker.Loading })
+	// git reports the changes in the background, the preview showing
+	// that it reads them meanwhile.
 	preview := func(name string) *preview {
 		m.picker.SetQuery(name)
+		_, cmd := m.Update(nil)
+		d.run(cmd)
 		it, _ := m.picker.Selected()
+		d.until(name+"'s changes", func() bool { p := m.previewOf(it.Value); return p == nil || p.note != "reading the changes" })
 		return m.previewOf(it.Value)
 	}
 	p := preview("edit")
