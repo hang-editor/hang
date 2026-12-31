@@ -113,9 +113,21 @@ func init() {
 	}
 }
 
+// sniffBytes is how much of a text Lexer reads to tell its language: a
+// file's first lines tell it, and some of Chroma's analysers take time
+// that grows with the square of what they read (a log of 20 MB took
+// more than a minute to open).
+const sniffBytes = 16 << 10
+
 // Lexer chooses a Chroma lexer by file name, then by content. It returns
 // nil for plain text.
 func Lexer(path, contents string) chroma.Lexer {
+	if len(contents) > sniffBytes {
+		contents = contents[:sniffBytes]
+		if i := strings.LastIndexByte(contents, '\n'); i > 0 {
+			contents = contents[:i+1]
+		}
+	}
 	var l chroma.Lexer
 	if path != "" {
 		l = lexers.Match(filepath.Base(path))
