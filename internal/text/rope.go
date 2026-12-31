@@ -261,30 +261,6 @@ func appendSlice(b *strings.Builder, n *node, start, end int) {
 	}
 }
 
-// Chunks calls yield with consecutive pieces of the text from byte start to
-// end, stopping early if yield returns false.
-func (r Rope) Chunks(start, end int, yield func(string) bool) {
-	start, end = r.clamp(start), r.clamp(end)
-	visitChunks(r.root, start, end, yield)
-}
-
-func visitChunks(n *node, start, end int, yield func(string) bool) bool {
-	if n == nil || start >= end {
-		return true
-	}
-	if n.isLeaf() {
-		return yield(n.leaf[max(start, 0):min(end, len(n.leaf))])
-	}
-	lb := n.left.m.bytes
-	if start < lb && !visitChunks(n.left, start, min(end, lb), yield) {
-		return false
-	}
-	if end > lb {
-		return visitChunks(n.right, max(start-lb, 0), end-lb, yield)
-	}
-	return true
-}
-
 // leafAt finds the leaf holding byte pos, preferring the leaf that starts at
 // pos. It returns the leaf and the byte offset of its start.
 func (r Rope) leafAt(pos int) (string, metrics) {

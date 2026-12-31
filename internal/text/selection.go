@@ -45,14 +45,6 @@ func (r Range) Overlaps(o Range) bool {
 	return r.From() == o.From() || (r.To() > o.From() && o.To() > r.From())
 }
 
-// Contains reports whether pos lies inside the range.
-func (r Range) Contains(pos int) bool {
-	if r.IsEmpty() {
-		return pos == r.Head
-	}
-	return r.From() <= pos && pos < r.To()
-}
-
 // Merge returns a range covering both, keeping a backward direction only if
 // both point backward.
 func (r Range) Merge(o Range) Range {
