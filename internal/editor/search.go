@@ -132,10 +132,9 @@ func (e *Editor) search(re *regexp.Regexp, forward, extend bool) {
 		start := text.EnsureGraphemeBoundaryPrev(t, primary.From())
 		found = prevMatch(re, t, s, start)
 		if found == nil {
-			for _, m := range re.FindAllStringIndex(s, -1) {
-				if m[0] >= start {
-					found = m
-				}
+			// The last match of the text, read back from its end.
+			if found = prevMatch(re, t, s, len(s)); found != nil && found[0] < start {
+				found = nil // the one around the cursor is no other
 			}
 			if found != nil {
 				e.Message = "Wrapped around document"

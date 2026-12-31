@@ -145,6 +145,14 @@ func BenchmarkKeyToFrameSearchBack(b *testing.B) {
 	benchKeysAfter(b, "/ "+keysOfText("comment")+" enter", "N")
 }
 
+// BenchmarkKeyToFrameSearchBackWrap goes to the previous match of the
+// one match in the file, wrapping around (32 ms): the text before the
+// cursor is read to know it has none, the last match is then found in
+// windows from the end, not among all matches in the file (58 ms).
+func BenchmarkKeyToFrameSearchBackWrap(b *testing.B) {
+	benchKeysAfter(b, "/ "+keysOfText("f24999[(]")+" enter", "N")
+}
+
 // BenchmarkLongLineType types at the start of one 2 MB line, as in
 // minified JavaScript: only the rows shown are laid out again (about
 // 0.5 ms; laying out the whole line cost 50 ms, 250 ms before its
