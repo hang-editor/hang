@@ -264,7 +264,7 @@ func TestOpenUnreadableFile(t *testing.T) {
 	if len(m.bufs) != 1 || filepath.Base(m.b.path) != "a.txt" {
 		t.Errorf("shown %q of %d buffers", m.b.path, len(m.bufs))
 	}
-	if !m.isError || !strings.Contains(m.message, "secret.txt: permission denied") {
+	if !m.isError || !strings.Contains(m.message, "hang may not read ") || !strings.Contains(m.message, "secret.txt; its permissions keep it out") {
 		t.Errorf("message %q", m.message)
 	}
 }

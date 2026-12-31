@@ -24,11 +24,23 @@ func readFile(path, charset string) (string, string, bool, error) {
 		_, enc := decode(nil, charset)
 		return "", enc, false, nil
 	}
+	if errors.Is(err, fs.ErrPermission) {
+		return "", "", false, fmt.Errorf("hang may not read %s; its permissions keep it out", displayPath(path))
+	}
 	if err != nil {
-		return "", "", false, err
+		return "", "", false, fmt.Errorf("cannot read %s: %w", displayPath(path), unwrapPath(err))
 	}
 	contents, enc := decode(data, charset)
 	return contents, enc, true, nil
+}
+
+// unwrapPath is err without the path an os error repeats.
+func unwrapPath(err error) error {
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return pe.Err
+	}
+	return err
 }
 
 // writeFile saves contents safely: it writes a temporary file next to path
