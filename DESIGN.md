@@ -414,7 +414,7 @@ Highlighting comes from providers behind one Go interface, `syntax.Provider`. Ea
 
 ## 9. Files, search and git
 
-- Saving writes a temporary file and renames it over the original, keeping permissions and following symlinks. Files that disappear are reported, not recreated.
+- Saving writes a temporary file and renames it over the original, keeping permissions and following symlinks. Files that disappear are reported, not recreated. A hard link, or a writable file in a folder that takes no new files, is written in place instead: a rename would split the link from its other names, and cannot happen in such a folder.
 - fsnotify reloads files changed outside hang that have no unsaved edits. When there are edits, hang asks.
 - Workspace search walks files on goroutines, honors `.gitignore`, and streams results into the picker.
 

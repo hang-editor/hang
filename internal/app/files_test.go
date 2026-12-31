@@ -268,3 +268,49 @@ func TestOpenUnreadableFile(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+func TestWriteInPlace(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs Unix links and permissions that apply")
+	}
+	dir := t.TempDir()
+
+	// A hard link: both names see the saved text.
+	a, other := filepath.Join(dir, "a.txt"), filepath.Join(dir, "other.txt")
+	if err := os.WriteFile(a, []byte("old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(a, other); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Open([]string{a}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	press(m, "i N esc : w enter")
+	if data, _ := os.ReadFile(other); string(data) != "Nold\n" || m.isError {
+		t.Errorf("the other name has %q; message %q", data, m.message)
+	}
+
+	// A file in a folder hang may not write in, but may write itself.
+	locked := filepath.Join(dir, "locked")
+	if err := os.Mkdir(locked, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	b := filepath.Join(locked, "b.txt")
+	if err := os.WriteFile(b, []byte("old\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(locked, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(locked, 0o755)
+	m, err = Open([]string{b}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	press(m, "i N esc : w enter")
+	if data, _ := os.ReadFile(b); string(data) != "Nold\n" || m.isError {
+		t.Errorf("b.txt has %q; message %q", data, m.message)
+	}
+}

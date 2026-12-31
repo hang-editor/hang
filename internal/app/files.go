@@ -52,8 +52,10 @@ func unwrapPath(err error) error {
 // and renames it over path, so a crash never leaves half a file. An
 // existing file keeps its permissions; a symlink is followed and its target
 // replaced. A file hang may not write is refused unless force is set, as
-// the rename would replace it regardless.
-func writeFile(path, contents string, force bool) error {
+// the rename would replace it regardless. A file with other names (a hard
+// link), or in a folder hang may not write in, is written in place: a new
+// file would leave the other names with the old text, or cannot be made.
+func writeFile(path, contents string, force bool) (werr error) {
 	if target, err := filepath.EvalSymlinks(path); err == nil {
 		path = target
 	}
@@ -63,11 +65,22 @@ func writeFile(path, contents string, force bool) error {
 			return fmt.Errorf("%s is a folder; :w <path> writes to another name", filepath.Base(path))
 		}
 		mode = info.Mode().Perm()
-		if f, err := os.OpenFile(path, os.O_WRONLY, 0); err == nil {
+		f, err := os.OpenFile(path, os.O_WRONLY, 0)
+		if err == nil {
 			f.Close()
+			if linkCount(info) > 1 {
+				return writeInPlace(path, contents)
+			}
 		} else if errors.Is(err, fs.ErrPermission) && !force {
 			return fmt.Errorf("%s is read-only; :w! writes it anyway", filepath.Base(path))
 		}
+		writable := err == nil
+		defer func() {
+			// The folder takes no new file, but the file may be written.
+			if errors.Is(werr, errFolderReadOnly) && writable {
+				werr = writeInPlace(path, contents)
+			}
+		}()
 	}
 	if dir := filepath.Dir(path); dir != "" {
 		if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
@@ -76,7 +89,7 @@ func writeFile(path, contents string, force bool) error {
 	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".hang-*")
 	if errors.Is(err, fs.ErrPermission) {
-		return fmt.Errorf("hang may not write in the folder %s", filepath.Dir(path))
+		return fmt.Errorf("%w %s", errFolderReadOnly, filepath.Dir(path))
 	}
 	if err != nil {
 		return err
@@ -97,6 +110,27 @@ func writeFile(path, contents string, force bool) error {
 		return err
 	}
 	return os.Rename(tmp.Name(), path)
+}
+
+// errFolderReadOnly is a folder that takes no new files.
+var errFolderReadOnly = errors.New("hang may not write in the folder")
+
+// writeInPlace overwrites the file itself, keeping it: its other names,
+// its owner and its permissions.
+func writeInPlace(path, contents string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC, 0)
+	if err != nil {
+		return err
+	}
+	if _, err := f.WriteString(contents); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // editorConfig returns the .editorconfig properties of path; problems

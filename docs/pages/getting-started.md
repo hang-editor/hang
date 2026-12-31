@@ -77,7 +77,9 @@ After a crash, open the file again and use `:recover` or
 reloaded when the buffer has no unsaved changes.
 
 `:w` writes a new file in place of the old one, so a crash never
-leaves half a file. It refuses to replace what it would lose: a file
+leaves half a file. A file with other names (a hard link), or in a
+folder hang may not add files to, is written over instead, so that it
+stays one file. It refuses to replace what it would lose: a file
 another program changed since hang read it (`:reload` takes that
 version), another file that exists (`:w other.txt`), and a read-only
 file. It also stops at a folder that doesn't exist. `:w!` writes
