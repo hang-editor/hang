@@ -411,8 +411,8 @@ The same as `ctrl+w` in normal mode.
 | `space x x` | `run-prompt` | Run a shell command, its output streaming into a window below |
 | `space x r` | `run` | Run the last command again |
 | `space x s` | `run-stop` | Stop the running command |
-| `space x t` | `terminal` | Open your shell in a terminal below |
-| `space x T` | `terminal-prompt` | Run a command in a terminal below |
+| `space x t` | `terminal-prompt` | Run a command in a terminal below |
+| `space x T` | `terminal` | Open your shell in a terminal below |
 | `space x !` | `shell-prompt` | Run a shell command and show what it prints |
 
 ## Select mode

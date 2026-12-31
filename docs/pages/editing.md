@@ -198,8 +198,8 @@ started, and leaves the text as it was.
 
 For programs that need a real terminal, such as a shell, `top`, `git add
 -p` or another editor, `:terminal` (or `:term`) opens one in a window
-below and runs your shell in it (`space x t`); `:terminal htop` runs a
-command instead (`space x T` asks for it). Colors, the cursor and full-screen programs work, and the
+below and runs your shell in it (`space x T`); `:terminal htop` runs a
+command instead (`space x t` asks for it). Colors, the cursor and full-screen programs work, and the
 terminal follows its window's size. On Windows (10, version 1809 or
 later) terminals run on the system's pseudo-console; the shell is
 `%ComSpec%` (usually `cmd.exe`) unless `SHELL` names another, and

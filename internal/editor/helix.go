@@ -795,8 +795,8 @@ func HelixModes() []*Mode {
 	run.MustBind("x", RunPrompt)
 	run.MustBind("r", RunAgain)
 	run.MustBind("s", RunStop)
-	run.MustBind("t", Terminal)
-	run.MustBind("T", TerminalPrompt)
+	run.MustBind("t", TerminalPrompt)
+	run.MustBind("T", Terminal)
 	run.MustBind("!", ShellPrompt)
 	if err := space.BindSubmap("x", run); err != nil {
 		panic(err)
