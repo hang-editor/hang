@@ -108,7 +108,7 @@ func TestStuckPluginKeepsTheEditorResponsive(t *testing.T) {
 		t.Errorf("typing goes on, got %q", got)
 	}
 	press(m, "space u")
-	if !m.isError || !strings.Contains(m.message, "still running") {
+	if !m.isError || !strings.Contains(m.message, "still running; :config-reload stops waiting for it") {
 		t.Errorf("message %q", m.message)
 	}
 	press(m, ": c o n f i g - r e l o a d enter")

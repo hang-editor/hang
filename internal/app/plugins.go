@@ -253,11 +253,21 @@ func (m *Model) callPluginCommand(c *config.PluginCommand, args []string) tea.Cm
 	return m.callPluginWith(editor.CallPlugin{Plugin: c.With(args), Ctx: editor.Ctx{Count: 1}}, nil)
 }
 
+// stillBusy refuses a call into the config while an earlier one runs: the
+// config answers one call at a time, and a call queued behind one that
+// never ends would wait forever.
+func (m *Model) stillBusy() bool {
+	if m.busy == "" {
+		return false
+	}
+	m.fail(fmt.Sprintf("the plugin on %q is still running; :config-reload stops waiting for it", m.busy))
+	return true
+}
+
 // callHost makes a call into the config's Zirric, named name, with the
 // buffer's state, and applies its answer, at once or when it comes.
 func (m *Model) callHost(name string, c editor.Ctx, answer any, filled map[int]string, call func(config.Snapshot) <-chan config.Result) tea.Cmd {
-	if m.busy != "" {
-		m.fail(fmt.Sprintf("the plugin on %q is still running", m.busy))
+	if m.stillBusy() {
 		return nil
 	}
 	snap := config.Snapshot{
@@ -425,7 +435,7 @@ type pickChildren struct {
 
 // expandChoice asks a branch for its children, off the update loop.
 func (m *Model) expandChoice(c *pickChoice) tea.Cmd {
-	if c.children == nil || m.host == nil {
+	if c.children == nil || m.host == nil || m.stillBusy() {
 		return nil
 	}
 	snap := config.Snapshot{Text: m.b.ed.Text(), Selection: m.b.ed.Selection(), Mode: m.b.ed.Mode().Name, Count: 1, Path: m.b.path}
