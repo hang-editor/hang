@@ -235,3 +235,25 @@ func TestTypedKeyCommands(t *testing.T) {
 		t.Errorf("message %q", m.message)
 	}
 }
+
+// Spaces before the command name do not crash completion, and the
+// command still runs.
+func TestCommandLineLeadingSpace(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 10)
+	d := drive(t, m)
+	if start, got := m.completeCommandLine(":", "  "); start != 2 || len(got) == 0 {
+		t.Errorf("completing spaces: %d %d names", start, len(got))
+	}
+	d.press("i x esc : space space")
+	d.press(keysOfText("w"))
+	d.press("enter")
+	if data, _ := os.ReadFile(filepath.Join(dir, "a.txt")); string(data) != "xone\n" || m.isError {
+		t.Errorf("wrote %q, message %q", data, m.message)
+	}
+}
+

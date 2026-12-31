@@ -129,6 +129,9 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 		return 0, matching(m.commandNames(), input)
 	}
 	fields := strings.Fields(input)
+	if len(fields) == 0 { // only spaces so far: the command name is still to come
+		return utf8.RuneCountInString(input), m.commandNames()
+	}
 	name := fields[0]
 	if c, ok := commandAliases[name]; ok {
 		name = c
