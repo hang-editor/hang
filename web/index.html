@@ -60,8 +60,15 @@
 			return null;
 		}
 	}
+	// base64 encodes bytes in pieces: spreading a big file into one call would exceed the arguments a call can take.
+	function base64(bytes) {
+		let s = "";
+		for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+		return btoa(s);
+	}
+
 	function saveProject(project) {
-		const files = project.files.map((f) => ({ path: f.path, mode: f.mode, data: btoa(String.fromCharCode(...f.data)) }));
+		const files = project.files.map((f) => ({ path: f.path, mode: f.mode, data: base64(f.data) }));
 		try {
 			localStorage.setItem(STORE, JSON.stringify({ dirs: project.dirs, files }));
 		} catch (e) {
