@@ -314,9 +314,7 @@ func (m *Model) renderTree(height int) []string {
 			label = " Delete " + in.row.name + "? y/n"
 		}
 		// The end of a long name shows, as in the prompt.
-		if r := []rune(label); len(r) > treeWidth {
-			label = "…" + string(r[len(r)-treeWidth+1:])
-		}
+		label = cutStart(label, treeWidth)
 		out[height-1] = styleStatus.Render(pad(label, treeWidth))
 	}
 	return out
@@ -332,6 +330,19 @@ func cut(s string, width int) string {
 		r = r[:len(r)-1]
 	}
 	return string(r) + "…"
+}
+
+// cutStart shortens s to width columns from its start, beginning with …
+// when it is longer, so that its end shows.
+func cutStart(s string, width int) string {
+	if lipgloss.Width(s) <= width {
+		return s
+	}
+	r := []rune(s)
+	for len(r) > 0 && lipgloss.Width(string(r))+1 > width {
+		r = r[1:]
+	}
+	return "…" + string(r)
 }
 
 // treeShown reports whether the tree is drawn, which needs room beside

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestFileTree(t *testing.T) {
@@ -162,6 +163,19 @@ func TestFileTreeFileOperations(t *testing.T) {
 	d.press("space t a " + keysOfText("pkg/"))
 	if !strings.Contains(frame(m), "New: pkg/") {
 		t.Errorf("no input row:\n%s", frame(m))
+	}
+	// A long name of wide letters keeps the tree its width.
+	d.press(keysOfText("文書文書文書文書文書文書文書文書文書文書"))
+	for i, line := range m.renderTree(10) {
+		if w := ansi.StringWidth(line); w != treeWidth {
+			t.Errorf("tree line %d is %d columns wide: %q", i, w, line)
+		}
+	}
+	if !strings.Contains(frame(m), "文書▏") {
+		t.Errorf("the end of the input shows:\n%s", frame(m))
+	}
+	for range 20 {
+		d.press("backspace")
 	}
 	d.press("enter")
 	if !exists("src/pkg") || selected() != "pkg" {
