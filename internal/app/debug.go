@@ -961,7 +961,11 @@ func (m *Model) debugEvent(msg debugEvent) tea.Cmd {
 			m.childEnded(s)
 			return nil
 		}
-		m.endDebug("the debug adapter exited")
+		note := s.client.ExitNote()
+		m.endDebug("the debug adapter " + s.name + " exited" + note)
+		if note != "" {
+			m.isError = true
+		}
 		return nil
 	}
 	if msg.ev.Name == "stopped" {

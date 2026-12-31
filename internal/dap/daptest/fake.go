@@ -301,6 +301,9 @@ func (f *fake) handle(req *dap.Message) bool {
 		case "bad":
 			f.reply(req, nil, "cannot evaluate bad")
 			return true
+		case "crash": // the adapter dies
+			fmt.Fprintln(os.Stderr, "fake adapter: segmentation fault")
+			os.Exit(4)
 		}
 		f.reply(req, map[string]any{"result": result, "variablesReference": 0}, "")
 	case "continue":

@@ -196,6 +196,12 @@ func TestDebugEval(t *testing.T) {
 	})
 	d.press(": " + keysOfText("debug-eval bad") + " enter")
 	d.until("the error", func() bool { return m.isError && strings.Contains(m.message, "cannot evaluate bad") })
+	// An adapter that dies says how.
+	d.press(": " + keysOfText("debug-eval crash") + " enter")
+	d.until("the end", func() bool { return m.debug == nil })
+	if want := "the debug adapter fake exited (exit status 4): fake adapter: segmentation fault"; !m.isError || !strings.Contains(m.message, want) {
+		t.Errorf("message %q, want %q", m.message, want)
+	}
 }
 
 func TestConditionalAndLoggingBreakpoints(t *testing.T) {

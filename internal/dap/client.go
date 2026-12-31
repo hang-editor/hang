@@ -86,6 +86,8 @@ type Client struct {
 	// waited is closed once the adapter process was waited for, when
 	// dialing did it.
 	waited chan struct{}
+	// exitErr is how the adapter process ended, once it was waited for.
+	exitErr error
 	// addr is the adapter's address when it listens on TCP.
 	addr string
 }
@@ -171,7 +173,7 @@ func Start(cfg Config) (*Client, error) {
 func dialRetrying(addr string, within time.Duration, c *Client) (net.Conn, error) {
 	exited := make(chan struct{})
 	go func() {
-		_ = c.cmd.Wait()
+		c.exitErr = c.cmd.Wait()
 		close(exited)
 	}()
 	deadline := time.Now().Add(within)
@@ -220,6 +222,16 @@ func (t *tailBuffer) note() string {
 	return ""
 }
 
+// ExitNote says how the adapter ended, once Events closed: its exit
+// status when it failed and the last line of its error output, or "".
+func (c *Client) ExitNote() string {
+	note := c.stderr.note()
+	if c.exitErr != nil {
+		note = " (" + c.exitErr.Error() + ")" + note
+	}
+	return note
+}
+
 // Events are the adapter's events; the channel closes when it exits.
 func (c *Client) Events() <-chan Event { return c.events }
 
@@ -248,7 +260,7 @@ func (c *Client) read(r *bufio.Reader) {
 				<-c.waited
 			}
 		} else {
-			_ = c.cmd.Wait()
+			c.exitErr = c.cmd.Wait()
 		}
 		if c.cmd != nil {
 			killGroup(c.cmd) // what it started and left behind
