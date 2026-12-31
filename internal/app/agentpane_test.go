@@ -705,3 +705,29 @@ func TestAgentCrash(t *testing.T) {
 		t.Errorf("the transcript before the crash is kept:\n%s", pane())
 	}
 }
+
+// An agent writing a file open in a buffer changes only what differs, so
+// the cursor elsewhere in the buffer stays on its text.
+func TestAgentWriteKeepsTheCursor(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\nthree\nfour\n"})
+	path := filepath.Join(dir, "a.txt")
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 10)
+	press(m, "j j") // on "three"
+	if err := m.agentWriteFile(path, "ONE\ntwo\nthree\nfour\nfive\n"); err != nil {
+		t.Fatal(err)
+	}
+	ed := m.b.ed
+	if got := ed.Text().String(); got != "ONE\ntwo\nthree\nfour\nfive\n" {
+		t.Fatalf("text %q", got)
+	}
+	if line := ed.Text().ByteToLine(ed.Selection().PrimaryRange().Head); line != 2 {
+		t.Errorf("the cursor moved to line %d", line+1)
+	}
+	if m.b.ed.Modified(m.b.saved) {
+		t.Errorf("the buffer is modified after the write")
+	}
+}

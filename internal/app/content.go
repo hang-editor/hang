@@ -7,7 +7,6 @@ import (
 	"typefox.dev/lsp"
 
 	hlsp "github.com/hang-editor/hang/internal/lsp"
-	"github.com/hang-editor/hang/internal/text"
 )
 
 // lspContent is the text of a document a language server provides.
@@ -69,8 +68,7 @@ func (m *Model) lspContent(msg lspContent) {
 		if b != nil && !b.ed.Modified(b.saved) {
 			b.ed.Commit()
 			if old := b.ed.Text().String(); old != msg.text {
-				from, to, insert := differing(old, msg.text)
-				if err := b.ed.ApplyEdits([]text.Edit{{From: from, To: to, Text: insert}}); err != nil {
+				if err := b.ed.ApplyEdits(lineEdits(old, msg.text)); err != nil {
 					m.fail(err.Error())
 					return
 				}

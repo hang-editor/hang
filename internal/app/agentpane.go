@@ -650,9 +650,13 @@ func (m *Model) agentWriteFile(path, s string) error {
 		return fmt.Errorf("the path %s is not absolute", path)
 	}
 	if b := m.bufferOf(path); b != nil {
+		// Only what differs is replaced, so the cursor, folds and marks
+		// elsewhere in the buffer stay where they are.
 		b.ed.Commit()
-		if err := b.ed.ApplyEdits([]text.Edit{{From: 0, To: b.ed.Text().Len(), Text: s}}); err != nil {
-			return err
+		if old := b.ed.Text().String(); old != s {
+			if err := b.ed.ApplyEdits(lineEdits(old, s)); err != nil {
+				return err
+			}
 		}
 		b.ed.Commit()
 	}

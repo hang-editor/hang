@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/lsp/lsptest"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 func TestDiffering(t *testing.T) {
@@ -98,4 +100,45 @@ func TestDiskChanges(t *testing.T) {
 
 	os.Remove(b)
 	d.until("deleted", func() bool { return m.message == "b.txt was deleted on disk" })
+}
+
+// lineEdits turn a text into another, whatever the two are.
+func TestLineEdits(t *testing.T) {
+	r := rand.New(rand.NewSource(1))
+	words := []string{"a", "b", "\n", "é", "\r\n", "日"}
+	gen := func() string {
+		var sb strings.Builder
+		for range r.Intn(40) {
+			sb.WriteString(words[r.Intn(len(words))])
+		}
+		return sb.String()
+	}
+	for range 2000 {
+		a, b := gen(), gen()
+		got := text.NewChangeSet(len(a), lineEdits(a, b)).Apply(text.NewRope(a))
+		if got.String() != b {
+			t.Fatalf("%q to %q: got %q", a, b, got.String())
+		}
+	}
+}
+
+// Reloading a file changed elsewhere at its start and its end keeps the
+// cursor between on its line.
+func TestReloadKeepsTheCursor(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "one\ntwo\nthree\nfour\n"})
+	path := filepath.Join(dir, "a.txt")
+	m, err := Open([]string{path}, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 60, 10)
+	press(m, "j j")
+	os.WriteFile(path, []byte("ONE\ntwo\nthree\nfour\nfive\n"), 0o644)
+	if err := m.reload(m.b); err != nil {
+		t.Fatal(err)
+	}
+	ed := m.b.ed
+	if line := ed.Text().ByteToLine(ed.Selection().PrimaryRange().Head); line != 2 {
+		t.Errorf("the cursor moved to line %d", line+1)
+	}
 }

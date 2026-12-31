@@ -12,6 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"typefox.dev/lsp"
 
+	"github.com/hang-editor/hang/internal/diff"
 	hlsp "github.com/hang-editor/hang/internal/lsp"
 	"github.com/hang-editor/hang/internal/text"
 )
@@ -129,8 +130,7 @@ func (m *Model) reload(b *buffer) error {
 	b.ed.Commit()
 	old := b.ed.Text().String()
 	if old != contents {
-		from, to, insert := differing(old, contents)
-		if err := b.ed.ApplyEdits([]text.Edit{{From: from, To: to, Text: insert}}); err != nil {
+		if err := b.ed.ApplyEdits(lineEdits(old, contents)); err != nil {
 			return err
 		}
 		b.ed.Commit()
@@ -139,6 +139,29 @@ func (m *Model) reload(b *buffer) error {
 	m.dropRecovery(b)
 	b.baseState = baseUnknown
 	return nil
+}
+
+// lineEdits are the edits that turn old into nu, one for each run of
+// changed lines, so that what lies between them, and the cursor and
+// marks there, stay where they are. Within a run only what differs is
+// replaced.
+func lineEdits(old, nu string) []text.Edit {
+	a, b := diff.SplitLines(old), diff.SplitLines(nu)
+	offsets := func(lines []string) []int {
+		out := make([]int, len(lines)+1)
+		for i, l := range lines {
+			out[i+1] = out[i] + len(l)
+		}
+		return out
+	}
+	ao, bo := offsets(a), offsets(b)
+	var edits []text.Edit
+	for _, h := range diff.CompareLines(a, b) {
+		from, to := ao[h.Before.Start], ao[h.Before.End]
+		f, t, insert := differing(old[from:to], nu[bo[h.After.Start]:bo[h.After.End]])
+		edits = append(edits, text.Edit{From: from + f, To: from + t, Text: insert})
+	}
+	return edits
 }
 
 // differing returns the span of old to replace, and its replacement, to
