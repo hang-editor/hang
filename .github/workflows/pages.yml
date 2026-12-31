@@ -5,7 +5,7 @@ name: Docs on GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, wasm] # TODO: remove wasm before merge
     paths: ["docs/**", "web/**", "**/*.go", "go.mod", "go.sum", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
