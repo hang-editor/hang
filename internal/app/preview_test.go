@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -146,4 +147,21 @@ func sortedCopy(s []string) []string {
 	c := append([]string{}, s...)
 	sort.Strings(c)
 	return c
+}
+
+// A UTF-16 file previews as its text, not as a binary file.
+func TestPreviewDecodes(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "u16.txt")
+	if err := os.WriteFile(p, []byte("\xff\xfeh\x00i\x00\n\x00"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Open(nil, Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pv := m.previewOf(p)
+	if pv.note != "" || pv.text.String() != "hi\n" {
+		t.Errorf("note %q, text %q", pv.note, pv.text.String())
+	}
 }

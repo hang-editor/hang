@@ -177,17 +177,17 @@ func (m *Model) filePreview(path string) *preview {
 		n, _ := f.Read(buf)
 		f.Close()
 		data := buf[:n]
-		if bytes.IndexByte(data, 0) >= 0 {
+		s, enc := decode(data, "") // UTF-16 by its byte order mark, which has zero bytes
+		if enc == encUTF8 && bytes.IndexByte(data, 0) >= 0 {
 			p.note = "binary file"
 			break
 		}
 		if info.Size() > previewMaxBytes {
 			// keep whole lines only
-			if i := bytes.LastIndexByte(data, '\n'); i >= 0 {
-				data = data[:i+1]
+			if i := strings.LastIndexByte(s, '\n'); i >= 0 {
+				s = s[:i+1]
 			}
 		}
-		s := string(data)
 		p.text = text.NewRope(s)
 		if l := syntax.Lexer(path, s); l != nil {
 			if h, err := syntax.Lex(l, s, 0); err == nil {
