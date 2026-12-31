@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -203,5 +204,50 @@ func TestNumberedGroups(t *testing.T) {
 		if got != want {
 			t.Errorf("%q: %q, want %q", repl, got, want)
 		}
+	}
+}
+
+// The files :replace-all lists are read away from the update loop, in
+// the charset their .editorconfig names: what was read then is listed,
+// even if the file changes before the list arrives.
+func TestReplaceAllReadsInTheBackground(t *testing.T) {
+	dir := writeFiles(t, map[string]string{
+		".editorconfig": "[*.txt]\ncharset = latin1\n",
+		"a.txt":         "caf\xe9 q\n",
+		"open.txt":      "y\n",
+	})
+	m, err := Open([]string{filepath.Join(dir, "open.txt")}, Options{Root: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sized(m, 100, 16)
+	press(m, ": "+keysOfText("replace-all q z"))
+	_, cmd := m.Update(keyMsg("enter"))
+	var found replaceFound
+	var run func(tea.Cmd)
+	run = func(cmd tea.Cmd) {
+		if cmd == nil {
+			return
+		}
+		switch msg := cmd().(type) {
+		case tea.BatchMsg:
+			for _, c := range msg {
+				run(c)
+			}
+		case replaceFound:
+			found = msg
+		}
+	}
+	run(cmd)
+	if len(found.files) != 1 {
+		t.Fatalf("found %+v", found)
+	}
+	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("changed since\n"), 0o644)
+	m.Update(found)
+	if m.picker == nil || m.pickerKind != "replace" {
+		t.Fatalf("no Replace picker: %q", m.message)
+	}
+	if got := m.picker.Matches(); len(got) != 1 || !strings.HasSuffix(got[0], "a.txt:1  café q → café z") {
+		t.Errorf("matches %q", got)
 	}
 }

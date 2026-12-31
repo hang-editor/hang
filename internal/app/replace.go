@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/hang-editor/hang/internal/editor"
+	"github.com/hang-editor/hang/internal/editorconfig"
 	"github.com/hang-editor/hang/internal/text"
 	"github.com/hang-editor/hang/internal/ui/picker"
 )
@@ -38,9 +39,16 @@ type replaceFound struct {
 	pattern     string
 	re          *regexp.Regexp
 	replacement string
-	paths       []string // absolute, of files on disk that match
-	err         error
+	// files are those on disk that match, by absolute path, with their
+	// text read as their .editorconfig says; ecErr is the first error
+	// reading an .editorconfig.
+	files []matchedFile
+	err   error
+	ecErr error
 }
+
+// matchedFile is a file on disk :replace-all found a match in.
+type matchedFile struct{ path, text string }
 
 // replaceCommand parses ":replace <regex> <replacement>" (the shown
 // buffer) and ":replace-all" (the workspace): the regex is the first word
@@ -64,23 +72,24 @@ func (m *Model) replaceCommand(name, pattern, replacement string) tea.Cmd {
 	seq, root := m.searchSeq, m.opts.Root
 	m.message = "replacing…"
 	return func() tea.Msg {
-		paths, err := filesMatching(root, re)
-		return replaceFound{seq, pattern, re, replacement, paths, err}
+		files, ecErr, err := filesMatching(root, re)
+		return replaceFound{seq, pattern, re, replacement, files, err, ecErr}
 	}
 }
 
 // filesMatching lists the workspace's text files (as global-search
-// searches them) whose contents on disk match.
-func filesMatching(root string, re *regexp.Regexp) ([]string, error) {
+// searches them) whose contents on disk match, with their text read as
+// their .editorconfig says: all away from the update loop, as many files
+// may match.
+func filesMatching(root string, re *regexp.Regexp) (out []matchedFile, ecErr, err error) {
 	files, err := listFiles(root)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	dir := root
 	if dir == "" {
 		dir = "."
 	}
-	var out []string
 	for _, f := range files {
 		path := filepath.Join(dir, filepath.FromSlash(f))
 		if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() || info.Size() > maxSearchFile {
@@ -90,10 +99,17 @@ func filesMatching(root string, re *regexp.Regexp) ([]string, error) {
 		if !ok || !re.MatchString(contents) {
 			continue
 		}
+		ec, err := editorconfig.For(path)
+		if err != nil && ecErr == nil {
+			ecErr = err
+		}
+		if contents, ok = readText(path, ec["charset"], ec["end_of_line"]); !ok {
+			continue
+		}
 		abs, _ := filepath.Abs(path)
-		out = append(out, abs)
+		out = append(out, matchedFile{abs, contents})
 	}
-	return out, nil
+	return out, ecErr, nil
 }
 
 // replaceFile is a file :replace-all found matches in: its text when
@@ -127,8 +143,16 @@ func (m *Model) replaceFound(msg replaceFound) {
 		m.fail(msg.err.Error())
 		return
 	}
+	if msg.ecErr != nil {
+		m.fail(".editorconfig: " + msg.ecErr.Error())
+	}
 	root, _ := filepath.Abs(m.opts.Root)
-	paths := append([]string{}, msg.paths...)
+	read := map[string]string{}
+	var paths []string
+	for _, f := range msg.files {
+		read[f.path] = f.text
+		paths = append(paths, f.path)
+	}
 	for _, b := range m.bufs {
 		if b.path == "" {
 			continue
@@ -150,10 +174,9 @@ func (m *Model) replaceFound(msg replaceFound) {
 			files = append(files, &replaceFile{b: b, path: path, base: b.ed.Text().String()})
 			continue
 		}
-		ec := m.editorConfig(path)
-		contents, ok := readText(path, ec["charset"], ec["end_of_line"])
+		contents, ok := read[path]
 		if !ok {
-			continue
+			continue // an open buffer's file, since closed
 		}
 		files = append(files, &replaceFile{path: path, base: contents})
 	}
