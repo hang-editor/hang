@@ -426,6 +426,21 @@ func (m *Model) plainLayout(w *window, line, wrap int) editor.Layout {
 	return l
 }
 
+// editorLayouts gives ed's visual line motions the layouts drawing keeps:
+// a very long line, laid out once to be drawn, is not laid out again at
+// every j and k.
+func (m *Model) editorLayouts(ed *editor.Editor) editor.LayoutSource {
+	return func(line, width, tab, untilRow, untilPos int) editor.Layout {
+		key := layoutKey{ed: ed, version: ed.Version(), line: line, wrap: width, tab: tab}
+		if l, ok := m.layouts[key]; ok && l.Covers(untilRow, untilPos) {
+			return l
+		}
+		l := editor.LayoutLinePart(ed.Text(), line, width, tab, nil, untilRow, untilPos)
+		m.keepLayout(key, l)
+		return l
+	}
+}
+
 // layoutKey is what a line's layout depends on: the text's version, the
 // widths, and the hints, lenses and blame laid out with it.
 type layoutKey struct {

@@ -92,9 +92,11 @@ type Editor struct {
 	indent string
 	// viewport is the window's lines [first, last+1), for g w; jumpLabels
 	// are shown while it waits.
-	viewport   [2]int
-	wrapWidth  int // soft wrap width for the visual line motions, 0 without
-	jumpLabels []JumpLabel
+	viewport  [2]int
+	wrapWidth int // soft wrap width for the visual line motions, 0 without
+	// layoutSource gives the visual line motions their layouts.
+	layoutSource LayoutSource
+	jumpLabels   []JumpLabel
 	// lastMotion repeats the last repeatable motion (alt+.).
 	lastMotion func(e *Editor)
 	// comments are the language's comment tokens.

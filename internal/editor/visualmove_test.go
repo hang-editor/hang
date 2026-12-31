@@ -2,6 +2,7 @@ package editor
 
 import (
 	"math/rand"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -33,6 +34,31 @@ func TestMoveVisuallyPartLayouts(t *testing.T) {
 		want, wantCol := MoveVisuallyWith(tx, rg, count, down, false, goal, func(line, _, _ int) Layout { return LayoutLine(tx, line, width, tab) })
 		if got != want || gotCol != wantCol {
 			t.Fatalf("%q width %d tab %d from %d, %d %v goal %d: got %v col %d, want %v col %d", tx.String(), width, tab, pos, count, down, goal, got, gotCol, want, wantCol)
+		}
+	}
+}
+
+// The visual line motions take their layouts from the editor's layout
+// source, and land where they land laying lines out anew.
+func TestLayoutSource(t *testing.T) {
+	src := strings.Repeat("word ", 200) + "\n" + strings.Repeat("x", 50) + "\n" + strings.Repeat("ab ", 100)
+	for _, keys := range []string{"j", "j j j", "5 j", "g l k", "g e k k", "G 3 k", "v j j"} {
+		plain := New(src, HelixModes(), "normal")
+		plain.SetSoftWrap(17)
+		plain.HandleKeys(keys)
+		withSource := New(src, HelixModes(), "normal")
+		withSource.SetSoftWrap(17)
+		calls := 0
+		withSource.SetLayoutSource(func(line, width, tab, untilRow, untilPos int) Layout {
+			calls++
+			return LayoutLinePart(withSource.Text(), line, width, tab, nil, untilRow, untilPos)
+		})
+		withSource.HandleKeys(keys)
+		if calls == 0 {
+			t.Errorf("%s: the layout source was not asked", keys)
+		}
+		if got, want := withSource.Selection(), plain.Selection(); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: %v, want %v", keys, got, want)
 		}
 	}
 }

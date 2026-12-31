@@ -495,10 +495,16 @@ func MoveVisuallyWith(t text.Rope, r text.Range, count int, down, extend bool, g
 var (
 	MoveVisualLineDown = &Motion{Name: "move-visual-line-down", Help: "Move down", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
+			if in.Layout != nil {
+				return MoveVisuallyWith(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.Layout)
+			}
 			return MoveVisually(in.Text, in.Range, in.Ctx.Count, true, in.Extend, in.Goal, in.TabWidth, in.WrapWidth)
 		}}
 	MoveVisualLineUp = &Motion{Name: "move-visual-line-up", Help: "Move up", Vertical: true, Linewise: true,
 		VerticalMove: func(in MotionInput) (text.Range, int) {
+			if in.Layout != nil {
+				return MoveVisuallyWith(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.Layout)
+			}
 			return MoveVisually(in.Text, in.Range, in.Ctx.Count, false, in.Extend, in.Goal, in.TabWidth, in.WrapWidth)
 		}}
 )
@@ -506,3 +512,21 @@ var (
 // SetSoftWrap sets the width the text is soft-wrapped at, for the visual
 // line motions; 0 turns it off.
 func (e *Editor) SetSoftWrap(width int) { e.wrapWidth = width }
+
+// LayoutSource lays out a line of the editor's current text, as
+// LayoutLinePart without virtual text, perhaps remembering layouts.
+type LayoutSource func(line, width, tab, untilRow, untilPos int) Layout
+
+// SetLayoutSource has the visual line motions take their layouts from
+// f, so that a very long line drawn already is not laid out again for
+// a move; nil lays lines out anew.
+func (e *Editor) SetLayoutSource(f LayoutSource) { e.layoutSource = f }
+
+// layoutFor is how a motion lays out lines at the soft wrap width.
+func (e *Editor) layoutFor() func(line, untilRow, untilPos int) Layout {
+	f, width, tab := e.layoutSource, e.wrapWidth, e.TabWidth()
+	if f == nil || width <= 0 {
+		return nil
+	}
+	return func(line, untilRow, untilPos int) Layout { return f(line, width, tab, untilRow, untilPos) }
+}
