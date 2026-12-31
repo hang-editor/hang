@@ -5,8 +5,11 @@ description: "What plugins can do, how they stay out of the way, and how to spli
 
 # Plugins
 
-A plugin is Zirric code your config imports. Plugins have the same
+A plugin is [Zirric](https://zirric.knabel.dev) code your config imports. Plugins have the same
 rights as the config: they get a `hang.Context` and return effects.
+They may use Zirric's [standard library](https://zirric.knabel.dev/stdlib), as
+`strings` and `json`, and packages installed with
+[cave](https://zirric.knabel.dev/tooling/package-manager).
 
 ## What a plugin can do
 

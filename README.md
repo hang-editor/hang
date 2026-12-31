@@ -55,7 +55,7 @@ brew install hang
 ```
 
 Debian, Alpine and Arch packages come from a package repository; the
-docs' [Getting started](https://hang-editor.github.io/hang/getting-started)
+docs' [Getting started](https://hang.knabel.dev/getting-started)
 says how to add it. Or download hang for macOS, Linux, Windows or
 FreeBSD from the [releases](https://github.com/hang-editor/hang/releases)
 and put `hang` on your `PATH`, or build it with Go 1.27 or newer:
@@ -74,7 +74,7 @@ opens your config.
 ## Documentation
 
 The docs are at
-[hang-editor.github.io/hang](https://hang-editor.github.io/hang/), built
+[hang.knabel.dev](https://hang.knabel.dev/), built
 from [`docs/`](docs/pages/index.md), a [docmd](https://docmd.io) site:
 `cd docs && npx @docmd/core dev`. What each version changed is in the
 [changelog](docs/pages/changelog.md). The design notes are in

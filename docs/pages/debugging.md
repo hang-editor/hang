@@ -23,7 +23,7 @@ These are built in and used when installed:
   (`python3 -m pip install debugpy`) runs the shown file in a terminal
   split, so it can read what you type; `space G T` runs one test with
   pytest.
-- **Zirric:** `zirric dap` (Zirric 0.2.2 or later) runs the shown file;
+- **Zirric:** [`zirric dap`](https://zirric.knabel.dev/tooling/debugger) (Zirric 0.2.2 or later) runs the shown file;
   `space G T` debugs the test under the cursor, and the "⚙ Debug tests"
   lens on a test module's `mod` line all of its tests. Expressions to
   evaluate or watch are variables, fields, indexing, literals and

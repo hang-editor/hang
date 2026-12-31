@@ -8,7 +8,10 @@ description: "Where hang's configuration lives, what it looks like, and how to c
 hang's configuration is a [Zirric](https://zirric.knabel.dev) project
 in `~/.config/hang` (or `$XDG_CONFIG_HOME/hang`). It is code, not a list
 of settings: you can name things, loop, write functions and test them
-with `zirric test`.
+with `zirric test`. New to Zirric? Its [getting started guide](https://zirric.knabel.dev/guides/getting-started)
+teaches the language in a few minutes, and [installing Zirric](https://zirric.knabel.dev/guides/installation)
+gives you `zirric test`, `zirric fmt` and its language server for
+editing the config.
 
 ## Create it
 
@@ -18,7 +21,7 @@ hang config init
 
 This writes two files and refuses to overwrite an existing config.
 
-- `Cavefile` names the project and depends on the `hang` API, so that
+- [`Cavefile`](https://zirric.knabel.dev/cavefile) names the project and depends on the `hang` API, so that
   `zirric test`, `zirric fmt` and the Zirric language server understand
   your config. hang itself compiles the config with its own copy of the
   API. Those tools fetch the API from hang's repository,

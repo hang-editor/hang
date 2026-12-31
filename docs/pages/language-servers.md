@@ -116,7 +116,7 @@ as rust-analyzer's "3 references" or "2 implementations" list those
 places in a picker. Its "Debug" lenses build the test or program with
 cargo, without running it, and debug what was built with lldb-dap (see
 [Debugging](/debugging)), its arguments, folder and environment those
-rust-analyzer gives. `zirric lsp`'s "⚙ Debug test" and "⚙ Debug tests"
+rust-analyzer gives. [`zirric lsp`](https://zirric.knabel.dev/tooling/language-server)'s "⚙ Debug test" and "⚙ Debug tests"
 lenses debug one test or a whole test module with `zirric dap`.
 
 A lens's or code action's command says in the status line when it

@@ -53,8 +53,9 @@ misspelled command is an error when the config compiles.
 
 ## Commands written in Zirric
 
-A `hang.Binding` runs a function that gets a `hang.Context` and returns
-a list of effects, which hang performs in order:
+A `hang.Binding` runs a function, written in
+[Zirric](https://zirric.knabel.dev/guides/getting-started), that gets a `hang.Context`
+and returns a list of effects, which hang performs in order:
 
 ```zirric
 // Wraps every selection in parentheses.
@@ -238,9 +239,6 @@ fn configure(config: hang.Config) -> hang.Config {
 	])
 }
 ```
-
-The list is the function's `return` value here: a line starting with `[`
-right after the `for` would be read as an index into it (a Zirric bug).
 
 `hang.Request` does the same for HTTP: `done` gets a `hang.Response`
 with `status`, `headers` (by lowercase name), `body`, and `error`, set

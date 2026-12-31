@@ -47,7 +47,7 @@ nfpms:
     package_name: hang
     formats: [deb, apk, archlinux]
     vendor: hang-editor
-    homepage: https://hang-editor.github.io/hang/
+    homepage: https://hang.knabel.dev/
     maintainer: Valentin Knabel
     description: Modal editor for the terminal
     license: MPL-2.0
@@ -109,7 +109,7 @@ publishers:
 homebrew_casks:
   - name: hang
     description: Modal editor for the terminal
-    homepage: https://hang-editor.github.io/hang/
+    homepage: https://hang.knabel.dev/
     license: MPL-2.0
     skip_upload: '{{ not (isEnvSet "HOMEBREW_TAP_TOKEN") }}'
     directory: Casks

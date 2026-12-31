@@ -1,5 +1,6 @@
 {
   "title": "hang",
+  "url": "https://hang.knabel.dev",
   "logo": {
     "light": "assets/hang-logo-light.svg",
     "dark": "assets/hang-logo-dark.svg",
@@ -82,6 +83,18 @@
       "title": "Changelog",
       "path": "/changelog",
       "icon": "history"
+    },
+    {
+      "title": "Zirric docs",
+      "path": "https://zirric.knabel.dev/",
+      "icon": "book-open",
+      "external": true
+    },
+    {
+      "title": "GitHub",
+      "path": "https://github.com/hang-editor/hang",
+      "icon": "github",
+      "external": true
     }
   ]
 }
