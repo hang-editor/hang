@@ -81,7 +81,7 @@ func TestControlCharactersInPreviewsAndMenus(t *testing.T) {
 	if strings.Contains(m.View().Content, "\x1b[2J") {
 		t.Error("the preview writes the escape")
 	}
-	if got := truncate(text.VisibleControls("a\x1b]0;T\x07b"), 20); strings.ContainsAny(got, "\x1b\x07") {
+	if got := text.Fit(text.VisibleControls("a\x1b]0;T\x07b"), 20); strings.ContainsAny(got, "\x1b\x07") {
 		t.Errorf("completion label %q", got)
 	}
 }

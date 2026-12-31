@@ -867,12 +867,12 @@ func renderPopup(sub *keys.Keymap, maxWidth, maxHeight int) string {
 	}
 	inner := maxWidth - stylePopup.GetHorizontalFrameSize() // what the border and padding leave
 	var b strings.Builder
-	b.WriteString(stylePopupTitle.Render(truncate(sub.Name, max(inner, 1))))
+	b.WriteString(stylePopupTitle.Render(text.Fit(sub.Name, max(inner, 1))))
 	for _, e := range entries {
 		b.WriteString("\n")
 		b.WriteString(stylePopupKey.Render(fmt.Sprintf("%-*s", keyWidth, e.Key)))
 		b.WriteString("  ")
-		b.WriteString(truncate(helpOf(e.Binding), max(inner-keyWidth-2, 1)))
+		b.WriteString(text.Fit(helpOf(e.Binding), max(inner-keyWidth-2, 1)))
 	}
 	if more > 0 {
 		b.WriteString(fmt.Sprintf("\n… %d more", more))

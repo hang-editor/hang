@@ -512,7 +512,7 @@ func (m *Model) renderCompletion(maxWidth int) string {
 	var rows []string
 	for n, i := range c.shown[first:last] {
 		it := c.items[i]
-		label := truncate(text.VisibleControls(it.Label), labelW)
+		label := text.Fit(text.VisibleControls(it.Label), labelW)
 		if it.Deprecated {
 			label = styleMenuDeprecated.Render(label)
 		}
@@ -524,15 +524,4 @@ func (m *Model) renderCompletion(maxWidth int) string {
 		rows = append(rows, style.Render(" "+label+strings.Repeat(" ", labelW-lipgloss.Width(label))+" ")+kind+style.Render(" "))
 	}
 	return strings.Join(rows, "\n")
-}
-
-func truncate(s string, w int) string {
-	if lipgloss.Width(s) <= w {
-		return s
-	}
-	r := []rune(s)
-	for len(r) > 0 && lipgloss.Width(string(r))+1 > w {
-		r = r[:len(r)-1]
-	}
-	return string(r) + "…"
 }

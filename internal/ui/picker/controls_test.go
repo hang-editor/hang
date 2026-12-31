@@ -19,3 +19,14 @@ func TestControlCharactersAreShown(t *testing.T) {
 		t.Errorf("no picture of the escape: %q", v)
 	}
 }
+
+// A long title of wide letters keeps its end and the box its height.
+func TestWideTitle(t *testing.T) {
+	p := New("/home/" + strings.Repeat("文書", 20) + "/end")
+	p.SetItems([]Item{{Label: "a"}})
+	v, _ := p.View(40, 10)
+	lines := strings.Split(v, "\n")
+	if len(lines) != 10 || !strings.Contains(lines[1], "書/end") {
+		t.Errorf("%d lines:\n%s", len(lines), v)
+	}
+}

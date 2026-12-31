@@ -203,7 +203,7 @@ func (m *Model) filePreview(path string) *preview {
 func (m *Model) renderPreview(p *preview, width, height int) string {
 	inner, rows := max(width-4, 1), max(height-3, 1) // border, padding, title
 	var out []string
-	title := cutStart(p.title, inner)
+	title := text.FitEnd(p.title, inner)
 	out = append(out, styleGutter.Render(title))
 	switch {
 	case p.note != "":

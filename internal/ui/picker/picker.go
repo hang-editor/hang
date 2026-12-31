@@ -528,11 +528,11 @@ func (p *Picker) View(width, height int) (string, int) {
 		count = "loading…"
 	}
 	// A long title (a folder's path) keeps its end, leaving room for the count.
-	name := []rune(text.VisibleControls(p.Title))
-	if room := inner - len(count) - 1; len(name) > room && room > 1 {
-		name = append([]rune("…"), name[len(name)-room+1:]...)
+	name := text.VisibleControls(p.Title)
+	if room := inner - len(count) - 1; room > 1 {
+		name = text.FitEnd(name, room)
 	}
-	title := styleTitle.Render(string(name))
+	title := styleTitle.Render(name)
 	b.WriteString(title + strings.Repeat(" ", max(inner-lipgloss.Width(title)-len(count), 1)) + styleCount.Render(count) + "\n")
 	b.WriteString("> " + text.VisibleControls(string(p.query)) + "\n")
 	b.WriteString(styleCount.Render(strings.Repeat("─", inner)))

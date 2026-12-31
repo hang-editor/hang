@@ -10,10 +10,10 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"typefox.dev/lsp"
 
 	hlsp "github.com/hang-editor/hang/internal/lsp"
+	"github.com/hang-editor/hang/internal/text"
 )
 
 // treeWidth is the file tree's width, without its border.
@@ -268,7 +268,7 @@ func (m *Model) renderTree(height int) []string {
 	}
 	out := make([]string, 0, height)
 	title := " " + filepath.Base(t.root)
-	out = append(out, stylePopupTitle.Render(pad(cut(title, treeWidth), treeWidth)))
+	out = append(out, stylePopupTitle.Render(pad(text.Fit(title, treeWidth), treeWidth)))
 	shown, _ := filepath.Abs(m.b.path)
 	for i := t.top; i < len(t.rows) && len(out) < height; i++ {
 		r := t.rows[i]
@@ -284,7 +284,7 @@ func (m *Model) renderTree(height int) []string {
 		if status != 0 {
 			flag = string(status)
 		}
-		label := pad(cut(" "+strings.Repeat("  ", r.depth)+mark+r.name, treeWidth-2), treeWidth-2) + flag + " "
+		label := pad(text.Fit(" "+strings.Repeat("  ", r.depth)+mark+r.name, treeWidth-2), treeWidth-2) + flag + " "
 		style := &stylePlain
 		switch {
 		case i == t.cursor && t.focused:
@@ -314,35 +314,10 @@ func (m *Model) renderTree(height int) []string {
 			label = " Delete " + in.row.name + "? y/n"
 		}
 		// The end of a long name shows, as in the prompt.
-		label = cutStart(label, treeWidth)
+		label = text.FitEnd(label, treeWidth)
 		out[height-1] = styleStatus.Render(pad(label, treeWidth))
 	}
 	return out
-}
-
-// cut shortens s to width columns, ending in … when it is longer.
-func cut(s string, width int) string {
-	if lipgloss.Width(s) <= width {
-		return s
-	}
-	r := []rune(s)
-	for len(r) > 0 && lipgloss.Width(string(r))+1 > width {
-		r = r[:len(r)-1]
-	}
-	return string(r) + "…"
-}
-
-// cutStart shortens s to width columns from its start, beginning with …
-// when it is longer, so that its end shows.
-func cutStart(s string, width int) string {
-	if lipgloss.Width(s) <= width {
-		return s
-	}
-	r := []rune(s)
-	for len(r) > 0 && lipgloss.Width(string(r))+1 > width {
-		r = r[1:]
-	}
-	return "…" + string(r)
 }
 
 // treeShown reports whether the tree is drawn, which needs room beside
