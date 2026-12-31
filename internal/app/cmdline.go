@@ -32,6 +32,8 @@ const (
 	argAgentPrompt
 	// argAgentSetting is one of the agent's settings, then its value.
 	argAgentSetting
+	// argCommand is a command line: a command's name, then what it takes.
+	argCommand
 )
 
 // typableCommands are the commands runCommand and typedCommand know, by
@@ -65,7 +67,7 @@ var typableCommands = map[string]argKind{
 	"update": argNone, "character-info": argNone, "jumplist-clear": argNone, "session-restore": argNone, "reopen-encoding": argEncoding, "debug-start": argFile, "debug-continue": argNone, "debug-next": argNone, "debug-step-in": argNone, "debug-step-out": argNone, "debug-pause": argNone, "debug-stop": argNone, "debug-variables": argNone, "debug-frames": argNone, "debug-eval": argNone, "debug-restart": argNone, "debug-threads": argNone, "debug-breakpoints": argNone, "debug-test": argNone, "debug-exceptions": argNone, "debug-watch": argNone, "debug-unwatch": argNone, "debug-condition": argNone, "debug-log": argNone, "debug-hits": argNone, "highlight-name": argNone, "reflow": argNone, "reset-diff-change": argNone, "stage-hunk": argNone, "unstage-hunk": argNone, "commit": argNone, "terminal": argNone,
 	"lsp-stop": argNone, "color-presentation": argNone, "replace-all": argNone, "replace": argNone, "sort": argNone, "pipe": argNone, "pipe-to": argNone,
 	"insert-output": argNone, "append-output": argNone, "run-shell-command": argNone,
-	"run": argNone, "agent": argAgentPrompt, "agent-cancel": argNone, "agent-pick": argNone, "agent-mode": argNone, "agent-commands": argNone, "agent-sessions": argNone, "agent-set": argAgentSetting, "agent-selection": argAgentPrompt, "agent-stop": argNone, "run-stop": argNone, "run-input": argNone, "run-eof": argNone, "rust-runnables": argNone,
+	"run": argNone, "prompt": argCommand, "agent": argAgentPrompt, "agent-cancel": argNone, "agent-pick": argNone, "agent-mode": argNone, "agent-commands": argNone, "agent-sessions": argNone, "agent-set": argAgentSetting, "agent-selection": argAgentPrompt, "agent-stop": argNone, "run-stop": argNone, "run-input": argNone, "run-eof": argNone, "rust-runnables": argNone,
 	"lsp-workspace-command": argWorkspaceCommand, "lsp-log": argNone, "log-open": argNone, "tutor": argNone,
 	"copilot-sign-in": argNone, "copilot-sign-out": argNone,
 	"clear-register": argNone, "yank-join": argNone,
@@ -171,6 +173,10 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 	case argWorkspaceCommand:
 		if nth == 0 {
 			return start, matching(m.workspaceCommandNames(), arg)
+		}
+	case argCommand:
+		if nth == 0 {
+			return start, matching(m.commandNames(), arg)
 		}
 	case argAgentSetting:
 		switch nth {

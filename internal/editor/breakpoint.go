@@ -162,9 +162,12 @@ func CommandAction(name, command string, args []string, help string) *Action {
 	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) { e.Emit(RunCommand{Name: command, Args: args, Ctx: c}) }}
 }
 
-// promptAction opens the command line with command typed, for the rest.
-func promptAction(name, command, help string) *Action {
-	return &Action{Name: name, Help: help, Run: func(e *Editor, c Ctx) {
+// PromptFor opens the command line with command typed, for its
+// arguments to be typed: what a key binds when the command needs them,
+// as :prompt does. It is named after that :prompt, as the keys page
+// lists it.
+func PromptFor(command, help string) *Action {
+	return &Action{Name: "prompt " + command, Help: help, Run: func(e *Editor, c Ctx) {
 		CommandMode.Run(e, c)
 		e.PromptInsert(command + " ")
 	}}
@@ -192,37 +195,32 @@ var (
 	DapLaunch   = commandAction("debug-start", "debug-start", "Launch debug target")
 	DapContinue = commandAction("debug-continue", "debug-continue", "Continue program execution")
 	// The coding agent's.
-	AgentPrompt          = promptAction("agent-prompt", "agent", "Write a prompt for the coding agent")
-	AgentPromptSelection = promptAction("agent-prompt-selection", "agent-selection", "Write a prompt for the coding agent, given the selections or the file")
-	AgentShow            = commandAction("agent", "agent", "Show the coding agent's pane, starting the agent")
-	AgentPick            = commandAction("agent-pick", "agent-pick", "Pick the coding agent")
-	AgentMode            = commandAction("agent-mode", "agent-mode", "Pick the coding agent's mode")
-	AgentCommands        = commandAction("agent-commands", "agent-commands", "Pick one of the coding agent's slash commands")
-	AgentSet             = commandAction("agent-set", "agent-set", "Change a setting of the coding agent, such as its model")
-	AgentSessions        = commandAction("agent-sessions", "agent-sessions", "Continue an earlier session of the coding agent")
-	AgentCancel          = commandAction("agent-cancel", "agent-cancel", "Stop the coding agent's prompt")
-	AgentStop            = commandAction("agent-stop", "agent-stop", "Stop the coding agent")
-	DapPause             = commandAction("debug-pause", "debug-pause", "Pause program execution")
-	DapNext              = commandAction("debug-next", "debug-next", "Step to next")
-	DapStepIn            = commandAction("debug-step-in", "debug-step-in", "Step in")
-	DapStepOut           = commandAction("debug-step-out", "debug-step-out", "Step out")
-	DapTerminate         = commandAction("debug-stop", "debug-stop", "End debug session")
-	DapVariables         = commandAction("debug-variables", "debug-variables", "List variables")
-	DapFrames            = commandAction("debug-frames", "debug-frames", "Switch stack frame")
-	DapThreads           = commandAction("debug-threads", "debug-threads", "Switch current thread")
-	DapRestart           = commandAction("debug-restart", "debug-restart", "Restart debugging session")
-	DapEval              = commandAction("debug-eval", "debug-eval", "Evaluate the selection")
+	AgentShow     = commandAction("agent", "agent", "Show the coding agent's pane, starting the agent")
+	AgentPick     = commandAction("agent-pick", "agent-pick", "Pick the coding agent")
+	AgentMode     = commandAction("agent-mode", "agent-mode", "Pick the coding agent's mode")
+	AgentCommands = commandAction("agent-commands", "agent-commands", "Pick one of the coding agent's slash commands")
+	AgentSet      = commandAction("agent-set", "agent-set", "Change a setting of the coding agent, such as its model")
+	AgentSessions = commandAction("agent-sessions", "agent-sessions", "Continue an earlier session of the coding agent")
+	AgentCancel   = commandAction("agent-cancel", "agent-cancel", "Stop the coding agent's prompt")
+	AgentStop     = commandAction("agent-stop", "agent-stop", "Stop the coding agent")
+	DapPause      = commandAction("debug-pause", "debug-pause", "Pause program execution")
+	DapNext       = commandAction("debug-next", "debug-next", "Step to next")
+	DapStepIn     = commandAction("debug-step-in", "debug-step-in", "Step in")
+	DapStepOut    = commandAction("debug-step-out", "debug-step-out", "Step out")
+	DapTerminate  = commandAction("debug-stop", "debug-stop", "End debug session")
+	DapVariables  = commandAction("debug-variables", "debug-variables", "List variables")
+	DapFrames     = commandAction("debug-frames", "debug-frames", "Switch stack frame")
+	DapThreads    = commandAction("debug-threads", "debug-threads", "Switch current thread")
+	DapRestart    = commandAction("debug-restart", "debug-restart", "Restart debugging session")
+	DapEval       = commandAction("debug-eval", "debug-eval", "Evaluate the selection")
 	// DapBreakpoints is hang's: Helix has no list of breakpoints.
 	IncomingCalls  = commandAction("incoming-calls", "incoming-calls", "Pick a caller of the function under the cursor")
 	OutgoingCalls  = commandAction("outgoing-calls", "outgoing-calls", "Pick a function the one under the cursor calls")
 	Supertypes     = commandAction("supertypes", "supertypes", "Pick a supertype of the type under the cursor")
 	Subtypes       = commandAction("subtypes", "subtypes", "Pick a subtype of the type under the cursor")
-	RunPrompt      = promptAction("run-prompt", "run", "Run a shell command, its output streaming into a window below")
 	RunAgain       = commandAction("run", "run", "Run the last command again")
 	RunStop        = commandAction("run-stop", "run-stop", "Stop the running command")
 	Terminal       = commandAction("terminal", "terminal", "Open your shell in a terminal below")
-	TerminalPrompt = promptAction("terminal-prompt", "terminal", "Run a command in a terminal below")
-	ShellPrompt    = promptAction("shell-prompt", "run-shell-command", "Run a shell command and show what it prints")
 	DapTest        = commandAction("debug-test", "debug-test", "Debug the test around the cursor")
 	DapBreakpoints = commandAction("debug-breakpoints", "debug-breakpoints", "List the breakpoints in open files")
 )

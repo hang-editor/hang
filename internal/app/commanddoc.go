@@ -176,6 +176,7 @@ var commandDocs = []commandGroup{
 		{[]string{"config-error"}, "", "Show why the config did not load."},
 	}},
 	{"Other", []commandDoc{
+		{[]string{"prompt"}, "<text>", "Open the command line with text typed, as prompt terminal, for the rest to be typed: what a key binds for a command that needs arguments."},
 		{[]string{"echo"}, "text", "Show text in the status line."},
 		{[]string{"redraw"}, "", "Draw the screen again."},
 		{[]string{"noop"}, "", "Do nothing."},

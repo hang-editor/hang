@@ -691,6 +691,12 @@ data ConfigReload {}
 @hang.Command("config-error")
 data ConfigError {}
 
+// Open the command line with text typed, as prompt terminal, for the rest to be typed: what a key binds for a command that needs arguments.
+@hang.Command("prompt")
+data Prompt {
+	text: String
+}
+
 // Show text in the status line.
 @hang.Command("echo")
 data Echo {
@@ -712,14 +718,6 @@ data AddNewlineAbove {}
 // Add newline below
 @hang.Command("add-newline-below")
 data AddNewlineBelow {}
-
-// Write a prompt for the coding agent
-@hang.Command("agent-prompt")
-data AgentPrompt {}
-
-// Write a prompt for the coding agent, given the selections or the file
-@hang.Command("agent-prompt-selection")
-data AgentPromptSelection {}
 
 // Align selections in column
 @hang.Command("align-selections")
@@ -1380,10 +1378,6 @@ data RotateView {}
 @hang.Command("rsearch")
 data Rsearch {}
 
-// Run a shell command, its output streaming into a window below
-@hang.Command("run-prompt")
-data RunPrompt {}
-
 // Save current selection to jumplist
 @hang.Command("save-selection")
 data SaveSelection {}
@@ -1474,10 +1468,6 @@ data ShellPipe {}
 @hang.Command("shell-pipe-to")
 data ShellPipeTo {}
 
-// Run a shell command and show what it prints
-@hang.Command("shell-prompt")
-data ShellPrompt {}
-
 // Shrink selection to previously expanded syntax node
 @hang.Command("shrink-selection")
 data ShrinkSelection {}
@@ -1564,10 +1554,6 @@ data SwitchToUppercase {}
 // Open symbol picker
 @hang.Command("symbol-picker")
 data SymbolPicker {}
-
-// Run a command in a terminal below
-@hang.Command("terminal-prompt")
-data TerminalPrompt {}
 
 // Move till previous occurrence of char
 @hang.Command("till-prev-char")

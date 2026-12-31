@@ -214,6 +214,7 @@ key and a typed command do the same, they share one name, as
 
 | Command | Also | What it does |
 |---|---|---|
+| `:prompt <text>` |  | Open the command line with text typed, as prompt terminal, for the rest to be typed: what a key binds for a command that needs arguments. |
 | `:echo text` |  | Show text in the status line. |
 | `:redraw` |  | Draw the screen again. |
 | `:noop` |  | Do nothing. |

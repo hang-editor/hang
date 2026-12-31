@@ -105,7 +105,7 @@ func writeKeyTable(b *strings.Builder, prefix string, k *keys.Keymap, subs *[]su
 			continue
 		}
 		name, help := commandDoc(e.Binding.Command)
-		fmt.Fprintf(b, "| %s | %s | %s |\n", code(seq), code(name), cell(help))
+		fmt.Fprintf(b, "| %s | %s | %s |\n", code(seq), code(":"+name), cell(help))
 	}
 }
 

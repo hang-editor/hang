@@ -297,3 +297,33 @@ func TestCompleteFilesReadsAFolderOnce(t *testing.T) {
 		t.Errorf("after the window: %q", got)
 	}
 }
+
+// Keys for commands that need arguments open the command line with the
+// command typed; :prompt does the same from the command line or a key
+// of a config, completing command names.
+func TestPromptForArguments(t *testing.T) {
+	m := sized(New("a.txt", "one\n", Options{}), 80, 12)
+	input := func() string {
+		_, in, open := m.b.ed.Prompt()
+		if !open {
+			return "(closed)"
+		}
+		return in
+	}
+	for keys, want := range map[string]string{"space x t": "terminal ", "space x x": "run ", "space x !": "run-shell-command ", "space i i": "agent "} {
+		press(m, keys)
+		if got := input(); got != want {
+			t.Errorf("%s: command line %q, want %q", keys, got, want)
+		}
+		press(m, "esc")
+	}
+	press(m, ": "+keysOfText("prompt terminal")+" enter")
+	if got := input(); got != "terminal " {
+		t.Errorf(":prompt terminal: command line %q", got)
+	}
+	press(m, "esc")
+	press(m, ": "+keysOfText("prompt termi")+" tab")
+	if got := input(); got != "prompt terminal" {
+		t.Errorf("completing :prompt's command: %q", got)
+	}
+}

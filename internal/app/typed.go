@@ -210,6 +210,11 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 		m.b.ed.ReflowSelections(width)
 	case "terminal":
 		return m.openTerminal(args), true
+	case "prompt":
+		m.b.ed.Execute(editor.CommandMode, editor.Ctx{})
+		if line := strings.TrimLeft(arg, " "); line != "" {
+			m.b.ed.PromptInsert(strings.TrimRight(line, " ") + " ")
+		}
 	case "commit":
 		return m.commit(args), true
 	case "stage-hunk", "unstage-hunk":

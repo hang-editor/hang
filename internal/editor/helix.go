@@ -774,8 +774,8 @@ func HelixModes() []*Mode {
 	}
 	// Not Helix's: the coding agent's menu.
 	agentMenu := keys.New("Agent")
-	agentMenu.MustBind("i", AgentPrompt)
-	agentMenu.MustBind("s", AgentPromptSelection)
+	agentMenu.MustBind("i", PromptFor("agent", "Write a prompt for the coding agent"))
+	agentMenu.MustBind("s", PromptFor("agent-selection", "Write a prompt for the coding agent, given the selections or the file"))
 	agentMenu.MustBind("o", AgentShow)
 	agentMenu.MustBind("p", AgentPick)
 	agentMenu.MustBind("m", AgentMode)
@@ -792,12 +792,12 @@ func HelixModes() []*Mode {
 	}
 	// Not Helix's: running commands and terminals.
 	run := keys.New("Run")
-	run.MustBind("x", RunPrompt)
+	run.MustBind("x", PromptFor("run", "Run a shell command, its output streaming into a window below"))
 	run.MustBind("r", RunAgain)
 	run.MustBind("s", RunStop)
-	run.MustBind("t", TerminalPrompt)
+	run.MustBind("t", PromptFor("terminal", "Run a command in a terminal below"))
 	run.MustBind("T", Terminal)
-	run.MustBind("!", ShellPrompt)
+	run.MustBind("!", PromptFor("run-shell-command", "Run a shell command and show what it prints"))
 	if err := space.BindSubmap("x", run); err != nil {
 		panic(err)
 	}
