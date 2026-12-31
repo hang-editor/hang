@@ -737,6 +737,8 @@ func HelixModes() []*Mode {
 	space.MustBind("d", DiagnosticsPicker)
 	space.MustBind("D", WorkspaceDiagnosticsPicker)
 	space.MustBind("a", CodeAction)
+	// Not Helix's: the servers' workspace commands, beside code actions.
+	space.MustBind("A", WorkspaceCommand)
 	space.MustBind("f", FilePicker)
 	space.MustBind("b", BufferPicker)
 	space.MustBind("F", FilePickerInCurrentDirectory)

@@ -18,6 +18,9 @@ needs are listed first.
 - The docs have an API reference: a page for each of the modules
   `hang` and `hang.commands`, with every declaration and its
   documentation.
+- `space A` picks a command the language servers offer for the
+  workspace (`:lsp-workspace-command`), beside `space a` for code
+  actions.
 
 ### Fixed
 

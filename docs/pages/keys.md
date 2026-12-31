@@ -332,6 +332,7 @@ This menu stays open after a key, until `esc` or a key it does not have.
 | `space d` | `:diagnostics-picker` | Open diagnostic picker |
 | `space D` | `:workspace-diagnostics-picker` | Open workspace diagnostic picker |
 | `space a` | `:code-action` | Perform code action |
+| `space A` | `:lsp-workspace-command` | Pick a command the language servers offer for the workspace |
 | `space f` | `:file-picker` | Open file picker |
 | `space b` | `:buffer-picker` | Open buffer picker |
 | `space F` | `:file-picker-in-current-buffer-directory` | Open file picker at current buffer's directory |
