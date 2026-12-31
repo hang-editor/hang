@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Every name runCommand and typedCommand switch on is in typableCommands
@@ -102,14 +103,14 @@ func TestFileCompletion(t *testing.T) {
 		os.MkdirAll(filepath.Dir(p), 0o755)
 		os.WriteFile(p, nil, 0o644)
 	}
-	got := completeFiles(dir + "/al")
+	got := completeFiles(dir+"/al", os.ReadDir)
 	if !slices.Equal(got, []string{dir + "/alpha.txt", dir + "/alps/"}) {
 		t.Errorf("files: %q", got)
 	}
-	if got := completeFiles(dir + "/"); slices.Contains(got, dir+"/.hidden") {
+	if got := completeFiles(dir+"/", os.ReadDir); slices.Contains(got, dir+"/.hidden") {
 		t.Errorf("hidden files offered: %q", got)
 	}
-	if got := completeFiles(dir + "/.h"); !slices.Equal(got, []string{dir + "/.hidden"}) {
+	if got := completeFiles(dir+"/.h", os.ReadDir); !slices.Equal(got, []string{dir + "/.hidden"}) {
 		t.Errorf("hidden files asked for: %q", got)
 	}
 }
@@ -277,5 +278,22 @@ func TestCommandArgumentMessages(t *testing.T) {
 		if !m.isError || !strings.Contains(m.message, want) {
 			t.Errorf("%s: message %q, want %q", in, m.message, want)
 		}
+	}
+}
+
+// Path completion reads a folder once while a name is typed in it, and
+// again once the listing is older than listDirFor.
+func TestCompleteFilesReadsAFolderOnce(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"alpha": ""})
+	m := sized(New("t.txt", "x\n", Options{}), 80, 10)
+	press(m, ": "+keysOfText("o "+dir+"/a"))
+	os.WriteFile(filepath.Join(dir, "also"), nil, 0o644)
+	press(m, "l")
+	if _, got := m.completeCommandLine(":", "o "+dir+"/al"); !slices.Equal(got, []string{dir + "/alpha"}) {
+		t.Errorf("read again within the window: %q", got)
+	}
+	m.listing.at = m.listing.at.Add(-listDirFor - time.Second)
+	if _, got := m.completeCommandLine(":", "o "+dir+"/al"); !slices.Equal(got, []string{dir + "/alpha", dir + "/also"}) {
+		t.Errorf("after the window: %q", got)
 	}
 }

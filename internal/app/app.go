@@ -104,6 +104,8 @@ type Model struct {
 	// previews are the files read for the previews of previewsOf.
 	previews   previewCache
 	previewsOf *picker.Picker
+	// listing is the folder path completion read last.
+	listing *dirListing
 	// asks are the servers' questions waiting for an answer, the shown one
 	// first.
 	asks []question

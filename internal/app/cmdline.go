@@ -2,10 +2,12 @@ package app
 
 import (
 	"github.com/hang-editor/hang/internal/cmdargs"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hang-editor/hang/internal/editor"
@@ -144,7 +146,7 @@ func (m *Model) completeCommandLine(label, input string) (int, []string) {
 	}
 	switch typableCommands[name] {
 	case argFile:
-		return start, completeFiles(arg)
+		return start, completeFiles(arg, m.listDir)
 	case argOption:
 		if nth == 0 {
 			return start, matching(OptionNames(), arg)
@@ -208,10 +210,32 @@ func matching(names []string, prefix string) []string {
 	return out
 }
 
+// dirListing is the folder path completion read last.
+type dirListing struct {
+	dir     string
+	at      time.Time
+	entries []fs.DirEntry
+	err     error
+}
+
+// listDirFor is how long path completion uses a folder's entries again:
+// typing a name in a large folder reads it once, not at every key.
+const listDirFor = 2 * time.Second
+
+func (m *Model) listDir(dir string) ([]fs.DirEntry, error) {
+	l := m.listing
+	if l == nil || l.dir != dir || time.Since(l.at) > listDirFor {
+		entries, err := os.ReadDir(dir)
+		l = &dirListing{dir, time.Now(), entries, err}
+		m.listing = l
+	}
+	return l.entries, l.err
+}
+
 // completeFiles lists the entries of the folder arg names that start
 // with its last part, folders with a slash; hidden ones only when the
-// part starts with a dot. "~" is the home folder.
-func completeFiles(arg string) []string {
+// part starts with a dot. "~" is the home folder. list reads a folder.
+func completeFiles(arg string, list func(string) ([]fs.DirEntry, error)) []string {
 	dir, base := filepath.Split(arg)
 	read := dir
 	if read == "" {
@@ -221,7 +245,7 @@ func completeFiles(arg string) []string {
 			read = filepath.Join(home, read[2:])
 		}
 	}
-	entries, err := os.ReadDir(read)
+	entries, err := list(read)
 	if err != nil {
 		return nil
 	}
