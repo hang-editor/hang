@@ -26,8 +26,10 @@ type server struct {
 	root   string
 	client *hlsp.Client // nil while starting or after it exited
 	err    error
-	// restarts counts restarts after crashes, for the growing delay.
+	// restarts counts restarts after crashes, for the growing delay;
+	// started is when the running client started.
 	restarts int
+	started  time.Time
 	docs     []*document
 	log      []string
 	// progress is the work the server reports, by token, oldest first.
@@ -81,6 +83,9 @@ const (
 	maxLog       = 500
 	maxRestarts  = 5
 	startTimeout = 30 * time.Second
+	// stableServer is how long a server runs before its crashes count
+	// afresh.
+	stableServer = 5 * time.Minute
 )
 
 type (
@@ -177,7 +182,7 @@ func (m *Model) lspStarted(msg lspStarted) tea.Cmd {
 		go msg.client.Close(context.Background())
 		return nil
 	}
-	srv.client, srv.err = msg.client, nil
+	srv.client, srv.err, srv.started = msg.client, nil, time.Now()
 	for _, d := range srv.docs {
 		m.openDocument(d)
 	}
@@ -334,6 +339,9 @@ func (m *Model) serverExited(ev hlsp.Exited) tea.Cmd {
 		return nil
 	}
 	srv.err = ev.Err
+	if time.Since(srv.started) > stableServer {
+		srv.restarts = 0 // a crash now and then is no crash loop
+	}
 	if srv.restarts >= maxRestarts {
 		m.fail(fmt.Sprintf("%s keeps crashing, use :lsp-restart: %s", srv.cfg.Name, oneLine(ev.Err.Error())))
 		return nil

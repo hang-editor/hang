@@ -157,6 +157,18 @@ func TestLanguageServer(t *testing.T) {
 	}
 	d.until("the restart", func() bool { return srv.client != nil && len(m.b.ed.Diagnostics()) == 3 })
 
+	// A server that ran a while before crashing restarts, however many
+	// crashes came before.
+	srv.restarts, srv.started = maxRestarts, time.Now().Add(-2*stableServer)
+	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
+	srv.client.Call(ctx, "fake/crash", nil, nil)
+	cancel()
+	d.until("the second crash", func() bool { return srv.client == nil })
+	if !strings.Contains(m.message, "restarting in 1s") {
+		t.Errorf("after a crash of a stable server: %q", m.message)
+	}
+	d.until("the second restart", func() bool { return srv.client != nil && len(m.b.ed.Diagnostics()) == 3 })
+
 	d.press(": l s p - i n f o enter")
 	if !strings.Contains(m.message, "fake in ") || !strings.Contains(m.message, "utf-16") {
 		t.Errorf(":lsp-info: %q", m.message)
