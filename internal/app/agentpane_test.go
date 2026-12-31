@@ -677,3 +677,31 @@ func TestAgentFormTypedAnswers(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentCrash(t *testing.T) {
+	dir := writeFiles(t, map[string]string{"a.txt": "saved\n"})
+	m, err := Open([]string{filepath.Join(dir, "a.txt")}, Options{Root: dir, Agents: []agent.Config{agenttest.Config()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	sized(m, 100, 30)
+	d := drive(t, m)
+	pane := func() string { return m.agent.b.ed.Text().String() }
+
+	d.press(": " + keysOfText("agent die") + " enter")
+	d.until("the end of the turn", func() bool {
+		return m.agent != nil && m.agent.sess != nil && !m.agent.working && strings.Contains(pane(), "✗")
+	})
+	want := "fake-agent 1.0 stopped (exit status 3) while prompt: fake agent: out of memory; the next prompt starts it again"
+	if !strings.Contains(m.message, want) || !strings.Contains(pane(), want) {
+		t.Errorf("message %q\n%s", m.message, pane())
+	}
+
+	// The next prompt starts the agent again and goes to it.
+	d.press(": " + keysOfText("agent again") + " enter")
+	d.until("the reply", func() bool { return strings.Contains(pane(), "You said: again") })
+	if !strings.Contains(pane(), "about to go") {
+		t.Errorf("the transcript before the crash is kept:\n%s", pane())
+	}
+}

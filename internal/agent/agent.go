@@ -226,11 +226,15 @@ type Session struct {
 	// Agent is the name and version the agent gives, or the config's name.
 	Agent string
 
-	cmd    *exec.Cmd
-	conn   *acp.ClientSideConnection
-	id     acp.SessionId
-	events chan Event
-	stderr *tail
+	cmd  *exec.Cmd
+	conn *acp.ClientSideConnection
+	// exited is closed once the agent's process ended, exitErr then
+	// says how.
+	exited  chan struct{}
+	exitErr error
+	id      acp.SessionId
+	events  chan Event
+	stderr  *tail
 
 	mu     sync.Mutex
 	cancel context.CancelFunc // the running prompt's, or nil
@@ -547,11 +551,15 @@ func Start(ctx context.Context, cfg Config, dir string, host Host) (*Session, er
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{Agent: cfg.Name, cmd: cmd, events: make(chan Event, 256), stderr: &tail{}, mcp: cfg.MCP}
+	s := &Session{Agent: cfg.Name, cmd: cmd, events: make(chan Event, 256), stderr: &tail{}, mcp: cfg.MCP, exited: make(chan struct{})}
 	cmd.Stderr = s.stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
+	go func() {
+		s.exitErr = cmd.Wait()
+		close(s.exited)
+	}()
 	s.conn = acp.NewClientSideConnection(&client{s: s, host: host}, in, out)
 	// The connection logs to the default logger, which would write over
 	// the editor's screen.
@@ -678,6 +686,23 @@ var Version = "dev"
 // failed says what failed, with the end of what the agent wrote to its
 // standard error, which often says why (not signed in, a bad flag).
 func (s *Session) failed(doing string, err error) error {
+	// A request fails as the process ends, a moment before hang hears of
+	// its end.
+	select {
+	case <-s.exited:
+	case <-time.After(200 * time.Millisecond):
+	}
+	if s.Ended() {
+		how := "stopped"
+		if s.exitErr != nil {
+			how += " (" + s.exitErr.Error() + ")"
+		}
+		msg := fmt.Sprintf("%s %s while %s", s.Agent, how, doing)
+		if t := strings.TrimSpace(s.stderr.String()); t != "" {
+			msg += ": " + t
+		}
+		return errors.New(msg)
+	}
 	msg := fmt.Sprintf("%s %s: %v", s.Agent, doing, err)
 	if t := strings.TrimSpace(s.stderr.String()); t != "" {
 		msg += " (" + t + ")"
@@ -706,7 +731,11 @@ func (s *Session) Prompt(text string, files ...Resource) error {
 		s.mu.Unlock()
 		cancel()
 		if err != nil {
-			s.events <- Done{Err: s.failed("prompt", err)}
+			err = s.failed("prompt", err)
+			if s.Ended() {
+				err = errors.New(err.Error() + "; the next prompt starts it again")
+			}
+			s.events <- Done{Err: err}
 			return
 		}
 		s.events <- Done{Reason: string(resp.StopReason)}
@@ -730,6 +759,16 @@ func (s *Session) Cancel() {
 	_ = s.conn.Cancel(context.Background(), acp.CancelNotification{SessionId: s.id})
 }
 
+// Ended reports whether the agent's process has ended.
+func (s *Session) Ended() bool {
+	select {
+	case <-s.exited:
+		return true
+	default:
+		return false
+	}
+}
+
 // Close stops the agent and what it started.
 func (s *Session) Close() {
 	s.mu.Lock()
@@ -739,7 +778,7 @@ func (s *Session) Close() {
 	s.mu.Unlock()
 	if s.cmd.Process != nil {
 		killProcessGroup(s.cmd)
-		_ = s.cmd.Wait()
+		<-s.exited
 	}
 }
 

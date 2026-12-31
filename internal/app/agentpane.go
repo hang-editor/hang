@@ -197,6 +197,11 @@ func (m *Model) agentCommand(prompt string) tea.Cmd {
 		st.queued = prompt
 		return nil
 	}
+	if st.sess != nil && st.sess.Ended() { // it crashed: a new one takes the prompt
+		cfg := st.cfg
+		m.stopAgent(false)
+		return m.startAgent(cfg, prompt)
+	}
 	return m.agentPrompt(st, prompt)
 }
 

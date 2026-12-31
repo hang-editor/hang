@@ -262,7 +262,7 @@ func TestSignIn(t *testing.T) {
 func TestStartFails(t *testing.T) {
 	cfg := agent.Config{Name: "broken", Command: []string{"sh", "-c", "echo not signed in >&2; exit 3"}}
 	_, err := agent.Start(context.Background(), cfg, t.TempDir(), &host{})
-	if err == nil || !strings.Contains(err.Error(), "broken starting") || !strings.Contains(err.Error(), "not signed in") {
+	if err == nil || !strings.Contains(err.Error(), "broken stopped (exit status 3) while starting") || !strings.Contains(err.Error(), "not signed in") {
 		t.Errorf("err %v", err)
 	}
 }

@@ -244,6 +244,11 @@ func (f *fake) Prompt(ctx context.Context, p acp.PromptRequest) (acp.PromptRespo
 		}
 		say(acp.UpdateToolCall(tool, acp.WithUpdateStatus(acp.ToolCallStatusCompleted)))
 		say(acp.UpdateAgentMessageText("wrote " + path))
+	case len(fields) == 1 && fields[0] == "die":
+		// The agent's process ends in the middle of a turn.
+		say(acp.UpdateAgentMessageText("about to go"))
+		fmt.Fprintln(os.Stderr, "fake agent: out of memory")
+		os.Exit(3)
 	case len(fields) == 1 && fields[0] == "abandon":
 		// A tool call the turn ends without finishing.
 		say(acp.StartToolCall(tool, "lost search", acp.WithStartKind(acp.ToolKindSearch), acp.WithStartStatus(acp.ToolCallStatusInProgress)))

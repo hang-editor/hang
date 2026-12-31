@@ -74,7 +74,9 @@ how long it took and shows the last line of its output below, such as
 the summary of a test run. A call still running when the turn ends,
 such as the command you cancelled, shows `⊘` and "did not finish". One prompt runs at a time: one given while the
 agent works goes when it is done. `:agent-cancel` stops the prompt, and
-`:agent-stop` stops the agent, keeping the pane.
+`:agent-stop` stops the agent, keeping the pane. When the agent's
+program ends on its own, the pane says so with what it last wrote to
+its error output, and the next prompt starts it again.
 
 `:agent-selection explain this` sends the prompt with what you
 selected, each selection with its file and lines, or with the whole
