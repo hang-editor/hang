@@ -26,6 +26,7 @@ the parts you touch.
 | `Cavefile`, `hang.zirr`, `commands/`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, the module `hang`, written by hand, its version in `const version`; `commands/commands.zirr`, the module `hang.commands`, every built-in command as a type, written by `tools/docgen`; `api.go` embeds both). |
 | `docs/` | The docs, a docmd site (`docs/pages/*.md`). |
 | `assets/` | The logo, the mark, icons and terminal versions (`assets/README.md`); the docs have copies of those they use. Filenames in English. |
+| `_tasks/docs` | The Zirric task `zirric task docs` (declared in the `Cavefile`, adapted from `github.com/zirric-lang/scripts`): writes the API reference, a page per module in `docs/pages/api`, from the modules' doc comments; a module's own documentation is the comment above its `mod` line. |
 | `tools/docgen` | Writes the docs' keys and commands pages, the built-in server table on its language servers page, and `commands/commands.zirr`. |
 | `tools/helix-oracle` | Records what real Helix does, for the oracle test. |
 | `.github/workflows/` | CI on every push and pull request (`ci.yml`), the docs on GitHub Pages (`pages.yml`), releases for version tags (`release.yml`). |
@@ -47,6 +48,7 @@ go vet ./...
 go test -race -timeout 400s ./...          # the whole suite, before every commit
 go run ./tools/docgen                      # after changing keys, commands or built-in servers (also writes commands/commands.zirr)
 zirric test                                # after changing hang.zirr (the suite runs these too, with go.mod's Zirric)
+zirric task docs                           # after changing hang.zirr or commands/commands.zirr: the API reference pages (CI checks they are current)
 (cd docs && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the docs
 ```
 

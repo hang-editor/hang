@@ -39,6 +39,10 @@ jobs:
           # The Zirric go.mod requires, which configs run with.
           go install github.com/zirric-lang/zirric/cmd/zirric@$(go list -m -f '{{.Version}}' github.com/zirric-lang/zirric)
           zirric test
+      - name: API reference pages are current
+        run: |
+          zirric task docs
+          git diff --exit-code docs/pages/api
 
   cross:
     name: Builds for other systems

@@ -134,7 +134,15 @@ func typeNameOf(name string) string {
 // @hang.Command.
 func CommandTypes() string {
 	var b strings.Builder
-	b.WriteString("mod hang.commands\n\n// Every built-in command, as a type marked with @hang.Command. Written by\n// go run ./tools/docgen from hang's command tables; do not edit.\n\nimport hang\n")
+	b.WriteString(`// Every built-in command of the hang editor, as a type to bind keys to.
+//
+// A type is named after its command (` + "`buffer-next`" + ` is ` + "`BufferNext`" + `, ` + "`:write!`" + ` is ` + "`WriteForce`" + `) and carries ` + "`@hang.Command`" + ` with the command's name. Its fields are the command's arguments, all strings; ` + "`\"\"`" + ` leaves an optional one out. [Key bindings](/bindings) shows how to bind them, and [Commands](/commands) and [Keys](/keys) say what each one does.
+mod hang.commands
+
+// Written by go run ./tools/docgen from hang's command tables; do not edit.
+
+import hang
+`)
 	for _, c := range commandTypes() {
 		help := strings.TrimSpace(c.help)
 		b.WriteString("\n")

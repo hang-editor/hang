@@ -2,8 +2,26 @@
 mod hang
 
 import cave
+import tasks
 
 @cave.Package()
 @cave.Git("https://github.com/hang-editor/hang")
 @cave.Description("The configuration and plugin API of the hang editor.")
 data Hang {}
+
+@tasks.Name("docs")
+@tasks.Help("Write the API's reference pages into the docs")
+@tasks.Exec("_tasks/docs/docs.zirr")
+data GenerateDocs {
+	@tasks.Flag()
+	@tasks.Name("out")
+	@tasks.Help("Directory the pages are written to, relative to the working directory")
+	@Default("docs/pages/api")
+	out: String
+
+	@tasks.Flag()
+	@tasks.Name("source")
+	@tasks.Help("Repository root the Source links point into, branch included")
+	@Default("https://github.com/hang-editor/hang/blob/main")
+	source: String
+}

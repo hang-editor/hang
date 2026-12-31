@@ -1,3 +1,8 @@
+// The configuration and plugin API of the hang editor.
+//
+// A config project imports `hang` and changes a `Config`: its `Options` and `Theme`, its key bindings, language servers, debuggers and agents. A `Binding` gets a `Context` and returns a list of `Effect`s, which hang performs in order; plugins are Zirric code built the same way.
+//
+// The guides are [The config project](/configuration), [Options and themes](/options-and-themes), [Key bindings](/bindings) and [Plugins](/plugins).
 mod hang
 
 import arrays

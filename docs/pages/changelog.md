@@ -13,6 +13,12 @@ needs are listed first.
 
 ## Unreleased
 
+### Added
+
+- The docs have an API reference: a page for each of the modules
+  `hang` and `hang.commands`, with every declaration and its
+  documentation.
+
 ### Fixed
 
 - What an agent said just before its program ended shows in its pane,

@@ -10,6 +10,8 @@ rights as the config: they get a `hang.Context` and return effects.
 They may use Zirric's [standard library](https://zirric.knabel.dev/stdlib), as
 `strings` and `json`, and packages installed with
 [cave](https://zirric.knabel.dev/tooling/package-manager).
+The [API reference](/api/hang) lists everything the `hang` module
+declares.
 
 ## What a plugin can do
 

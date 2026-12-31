@@ -80,6 +80,20 @@
       ]
     },
     {
+      "title": "API reference",
+      "icon": "code",
+      "children": [
+        {
+          "title": "hang",
+          "path": "/api/hang"
+        },
+        {
+          "title": "hang.commands",
+          "path": "/api/commands"
+        }
+      ]
+    },
+    {
       "title": "Changelog",
       "path": "/changelog",
       "icon": "history"
