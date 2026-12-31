@@ -216,11 +216,19 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 		virt      int
 	}
 	// A line has at most as many graphemes as bytes: one allocation, not
-	// a slice doubling through a long line, unless only its start is
-	// wanted.
+	// a slice doubling through a long line. Of a partial layout, what was
+	// asked for: the graphemes up to untilPos, and about width of them a
+	// row up to untilRow.
 	capacity := end - start + 1
 	if !whole {
-		capacity = min(capacity, 4096)
+		want := 4096
+		if untilPos >= start {
+			want = max(want, untilPos-start+64)
+		}
+		if untilRow >= 0 && width > 0 {
+			want = max(want, (untilRow+2)*width)
+		}
+		capacity = min(capacity, want)
 	}
 	gs := make([]gr, 0, capacity)
 	vi := 0
@@ -288,7 +296,7 @@ func layoutLine(t text.Rope, line, width, tab int, virt []Virtual, untilRow, unt
 		return g.w, g.s
 	}
 
-	out := Layout{Glyphs: make([]Glyph, 0, len(gs)), indent: -1}
+	out := Layout{Glyphs: make([]Glyph, 0, max(len(gs), capacity)), indent: -1}
 	row, vcol, indent := 0, 0, -1
 	rowStart := 0 // the column the row's text starts after a wrap
 	if from != nil {
