@@ -80,8 +80,10 @@ Sleep 800ms
 Type `"Wave!"`
 Sleep 800ms
 Escape
-Type "A"
-Type " }"
+Type "f}"
+Sleep 400ms
+Type "i"
+Type " "
 Sleep 1s
 Escape
 Sleep 1s
