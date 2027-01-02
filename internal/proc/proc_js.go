@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"sync"
 	"syscall/js"
@@ -64,6 +65,7 @@ func Start(cmd *exec.Cmd, pipe bool) (stdin io.WriteCloser, stdout io.ReadCloser
 		r, w := io.Pipe()
 		out = r
 		p.stdout = newQueue(w)
+		p.stdout.pipe = true
 	} else if cmd.Stdout != nil {
 		p.stdout = newQueue(nopCloser{cmd.Stdout})
 	}
@@ -99,20 +101,30 @@ func Start(cmd *exec.Cmd, pipe bool) (stdin io.WriteCloser, stdout io.ReadCloser
 	for i, a := range cmd.Args {
 		argv[i] = a
 	}
-	env := make([]any, len(cmd.Env))
-	for i, e := range cmd.Env {
+	environ := cmd.Env
+	if environ == nil { // as os/exec: hang's own
+		environ = os.Environ()
+	}
+	env := make([]any, len(environ))
+	for i, e := range environ {
 		env[i] = e
 	}
 	handlers := js.ValueOf(map[string]any{"stdout": onStdout, "stderr": onStderr, "exit": onExit})
-	if err := call(func() { p.handle = spawn.Invoke(js.ValueOf(argv), cmd.Dir, js.ValueOf(env), handlers) }); err != nil {
-		p.release()
-		return nil, nil, err
-	}
+	// Known as running before the page can report it exited, which it
+	// may do before hangSpawn returns.
 	mu.Lock()
 	nextPid++
 	p.pid = nextPid
 	running[cmd] = p
 	mu.Unlock()
+	if err := call(func() { p.handle = spawn.Invoke(js.ValueOf(argv), cmd.Dir, js.ValueOf(env), handlers) }); err != nil {
+		mu.Lock()
+		delete(running, cmd)
+		mu.Unlock()
+		p.release()
+		p.closeOutput()
+		return nil, nil, err
+	}
 	if pipe {
 		stdin = &input{p: p}
 	}
@@ -121,12 +133,7 @@ func Start(cmd *exec.Cmd, pipe bool) (stdin io.WriteCloser, stdout io.ReadCloser
 
 // exited ends p once the program's output is through.
 func (p *process) exited(cmd *exec.Cmd, code int) {
-	if p.stdout != nil {
-		p.stdout.close()
-	}
-	if p.stderr != nil {
-		p.stderr.close()
-	}
+	p.closeOutput()
 	p.code = code
 	p.release()
 	mu.Lock()
@@ -134,6 +141,22 @@ func (p *process) exited(cmd *exec.Cmd, code int) {
 	ended[cmd] = p
 	mu.Unlock()
 	close(p.done)
+}
+
+// closeOutput ends the program's output. What goes to cmd.Stdout and
+// cmd.Stderr is all written first, so Wait returns with it there, as
+// os/exec's does; a pipe is not waited for, since its reader may have
+// stopped reading.
+func (p *process) closeOutput() {
+	for _, q := range []*queue{p.stdout, p.stderr} {
+		if q == nil {
+			continue
+		}
+		q.close()
+		if !q.pipe {
+			<-q.drained
+		}
+	}
 }
 
 func (p *process) release() {
@@ -163,10 +186,18 @@ func Wait(cmd *exec.Cmd) error {
 	}
 	<-p.done
 	if p.code != 0 {
-		return fmt.Errorf("exit status %d", p.code)
+		return &ExitError{Code: p.code}
 	}
 	return nil
 }
+
+// ExitError is a program's exit with a code other than 0.
+type ExitError struct{ Code int }
+
+func (e *ExitError) Error() string { return fmt.Sprintf("exit status %d", e.Code) }
+
+// ExitCode is the code the program exited with, as os/exec's ExitError has it.
+func (e *ExitError) ExitCode() int { return e.Code }
 
 // Kill kills cmd, if it runs.
 func Kill(cmd *exec.Cmd) error {
@@ -238,10 +269,14 @@ type queue struct {
 	chunks [][]byte
 	closed bool
 	w      io.WriteCloser
+	// drained is closed once everything pushed before close is written.
+	drained chan struct{}
+	// pipe is whether w is the pipe Start returned.
+	pipe bool
 }
 
 func newQueue(w io.WriteCloser) *queue {
-	q := &queue{w: w}
+	q := &queue{w: w, drained: make(chan struct{})}
 	q.cond = sync.NewCond(&q.mu)
 	go q.run()
 	return q
@@ -270,6 +305,7 @@ func (q *queue) run() {
 		if len(q.chunks) == 0 {
 			q.mu.Unlock()
 			q.w.Close()
+			close(q.drained)
 			return
 		}
 		b := q.chunks[0]
