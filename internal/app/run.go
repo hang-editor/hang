@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -13,7 +14,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/hang-editor/hang/internal/shell"
 	"github.com/hang-editor/hang/internal/text"
 )
 
@@ -88,7 +88,11 @@ func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 		}
 	}
 
-	argv := shell.Command(command)
+	argv := runArgv(command)
+	if len(argv) == 0 {
+		m.fail(":run needs a command")
+		return nil
+	}
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = m.opts.Root
 	if dir != "" {
@@ -103,14 +107,10 @@ func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 	cmd.WaitDelay = 2 * time.Second
 	r, w := io.Pipe()
 	cmd.Stdout, cmd.Stderr = w, w
-	in, err := cmd.StdinPipe()
-	if err != nil {
-		m.fail(err.Error())
-		return nil
-	}
 	job := &runJob{command: command, dir: dir, env: env, cmd: cmd, out: make(chan []byte, 16), done: make(chan error, 1), start: time.Now(),
 		stdin: make(chan string, 64), stdinOK: true}
-	if err := cmd.Start(); err != nil {
+	in, wait, err := startRun(cmd)
+	if err != nil {
 		m.setOutput(b, "$ "+command+"\n"+err.Error()+"\n", true)
 		m.fail(err.Error())
 		return nil
@@ -129,7 +129,7 @@ func (m *Model) runIn(command, dir string, env []string) tea.Cmd {
 		}
 	}()
 	go func() {
-		job.done <- cmd.Wait()
+		job.done <- wait()
 		w.Close()
 	}()
 	go func() {
@@ -207,8 +207,9 @@ func (m *Model) runOutput(msg runOutput) tea.Cmd {
 		status = "done in " + took.String()
 	default:
 		code := -1
-		if ee, ok := msg.err.(*exec.ExitError); ok {
-			code = ee.ExitCode()
+		var exit interface{ ExitCode() int } // os/exec's, or internal/proc's in the browser
+		if errors.As(msg.err, &exit) {
+			code = exit.ExitCode()
 		}
 		status = fmt.Sprintf("exit status %d after %s", code, took)
 	}
