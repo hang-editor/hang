@@ -143,10 +143,15 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			home, _ := os.UserHomeDir()
 			dir = filepath.Join(home, dir[1:])
 		}
+		abs, _ := filepath.Abs(dir)
 		if err := os.Chdir(dir); err != nil {
 			m.fail("couldn't change the directory: " + err.Error())
 			return nil, true
 		}
+		// As a shell does: the folder by the path it was reached through,
+		// symbolic links left in, for the programs hang starts and for
+		// os.Getwd, so paths under it keep their names.
+		os.Setenv("PWD", abs)
 		wd, _ := os.Getwd()
 		if m.opts.Root != "" {
 			m.opts.Root = wd
