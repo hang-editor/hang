@@ -12,6 +12,46 @@ import (
 // Init creates a config in dir: a Cavefile that lists the hang API, and a
 // config that changes nothing yet. It refuses to overwrite an existing one.
 func Init(dir string) error {
+	return initWith(dir, fmt.Sprintf(gitDependency, APIURL, hangapi.Version))
+}
+
+// InitLocal creates a config as Init does, whose Cavefile lists the copy
+// of the hang API in apiDir that WriteAPI wrote, for where Zirric's tools
+// cannot fetch it, as in the browser.
+func InitLocal(dir, apiDir string) error {
+	return initWith(dir, fmt.Sprintf(localDependency, filepath.ToSlash(apiDir)))
+}
+
+// WriteAPI writes hang's own copy of the hang API into dir, as a Zirric
+// package that a config can list with InitLocal.
+func WriteAPI(dir string) error {
+	files := map[string][]byte{
+		"Cavefile":               []byte(apiCavefile),
+		"hang.zirr":              hangapi.Source,
+		"commands/commands.zirr": hangapi.Commands,
+	}
+	for name, contents := range files {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return err
+		}
+		if err := os.WriteFile(path, contents, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+const apiCavefile = `// hang's own copy of the hang API, for Zirric's tools.
+mod hang
+
+import cave
+
+@cave.Package()
+data Hang {}
+`
+
+func initWith(dir, dependency string) error {
 	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); err == nil {
 		return fmt.Errorf("%s already has a Cavefile", dir)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -21,7 +61,7 @@ func Init(dir string) error {
 		return err
 	}
 	files := map[string]string{
-		"Cavefile":    fmt.Sprintf(cavefileTemplate, hangapi.Version, APIURL),
+		"Cavefile":    fmt.Sprintf(cavefileTemplate, dependency),
 		"config.zirr": configTemplate,
 	}
 	for name, contents := range files {
@@ -44,11 +84,13 @@ import cave
 
 @cave.Package()
 data Config {
-	@cave.Git("%[2]s")
-	@cave.Version("v%[1]s")
-	hang
+%s	hang
 }
 `
+
+const gitDependency = "\t@cave.Git(%q)\n\t@cave.Version(\"v%s\")\n"
+
+const localDependency = "\t@cave.Git(\"file://%s\")\n"
 
 const configTemplate = `mod user.config
 

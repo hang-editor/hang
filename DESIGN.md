@@ -60,6 +60,7 @@ TODO:
 - Terminals on Windows: built on ConPTY (`terminal_windows.go`: `CreatePseudoConsole`, the program started with `CreateProcess` and the console in its attribute list, closed after the program exits so its last output arrives first), with `cmd /C` as the shell for commands, as Helix uses there, and `%ComSpec%` for `:terminal`. It builds and vets for Windows, but has not run on Windows yet: check it there (and run the test suite, whose shell-using tests assume `sh`).
 - Built-in defaults for the language servers langserver.org lists. Done: Lithia, then a first batch with Helix's commands (bash, clojure, C#, Dart, Docker, Elixir, Elm, Erlang, Gleam, Haskell, Java, JSON, Kotlin, LaTeX, Lua, Markdown, OCaml, Zig, YAML, Terraform, Ruby, Scala, Swift, CSS, HTML, TOML). One server per kind of file, enforced by a test, so two defaults never compete (pick another in the config with `hang.serve`/`hang.unserve`); servers with a canonical formatter (Dart, Gleam, Zig) format on write. Root markers may be patterns (`*.csproj`). Second batch: Nix (nil), PureScript, F#, D, Crystal, Perl, PHP (intelephense, as Helix), Vala, V, Standard ML, Fennel, Jsonnet, Ada, GLSL, Odin. Left out on purpose: Julia, R and Racket, whose servers are packages their interpreter runs (`julia` being installed says nothing about LanguageServer.jl, so hang would start a server that keeps failing); Helm, whose server is for YAML files in chart folders, which hang tells from other YAML by name only. Third batch, with commands from each server's README: SystemVerilog (svls; `.v` stays V's), VimScript, GraphQL (`graphql-lsp server -m stream`), Nextflow. Not built in until their own docs state a start command: XML (LemMinX), Rego (Regal), reStructuredText (Esbonio), Veryl, Robot Framework, Gherkin; nor the archived, proprietary, VS Code-only or second-per-language servers langserver.org lists, nor Snyk and SonarLint, which serve every file and send code to a service.
 - Tree views: hierarchical results shown as a tree you expand step by step. Done: the picker's `Tree` mode (items in tree order with a depth; `right` opens, `left` closes or goes to the parent; a query searches all items as a flat ranked list) and `space s` using it for nested document symbols, opened at the innermost symbol around the cursor (`Reveal`). Call and type hierarchies are trees too: entries are `Lazy`, `right` returns `Expand`, the app asks the same question about that entry (`hierarchyStep`) and `AddChildren` puts the answer under it (no answer makes it a leaf). Panels (API 0.15.0): `hang.Panel(title, text)` shows text in a read-only scratch buffer titled `[title]`, found again by that title, so a plugin updates its pane instead of stacking new ones; it opens below the focused window the way `:run`'s output does, takes the focus when it opens (not while keys are typed in insert mode elsewhere, nor when shown again where it is visible), and is never marked modified. Styled panels (API 0.19.0): `hang.StyledPanel(title, lines)` shows `hang.Line(pieces, run)`s in the same kind of pane; each `hang.Piece(text, style)` takes a syntax class's color by name (the theme already has them all, and the pane's highlights are those spans, never relexed since the buffer has no lexer), so plugins get colors that follow the theme without a palette of their own. `enter` on a line, unbound in normal mode, focuses the window the pane was shown from and runs the line's function there, as choosing in a picker runs in the window behind it; `hang.nothing` marks a line that does nothing. A click only moves the cursor, so selecting text in a pane still works. An unknown style is an error naming the styles. Plugin modes (API 0.14.0): keys bound in a mode hang does not have make it, unless the name is within `didYouMean`'s distance of a built-in mode, which is reported as a typo (`editor.PluginMode`: motions select as in normal mode, counts and registers work, unbound keys do nothing, `esc` is `leave-mode`), so no separate declaration is needed; `hang.Enter(mode)` pushes it on the mode stack, while entering a built-in mode replaces the stack. Kakoune's user modes and Helix's sticky submaps are the models; a mode differs from a sticky submap in showing its name and keeping counts and registers. The cost: a typo in a mode name makes a mode nothing enters instead of an error; `hang.normal` and the other constants avoid it for the built-in ones. Events (API 0.11.0): `hang.On(event, run)` is a fourth kind of `hang.Bind`, so configs add hooks with `hang.bindAll` and `hang.Config` keeps its fields. Events so far: `hang.Opened()` (the first time a file's buffer is shown, so files replace-all opens in the background wait until they are looked at) and `hang.Saved()` (after a successful write); they are a union `hang.Event` rather than strings, so Zirric checks them when the config compiles. Events are queued where they happen and the hooks run at the end of `Update`, each on its event's buffer (`m.on`), as a key's plugin would, slow ones included; events that hooks cause are not queued, so a save hook that writes cannot loop. Neovim's autocommands and Helix's (planned) events are the models; more events (mode changes, buffer closes, focus) can be added when a plugin needs them. Plugins get trees too (API 0.10.0): the `hang.Pick(title, choices)` effect opens a picker of `hang.Choice(label, depth, run)`, a tree when any depth is above 0, and choosing one calls its `run` as a key binding's function is called (so the plugin's answer applies to the buffer shown then); `hang.choose(label, command)` makes a choice that runs a command. A `hang.Branch(label, depth, run, children)` (API 0.18.0) is a lazy entry: opening it calls `children` on the plugin host, off the update loop, and its answer goes one level below, as hierarchies' entries do (a failure leaves it a leaf). `Pick.choices` became `[AnyChoice]`, a union of `Choice` and `Branch`, since Zirric checks list type hints when a value is constructed; a `[Choice]` still fits, so configs keep working.
+- Build for the browser without a patched copy of fzf (section 14).
 
 
 ### Not planned
@@ -73,6 +74,7 @@ TODO:
 
 ```
 cmd/hang                     flags, `hang config edit`, startup
+cmd/hang-wasm                hang in the browser (section 14)
 internal/
   app           Bubble Tea program: model, Update, View, windows, pickers,
                 language servers, debuggers, git, files, `:` commands
@@ -89,6 +91,8 @@ internal/
   editorconfig  .editorconfig files
   recovery      copies of unsaved buffers
   shell         the shell that runs commands, per system
+  proc          starting servers and debuggers: os/exec, or the page's workers
+web/            the page, the workers and their tests (section 14)
 hang.zirr       the `hang` Zirric module that configs import (section 6),
                 at the repository's root with its Cavefile and tests (_t/)
 ```
@@ -468,6 +472,8 @@ The Vim-style test preset runs from M1 on, so the key engine does not drift into
 | `app` | Messages fed to `Update`; rendered frames compared with golden files. |
 | `lsp` | The fake server and recorded sessions from section 7. |
 | Zirric API | `zirric test` at the root of hang's repository, plus an example config tested in CI. |
+| `proc` in the browser | `GOOS=js` tests under Node, against a fake of the page's `hangSpawn` written in Go. |
+| hang in the browser | `web/test`: the built page driven under Node, its workers as worker threads, its screen in a headless xterm.js. |
 
 ## 13. Decisions
 
@@ -477,3 +483,38 @@ The Vim-style test preset runs from M1 on, so the key engine does not drift into
 | Plugin rights | Full rights, as in Neovim. |
 | Distributing the Zirric API | A package at the root of hang's repository, versioned with hang. |
 | Vim | Helix movements for 1.0. The engine supports Vim's order; a Vim-like preset comes later, without ex commands. |
+
+## 14. In the browser
+
+`web/build.sh` builds hang for `js/wasm` and the page around it
+(`web/`); the docs embed it on their Try page. hang runs in a web
+worker (`hang-worker.js`) with its screen drawn by xterm.js on the
+page; the two talk in messages. The worker gives Go's `syscall/fs_js`
+a filesystem in memory (Zirric's `memfs.js`), holding the project in
+`/project` and the config in `~/.config/hang`, which the page keeps in
+localStorage.
+
+**Programs are workers.** What hang starts goes through `internal/proc`:
+os/exec natively, and in the browser the page's `hangSpawn`, which
+starts Zirric (`zirric.wasm`, its own command line) in a worker of its
+own with a copy of the files, kept in step by change events. So
+`zirric lsp`, `zirric dap` and `:run zirric …` work, and nothing else
+does: `hangCanRun` says which programs the page has. Without a shell,
+`:run` splits its command into words itself. Process groups, terminals,
+git and agents are left out in the browser by build tags.
+
+**Blocking on the page.** Go's runtime yields to the worker's event loop
+while a goroutine waits, so a call that needs the page, as pasting
+does, asks it with a message and waits for the answer on a channel,
+with a timeout for a browser that never answers.
+
+**The config's API.** Zirric's tools fetch the `hang` API with git,
+which the browser has not. hang writes its own copy to
+`~/.local/share/hang/api` at each start, and a config created in the
+browser (`config.InitLocal`) lists it by a `file://` path, which Zirric
+resolves from disk without installing.
+
+**fzf.** The picker uses fzf's matching (`src/algo`), whose package
+`src/util` also starts processes in ways js/wasm lacks, so
+`web/build.sh` builds a patched copy; see the TODO.
+

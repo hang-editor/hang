@@ -37,7 +37,9 @@ hang config edit
 opens `config.zirr` with the config folder as the working folder, so
 `space f`, global search and the Zirric language server see the whole
 project. It creates the config first if there is none. Inside hang,
-`:config-open` opens it and `:config-reload` applies your changes.
+`:config-open` opens it, creating it too if needed, and
+`:config-reload` applies your changes. To try a config without
+installing hang, [open one in your browser](/try#try-a-config).
 
 ## Check what is installed
 

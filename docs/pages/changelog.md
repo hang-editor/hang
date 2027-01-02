@@ -15,6 +15,13 @@ needs are listed first.
 
 ### Added
 
+- hang runs in the browser: [Try it in the browser](/try) edits a
+  small Zirric project with Zirric's language server and debugger
+  beside it, without installing anything. `:run` runs Zirric programs
+  there, `space p` pastes from the browser's clipboard, and
+  [a config](/try#try-a-config) can be tried there too.
+- `:config-open` creates the starter config when there is none, as
+  `hang config edit` does.
 - The docs have an API reference: a page for each of the modules
   `hang` and `hang.commands`, with every declaration and its
   documentation.
@@ -24,6 +31,10 @@ needs are listed first.
 
 ### Fixed
 
+- A file a language server or debugger names, as `g d` opens it, is
+  shown from the working folder, as any other file, rather than by its
+  whole path. `:cd` keeps the folder's path as it was given, symbolic
+  links left in, so the files under it keep their names.
 - What an agent said just before its program ended shows in its pane,
   before the message that it stopped; it was sometimes lost.
 

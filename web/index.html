@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>hang in the browser</title>
+	<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css">
+	<style>
+	html, body { height: 100%; margin: 0; background: #1a1b26; color: #c0caf5; font: 14px system-ui, sans-serif; }
+	body { display: flex; flex-direction: column; }
+	header { display: flex; gap: 1rem; align-items: center; padding: .4rem .8rem; border-bottom: 1px solid #2f334d; }
+	header strong { font-weight: 600; }
+	header .status { color: #737aa2; flex: 1; }
+	header button, header a { color: #c0caf5; background: none; border: 1px solid #3b4261; border-radius: 4px; padding: .2rem .6rem; font: inherit; cursor: pointer; text-decoration: none; }
+	body.embed header { display: none; }
+	#terminal { flex: 1; min-height: 0; padding: 4px; }
+	#quit { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; background: rgba(26, 27, 38, .85); }
+	#quit.shown { display: flex; }
+	</style>
+</head>
+<body>
+	<header>
+		<strong>hang</strong>
+		<span class="status" id="status">Loading hang…</span>
+		<button id="reset" title="Throw away your changes and start with the sample project again">Reset project</button>
+		<button id="reset-config" title="Throw away your config; :config-open creates the starter config again">Reset config</button>
+		<a href="https://hang.knabel.dev/" target="_blank" rel="noopener">Docs</a>
+	</header>
+	<div id="terminal"></div>
+	<div id="quit"><p>hang has quit. <button onclick="location.reload()">Start it again</button></p></div>
+	<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
+	<script>
+	const STORE = "hang-playground-project";
+	const CONFIG_STORE = "hang-playground-config";
+	const params = new URLSearchParams(location.search);
+	if (params.has("embed")) document.body.classList.add("embed");
+	const status = document.getElementById("status");
+
+	const term = new Terminal({
+		cursorBlink: false,
+		fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+		fontSize: 14,
+		macOptionIsMeta: true,
+		allowProposedApi: true,
+		theme: { background: "#1a1b26", foreground: "#c0caf5" },
+	});
+	const fit = new FitAddon.FitAddon();
+	term.loadAddon(fit);
+	term.open(document.getElementById("terminal"));
+	fit.fit();
+	term.focus();
+
+	// The project or the config as saved in this browser, its file
+	// contents in base64.
+	function loadSaved(key) {
+		try {
+			const saved = JSON.parse(localStorage.getItem(key) || "null");
+			if (!saved) return null;
+			for (const f of saved.files) f.data = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+			return saved;
+		} catch (e) {
+			return null;
+		}
+	}
+	// base64 encodes bytes in pieces: spreading a big file into one call would exceed the arguments a call can take.
+	function base64(bytes) {
+		let s = "";
+		for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+		return btoa(s);
+	}
+
+	function save(key, what, snapshot) {
+		const files = snapshot.files.map((f) => ({ path: f.path, mode: f.mode, data: base64(f.data) }));
+		try {
+			localStorage.setItem(key, JSON.stringify({ dirs: snapshot.dirs, files }));
+		} catch (e) {
+			status.textContent = `Could not save the ${what} in this browser: ${e.message}`;
+		}
+	}
+
+	const worker = new Worker("hang-worker.js");
+	const encoder = new TextEncoder();
+	worker.onmessage = (event) => {
+		const msg = event.data;
+		switch (msg.type) {
+		case "output":
+			term.write(msg.data);
+			break;
+		case "ready":
+			status.textContent = "Your project lives in this browser; Zirric's language server starts with the first .zirr file.";
+			break;
+		case "save":
+			save(STORE, "project", msg.files);
+			break;
+		case "save-config":
+			save(CONFIG_STORE, "config", msg.files);
+			break;
+		case "copy":
+			if (navigator.clipboard) navigator.clipboard.writeText(msg.text).catch(() => {});
+			break;
+		case "paste-request": {
+			// A paste in hang: the browser may ask the user first, or refuse.
+			const answer = (text) => worker.postMessage({ type: "paste", id: msg.id, text });
+			if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(answer, () => answer(null));
+			else answer(null);
+			break;
+		}
+		case "open":
+			window.open(msg.url, "_blank", "noopener");
+			break;
+		case "exited":
+			document.getElementById("quit").classList.add("shown");
+			break;
+		}
+	};
+	worker.onerror = (event) => {
+		status.textContent = "hang failed: " + event.message;
+	};
+	term.onData((data) => worker.postMessage({ type: "input", data: encoder.encode(data) }));
+	term.onBinary((data) => worker.postMessage({ type: "input", data: Uint8Array.from(data, (c) => c.charCodeAt(0) & 255) }));
+	term.onResize(({ cols, rows }) => worker.postMessage({ type: "resize", columns: cols, rows }));
+	new ResizeObserver(() => fit.fit()).observe(document.getElementById("terminal"));
+	// ?config opens the config at start, creating it if there is none;
+	// ?config=<text> gives its config.zirr that text first.
+	worker.postMessage({
+		type: "start", columns: term.cols, rows: term.rows,
+		files: loadSaved(STORE), config: loadSaved(CONFIG_STORE),
+		openConfig: params.has("config"), configText: params.get("config") || null,
+	});
+
+	document.getElementById("reset").addEventListener("click", () => {
+		if (!confirm("Throw away your changes to the project?")) return;
+		localStorage.removeItem(STORE);
+		location.reload();
+	});
+	document.getElementById("reset-config").addEventListener("click", () => {
+		if (!confirm("Throw away your config?")) return;
+		localStorage.removeItem(CONFIG_STORE);
+		location.reload();
+	});
+	</script>
+</body>
+</html>

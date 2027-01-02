@@ -6,11 +6,12 @@ package lsp
 import (
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
 	"typefox.dev/lsp"
+
+	"github.com/hang-editor/hang/internal/proc"
 )
 
 // ServerConfig says how to run a language server and which files it serves.
@@ -135,7 +136,7 @@ func (c ServerConfig) Installed() bool {
 	if len(c.Command) == 0 {
 		return false
 	}
-	_, err := exec.LookPath(c.Command[0])
+	_, err := proc.LookPath(c.Command[0])
 	return err == nil
 }
 

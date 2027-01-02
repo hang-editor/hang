@@ -21,10 +21,10 @@ import (
 
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/memfs"
-	"github.com/go-git/go-billy/v5/osfs"
 
 	"github.com/hang-editor/hang/internal/agent"
 	"github.com/hang-editor/hang/internal/lsp"
+	"github.com/zirric-lang/zirric/pkg/hostfs"
 	"github.com/zirric-lang/zirric/pkg/orchestra"
 	"github.com/zirric-lang/zirric/pkg/registry"
 	"github.com/zirric-lang/zirric/pkg/registry/staticmodule"
@@ -179,7 +179,7 @@ func Load(dir string, opts Options) (*Host, *Config, error) {
 	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); errors.Is(err, os.ErrNotExist) {
 		return nil, nil, ErrNoConfig
 	}
-	return loadProject(osfs.New(dir), filepath.Join(dir, "Cavefile"), opts)
+	return loadProject(hostfs.New(dir), filepath.Join(dir, "Cavefile"), opts)
 }
 
 // LoadDefault loads the config hang uses when there is none: what hang

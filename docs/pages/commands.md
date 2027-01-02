@@ -206,7 +206,7 @@ key and a typed command do the same, they share one name, as
 | `:toggle-option name` | `:toggle` | Turn an on/off option around. |
 | `:theme name` |  | Switch the theme. |
 | `:set-language name` | `:lang` | Highlight the buffer as another language. |
-| `:config-open` |  | Open the config. |
+| `:config-open` |  | Open the config, creating it if there is none. |
 | `:config-reload` |  | Load the config again. |
 | `:config-error` |  | Show why the config did not load. |
 

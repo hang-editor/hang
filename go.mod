@@ -7,6 +7,7 @@ require (
 	charm.land/cvt v1.1.0
 	charm.land/lipgloss/v2 v2.1.2
 	github.com/alecthomas/chroma/v2 v2.27.0
+	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f
 	github.com/charmbracelet/x/ansi v0.12.1
 	github.com/charmbracelet/x/term v0.2.2
@@ -15,7 +16,7 @@ require (
 	github.com/go-git/go-billy/v5 v5.9.1
 	github.com/junegunn/fzf v0.77.0
 	github.com/rivo/uniseg v0.4.7
-	github.com/zirric-lang/zirric v0.3.0
+	github.com/zirric-lang/zirric v0.3.1-0.20261231163047-a8b861a75fd9
 	golang.org/x/exp/jsonrpc2 v0.0.0-20260212183809-81e46e3db34a
 	golang.org/x/sys v0.47.0
 	golang.org/x/text v0.39.0
@@ -27,7 +28,6 @@ require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/ProtonMail/go-crypto v1.3.0 // indirect
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
-	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/x/exp/ordered v0.1.0 // indirect
 	github.com/charmbracelet/x/termios v0.1.1 // indirect
 	github.com/charmbracelet/x/windows v0.2.2 // indirect

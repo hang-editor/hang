@@ -1,0 +1,11 @@
+{
+	"private": true,
+	"description": "Tests of hang in the browser: web/build.sh builds it into web/dist, then npm test.",
+	"type": "module",
+	"scripts": {
+		"test": "node --test --test-concurrency=1"
+	},
+	"devDependencies": {
+		"@xterm/headless": "5.5.0"
+	}
+}

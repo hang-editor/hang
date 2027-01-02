@@ -24,6 +24,11 @@
       "icon": "rocket"
     },
     {
+      "title": "Try it in the browser",
+      "path": "/try",
+      "icon": "play"
+    },
+    {
       "title": "Using hang",
       "icon": "keyboard",
       "children": [

@@ -54,6 +54,9 @@ brew tap hang-editor/tap
 brew install hang
 ```
 
+To look around first, [try it in your browser](https://hang.knabel.dev/try),
+on a small Zirric project.
+
 Debian, Alpine and Arch packages come from a package repository; the
 docs' [Getting started](https://hang.knabel.dev/getting-started)
 says how to add it. Or download hang for macOS, Linux, Windows or

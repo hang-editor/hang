@@ -1,11 +1,12 @@
 # Publishes the docs (docs/, a docmd site) on GitHub Pages whenever
-# main changes it.
+# main changes it, with hang in the browser (web/build.sh) at
+# /playground.
 name: Docs on GitHub Pages
 
 on:
   push:
-    branches: [main]
-    paths: ["docs/**", ".github/workflows/pages.yml"]
+    branches: [main, wasm] # TODO: remove wasm before merge
+    paths: ["docs/**", "web/**", "**/*.go", "go.mod", "go.sum", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,9 +26,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
       - name: Build the site
         working-directory: docs
         run: npx --yes @docmd/core@0.11.2 build
+      - name: Build hang for the browser
+        run: ./web/build.sh docs/site/playground
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/site
