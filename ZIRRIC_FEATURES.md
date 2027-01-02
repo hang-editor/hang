@@ -33,6 +33,7 @@ the text on save.
 |---|---|---|
 | Completion resolve | `completionItem/resolve` | The documentation of the selected item beside the completion menu, without sending it for every item. |
 | Pull diagnostics | `textDocument/diagnostic`, `workspace/diagnostic` | Diagnostics of files not open, for the workspace diagnostics picker (`space D`). Pushed diagnostics already work for open files. |
+| Running tests and tasks where `zirric lsp` cannot start programs | `workspace/executeCommand` of its test and task lenses | In the browser the lenses' "▶ Run test" fails: the server runs `zirric test` by starting its own executable (`streamZirricCommand`), which a web worker cannot. Running them in its own process there, or a lens whose command names the command line for the client to run (as rust-analyzer's runnables, which hang runs with `:run`), would let the browser run them. `:run zirric test` works there today. |
 
 ## Not needed for Zirric
 
