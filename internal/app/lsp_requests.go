@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"github.com/charmbracelet/x/ansi"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -156,9 +155,7 @@ func displayPaths() func(path string) string {
 		}
 		last, shown = path, path
 		if err == nil {
-			if rel, err := filepath.Rel(wd, path); err == nil && !strings.HasPrefix(rel, "..") {
-				shown = rel
-			}
+			shown = relativeTo(wd, path)
 		}
 		return shown
 	}

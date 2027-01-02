@@ -1442,7 +1442,30 @@ func (b *buffer) name() string {
 	if b.path == "" {
 		return "[scratch]"
 	}
-	return b.path
+	return shownPath(b.path)
+}
+
+// shownPath is path as it is shown: from the working folder when it is
+// inside it, else as it is. A buffer keeps the path it was opened with,
+// which is absolute when a language server or debugger named the file.
+func shownPath(path string) string {
+	if !filepath.IsAbs(path) {
+		return path
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		return path
+	}
+	return relativeTo(wd, path)
+}
+
+// relativeTo is path from the folder dir when it is inside it, else path.
+func relativeTo(dir, path string) string {
+	rel, err := filepath.Rel(dir, path)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return path
+	}
+	return rel
 }
 
 // switchBuffer shows the buffer delta places along the list, wrapping.
