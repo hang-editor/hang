@@ -1,6 +1,6 @@
 # Checks every push and pull request: build, vet, the whole test suite
 # (gofmt included), the generated docs pages, the hang API's Zirric
-# tests and the docs.
+# tests, hang in the browser and the docs.
 name: CI
 
 on:
@@ -56,6 +56,27 @@ jobs:
         run: |
           GOOS=windows GOARCH=amd64 go vet ./... && GOOS=windows GOARCH=amd64 go build ./...
           GOOS=freebsd GOARCH=amd64 go build ./...
+
+  browser:
+    name: Browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests of the parts only the browser builds
+        run: PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test ./internal/proc
+      - name: Build
+        run: ./web/build.sh web/dist
+      - name: Tests of hang in the browser
+        working-directory: web/test
+        run: |
+          npm ci
+          npm test
 
   docs:
     name: Docs

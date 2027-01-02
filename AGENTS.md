@@ -22,7 +22,7 @@ the parts you touch.
 | `internal/agent` | Running coding agents over the Agent Client Protocol (ACP); `agenttest` is a fake agent for tests. |
 | `internal/mcp` | A Model Context Protocol server (newline-delimited JSON-RPC), for agents to use hang's tools. |
 | `internal/proc` | Starting the language servers and debug adapters: os/exec, or in the browser the page's workers. |
-| `cmd/hang-wasm`, `web/` | hang in the browser: `web/build.sh` builds `hang.wasm` (`cmd/hang-wasm`, run in a web worker by `web/hang-worker.js`, its screen drawn by xterm.js in `web/index.html`) and Zirric's `zirric.wasm`, which runs `zirric lsp`, `zirric dap` and `zirric run` in workers of their own; the project's files live in memory (Zirric's `memfs.js`). Git, terminals, shell commands and agents are not available there. |
+| `cmd/hang-wasm`, `web/` | hang in the browser: `web/build.sh` builds `hang.wasm` (`cmd/hang-wasm`, run in a web worker by `web/hang-worker.js`, its screen drawn by xterm.js in `web/index.html`) and Zirric's `zirric.wasm`, which runs `zirric lsp`, `zirric dap` and `zirric run` in workers of their own; the project's files and the config live in memory (Zirric's `memfs.js`), kept by the page. Git, terminals, shell commands and agents are not available there. `web/test` tests the built page under Node. DESIGN.md's section 14 explains it. |
 | `internal/config` | Loading the Zirric config project, and the starter config. |
 | `internal/text`, `diff`, `syntax`, `keys`, `cmdargs`, `ui/picker`, ... | Building blocks. |
 | `Cavefile`, `hang.zirr`, `commands/`, `_t/`, `api.go` | The `hang` Zirric API package at the repository's root, so Zirric's tools fetch it from hang's repository (`hang.zirr`, the module `hang`, written by hand, its version in `const version`; `commands/commands.zirr`, the module `hang.commands`, every built-in command as a type, written by `tools/docgen`; `api.go` embeds both). |
@@ -52,6 +52,8 @@ go run ./tools/docgen                      # after changing keys, commands or bu
 zirric test                                # after changing hang.zirr (the suite runs these too, with go.mod's Zirric)
 zirric task docs                           # after changing hang.zirr or commands/commands.zirr: the API reference pages (CI checks they are current)
 (cd docs && npx --yes @docmd/core@0.11.2 validate; rm -rf site)   # after changing the docs
+PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test ./internal/proc   # after changing internal/proc
+./web/build.sh web/dist && (cd web/test && npm ci && npm test)    # after changing cmd/hang-wasm, web/ or what the browser runs
 ```
 
 `TestZirricTests` (`zirric_test.go`) runs the API's Zirric tests (`_t`)
