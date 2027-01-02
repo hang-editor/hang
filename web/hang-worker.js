@@ -7,7 +7,10 @@
 // { type: "input", data } and { type: "resize", columns, rows }. The
 // worker sends { type: "output", data }, { type: "ready" },
 // { type: "exited", code }, { type: "save", files } when the project
-// changed, { type: "copy", text } and { type: "open", url }.
+// changed, { type: "copy", text }, { type: "open", url } and
+// { type: "paste-request", id }, which the page answers with
+// { type: "paste", id, text }: the clipboard's text, or null when the
+// browser does not let it read the clipboard.
 importScripts("memfs.js", "project.js");
 
 const PROJECT = "/project";
@@ -98,6 +101,13 @@ globalThis.hangReady = () => postMessage({ type: "ready" });
 globalThis.hangExited = (code) => postMessage({ type: "exited", code });
 globalThis.hangCopy = (text) => postMessage({ type: "copy", text });
 globalThis.hangOpenURL = (url) => postMessage({ type: "open", url });
+const pastes = new Map();
+let pasteId = 0;
+globalThis.hangPaste = () => new Promise((resolve) => {
+	const id = ++pasteId;
+	pastes.set(id, resolve);
+	postMessage({ type: "paste-request", id });
+});
 
 onmessage = async (event) => {
 	const msg = event.data;
@@ -108,6 +118,12 @@ onmessage = async (event) => {
 	case "resize":
 		if (globalThis.hang) globalThis.hang.resize(msg.columns, msg.rows);
 		break;
+	case "paste": {
+		const resolve = pastes.get(msg.id);
+		pastes.delete(msg.id);
+		if (resolve) resolve(typeof msg.text === "string" ? msg.text : null);
+		break;
+	}
 	case "start":
 		start(msg);
 		break;

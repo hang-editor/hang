@@ -93,6 +93,13 @@
 		case "copy":
 			if (navigator.clipboard) navigator.clipboard.writeText(msg.text).catch(() => {});
 			break;
+		case "paste-request": {
+			// A paste in hang: the browser may ask the user first, or refuse.
+			const answer = (text) => worker.postMessage({ type: "paste", id: msg.id, text });
+			if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then(answer, () => answer(null));
+			else answer(null);
+			break;
+		}
 		case "open":
 			window.open(msg.url, "_blank", "noopener");
 			break;

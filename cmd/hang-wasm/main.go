@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"sync"
 	"syscall/js"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -150,17 +151,58 @@ func (in *input) Read(p []byte) (int, error) {
 	return n, nil
 }
 
-// clipboard copies to the page's clipboard, when the page lets it, and
-// keeps what was copied last to paste it again.
+// clipboard is the browser's clipboard, as far as the page may use it:
+// it copies to it, and pastes from it when the browser lets the page
+// read it, else what was copied last in hang.
 type clipboard struct {
 	mu   sync.Mutex
 	text string
 }
 
 func (c *clipboard) Read(primary bool) (string, error) {
+	if !primary {
+		if text, ok := pageClipboard(); ok {
+			c.mu.Lock()
+			c.text = text
+			c.mu.Unlock()
+			return text, nil
+		}
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.text, nil
+}
+
+// pasteWait is how long a paste waits for the browser, which may ask the
+// user first whether the page may read the clipboard.
+const pasteWait = 10 * time.Second
+
+// pageClipboard is the text on the browser's clipboard, or false when
+// the page cannot read it: hangPaste gives a promise of the text, or of
+// null. Waiting for it blocks only this goroutine: the worker's event
+// loop runs on, and brings the answer.
+func pageClipboard() (string, bool) {
+	paste := js.Global().Get("hangPaste")
+	if paste.Type() != js.TypeFunction {
+		return "", false
+	}
+	answer := make(chan js.Value, 1)
+	then := js.FuncOf(func(_ js.Value, args []js.Value) any {
+		answer <- args[0]
+		return nil
+	})
+	paste.Invoke().Call("then", then)
+	select {
+	case v := <-answer:
+		then.Release()
+		if v.Type() != js.TypeString {
+			return "", false
+		}
+		return v.String(), true
+	case <-time.After(pasteWait):
+		// then stays, for the answer that may still come.
+		return "", false
+	}
 }
 
 func (c *clipboard) Write(primary bool, s string) error {
