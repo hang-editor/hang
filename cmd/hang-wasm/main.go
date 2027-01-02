@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"syscall/js"
@@ -51,8 +52,28 @@ func run() error {
 	if open := os.Getenv("HANG_OPEN"); open != "" {
 		args = []string{open}
 	}
+	// Zirric's tools cannot fetch the hang API here, so a config lists
+	// hang's own copy, written afresh each start.
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	apiDir := filepath.Join(home, ".local", "share", "hang", "api")
+	if err := config.WriteAPI(apiDir); err != nil {
+		return err
+	}
+	initConfig := func(dir string) error { return config.InitLocal(dir, apiDir) }
+	configDir := config.Dir()
+	if os.Getenv("HANG_OPEN_CONFIG") != "" {
+		path, err := prepareConfig(configDir, os.Getenv("HANG_CONFIG_TEXT"), initConfig)
+		if err != nil {
+			return err
+		}
+		args = append([]string{path}, args...)
+	}
 	m, err := app.Open(args, app.Options{
-		ConfigDir:    config.Dir(),
+		ConfigDir:    configDir,
+		InitConfig:   initConfig,
 		Clipboard:    &clipboard{},
 		Shell:        noShell,
 		OpenExternal: openExternal,
@@ -94,6 +115,26 @@ func run() error {
 	}
 	js.Global().Call("hangExited", m.ExitCode())
 	return nil
+}
+
+// prepareConfig creates the config in dir if there is none, gives its
+// config.zirr text when text is not empty, and returns config.zirr's
+// path, for the page to open the config at start.
+func prepareConfig(dir, text string, initConfig func(string) error) (string, error) {
+	if _, err := os.Stat(filepath.Join(dir, "Cavefile")); errors.Is(err, os.ErrNotExist) {
+		if err := initConfig(dir); err != nil {
+			return "", err
+		}
+	} else if err != nil {
+		return "", err
+	}
+	path := filepath.Join(dir, "config.zirr")
+	if text != "" {
+		if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+			return "", err
+		}
+	}
+	return path, nil
 }
 
 func envInt(name string, fallback int) int {

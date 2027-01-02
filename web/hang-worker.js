@@ -3,29 +3,37 @@
 // starts, the language server and the debugger, each in a worker of its
 // own (zirric-worker.js), whose files it keeps in step.
 //
-// The page sends { type: "start", columns, rows, files, open }, then
+// The page sends { type: "start", columns, rows, files, config, open,
+// openConfig, configText }, files and config being what the worker last
+// saved of the project and the config, or null; then
 // { type: "input", data } and { type: "resize", columns, rows }. The
 // worker sends { type: "output", data }, { type: "ready" },
 // { type: "exited", code }, { type: "save", files } when the project
-// changed, { type: "copy", text }, { type: "open", url } and
+// changed, { type: "save-config", files } when the config did,
+// { type: "copy", text }, { type: "open", url } and
 // { type: "paste-request", id }, which the page answers with
 // { type: "paste", id, text }: the clipboard's text, or null when the
 // browser does not let it read the clipboard.
 importScripts("memfs.js", "project.js");
 
 const PROJECT = "/project";
+const CONFIG = "/home/you/.config/hang";
 const decoder = new TextDecoder();
 const children = new Set();
-let saveTimer = 0;
+// The folders the page keeps, and the message that saves each.
+const kept = { [PROJECT]: "save", [CONFIG]: "save-config" };
+const saveTimers = {};
 
 const { fs, process } = MemFS.create({
 	stdout: (b) => console.log(decoder.decode(b)),
 	stderr: (b) => console.warn(decoder.decode(b)),
 	onChange: (change) => {
 		for (const child of children) child.postMessage({ type: "fs", change });
-		if (change.path.startsWith(PROJECT + "/") || (change.to || "").startsWith(PROJECT + "/")) {
-			clearTimeout(saveTimer);
-			saveTimer = setTimeout(save, 500);
+		for (const root of Object.keys(kept)) {
+			if (change.path.startsWith(root + "/") || (change.to || "").startsWith(root + "/")) {
+				clearTimeout(saveTimers[root]);
+				saveTimers[root] = setTimeout(() => save(root), 500);
+			}
 		}
 	},
 });
@@ -33,9 +41,9 @@ globalThis.fs = fs;
 globalThis.process = process;
 importScripts("wasm_exec.js");
 
-function save() {
-	const { dirs, files } = fs.snapshot(PROJECT);
-	postMessage({ type: "save", files: { dirs, files } });
+function save(root) {
+	const { dirs, files } = fs.snapshot(root);
+	postMessage({ type: kept[root], files: { dirs, files } });
 }
 
 // Called by hang (internal/proc): the programs this page can run.
@@ -130,9 +138,12 @@ onmessage = async (event) => {
 	}
 };
 
-async function start({ columns, rows, files, open }) {
+const saved = (snapshot) => snapshot && snapshot.files && snapshot.files.length;
+
+async function start({ columns, rows, files, config, open, openConfig, configText }) {
 	fs.load({ dirs: ["/home/you", "/tmp", PROJECT] });
-	fs.load(files && files.files && files.files.length ? files : HangProject.files(PROJECT));
+	fs.load(saved(files) ? files : HangProject.files(PROJECT));
+	if (saved(config)) fs.load(config);
 	process.chdir(PROJECT);
 	const go = new Go();
 	go.argv = ["hang"];
@@ -142,6 +153,8 @@ async function start({ columns, rows, files, open }) {
 		TMPDIR: "/tmp",
 		HANG_PROJECT: PROJECT,
 		HANG_OPEN: open === undefined ? HangProject.open : open,
+		HANG_OPEN_CONFIG: openConfig ? "1" : "",
+		HANG_CONFIG_TEXT: configText || "",
 		HANG_COLUMNS: String(columns),
 		HANG_ROWS: String(rows),
 	};

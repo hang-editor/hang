@@ -1029,3 +1029,41 @@ func TestRepeatLastInsertInApp(t *testing.T) {
 		t.Errorf("u after .: %q", got)
 	}
 }
+
+// :config-open creates the starter config when there is none, opens it,
+// and :config-reload then runs it; an existing config is left alone.
+func TestConfigOpenCreatesTheConfig(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "hang")
+	// The built-in servers, which it changes: none serves a .txt file.
+	m := sized(New("test.txt", "x", Options{ConfigDir: dir, Servers: hlsp.Defaults(),
+		Config: config.Options{RegistryFS: memfs.New()}, PluginWait: time.Second}), 80, 20)
+	t.Cleanup(func() {
+		if m.host != nil {
+			m.host.Close()
+		}
+	})
+	cmdline(m, "config-open")
+	if m.isError || !strings.HasPrefix(m.message, "Created the config in "+dir) {
+		t.Fatalf("message %q", m.message)
+	}
+	if got := filepath.Base(m.b.path); got != "config.zirr" || !strings.Contains(m.b.ed.Text().String(), "fn configure") {
+		t.Fatalf("shows %s:\n%s", m.b.path, m.b.ed.Text().String())
+	}
+	cmdline(m, "config-reload")
+	if m.isError {
+		t.Fatalf("reloading the starter config: %s", m.message)
+	}
+	cmdline(m, "buffer-previous")
+	press(m, "% space u") // the starter config's binding
+	if got := m.b.ed.Text().String(); got != "X" {
+		t.Errorf("the starter config's space u: %q", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Cavefile"), []byte("mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m.message = ""
+	cmdline(m, "config-open")
+	if data, _ := os.ReadFile(filepath.Join(dir, "Cavefile")); strings.HasPrefix(m.message, "Created") || string(data) != "mine" {
+		t.Errorf("an existing config: %q, Cavefile %q", m.message, data)
+	}
+}

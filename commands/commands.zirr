@@ -681,7 +681,7 @@ data SetLanguage {
 	name: String
 }
 
-// Open the config.
+// Open the config, creating it if there is none.
 @hang.Command("config-open")
 data ConfigOpen {}
 

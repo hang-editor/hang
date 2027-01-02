@@ -394,6 +394,9 @@ type buffer struct {
 type Options struct {
 	// ConfigDir is the Zirric config folder, or "" to run without a config.
 	ConfigDir string
+	// InitConfig creates the starter config in a folder, for :config-open
+	// when there is none; the default is config.Init.
+	InitConfig func(dir string) error
 	// Config passes options to the config loader, for tests.
 	Config config.Options
 	// Clipboard is the system clipboard; the default finds one.

@@ -16,6 +16,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/hang-editor/hang/internal/config"
 	"github.com/hang-editor/hang/internal/editor"
 	"github.com/hang-editor/hang/internal/syntax"
 	"github.com/hang-editor/hang/internal/text"
@@ -235,12 +236,20 @@ func (m *Model) typedCommand(name string, args []string) (tea.Cmd, bool) {
 			m.fail("no config folder")
 			return nil, true
 		}
+		created, err := m.ensureConfig()
+		if err != nil {
+			m.fail("couldn't create the config: " + err.Error())
+			return nil, true
+		}
 		b, err := m.openFile(filepath.Join(m.opts.ConfigDir, "config.zirr"))
 		if err != nil {
 			m.fail(err.Error())
 			return nil, true
 		}
 		m.show(b)
+		if created {
+			m.message = "Created the config in " + m.opts.ConfigDir + "; :config-reload applies your changes"
+		}
 	case "set-option", "get-option", "toggle-option":
 		m.optionCommand(name, args)
 	case "sort":
@@ -861,4 +870,17 @@ func parsePeriod(s string) (time.Duration, error) {
 		return 0, err
 	}
 	return days + d, nil
+}
+
+// ensureConfig creates the starter config when the config folder has no
+// Cavefile, as hang config edit does, and tells whether it did.
+func (m *Model) ensureConfig() (bool, error) {
+	if _, err := os.Stat(filepath.Join(m.opts.ConfigDir, "Cavefile")); err == nil || !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
+	initConfig := m.opts.InitConfig
+	if initConfig == nil {
+		initConfig = config.Init
+	}
+	return true, initConfig(m.opts.ConfigDir)
 }

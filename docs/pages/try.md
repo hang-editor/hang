@@ -20,13 +20,28 @@ it, each in a web worker: errors show as you type, and `:debug-start`
 runs `main.zirr`, its output in a pane below. `space G b` sets a
 breakpoint on the line first, and the debugger stops there, showing
 the values of the variables beside the code. See
-[Debugging](/debugging) for the rest.
+[Debugging](/debugging) for the rest. `:run zirric run main.zirr` runs
+it without the debugger, and `:run zirric test` runs the tests.
 
 The project lives in your browser: your changes are still there when
 you come back, and "Reset project" starts again with the sample. The
 first visit takes a moment, to download hang and Zirric.
 
-What needs programs of your computer is not there: git, terminals,
-shell commands (`|`, `!`, `:run`), agents, and language servers other
-than Zirric's. Copying reaches your clipboard; pasting pastes what you
-copied in hang. To use all of hang, [install it](/getting-started).
+`space y` copies to your clipboard and `space p` pastes from it; the
+browser may ask you first whether the page may read it.
+
+## Try a config
+
+hang's [configuration](/configuration) is a Zirric project, and the
+browser has one too. [Open the config](https://hang.knabel.dev/playground/?config)
+to start with the starter config, or `:config-open` opens it in the
+window above. Change it, `:w` and `:config-reload`, and hang works as
+you configured it. Zirric's language server knows the hang API there:
+`space k` over `hang.Options` shows what it takes. Your config stays in
+the browser too, and "Reset config" throws it away.
+
+## What is not there
+
+What needs programs of your computer: git, terminals, shell commands
+(`|`, `!`), agents, and language servers other than Zirric's. `:run`
+runs `zirric` only. To use all of hang, [install it](/getting-started).

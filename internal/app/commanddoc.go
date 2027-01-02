@@ -171,7 +171,7 @@ var commandDocs = []commandGroup{
 		{[]string{"toggle-option", "toggle"}, "name", "Turn an on/off option around."},
 		{[]string{"theme"}, "name", "Switch the theme."},
 		{[]string{"set-language", "lang"}, "name", "Highlight the buffer as another language."},
-		{[]string{"config-open"}, "", "Open the config."},
+		{[]string{"config-open"}, "", "Open the config, creating it if there is none."},
 		{[]string{"config-reload"}, "", "Load the config again."},
 		{[]string{"config-error"}, "", "Show why the config did not load."},
 	}},

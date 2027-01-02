@@ -704,7 +704,7 @@ Show why the config did not load.
 data ConfigOpen
 ```
 
-Open the config.
+Open the config, creating it if there is none.
 
 ---
 

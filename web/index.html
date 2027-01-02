@@ -23,6 +23,7 @@
 		<strong>hang</strong>
 		<span class="status" id="status">Loading hang…</span>
 		<button id="reset" title="Throw away your changes and start with the sample project again">Reset project</button>
+		<button id="reset-config" title="Throw away your config; :config-open creates the starter config again">Reset config</button>
 		<a href="https://hang.knabel.dev/" target="_blank" rel="noopener">Docs</a>
 	</header>
 	<div id="terminal"></div>
@@ -31,6 +32,7 @@
 	<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"></script>
 	<script>
 	const STORE = "hang-playground-project";
+	const CONFIG_STORE = "hang-playground-config";
 	const params = new URLSearchParams(location.search);
 	if (params.has("embed")) document.body.classList.add("embed");
 	const status = document.getElementById("status");
@@ -49,10 +51,11 @@
 	fit.fit();
 	term.focus();
 
-	// The project as saved in this browser, its file contents in base64.
-	function loadProject() {
+	// The project or the config as saved in this browser, its file
+	// contents in base64.
+	function loadSaved(key) {
 		try {
-			const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+			const saved = JSON.parse(localStorage.getItem(key) || "null");
 			if (!saved) return null;
 			for (const f of saved.files) f.data = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
 			return saved;
@@ -67,12 +70,12 @@
 		return btoa(s);
 	}
 
-	function saveProject(project) {
-		const files = project.files.map((f) => ({ path: f.path, mode: f.mode, data: base64(f.data) }));
+	function save(key, what, snapshot) {
+		const files = snapshot.files.map((f) => ({ path: f.path, mode: f.mode, data: base64(f.data) }));
 		try {
-			localStorage.setItem(STORE, JSON.stringify({ dirs: project.dirs, files }));
+			localStorage.setItem(key, JSON.stringify({ dirs: snapshot.dirs, files }));
 		} catch (e) {
-			status.textContent = "Could not save the project in this browser: " + e.message;
+			status.textContent = `Could not save the ${what} in this browser: ${e.message}`;
 		}
 	}
 
@@ -88,7 +91,10 @@
 			status.textContent = "Your project lives in this browser; Zirric's language server starts with the first .zirr file.";
 			break;
 		case "save":
-			saveProject(msg.files);
+			save(STORE, "project", msg.files);
+			break;
+		case "save-config":
+			save(CONFIG_STORE, "config", msg.files);
 			break;
 		case "copy":
 			if (navigator.clipboard) navigator.clipboard.writeText(msg.text).catch(() => {});
@@ -115,11 +121,22 @@
 	term.onBinary((data) => worker.postMessage({ type: "input", data: Uint8Array.from(data, (c) => c.charCodeAt(0) & 255) }));
 	term.onResize(({ cols, rows }) => worker.postMessage({ type: "resize", columns: cols, rows }));
 	new ResizeObserver(() => fit.fit()).observe(document.getElementById("terminal"));
-	worker.postMessage({ type: "start", columns: term.cols, rows: term.rows, files: loadProject() });
+	// ?config opens the config at start, creating it if there is none;
+	// ?config=<text> gives its config.zirr that text first.
+	worker.postMessage({
+		type: "start", columns: term.cols, rows: term.rows,
+		files: loadSaved(STORE), config: loadSaved(CONFIG_STORE),
+		openConfig: params.has("config"), configText: params.get("config") || null,
+	});
 
 	document.getElementById("reset").addEventListener("click", () => {
 		if (!confirm("Throw away your changes to the project?")) return;
 		localStorage.removeItem(STORE);
+		location.reload();
+	});
+	document.getElementById("reset-config").addEventListener("click", () => {
+		if (!confirm("Throw away your config?")) return;
+		localStorage.removeItem(CONFIG_STORE);
 		location.reload();
 	});
 	</script>
