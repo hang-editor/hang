@@ -27,6 +27,7 @@ export class Page {
 		this.rows = 30;
 		this.term = new Terminal({ cols: this.cols, rows: this.rows, allowProposedApi: true });
 		this.messages = [];
+		this.errors = []; // errors the worker threw, which fail what waits
 		this.clipboard = null; // what the browser's clipboard holds, or null if the page may not read it
 		this.ready = false;
 		this.worker = new Worker(new URL("./worker-shim.cjs", import.meta.url), { workerData: { dist, script: "hang-worker.js" } });
@@ -41,6 +42,8 @@ export class Page {
 			case "paste-request": this.worker.postMessage({ type: "paste", id: msg.id, text: this.clipboard }); break;
 			}
 		});
+		// Unheard, a worker's error would end the whole test process.
+		this.worker.on("error", (e) => this.errors.push(e));
 		this.worker.postMessage({ type: "start", columns: this.cols, rows: this.rows, files: null, config: null, ...start });
 	}
 
@@ -83,6 +86,7 @@ export class Page {
 	async until(what, cond, ms = 20000) {
 		const end = Date.now() + ms;
 		while (Date.now() < end) {
+			if (this.errors.length) throw new Error(`the worker failed while waiting for ${what}: ${this.errors[0].stack || this.errors[0]}`);
 			if (await cond()) return;
 			await sleep(50);
 		}
@@ -100,7 +104,14 @@ export class Page {
 	}
 
 	async close() {
+		// The worker's own workers first (worker-shim.cjs).
+		await new Promise((resolve) => {
+			this.worker.on("message", (msg) => msg.type === "shim-shutdown" && resolve());
+			this.worker.postMessage({ type: "shim-shutdown" });
+			setTimeout(resolve, 3000);
+		});
 		await this.worker.terminate();
+		if (this.errors.length) throw new Error(`the worker failed: ${this.errors[0].stack || this.errors[0]}`);
 	}
 }
 
